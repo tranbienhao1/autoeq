@@ -836,7 +836,12 @@ function upTargetRig(id, targets){
   var map = { harmanOE: "711", harmanIE: "711", ief: "711", harmanOE2013: "711", harmanOE2015: "711", oratoryOptimum: "711",
     jm1: "5128", soundguys: "5128", diffuseField: "other", diffuseFieldKemar: "other", freeField: "other", rtings: "other" };
   if (id === "personal" && targets && targets.personal && targets.personal.base && map[targets.personal.base]) return map[targets.personal.base];
-  if (id === "personal" && targets && targets.personal && targets.personal.rig && map[targets.personal.rig]) return targets.personal.rig;
+  /* (vòng tự động 21:30, hướng C — ÁP DỤNG, vá code): sửa nhánh personal.rig trong upTargetRig — personal.rig chứa MÃ RIG ("711"/"5128"/"other", đúng như hai điểm tạo AE_TARGETS.personal: rig: base.rig) chứ không phải target-id; bản cũ tra map[target-id] nên mã rig không bao giờ khớp (rơi xuống "other") và nếu rig là target-id thì trả thẳng target-id thô ("jm1") thay vì mã rig ("5128") khiến upRigCheck báo trộn rig vô nghĩa (gợi ý chính target đang dùng). Nay: mã rig trả thẳng, target-id trả map[rig], giá trị khác rơi xuống nhánh cuối như cũ. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_2130_C/lab/, extract.py + make_new.py + harness.js): parity 128/128 cấu hình reachable (id thường + personal có base/rig null như app tạo) + fuzz 5000/5000 GIỐNG HỆT; 8/8 ca rig-only sửa đúng (5128/711/other/jm1->5128/harmanOE->711/soundguys->5128/rtings->other/base bogus+5128); upRigCheck("5128","personal",{rig:"jm1"}): mismatch vô nghĩa -> ok. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
+  if (id === "personal" && targets && targets.personal && targets.personal.rig){
+    var _pr = targets.personal.rig;
+    if (_pr === "711" || _pr === "5128" || _pr === "other") return _pr;
+    if (map[_pr]) return map[_pr];
+  }
   return map[id] || "other";
 }
 function upRigCheck(measRig, targetId, targets){
