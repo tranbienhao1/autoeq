@@ -1358,6 +1358,37 @@ function loudGainsFor(listen, ref, fs){
       if (!ok) break;
       if (maxStep < 0.01) break;
     }
+    /* (vòng tự động 00:54, hướng C — ÁP DỤNG, vá code): đánh bóng tọa độ sau Gauss-Newton khi có section kẹp ±15 dB — Jacobian GN dùng sai phân hữu hạn (+0,05 dB qua tỉ số section) và logic ghim section bão hòa (maxStep chỉ xét section chưa ghim) khiến GN dừng ở điểm bất động của Jacobian xấp xỉ chứ không phải cực tiểu thật của RMS trên lưới ISO 29 điểm: đo độc lập bằng tìm kiếm tọa độ đa khởi đầu (lab hidden_files/run_20261129_0054_C/lab/) cho thấy ở các cặp bão hòa GN kém tối ưu tới 0,30 dB RMS29 (20/80: 5,6286→5,3282; 30/80: 3,8786→3,6937; 40/80: 1,9358→1,8615), trong khi tăng vòng GN (40 vòng, ngưỡng 0,001) không cải thiện gì (điểm bất động thật). Nay sau vòng GN, CHỈ khi có section |g|===15, chạy xuống dốc tọa độ (bước [2,1,0.5,0.25,0.1,0.05] dB, kẹp ±15 dB, chỉ chấp nhận khi tổng bình phương phần dư trên lưới ISO 29 điểm giảm nghiêm ngặt, tính bằng đúng loudRespDbT/rbjCoeffs như vòng GN) — mọi cặp không bão hòa giữ nguyên từng bit (khối đánh bóng không chạy); trên lưới 100 cặp phon {10..100}² × 3 fs (44,1/48/96 kHz): 120/300 cấu hình cải thiện (max 0,398 dB), 0 tệ hơn, mọi cấu hình thay đổi đều có section kẹp, neo psV1 60/80 giữ nguyên RMS 0,4002101769/max 0,9686386245 (gains giống từng bit). Chi phí thêm chỉ ở chế độ bão hòa (~0,8 ms/lần fit lạnh đo trên VM); đường thường không đổi. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
+    {
+      var _pPinned = false;
+      for (k=0;k<n;k++) if (g[k] === 15 || g[k] === -15){ _pPinned = true; break; }
+      if (_pPinned){
+        var _pSteps = [2,1,0.5,0.25,0.1,0.05];
+        var _pLt = loudTrigFor(ISO_TRIG, grid, fs);
+        var _pSe = function(gg){
+          var _cc = [null,null,null,null,null,null], _k2;
+          for (_k2=0;_k2<n;_k2++) _cc[_k2] = gg[_k2] !== 0 ? rbjCoeffs(LOUD_SECS[_k2].type, LOUD_SECS[_k2].freq, gg[_k2], LOUD_SECS[_k2].q, fs) : null;
+          var _se = 0;
+          for (var _i2=0;_i2<grid.length;_i2++){
+            var _e = loudRespDbT(_cc, gg, _pLt[4*_i2], _pLt[4*_i2+1], _pLt[4*_i2+2], _pLt[4*_i2+3]) - target[_i2];
+            _se += _e*_e;
+          }
+          return _se;
+        };
+        var _pBest = _pSe(g);
+        for (var _s2=0;_s2<_pSteps.length;_s2++){
+          var _st=_pSteps[_s2], _imp=true, _gd=0;
+          while (_imp && _gd++<20){
+            _imp=false;
+            for (var _k3=0;_k3<n;_k3++) for (var _d3=-1;_d3<=1;_d3+=2){
+              var _old=g[_k3], _nv=_old+_d3*_st; if(_nv>15)_nv=15; if(_nv<-15)_nv=-15; if(_nv===_old)continue;
+              g[_k3]=_nv; var _r=_pSe(g);
+              if (_r<_pBest){ _pBest=_r; _imp=true; } else g[_k3]=_old;
+            }
+          }
+        }
+      }
+    }
     for (k=0;k<n;k++) if (!isFinite(g[k])) g[k] = 0;
   }
   LOUD_FIT_CC.key = key; LOUD_FIT_CC.v = g.slice();
