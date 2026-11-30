@@ -3075,6 +3075,9 @@ function aePrepare(pts, smoothMode){
     var _p = pts[_pi];
     if (!_p || typeof _p[0] !== "number" || !isFinite(_p[0]) || _p[0] <= 0 || typeof _p[1] !== "number" || !isFinite(_p[1]))
       throw new TypeError("aePrepare: điểm đo không hợp lệ tại chỉ số " + _pi + " (cần freqHz hữu hạn > 0 và dB hữu hạn)");
+    /* (vòng tự động 04:34 nhóm A): gác thứ tự — pts chưa sắp hoặc trùng tần số trước đây nuốt im lặng thành đường cong hằng 0 (aeInterp giả định tăng dần). Mọi caller production đều đã sắp (aeParseMeasurement sort+dedup, knots DB qua dbValidateVals/aeSamplePoints) nên đường hợp lệ giữ nguyên từng bit. */
+    if (_pi > 0 && _p[0] <= pts[_pi - 1][0])
+      throw new TypeError("aePrepare: tần số phải tăng nghiêm ngặt tại chỉ số " + _pi + " (pts chưa sắp hoặc trùng tần số)");
   }
   var norm = aeInterp(pts, 1000);
   var ptsN = pts.map(function(p){ return [p[0], p[1]-norm]; });
