@@ -267,11 +267,15 @@ for (var _ng = 0; _ng < _aeNullGridN; _ng++){ var _nf = AE_FMIN*Math.pow(2, _ng/
 function aeDetectNulls(points){
   var PO=96, n=Math.round(Math.log2(AE_FMAX/AE_FMIN)*PO)+1, freqs=[], raw=[], i;
   var _logK=null, _useFast=false;
+  /* (vòng tự động 05:54 nhóm A): two-pointer cho vòng lưới nội suy của aeDetectNulls — lưới _aeNullGridF tăng nghiêm ngặt nên đoạn chứa f chỉ tiến về phía trước; trước đây mỗi điểm lưới (958 điểm) chạy tìm kiếm nhị phân O(log n) trên knots, nay khi knots đã sắp (kiểm tra trong vòng dựng logK, chỉ đọc) dùng con trỏ đơn điệu _tpLo với cùng chỉ số lo/hi và cùng biểu thức _t nên raw GIỐNG TỪNG BIT; knots chưa sắp rơi về tìm kiếm nhị phân gốc nguyên vẹn. Đo lab: vòng lưới 0,125->0,055 ms (2,3x), aeDetectNulls ~0,30->~0,23 ms. */
+  var _sorted=true, _prevF=0, _tpLo=0;
   if (Array.isArray(points) && points.length>=2){
     _useFast=true; _logK=new Array(points.length);
     for (var _ki=0; _ki<points.length; _ki++){
       var _kf = points[_ki] && points[_ki][0];
       if (!(typeof _kf==="number" && isFinite(_kf) && _kf>0)){ _useFast=false; break; }
+      if (_ki>0 && _kf < _prevF) _sorted=false;
+      _prevF=_kf;
       _logK[_ki]=Math.log(_kf);
     }
   }
@@ -279,6 +283,12 @@ function aeDetectNulls(points){
     if (!_useFast){ raw.push(aeInterp(points, f)); }
     else if (f <= points[0][0]){ raw.push(points[0][1]); }
     else if (f >= points[points.length-1][0]){ raw.push(points[points.length-1][1]); }
+    else if (_sorted){
+      while (_tpLo+1<points.length && points[_tpLo+1][0]<=f) _tpLo++;
+      var _hi=_tpLo+1;
+      var _t=(_aeNullGridLogF[i]-_logK[_tpLo])/(_logK[_hi]-_logK[_tpLo]);
+      raw.push(points[_tpLo][1] + _t*(points[_hi][1]-points[_tpLo][1]));
+    }
     else {
       var _lo=0, _hi=points.length-1;
       while (_hi-_lo>1){ var _m=(_lo+_hi)>>1; if (points[_m][0]<=f) _lo=_m; else _hi=_m; }
