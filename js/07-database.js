@@ -1962,6 +1962,14 @@ function geqSolveGauss(A, y){
 }
 /* (vòng tự động 15:26, hướng A — ÁP DỤNG, vá code): chuyển vị vòng tính targets trong geqFit — trước đây mỗi điểm lưới tính lượng giác rồi cộng dồn qua mọi band (đọc lại hệ số 5 trường của từng band cho MỌI điểm lưới); nay tính lượng giác MỘT lần cho cả lưới vào 4 mảng Float64Array (_tgCw/_tgSw/_tgCw2/_tgSw2, đúng biểu thức gốc), rồi vòng ngoài duyệt band (đọc hệ số _b0.._a2 MỘT lần/band) và vòng trong duyệt lưới cộng dồn targets[g] theo đúng thứ tự band 0..n-1 như cũ (0 + band0 + band1 ...), sau đó vòng trọng số/AtA duyệt lại lưới theo đúng thứ tự g như cũ nên AtY/AtA cộng dồn giống hệt; biểu thức nr/ni/dr/di và 4.342944819032518*Math.log(Math.max(...)) giữ nguyên từng toán hạng nên targets và mọi kết quả sau đó GIỐNG TỪNG BIT. Lab Node trên hàm thật trích verbatim (make_geq.py + probe_geq.js trong hidden_files/run_20261123_1524_A/, 2 lần chạy độc lập): parity 8/8 cấu hình GIỐNG TỪNG BIT cả 2 lần (Object.is trên gains/rms/max/maxFreq/points; gồm 10/20 band × GEQ 10/31 × fs 44100/48000/96000, band tắt/gain 0/null/NaN, mảng rỗng, 1 band, cực đoan gain ±45/freq 5–25000 Hz/Q 0,01–50, fixedFreqs trùng); tốc độ paired-median xen kẽ 15 vòng × 100 rep: lần 1 F1 1,0138× thắng 11/15, F2 1,0067× thắng 11/15, F3 1,0226× thắng 13/15; lần 2 F1 1,0289× thắng 13/15, F2 1,0148× thắng 11/15, F3 1,0251× thắng 14/15 — cải thiện ổn định cả 2 lần trên mọi workload. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. */
 function geqFit(bands, fixedFreqs, fs){
+  /* (vong tu dong 18:54, huong A): gac dau vao geqFit - fault-injection lan dau tren duong vao geqFit cho thay: bands=42 tra ve gains 0/rms=0 "khop hoan hao" gia (bands.length undefined nen moi vong khong chay), fixedFreqs=[] tra ve freqs/gains rong nhung rms=2.81, fs=0/NaN/null tra ve toan bo gains NaN im lang (file GraphicEQ xuat ra se chua NaN), fixedFreqs chua NaN tra ve freqs chua null. Nay nem TypeError ro rang ngay dau ham; duong vao hop le (ke ca bands rong, fixedFreqs 1 phan tu, fixedFreqs chua sap thu tu) khong doi hanh vi tung bit. */
+  if (!bands || typeof bands.length !== "number" || !fixedFreqs || typeof fixedFreqs.length !== "number" || fixedFreqs.length < 1)
+    throw new TypeError("geqFit: bands/fixedFreqs phai la mang co thuoc tinh length, fixedFreqs it nhat 1 tan so");
+  for (var _gf = 0; _gf < fixedFreqs.length; _gf++)
+    if (!isFinite(fixedFreqs[_gf]) || fixedFreqs[_gf] <= 0)
+      throw new TypeError("geqFit: fixedFreqs[" + _gf + "] khong phai tan so huu han > 0");
+  if (typeof fs !== "number" || !isFinite(fs) || fs <= 0)
+    throw new TypeError("geqFit: fs phai la so huu han > 0");
   var grid = aeGridFreqs(), m = fixedFreqs.length, i, j, g;
   var AtA = [], AtY = [];
   for (i = 0; i < m; i++){ AtA.push(new Array(m).fill(0)); AtY.push(0); }
