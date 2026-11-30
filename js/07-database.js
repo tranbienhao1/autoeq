@@ -227,8 +227,10 @@ function dbDecodeV(s){
   }
   return out;
 }
+/* --- vòng tự động 17:30 nhóm D (bản đa file): loại chuỗi v độ dài lẻ trong kiểm định kho — ÁP DỤNG, vá code. Codec base36 lưu mỗi giá trị bằng đúng 2 ký tự (dbEncodeV luôn sinh độ dài chẵn) nên v độ dài lẻ chỉ có thể do dữ liệu hỏng; trước đây dbDecodeV bỏ qua ký tự cuối lặng lẽ và dbValidateVals chỉ thấy 121 giá trị nên mục hỏng 243 ký tự vẫn qua kiểm định và vào kho. Nay cả 3 điểm kiểm định (dbValidateEntry, dbBuildPhones, dbExtAddEntries) loại e.v độ dài lẻ với lý do "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)" trước khi giải mã. Cùng lượt, fault-injection còn lộ dbBuildPhones đọc e.n/e.s không gác null trong nhánh loại mục (mục null làm ném TypeError, sập toàn bộ vòng dựng kho vì IIFE không có try/catch) — nay gác (e && e.n)/(e && e.s) như dbExtAddEntries. Lab (hidden_files/run_20261130_1730_D/lab/, hàm trích verbatim + harness phẳng single-realm, 2 lần chạy độc lập): fault-injection audit lần đầu trên đường kiểm định kho — trước vá: v 243 ký tự ACCEPT (vào kho) và mục null sập IIFE; sau vá: cả hai bị loại đúng lý do, vòng dựng kho tiếp tục; toàn bộ 5.000 mục DB_RAW thật (đều dài 242 ký tự, không mục null) vẫn 5.000/5.000 vào kho, knots checksum 34506.09999999999 không đổi; self-check pack (2 hợp lệ + lệch lưới/NaN/trùng) giữ nguyên 2 vào/3 loại. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
 function dbValidateEntry(e){
   if (!e || !e.n || typeof e.v !== "string") return "thiếu trường dữ liệu";
+  if (e.v.length % 2) return "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
   return dbValidateVals(dbDecodeV(e.v));
 }
 /* (vòng tự động 07:01 ngày 2026-11-24, hướng D — ÁP DỤNG, vá code, bản đa file): dbBuildPhones trước đây giải mã e.v HAI lần cho mỗi mục (dbValidateEntry tự decode, rồi dbBuildPhones lại decode để dựng knots) — 5.000 mục × 121 điểm = 605.000 lần parseInt/substr thừa mỗi lần mở trang. Nay tách phần kiểm tra trên mảng đã giải mã thành dbValidateVals(vals) (giữ nguyên từng thông điệp lỗi/thứ tự kiểm tra; min/max tính bằng vòng lặp thay Math.min.apply — mọi giá trị đã qua kiểm tra hữu hạn nên kết quả giống hệt, kể cả chuỗi thông báo toFixed), dbValidateEntry giữ nguyên chữ ký/hành vi bằng cách decode rồi ủy quyền, và dbBuildPhones giải mã MỘT lần rồi dùng chung vals cho cả kiểm tra lẫn dựng knots. Lab (hidden_files/run_20261124_0701_D/, extract verbatim + harness.js + bench.js, 2 lần bench độc lập): parity 16.075/16.075 GIỐNG TỪNG BIT cả 2 lần (toàn bộ 5.000 mục DB_RAW thật + biên null/undefined/non-object, v không phải chuỗi, chuỗi lệch độ dài/lẻ ký tự, ký tự không hợp lệ base36 gây NaN, cực trị ±69,5/-60 dB, 3.000 fuzz, quét đặc biệt 0/-0/NaN/±Infinity/1e308/subnormal); tốc độ paired-median xen kẽ 15 vòng trên 5.000 mục thật: lần 1 W1 validate+decode 1,9708x (15/15), W2 vòng dựng kho đầy đủ 1,9557x (15/15); lần 2 W1 2,0004x (15/15), W2 1,5017x (14/15) — cải thiện ổn định mọi workload cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
@@ -356,6 +358,7 @@ function dbExtAddEntries(entries, targetList, seen, opts){
     entries.forEach(function(e){
       var err, vals;
       if (!e || !e.n || typeof e.v !== "string") err = "thiếu trường dữ liệu";
+      else if (e.v.length % 2) err = "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
       else { vals = dbDecodeV(e.v); err = dbValidateVals(vals); }
       if (err){ rejected.push({ n: (e && e.n) || "(không tên)", s: (e && e.s) || "?", r: err }); return; }
       var key = ((e.n || "") + "|" + (e.s || "")).toLowerCase();
@@ -700,8 +703,9 @@ var DB_RUNTIME_REJECTED = [];
   raw.forEach(function(e){
     var err, vals;
     if (!e || !e.n || typeof e.v !== "string") err = "thiếu trường dữ liệu";
+    else if (e.v.length % 2) err = "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
     else { vals = dbDecodeV(e.v); err = dbValidateVals(vals); }
-    if (err){ DB_RUNTIME_REJECTED.push({ n: e.n || "(không tên)", s: e.s || "?", r: err }); return; }
+    if (err){ DB_RUNTIME_REJECTED.push({ n: (e && e.n) || "(không tên)", s: (e && e.s) || "?", r: err }); return; }
     var key = (e.n + "|" + e.s).toLowerCase();
     if (seen[key]){ DB_RUNTIME_REJECTED.push({ n: e.n, s: e.s, r: "trùng tên + nguồn trong dữ liệu đã nhúng" }); return; }
     seen[key] = 1;
