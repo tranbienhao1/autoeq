@@ -394,6 +394,20 @@ var AE_SHELF_CAP = 0; /* cap mem tan so lowshelf (Hz) cho luot song song kep mem
 function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCoef, shelfFreq, contBands, anchorShelf, stepScale, fs){
   var t0 = (typeof performance!=="undefined"? performance.now() : Date.now());
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS; /* Pha A/C 2026-11-07: solver theo sample rate that; mac dinh 48000. */
+  /* (vong tu dong 17:38, huong A): gac dau vao aeSolveSingle - fault-injection lan dau tren duong vao solver cho thay: freqs/errDb/weights null nem TypeError kho hieu tu sau trong ham, freqs=42 tra ve rac im lang (totalLen=1), errDb/weights ngan hon luoi lam solver "thanh cong" voi EQ 0 dB (errDb[i]=undefined -> NaN -> fixedPoint ngay), contBands co muc null/42 nem loi sau hoac tra ve checksum NaN, nBands<2/NaN im lang tra ve EQ 2 band khac so band yeu cau. Nay nem TypeError ro rang ngay dau ham; duong vao hop le (ke ca NaN/Infinity/mang thua, errDb/weights dai hon luoi, nBands chuoi so, contBands rong) khong doi hanh vi tung bit. Guard nam trong than ham nen AE_WORKER_SRC (dung tu .toString()) giu nguyen parity Worker. */
+  if (!freqs || typeof freqs.length !== "number" || !errDb || typeof errDb.length !== "number" || !weights || typeof weights.length !== "number")
+    throw new TypeError("aeSolveSingle: freqs/errDb/weights phai la mang co thuoc tinh length");
+  if (errDb.length < freqs.length || weights.length < freqs.length)
+    throw new TypeError("aeSolveSingle: errDb/weights ngan hon freqs (thieu du lieu luoi)");
+  if (contBands){
+    if (!Array.isArray(contBands))
+      throw new TypeError("aeSolveSingle: contBands phai la mang band");
+    for (var _cb = 0; _cb < contBands.length; _cb++)
+      if (!contBands[_cb] || typeof contBands[_cb] !== "object")
+        throw new TypeError("aeSolveSingle: contBands[" + _cb + "] khong phai object band");
+  }
+  if (!contBands && !(nBands >= 2))
+    throw new TypeError("aeSolveSingle: nBands phai >= 2 khi khong co contBands");
   var n=freqs.length, bands=[], i, k;
   if (contBands){
     bands = contBands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
