@@ -3083,6 +3083,9 @@ function aePrepare(pts, smoothMode){
   var ptsN = pts.map(function(p){ return [p[0], p[1]-norm]; });
   var rawG = AE.freqs.map(function(f){ return aeInterp(ptsN, f); });
   var sm = aeSmooth(rawG, AE.freqs, AE_SMOOTH_MODES[smoothMode] || AE_SMOOTH_MODES.psycho);
+  /* (vòng tự động 04:54 nhóm A): gác tràn — đầu vào hữu hạn cực đoan (vd dB ~1e308) vượt qua gác NaN/Inf và gác thứ tự nhưng tràn trong phép trừ chuẩn hoá hoặc tổng cửa sổ của aeSmooth, trả sm Infinity/NaN im lặng cho solver (đo lab: plateau 1e308 -> 154/241 điểm sm không hữu hạn; norm-overflow/alternating -> 240/241 NaN). Nay ném TypeError rõ ràng; đường hợp lệ giữ nguyên từng bit (chỉ thêm vòng kiểm tra, không đổi phép tính). */
+  for (var _si = 0; _si < sm.length; _si++)
+    if (!isFinite(sm[_si])) throw new TypeError("aePrepare: đường cong sau làm mượt không hữu hạn tại chỉ số " + _si + " (tràn số từ giá trị đo cực đoan)");
   var nulls = aeDetectNulls(ptsN);
   return { ptsN:ptsN, rawG:rawG, sm:sm, nulls:nulls };
 }
