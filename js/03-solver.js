@@ -293,7 +293,7 @@ function aeDetectNulls(points){
     if (depth[i] > 5){
       var j=i; while (j<n && depth[j]>5) j++;
       var pk=i; for (var k=i;k<j;k++) if (depth[k]>depth[pk]) pk=k;
-      if (depth[pk] > 10){
+      if (isFinite(depth[pk]) && depth[pk] > 10){ /* vòng tự động 02:52 nhóm A: chặn null giả depth=Infinity từ điểm đo cực đoan (1e308 tràn trong aeSmooth) — đường hữu hạn giữ nguyên từng bit */
         var half = depth[pk]/2, a=pk, b=pk;
         while (a>i && depth[a]>half) a--; while (b<j-1 && depth[b]>half) b++;
         /* Pha C 2026-11-07: dem rong bang SO BUOC luoi (1/96 oct) thay vi so
