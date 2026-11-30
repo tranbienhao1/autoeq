@@ -1022,12 +1022,16 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
    mặc định 0,06 để các lời gọi so sánh liên-band (bestOf) và kiểm chứng QA
    giữ nguyên tuyệt đối; chỉ aeSolve nội bộ truyền rc của chính nó. */
 /* (vong tu dong 09:24, huong A): thay bands.forEach bang vong for thuong trong aeSolveObjective — bo 1 closure moi lan goi (aeSolveObjective duoc goi hang tram lan/lan aeSolve de chon ung vien); vong for doc bands[i] theo dung thu tu 0..n-1, giu nguyen tung toan hang/thu tu cong cua reg, va bo qua lo thua (i in bands) dung nhu forEach (phan tu undefined tuong minh van nem loi cu). Moi ket qua GIONG TUNG BIT theo cau truc. */
+/* vòng tự động 01:24 nhóm A: gác đầu vào aeSolveObjective bằng TypeError rõ ràng (fault-injection lần đầu trên cửa vào objective; anchor bit-identical, timing thực tế không đổi đáng kể). */
 function aeSolveObjective(bands, total, errDb, weights, regCoef){
+  if(!bands || !total || !errDb || !weights || typeof bands.length!=="number" || typeof total.length!=="number" || typeof errDb.length!=="number" || typeof weights.length!=="number" || errDb.length<1 || total.length!==errDb.length || weights.length!==errDb.length || (regCoef!==null && regCoef!==undefined && (typeof regCoef!=="number" || !isFinite(regCoef)))) throw new TypeError("aeSolveObjective: invalid arguments");
   var sumW=0, ss=0, i;
   for (i=0;i<errDb.length;i++){ var e=errDb[i]-total[i]; ss+=weights[i]*e*e; sumW+=weights[i]; }
   var reg=0;
-  for (i=0;i<bands.length;i++){ if(!(i in bands)) continue; var b=bands[i]; reg+=(b.gain/12)*(b.gain/12); var qp=Math.max(0,b.q-4); reg+=0.15*qp*qp; }
-  return ss/Math.max(1e-9,sumW) + (regCoef===null||regCoef===undefined?0.06:regCoef)*reg;
+  for (i=0;i<bands.length;i++){ if(!(i in bands)) continue; var b=bands[i]; if(!b || !isFinite(b.gain) || !isFinite(b.q)) throw new TypeError("aeSolveObjective: invalid band at index "+i); reg+=(b.gain/12)*(b.gain/12); var qp=Math.max(0,b.q-4); reg+=0.15*qp*qp; }
+  var out = ss/Math.max(1e-9,sumW) + (regCoef===null||regCoef===undefined?0.06:regCoef)*reg;
+  if(!isFinite(out)) throw new TypeError("aeSolveObjective: non-finite result");
+  return out;
 }
 /* --- Do hoi tu 4 ung vien duong 20 band + dung luong fan-out de quy (vong tu dong 15:44, huong A; y tuong luot 15:02/15:37):
    4 ung vien y het aeSolve duong 20 band (lam 0.1/0.3 x shelf 105/55, p0=6, rc=0.06, fs=48000), 22 fixture tai nghe that x harmanOE/harmanIE, chay 1 lan (xac dinh; luot 15:02 da kiem chung tinh xac dinh 2 lan o duong 10 band):
