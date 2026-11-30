@@ -53,7 +53,51 @@ var AE_TARGETS = {
   oratoryInEar: { name:"oratory1990 In-Ear", note:"Target in-ear của oratory1990 (bản in-ear của cùng tác giả với target Optimum Hifi over-ear) — dữ liệu gốc từ repo AutoEq (targets/oratory1990 in-ear.csv), resample về knot khi đóng gói app; bass shelf ~+8 dB, peak 3,5 kHz ~+7,7 dB", knots:[
     [20,8.3],[30,8.2],[50,8.0],[80,7.0],[100,6.2],[150,3.8],[200,2.1],[300,0.2],[400,-0.3],[500,-0.3],[700,-0.3],[1000,0.0],[1500,1.2],[2000,4.1],[2500,6.5],[3000,7.6],[3500,7.7],[4000,7.4],[5000,6.7],[6000,6.0],[7000,5.3],[8000,3.5],[9000,1.5],[10000,-0.4],[12000,-3.7],[14000,-6.6],[16000,-9.1],[18000,-11.9],[20000,-15.5]]},
   diffuseField5128: { name:"Diffuse Field (B&K 5128)", note:"Target trường khuếch tán đo trên đầu giả B&K 5128 — dữ liệu gốc từ repo AutoEq (targets/Diffuse field 5128.csv), resample về knot khi đóng gói app; khác JM-1 (đây là đáp tuyến DF thô của 5128, bass thấp hơn ~4 dB và peak 3 kHz cao hơn ~6 dB so với JM-1)", knots:[
-    [20,-4.2],[30,-4.2],[50,-4.1],[80,-4.0],[100,-3.9],[150,-3.7],[200,-3.5],[300,-3.0],[400,-2.4],[500,-1.8],[700,-0.4],[1000,0.0],[1500,2.4],[2000,5.9],[2500,10.0],[3000,12.4],[3500,11.2],[4000,10.1],[5000,9.1],[6000,8.1],[7000,7.7],[8000,8.4],[9000,4.8],[10000,4.4],[12000,1.6],[14000,0.8],[16000,-0.1],[18000,-3.0],[20000,-5.3]]}
+    [20,-4.2],[30,-4.2],[50,-4.1],[80,-4.0],[100,-3.9],[150,-3.7],[200,-3.5],[300,-3.0],[400,-2.4],[500,-1.8],[700,-0.4],[1000,0.0],[1500,2.4],[2000,5.9],[2500,10.0],[3000,12.4],[3500,11.2],[4000,10.1],[5000,9.1],[6000,8.1],[7000,7.7],[8000,8.4],[9000,4.8],[10000,4.4],[12000,1.6],[14000,0.8],[16000,-0.1],[18000,-3.0],[20000,-5.3]]},
+  flat: { name:"Flat", note:"Target phẳng 0 dB toàn dải (targets/zero.csv của AutoEq) — tham chiếu trung tính tuyệt đối, solver sẽ ép đáp tuyến về phẳng; dùng để so sánh/kiểm tra, không phải target nghe nhạc", knots:[
+    [20,0.0],[30,0.0],[50,0.0],[80,0.0],[100,0.0],[150,0.0],[200,0.0],[300,0.0],[400,0.0],[500,0.0],[700,0.0],
+    [1000,0.0],[1500,0.0],[2000,0.0],[2500,0.0],[3000,0.0],[3500,0.0],[4000,0.0],[5000,0.0],[6000,0.0],[7000,0.0],[8000,0.0],
+    [9000,0.0],[10000,0.0],[12000,0.0],[14000,0.0],[16000,0.0],[18000,0.0],[20000,0.0]]},
+  autoEqInEar: { name:"AutoEq in-ear", note:"Target in-ear tổng quát của AutoEq (dùng cho nhiều tai nghe in-ear 711) — dữ liệu gốc từ repo AutoEq (targets/AutoEq in-ear.csv, bản without-bass phẳng bass -1,6 dB) + bass boost low-shelf +8 dB @105 Hz Q0,7 (chuẩn AutoEq webapp) khi đóng gói app; resample về knot 29 điểm", knots:[
+    [20,6.4],[30,6.3],[50,5.9],[80,4.3],[100,2.8],[150,0.1],[200,-0.9],[300,-1.4],[400,-1.3],[500,-1.2],[700,-0.7],
+    [1000,0.0],[1500,2.2],[2000,5.0],[2500,7.1],[3000,7.8],[3500,7.7],[4000,7.2],[5000,6.3],[6000,5.7],[7000,4.7],[8000,3.1],
+    [9000,1.2],[10000,-0.9],[12000,-4.5],[14000,-7.3],[16000,-9.9],[18000,-14.2],[20000,-20.3]]},
+  crinacleHarmanOE2018: { name:"crinacle EARS + 711 Harman over-ear 2018", note:"Target lai crinacle EARS + 711 cho Harman Over-Ear 2018 (đo trên rig crinacle EARS kết hợp 711) — dữ liệu gốc từ repo AutoEq (targets/crinacle EARS + 711 Harman over-ear 2018.csv, full kèm bass), resample về knot khi đóng gói app; lưu ý đỉnh 9 kHz +7,3 dB là đặc tính của dữ liệu gốc EARS", knots:[
+    [20,1.6],[30,2.1],[50,2.0],[80,1.2],[100,-0.1],[150,-1.4],[200,-2.1],[300,-1.6],[400,-1.0],[500,-0.8],[700,-0.2],
+    [1000,0.0],[1500,2.0],[2000,5.6],[2500,9.1],[3000,9.4],[3500,7.0],[4000,5.4],[5000,2.3],[6000,5.0],[7000,3.4],[8000,2.1],
+    [9000,7.3],[10000,3.8],[12000,-5.7],[14000,-4.9],[16000,-9.7],[18000,-13.2],[20000,-21.7]]},
+  diffuseField5128Tilt: { name:"Diffuse Field 5128 (-1 dB/oct)", note:"Target trường khuếch tán B&K 5128 với độ nghiêng -1 dB/octave (bản FiiO/AutoEq webapp) — dữ liệu gốc từ repo AutoEq (targets/Diffuse field 5128 -1dB per octave.csv, bassBoost 0 dB nên dùng nguyên bản), resample về knot khi đóng gói app; khác diffuseField5128 (bản không nghiêng)", knots:[
+    [20,1.4],[30,0.9],[50,0.2],[80,-0.3],[100,-0.6],[150,-1.0],[200,-1.1],[300,-1.2],[400,-1.1],[500,-0.8],[700,0.1],
+    [1000,0.0],[1500,1.9],[2000,4.9],[2500,8.7],[3000,10.8],[3500,9.4],[4000,8.1],[5000,6.7],[6000,5.5],[7000,4.9],[8000,5.4],
+    [9000,1.7],[10000,1.1],[12000,-2.0],[14000,-3.0],[16000,-4.1],[18000,-7.1],[20000,-9.6]]},
+  harmanIE2019autoeq: { name:"Harman In-Ear 2019 (AutoEq)", note:"Target Harman In-Ear 2019 bản dữ liệu gốc AutoEq (targets/Harman in-ear 2019.csv, full kèm bass) — khác harmanIE v2 thủ công hiện có (RMS lệch 4,80 dB, treble trên 8 kHz rơi mạnh hơn nhiều); resample về knot khi đóng gói app", knots:[
+    [20,7.6],[30,7.7],[50,6.7],[80,4.2],[100,2.8],[150,0.4],[200,-1.0],[300,-1.7],[400,-1.6],[500,-1.4],[700,-0.9],
+    [1000,0.0],[1500,2.6],[2000,5.8],[2500,8.3],[3000,9.3],[3500,9.3],[4000,8.9],[5000,7.7],[6000,6.8],[7000,5.4],[8000,3.6],
+    [9000,1.5],[10000,-0.8],[12000,-4.6],[14000,-7.5],[16000,-10.2],[18000,-14.5],[20000,-20.6]]},
+  harmanOE2018autoeq: { name:"Harman Over-Ear 2018 (AutoEq)", note:"Target Harman Over-Ear 2018 bản dữ liệu gốc AutoEq (targets/Harman over-ear 2018.csv, full kèm bass) — khác harmanOE thủ công hiện có (RMS lệch 5,20 dB, treble trên 8 kHz rơi mạnh hơn nhiều); resample về knot khi đóng gói app", knots:[
+    [20,3.9],[30,4.0],[50,3.3],[80,2.0],[100,1.0],[150,-0.9],[200,-2.0],[300,-1.7],[400,-1.1],[500,-0.8],[700,-0.3],
+    [1000,0.0],[1500,2.1],[2000,5.3],[2500,7.4],[3000,8.3],[3500,8.6],[4000,8.2],[5000,6.4],[6000,5.1],[7000,3.8],[8000,2.4],
+    [9000,1.0],[10000,-0.7],[12000,-4.2],[14000,-7.0],[16000,-9.2],[18000,-13.7],[20000,-22.9]]},
+  hmsAutoEqInEar: { name:"HMS II.3 AutoEq in-ear", note:"Target in-ear tổng quát AutoEq đo trên rig HMS II.3 (Headphone.com Legacy/Innerfidelity/RTINGS) — dữ liệu gốc từ repo AutoEq (targets/HMS II.3 AutoEq in-ear.csv, bản without-bass) + bass boost low-shelf +8 dB @105 Hz Q0,7 khi đóng gói app; resample về knot", knots:[
+    [20,6.1],[30,6.1],[50,5.7],[80,4.0],[100,2.5],[150,-0.2],[200,-1.2],[300,-1.7],[400,-1.6],[500,-1.4],[700,-0.9],
+    [1000,0.0],[1500,2.6],[2000,6.0],[2500,8.3],[3000,8.8],[3500,8.3],[4000,7.5],[5000,6.0],[6000,4.3],[7000,1.6],[8000,1.4],
+    [9000,0.4],[10000,-1.4],[12000,-4.9],[14000,-7.6],[16000,-10.2],[18000,-14.5],[20000,-20.5]]},
+  hmsHarmanIE2019: { name:"HMS II.3 Harman in-ear 2019", note:"Target Harman In-Ear 2019 đo trên rig HMS II.3 — dữ liệu gốc từ repo AutoEq (targets/HMS II.3 Harman in-ear 2019 without bass.csv, chỉ có bản without-bass) + bass boost low-shelf +9,5 dB @105 Hz Q0,7 (chuẩn AutoEq webapp) khi đóng gói app; resample về knot; treble đã được rig HMS II.3 bù trừ riêng nên khác bản 711", knots:[
+    [20,7.8],[30,7.9],[50,6.8],[80,4.2],[100,2.8],[150,0.3],[200,-1.1],[300,-1.9],[400,-1.8],[500,-1.6],[700,-1.1],
+    [1000,0.0],[1500,3.0],[2000,6.8],[2500,9.5],[3000,10.3],[3500,9.9],[4000,9.2],[5000,7.4],[6000,5.4],[7000,2.3],[8000,1.9],
+    [9000,0.7],[10000,-1.3],[12000,-4.9],[14000,-7.8],[16000,-10.5],[18000,-14.8],[20000,-20.9]]},
+  hmsHarmanOE2018: { name:"HMS II.3 Harman over-ear 2018", note:"Target Harman Over-Ear 2018 đo trên rig HMS II.3 — dữ liệu gốc từ repo AutoEq (targets/HMS II.3 Harman over-ear 2018 without bass.csv, chỉ có bản without-bass) + bass boost low-shelf +6 dB @105 Hz Q0,7 khi đóng gói app; resample về knot", knots:[
+    [20,3.9],[30,4.0],[50,3.3],[80,2.0],[100,1.1],[150,-0.8],[200,-1.9],[300,-1.6],[400,-1.1],[500,-0.8],[700,-0.3],
+    [1000,0.0],[1500,2.0],[2000,5.1],[2500,7.1],[3000,7.9],[3500,7.9],[4000,7.1],[5000,4.2],[6000,2.2],[7000,1.5],[8000,0.9],
+    [9000,0.1],[10000,-1.3],[12000,-4.5],[14000,-7.1],[16000,-9.2],[18000,-13.7],[20000,-22.9]]},
+  jm1HarmanFilters: { name:"JM-1 with Harman filters", note:"Target JM-1 với Harman filters (bản webapp AutoEq/FiiO) — dữ liệu gốc từ repo AutoEq (targets/JM-1 with Harman treble filter.csv, bản without-bass) + bass boost low-shelf +6,5 dB @105 Hz Q0,7 khi đóng gói app; resample về knot; kiểm chứng chéo với file JM-1 with Harman filters.csv (full) lệch <0,4 dB ở bass, <0,06 dB trên 500 Hz", knots:[
+    [20,2.8],[30,2.7],[50,2.4],[80,1.2],[100,0.2],[150,-1.6],[200,-2.2],[300,-2.3],[400,-1.9],[500,-1.5],[700,-0.7],
+    [1000,0.0],[1500,2.1],[2000,4.7],[2500,7.1],[3000,8.2],[3500,8.0],[4000,6.9],[5000,4.9],[6000,4.0],[7000,4.0],[8000,3.8],
+    [9000,2.6],[10000,1.0],[12000,-1.7],[14000,-3.2],[16000,-4.5],[18000,-6.0],[20000,-8.8]]},
+  lmg5128: { name:"LMG 5128 0.6", note:"Target LMG 5128 0,6 (đo trên B&K 5128, HypetheSonics/RTINGS) — dữ liệu gốc từ repo AutoEq (targets/LMG 5128 0.6.csv, full kèm bass), resample về knot khi đóng gói app", knots:[
+    [20,4.1],[30,4.1],[50,3.4],[80,2.3],[100,1.0],[150,-1.2],[200,-1.8],[300,-1.7],[400,-1.4],[500,-1.0],[700,0.3],
+    [1000,0.0],[1500,2.2],[2000,5.2],[2500,7.8],[3000,9.7],[3500,9.2],[4000,8.8],[5000,7.9],[6000,6.6],[7000,6.2],[8000,6.8],
+    [9000,3.2],[10000,3.0],[12000,0.1],[14000,-1.9],[16000,-1.3],[18000,-4.2],[20000,-10.4]]}
 };
 
 /* ---------- Đường đo mẫu tích hợp (dữ liệu mẫu để thử ngay, không phải số đo thật của người dùng) ---------- */
