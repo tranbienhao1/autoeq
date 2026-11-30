@@ -321,10 +321,15 @@
               <select class="aesel" id="aeTarget">
                 <option value="harmanOE" selected>Harman Over-Ear 2018</option>
                 <option value="harmanIE">Harman In-Ear 2019 v2</option>
+                <option value="harmanIE2016">Harman In-Ear 2016</option>
+                <option value="harmanIE2017_1">Harman In-Ear 2017-1</option>
+                <option value="harmanIE2017_2">Harman In-Ear 2017-2</option>
+                <option value="oratoryInEar">oratory1990 In-Ear</option>
                 <option value="ief">IEF Neutral 2023</option>
                 <option value="jm1">JM-1 Diffuse Field</option>
                 <option value="diffuseField">Diffuse Field (ISO 11904-1)</option>
                 <option value="diffuseFieldKemar">Diffuse Field (GRAS KEMAR)</option>
+                <option value="diffuseField5128">Diffuse Field (B&K 5128)</option>
                 <option value="freeField">Free Field (ISO 11904-1) — xấp xỉ từ đồ thị công bố</option>
                 <option value="harmanOE2013">Harman Over-Ear 2013</option>
                 <option value="harmanOE2015">Harman Over-Ear 2015</option>
@@ -1145,7 +1150,7 @@
         <table style="margin-top:10px">
           <tr><th>Thứ tự xây dựng</th><th>Nội dung</th><th>Trạng thái</th></tr>
           <tr><td>1 · DSP Core</td><td class="mono" style="text-align:left">AudioWorklet tự viết, PEQ RBJ 10 band (mặc định) / 20 band (tự động/chọn tay), IIR/FIR, auto pre-amp, true-peak limiter, FIR Partitioned FFT Convolution, Dithering TPDF cho IR 16-bit, Chế độ Tự Động Toàn Diện mặc định BẬT, Look-ahead Brickwall True-Peak Limiter ×16 (Nhóm 1 v2)</td><td class="pass">ĐÃ XONG</td></tr>
-          <tr><td>2 · AutoEQ &amp; Target</td><td class="mono" style="text-align:left">Parser đường đo, 12 target curve (6 target lấy từ file gốc AutoEq, 2 xấp xỉ ghi nhãn rõ), RLS + Nelder–Mead, acoustic safety chống boost null</td><td class="pass">ĐÃ XONG</td></tr>
+          <tr><td>2 · AutoEQ &amp; Target</td><td class="mono" style="text-align:left">Parser đường đo, 17 target curve (11 target lấy từ file gốc AutoEq, 2 xấp xỉ ghi nhãn rõ), RLS + Nelder–Mead, acoustic safety chống boost null</td><td class="pass">ĐÃ XONG</td></tr>
           <tr><td>3 · Psychoacoustics</td><td class="mono" style="text-align:left">Loudness ISO 226, notch ống tai cá nhân, crossfeed, Dynamic EQ, preset schema v2, suy luận ống tai từ nhạc thực tế (Nhóm 2 v2)</td><td class="pass">ĐÃ XONG</td></tr>
           <tr><td>4 · Studio UI &amp; A/B/X</td><td class="mono" style="text-align:left">Kéo-thả node trên đồ thị, 60 fps, solo band, undo/redo, blind A/B/X cân LUFS BS.1770</td><td class="pass">ĐÃ XONG</td></tr>
           <tr><td>5 · Database &amp; Export</td><td class="mono" style="text-align:left">Kho đường đo + import 3 định dạng, hardware constraint solver, xuất APO/SoundSource/Wavelet/Poweramp/JamesDSP + IR WAV</td><td class="pass">ĐÃ XONG</td></tr>
