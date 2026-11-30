@@ -460,8 +460,8 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       if (!contBands[_cb] || typeof contBands[_cb] !== "object")
         throw new TypeError("aeSolveSingle: contBands[" + _cb + "] khong phai object band");
   }
-  if (!contBands && !(nBands >= 2))
-    throw new TypeError("aeSolveSingle: nBands phai >= 2 khi khong co contBands");
+  if (!contBands && (!isFinite(nBands) || !(nBands >= 2)))
+    throw new TypeError("aeSolveSingle: nBands phai la so huu han >= 2 khi khong co contBands");
   var n=freqs.length, bands=[], i, k;
   if (contBands){
     bands = contBands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
@@ -1286,6 +1286,9 @@ function aeSolveObjective(bands, total, errDb, weights, regCoef){
 /* --- Vong tu dong 05:35, huong C: AP DUNG J1 - Jacobian GN loudGainsFor bang ti so tich (pr/c_k*c_k'): fit lanh nhanh hon 1,22-1,50x (luoi 169 cap) / 1,29-1,44x (cap don, 2 lan chay), gains lech toi da 7,1e-10 dB, RMS lech <=1,5e-11 dB (trong tien le 18:13); psV1 60/80 RMS 0,4002101769/max 0,9686386245 DAT. Khong cham solver/WASM/FIR/QA; aeV1/aeV2/aeV3 khong doi theo cau truc. Bo dem luu lab-only: 1 (sau QA day du 05:29). Nhanh A van TAM DUNG. Y tuong luot ke: huong D - do measureFps/drawGraph tren pho that; hoac huong B - do lai profile 3 pha buildFirTaps. --- */
 /* --- Vong tu dong 05:58, huong C: AP DUNG J2 - tai dung ti so base trong vong GN loudGainsFor (loudRespPrT ghi ti so ra _ckA, vong k doc lai): 219/219 cap gains GIONG TUNG BIT, psV1 60/80 RMS 0,4002101769/max 0,9686386245 DAT; fit lanh cap don nhanh hon 1,04-1,48x (5/5 cap, 2 lan chay), luoi 169 cap 1,125x/1,0x; so lan danh gia section/diem luoi 18->12. Khong cham solver/WASM/FIR/QA; aeV1/aeV2/aeV3 khong doi theo cau truc. Bo dem luu lab-only: 2 (sau QA day du 05:29). Nhanh A van TAM DUNG. Y tuong luot ke: huong C - khai thac doi xung ma tran chuan A trong loudGainsFor; hoac huong D - do measureFps tren pho that. --- */
 function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
+  /* (vong tu dong 02:24, huong A): gac dau vao aeSolve - fault-injection lan dau tren cua vao aeSolve cho thay moi ca rac (freqs/errDb/weights null/ngan, nBands 0/1/NaN/undefined/am, seedBands 42/[null]/chuoi) deu da bi aeSolveSingle gac san (17:38) nem TypeError ro rang, NGOAI TRU nBands=Infinity khong co seedBands: !(Infinity>=2) la false nen lot qua, vong dung band for(i<nP) voi nP=Infinity day band vo han gay OOM (Node abort ~1s o heap 128MB). Nay gac ngay dau aeSolve (nBands phai huu han >= 2 khi khong co seedBands; duong seeded bo qua vi nBands khong duoc dung) va siet guard aeSolveSingle bang isFinite. Duong hop le (ke ca nBands chuoi so "10", seedBands hop le + nBands=Infinity) khong doi hanh vi tung bit. Guard nam trong than ham nen AE_WORKER_SRC (dung tu .toString()) giu nguyen parity Worker. */
+  if (!seedBands && (!isFinite(nBands) || !(nBands >= 2)))
+    throw new TypeError("aeSolve: nBands phai la so huu han >= 2 khi khong co seedBands");
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS; /* Pha A/C 2026-11-07: solver theo sample rate that; mac dinh 48000. */
   /* --- Solver nhận biết null 2026-10-28 (hạng mục A): aeSolveSingle suy khoảng
        null từ các điểm W=0, phạt band boost có tâm trong null ngay trong hàm
