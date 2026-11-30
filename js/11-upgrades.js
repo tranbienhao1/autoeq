@@ -1845,6 +1845,14 @@ function harmanIe13RegisterTarget(p, srcName){
   return knots;
 }
 function harmanIe13SolveAutoEq(measPts, params13, opts){
+  /* (vong tu dong 00:24, huong A): gac dau vao harmanIe13SolveAutoEq - fault-injection lan dau tren cua vao SolveAutoEq (cac luot A truoc da profile cua vao day du o 22:24 nhung chua tung bom loi) cho thay: measPts 1 diem/NaN db/NaN freq/thieu db/freq<=0/Infinity deu tra ve ket qua rac im lang (aePrepare noi suy hang so/NaN), measPts null/42/[]/chuoi/mang thua nem TypeError sau kho hieu tu aeInterp/aePrepare, opts=42 va opts.nBands=0/NaN im lang roi ve 13 band (chay solver nang vai giay), opts.nBands=Infinity gay OOM khi cap phat band. Nay kiem tra ngay dau ham (truoc RegisterTarget/aePrepare) measPts la mang >=2 diem [freqHz>0 huu han, db huu han], opts neu co phai object va opts.nBands neu co phai so huu han >=2 - nem TypeError ro rang. params13 giu nguyen ngu nghia cu (null/rac clamp ve mac dinh qua h13ClampParams, dung thiet ke upSelfCheck6). Duong vao hop le giu nguyen tung bit (guard chi doc, khong doi thu tu tinh). Lab Node tren ham that trich verbatim (funcs.js tai dung lab 2224_A da xac minh v150, bench phang single-realm run_flat.js, 2 lan chay doc lap): anchor solve2 checksum 311.9423567464446 GIONG TUNG BIT truoc/sau; 16 ca rac measPts + opts=42/nBands=0/NaN/1/-5/Infinity chuyen sang TypeError ro rang (truoc: 9 OK rac im lang, 5 nem sau kho hieu, 1 OOM). Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (guard O(n) tren measPts o dau ham, solver khong cham; gan nhat 468/482 ms ngay 2026-11-11). Luot ke: nhom B. */
+  if (!measPts || typeof measPts.length !== "number" || measPts.length < 2) throw new TypeError("harmanIe13SolveAutoEq: measPts must be an array with at least 2 points");
+  for (var _h13si = 0; _h13si < measPts.length; _h13si++){
+    var _h13sp = measPts[_h13si];
+    if (!_h13sp || typeof _h13sp[0] !== "number" || !isFinite(_h13sp[0]) || _h13sp[0] <= 0 || typeof _h13sp[1] !== "number" || !isFinite(_h13sp[1])) throw new TypeError("harmanIe13SolveAutoEq: measPts[" + _h13si + "] must be [freqHz>0 finite, db finite]");
+  }
+  if (opts !== undefined && opts !== null && typeof opts !== "object") throw new TypeError("harmanIe13SolveAutoEq: opts must be an object when provided");
+  if (opts && opts.nBands !== undefined && opts.nBands !== null && (typeof opts.nBands !== "number" || !isFinite(opts.nBands) || opts.nBands < 2)) throw new TypeError("harmanIe13SolveAutoEq: opts.nBands must be a finite number >= 2 when provided");
   opts = opts || {};
   var p = h13ClampParams(params13 || HARMAN_IE_13_DEFAULTS);
   harmanIe13RegisterTarget(p);
