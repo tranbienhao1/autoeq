@@ -218,6 +218,8 @@ function aeParseMeasurement(text){
 /* ---------- Target sau hiệu chỉnh người dùng: Tilt / Bass shelf / Ear Gain ---------- */
 function aeTargetCurve(targetId, tilt, bassDb, earDb){
   var t = AE_TARGETS[targetId]; if (!t) throw new Error("Target không tồn tại: "+targetId);
+  /* (vòng tự động 06:54 nhóm A): gác đầu vào aeTargetCurve — tilt/bassDb/earDb không phải số hữu hạn (NaN/Infinity/undefined/chuỗi/null) trước đây lan thành đường cong target toàn NaN im lặng, đầu độc solver; nay ném TypeError rõ ràng. Đường hợp lệ (aeAdj luôn chuẩn hoá về số hữu hạn) giữ nguyên từng bit. --- */
+  if (!(typeof tilt==="number" && isFinite(tilt) && typeof bassDb==="number" && isFinite(bassDb) && typeof earDb==="number" && isFinite(earDb))) throw new TypeError("aeTargetCurve: tilt/bassDb/earDb phải là số hữu hạn");
   var knots = t.knots;
   var _adjZero = (tilt===0 && bassDb===0 && earDb===0 && 1/tilt===Infinity && 1/bassDb===Infinity && 1/earDb===Infinity);
   function adj(f){
