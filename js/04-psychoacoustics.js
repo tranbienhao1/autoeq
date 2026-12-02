@@ -375,14 +375,16 @@ var LOUD_FIT_CC = { key:"", v:null };
    đo lại tốc độ dựng FIR (buildFirTaps). --- */
 var ISO_TRIG = { key: 0, v: null };
 var LOUD_FIT_TRIG = { key: 0, v: null };
+/* vòng tự động 22:59 nhóm C: khóa cache theo cả nội dung lưới tần số (fs + độ dài + join chính xác từng phần tử), không chỉ fs — trước đây lưới khác cùng fs trả bảng lượng giác stale của lưới cũ (lệch tới 1,97 ở lab). Đường production (cùng giá trị lưới, mảng mới mỗi lần gọi) vẫn cache-hit trả đúng object cũ từng bit; chi phí khóa ~3,3 µs/lần gọi (<1% một lần loudFitError). */
 function loudTrigFor(cache, freqs, fs){
-  if (cache.key === fs && cache.v) return cache.v;
+  var sig = fs + '|' + freqs.length + '|' + freqs.join(',');
+  if (cache.key === sig && cache.v) return cache.v;
   var v = new Float64Array(freqs.length*4), i;
   for (i=0;i<freqs.length;i++){
     var w = 2*Math.PI*freqs[i]/fs, cw = Math.cos(w), sw = Math.sin(w);
     v[4*i] = cw; v[4*i+1] = sw; v[4*i+2] = 2*cw*cw - 1; v[4*i+3] = 2*sw*cw;
   }
-  cache.key = fs; cache.v = v;
+  cache.key = sig; cache.v = v;
   return v;
 }
 function loudRespDb(gains, f, fs){
@@ -631,7 +633,7 @@ function loudRespPrT(cc, g, cw, sw, cw2, sw2, rat){
    [] + 6 push. Thứ tự gọi rbjCoeffs giữ nguyên (ccBase k=0..5 rồi lệch k=0..5),
    cùng đối số nên cùng double từng bit; g.slice() cuối hàm (cache/return) giữ
    nguyên. Mỗi vòng GN bớt 6 slice ccBase + 6 slice g + 12 cấp mảng/push.
-   KHÔNG hoist _lt: loudTrigFor đã cache theo fs (ISO_TRIG.key===fs) nên gọi
+   KHÔNG hoist _lt: loudTrigFor đã cache theo fs+lưới nên gọi
    mỗi vòng chỉ là cache-hit, hoist không còn gì để lấy. Lab Node trên hàm thật
    (lượt 06:32, chạy 2 lần độc lập, xác định): lưới phon 169 cặp @48k + 50 cặp
    @44,1/96k = 219 cặp: 219/219 cặp gains GIỐNG TỪNG BIT (max |Δgain| = 0,
