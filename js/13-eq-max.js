@@ -81,19 +81,44 @@
   });
 })();
 
-/* --- EQ-max: polish seeded cung so band (2026-11-26) ---
+/* --- EQ-max: polish seeded cung so band (2026-11-26) + ung vien band-locked #466 (2026-12-03) ---
    Sau khi giai chinh xong, chay them 1 luot polish seeded tu dung band ket qua
    (aeSolveSeeded qua Worker) va giu ban co RMS-after thap nhat. Cung so band,
    cung target, cung setup — khong doi lua chon cua nguoi dung. Chi kich hoat
    khi nut EQ-max vua bam (vu trang qua __aeMaxArmPolish kem targetId + so
    band mong doi); moi loi goi khac di thang qua ham goc. Loi polish khong bao
-   gio lam hong duong chay goc: bat ky exception nao deu tra ket qua giai chinh. */
+   gio lam hong duong chay goc: bat ky exception nao deu tra ket qua giai chinh.
+   Them 2026-12-03: sau polish, chay ung vien band-locked (seed khoa fc theo dai con
+   1/3-octave -> seeded solve -> polish tu ket qua) voi cung quy tac keep-best —
+   RMS khong bao gio te hon duong cu, chi ton them thoi gian tren nut EQ-max.
+   Lab 2026-12-03 (EQ-max config, 10 band): HD600xharmanOE 0,147417 -> 0,089581 dB,
+   IE300xharmanIE 0,215095 -> 0,104055 dB; determinism IDENTICAL; chi ap dung 3<=nB<=10. */
 (function(){
   try {
     if (typeof aeComputeAsync !== "function") return;
     var _origAeComputeAsync = aeComputeAsync;
     var _armed = null;
     window.__aeMaxArmPolish = function(targetId, nB){ _armed = { targetId: targetId, nB: nB }; };
+    /* Seed band-locked (#466, viet lai thuan JS tu co che BiasNet/Deep Optimization):
+       chia dai 200-8000 Hz thanh nB-2 dai con log-deu, moi band peaking dat o tam hinh hoc
+       cua dai con (khoa fc), gain = errDb tai diem luoi gan nhat (kep +-gainMax), Q=1.1;
+       kem 2 band neo lowshelf@105 / highshelf@10000 gain 0. Xac dinh, khong RNG. */
+    function _aeMaxLockedSeed(freqs, errDb, nB){
+      var nP = nB - 2, bands = [], i, j;
+      for (i = 0; i < nP; ++i){
+        var lo = 200 * Math.pow(8000/200, i / nP), hi = 200 * Math.pow(8000/200, (i+1) / nP);
+        var fc = Math.sqrt(lo * hi);
+        var bi = 0, bd = 1e9;
+        for (j = 0; j < freqs.length; ++j){ var d = Math.abs(Math.log2(freqs[j] / fc)); if (d < bd){ bd = d; bi = j; } }
+        var g = errDb[bi];
+        g = Math.max(-AE_LIMITS.gainMax, Math.min(AE_LIMITS.gainMax, g));
+        bands.push({ type:"peaking", freq:freqs[bi], gain:g, q:1.1 });
+      }
+      var seed = [ { type:"lowshelf", freq:105, gain:0, q:0.707 } ];
+      for (var b = 0; b < bands.length; ++b) seed.push(bands[b]);
+      seed.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
+      return seed;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -107,10 +132,37 @@
           aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res2){
             var out2 = null;
             try { out2 = aeComputeFinish(prep, S, res2, fsv); } catch(e2){}
+            var best = out;
             if (out2 && out2.errAfter < out.errAfter){
               out2.res.ms = (out.res.ms||0) + (out2.res.ms||0);
-              cb(out2);
-            } else cb(out);
+              best = out2;
+            }
+            /* Ung vien them #466 (band-locked seed, 2026-12-03): seed khoa fc trong dai con
+               1/3-octave -> giai seeded -> polish tu ket qua; giu ban RMS-after thap nhat
+               (khong bao gio te hon duong hien tai). Chi chay khi 3<=nB<=10 (da kiem chung
+               o lab); moi loi deu roi ve ket qua hien tai. */
+            try {
+              if (!(nB >= 3 && nB <= 10)) throw new Error("locked-candidate skipped");
+              var seedL = _aeMaxLockedSeed(AE.freqs, S.err, nB);
+              aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL){
+                var outL = null;
+                try { outL = aeComputeFinish(prep, S, resL, fsv); } catch(eL){}
+                if (!outL){ cb(best); return; }
+                var bestL = best;
+                if (outL.errAfter < best.errAfter){
+                  outL.res.ms = (best.res.ms||0) + (outL.res.ms||0);
+                  bestL = outL;
+                }
+                aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL2){
+                  var outL2 = null;
+                  try { outL2 = aeComputeFinish(prep, S, resL2, fsv); } catch(eL2){}
+                  if (outL2 && outL2.errAfter < bestL.errAfter){
+                    outL2.res.ms = (bestL.res.ms||0) + (outL2.res.ms||0);
+                    cb(outL2);
+                  } else cb(bestL);
+                }, outL.res.bands);
+              }, seedL);
+            } catch(eL0){ cb(best); }
           }, out.res.bands);
         } catch(e){ cb(out); }
       });
