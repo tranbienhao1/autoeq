@@ -466,8 +466,10 @@ function wasmJsArray(cc, N, fs){
   return a;
 }
 /* --- Mở rộng 2026-11-23 (vòng tự động 22:54, hướng B — BÁC BỎ, KHÔNG vá code, chỉ thêm comment này): Lượt nhóm B (sau A 22:24, ÁP DỤNG). File Drive tải về (fileId 1TAhnChBQPRlbsrMUOhq5ZF3tHWHGIvbi, sửa 22:26:42+07, 6.282.259 byte / 25.430 dòng (wc -l), md5 98f3da6edd81f0b6f83395807f960a95, version 349) khớp từng byte bản cục bộ (cmp IDENTICAL) — không có thay đổi ngoài; backup pre-B lưu tại ~/workspace/autoeq/backups/2026-11-23_2254_before.html. Ứng viên B duy nhất: hoist mảng lượng giác t.cos/t.sin ra biến cục bộ _cos/_sin trong wasmJsArray (đường JS dự phòng của wasmBandMagDbArray) — trước đây mỗi điểm lưới k đọc t.cos[k]/t.sin[k] (2 lần tra thuộc tính object + 2 lần tra chỉ số mảng mỗi điểm); nay lấy _cos=t.cos, _sin=t.sin MỘT lần trước vòng rồi đọc _cos[k]/_sin[k] — cùng mảng, cùng chỉ số, cùng biểu thức cw2/sw2/nr/ni/dr/di/log giữ nguyên từng toán hạng/thứ tự nên GIỐNG TỪNG BIT theo cấu trúc (kể cả NaN/±Infinity/-0, N biên, fs biên, cc null/thiếu trường ném đúng loại lỗi). Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js + bench.js/bench_direct.js trong hidden_files/run_20261123_2254_B/, 2 lần chạy độc lập): parity 754.101 kiểm tra GIỐNG TỪNG BIT (Object.is từng phần tử; gồm 18 dạng hệ số × 9 N × 10 fs + biên N âm/NaN/Infinity + lặp lại cache + 200 fuzz); tốc độ paired-median xen kẽ 15 vòng KHÔNG ổn định cả 2 lần: bench vm-context lần 1 W1 N220 1,0201× thắng 10/15, W2 N240 1,0167× thắng 12/15, W3 N960 0,9846× thắng 6/15, W4 1,0311× thắng 13/15; lần 2 W1 0,9936× thắng 4/15, W2 0,9942× thắng 4/15, W3 0,9983× thắng 6/15, W4 1,0099× thắng 10/15; bench direct (cùng realm) lần 1 W1 1,0621× thắng 12/15, W2 1,0192× thắng 9/15, W3 1,0023× thắng 9/15, W4 0,9990× thắng 7/15; lần 2 W1 1,0137× thắng 9/15, W2 0,9317× thắng 3/15, W3 0,9954× thắng 6/15, W4 0,9996× thắng 7/15 — W1/W2 đảo chiều giữa các lần chạy (lợi ích nằm trong nhiễu JIT/register allocation, không cải thiện ổn định trên mọi workload) → BÁC, không vá code. KHÔNG thử lại hướng hoist t.cos/t.sin trong wasmJsArray. (Thử thêm biến thể tiền tính cos2/sin2 trong bảng wasmTrigF64: parity bit-identical nhưng tốc độ không ổn định/chậm hơn ở N lớn, cũng không áp.) Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm C. Lab: hidden_files/run_20261123_2254_B/. --- */
+/* --- Vòng tự động 11:24 ngày 2026-12-03, hướng B — ÁP DỤNG, vá code (Patch 2 wasmSelfCheck khóa fs, ủy quyền 2026-12-03 09:47): trước đây wasmSelfCheck cache kết quả trong WASM.selfChecked/WASM.lastCheck không khóa theo fs nên kết quả đo ở 48000 (maxDev 0,02934 dB, ĐẠT) bị trả lại nguyên cho fs khác — ở 96000 kernel thực tế lệch 0,08145 dB (vượt ngưỡng 0,05 dB, phải TẮT) và ở 44100 lệch 0,05119 dB (cũng vượt ngưỡng) nhưng bản cũ vẫn báo ĐẠT theo cache 48000. Vá: tính fs ngay đầu hàm, cache chỉ trúng khi WASM.lastCheck.fs === fs; mọi lastCheck ghi kèm fs; nhánh tắt đổi từ kiểm WASM.enabled sang kiểm WASM.instance/WASM.mem nên đổi fs sẽ chạy lại phép so 21 fixture ở fs mới (kể cả bật lại khi fs mới đạt ngưỡng, tắt khi fs mới vượt ngưỡng). Lab Node trên hàm thật trích verbatim, bench phẳng single-realm (hidden_files/run_20261203_1124_B/lab/, 2 lần chạy độc lập DETERMINISM_IDENTICAL): 21/21 kiểm tra đạt — NEW@48000 maxDev 0,0293402786197261 GIỐNG TỪNG BIT bản cũ; OLD trả object cũ cho 96000 (lỗi stale xác nhận); NEW đổi 48000→96000 chạy lại đúng maxDev 0,08145070766459717 và tắt WASM; quay lại 48000 chạy lại và bật lại; 44100 tắt đúng; cache cùng fs vẫn trả cùng object. Không đổi tên/chữ ký hàm, không đổi fixture/ngưỡng 0,05 dB; wasmRefreshPanel/wasmBenchmark chỉ đọc enabled/maxDev/reason nên không ảnh hưởng. Không chạm solver/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại trên VM; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. --- */
 function wasmSelfCheck(){
-  if (WASM.selfChecked && WASM.lastCheck) return WASM.lastCheck;
+  var fs = (typeof displayFs !== "undefined" && displayFs) ? displayFs : 48000;
+  if (WASM.selfChecked && WASM.lastCheck && WASM.lastCheck.fs === fs) return WASM.lastCheck;
   if (!WASM.tried){
     WASM.tried = true;
     try {
@@ -475,11 +477,10 @@ function wasmSelfCheck(){
       WASM.instance = new WebAssembly.Instance(mod, {});
       WASM.mem = WASM.instance.exports.mem;
       WASM.enabled = true;
-    } catch (e) { WASM.enabled = false; WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "không khởi tạo được WASM: " + e.message }; return WASM.lastCheck; }
+    } catch (e) { WASM.enabled = false; WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "không khởi tạo được WASM: " + e.message, fs: fs }; return WASM.lastCheck; }
   }
-  if (!WASM.enabled){ if (!WASM.lastCheck) WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "WASM đã tắt" }; return WASM.lastCheck; }
+  if (!WASM.instance || !WASM.mem){ if (!WASM.lastCheck || WASM.lastCheck.fs !== fs) WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "WASM đã tắt", fs: fs }; return WASM.lastCheck; }
   try {
-    var fs = (typeof displayFs !== "undefined" && displayFs) ? displayFs : 48000;
     var fixtures = [rbjCoeffs("peaking", 1000, 6, 1.41, fs)];
     var i;
     for (i = 0; i < 20; i++) fixtures.push(rbjCoeffs("peaking", 31 * Math.pow(2, i / 3), (i % 7) - 3, 1.2, fs));
@@ -490,12 +491,12 @@ function wasmSelfCheck(){
       for (k = 0; k <= 220; k++){ var d = Math.abs(wa[k] - ja[k]); if (d > maxDev) maxDev = d; }
     }
     WASM.enabled = (maxDev <= 0.05);
-    WASM.lastCheck = { enabled: WASM.enabled, maxDev: maxDev, reason: WASM.enabled ? "" : "lệch " + maxDev.toFixed(5) + " dB vượt ngưỡng 0,05 dB" };
+    WASM.lastCheck = { enabled: WASM.enabled, maxDev: maxDev, reason: WASM.enabled ? "" : "lệch " + maxDev.toFixed(5) + " dB vượt ngưỡng 0,05 dB", fs: fs };
     WASM.selfChecked = true;
     return WASM.lastCheck;
   } catch (e) {
     WASM.enabled = false;
-    WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "lỗi tự kiểm: " + e.message };
+    WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "lỗi tự kiểm: " + e.message, fs: fs };
     return WASM.lastCheck;
   }
 }
