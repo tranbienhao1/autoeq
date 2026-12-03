@@ -506,7 +506,23 @@ function wasmBandMagDbArray(cc, N, fs){
       var chk = wasmSelfCheck();
       if (chk.enabled){
         var a = wasmComputeArray(cc, N, fs);
-        if (a) return a;
+        if (a){
+          /* Vá răng cưa mép trái (2026-12-04, theo yêu cầu người dùng): kernel WASM f32 + bảng lượng giác Float32 thành bậc thang gần DC — ở 20 Hz/fs 48 kHz cos đổi ~5e-8 mỗi bước lưới, nhỏ hơn 1 ulp f32 (~6e-8) — nên đáp tuyến của band tần số thấp (peaking <100 Hz, highpass, notch) nhảy bậc ở ~20–40 Hz đầu lưới, hiện răng cưa trên đồ thị. Tính lại mọi điểm lưới dưới 100 Hz bằng đúng công thức f64 của wasmJsArray để đường vẽ mượt; phần còn lại giữ nguyên đường WASM. wasmComputeArray/wasmSelfCheck không đổi nên phép tự kiểm vẫn đo đúng kernel thô. Lab với kernel WASM thật: peaking 30 Hz −6 dB Q2 lệch tối đa 0,074 dB (bước nhảy 0,04–0,07 dB), highpass 25 Hz lệch 0,143 dB (bước nhảy tới 0,125 dB), notch 50 Hz Q4 lệch 0,83 dB tại đỉnh notch — mọi điểm lệch lớn đều dưới 100 Hz. */
+          if (N > 0 && isFinite(fs) && fs > 0){
+            var _b0 = cc.b0, _b1 = cc.b1, _b2 = cc.b2, _a1 = cc.a1, _a2 = cc.a2;
+            var _K = Math.floor(N * (Math.log(5) / Math.log(10)) / 3);
+            if (_K > N) _K = N;
+            for (var _k = 0; _k <= _K; _k++){
+              var _f = 20 * Math.pow(1000, _k / N);
+              var _w = 2 * Math.PI * _f / fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
+              var _cw2 = 2 * _cw * _cw - 1, _sw2 = 2 * _sw * _cw;
+              var _nr = _b0 + _b1 * _cw + _b2 * _cw2, _ni = -(_b1 * _sw + _b2 * _sw2);
+              var _dr = 1 + _a1 * _cw + _a2 * _cw2, _di = -(_a1 * _sw + _a2 * _sw2);
+              a[_k] = 4.3429448190325175 * Math.log(Math.max(1e-18, (_nr * _nr + _ni * _ni) / Math.max(1e-24, (_dr * _dr + _di * _di))));
+            }
+          }
+          return a;
+        }
       }
     } catch (e) { WASM.enabled = false; }
   }
