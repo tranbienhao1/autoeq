@@ -62,7 +62,7 @@
               <button class="btn small" id="sysAudioBtn">🎧 Âm thanh hệ thống (getDisplayMedia)</button>
             </div>
             <div class="kv" style="margin-top:6px"><span>Nguồn hệ thống (getDisplayMedia)</span><b id="sysInfo">Chưa kết nối.</b></div>
-            <p class="note" style="margin:6px 0 0">Âm thanh hệ thống (Nhóm 3): bấm nút rồi chọn tab/cửa sổ/màn hình và tick “Chia sẻ âm thanh” trong hộp thoại của trình duyệt — âm thanh đó sẽ chạy qua đúng engine DSP (inputBus → worklet) như file nhạc. Video của luồng chia sẻ không hiển thị và không dùng cho DSP. Giới hạn trung thực: khả năng lấy âm thanh hệ thống tuỳ trình duyệt/hệ điều hành (Chrome trên máy tính hỗ trợ tốt nhất; Safari/Firefox hạn chế hơn, có thể chỉ lấy được âm thanh của tab); một số nội dung được bảo vệ có thể không chia sẻ được âm thanh; dừng chia sẻ từ nút của trình duyệt cũng tự ngắt nguồn trong app.</p>
+            
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
               <button class="btn small" id="micBtn">🎤 Đo đáp tuyến bằng Microphone (Sine Sweep)</button>
               <button class="btn small" id="micClearBtn">Xoá kết quả đo</button>
@@ -70,7 +70,7 @@
             <div class="kv" style="margin-top:6px"><span>Đo bằng microphone</span><b id="micInfo">Chưa đo.</b></div>
             <div class="kv"><span>Kết quả đo (tương đối 1 kHz)</span><b id="micResult">—</b></div>
             <div class="kv"><span>Tự kiểm đo microphone (Nhóm 3)</span><b id="micCheck">—</b></div>
-            <p class="note" style="margin:6px 0 0">Đo đáp tuyến thật (Nhóm 3): app phát sweep logarit 20 Hz → 20 kHz trong 8 giây <b>thẳng ra loa (không qua EQ)</b> và đồng thời thu bằng microphone (đã yêu cầu tắt echo/noise/auto-gain của trình duyệt) để bắt đáp tuyến tại các tần số chuẩn; kết quả hiển thị theo dB tương đối 1 kHz vì gain tuyệt đối của microphone không biết được. Đây là phép đo âm học qua loa + phòng + microphone, không phải đáp tuyến tai nghe thuần — muốn đo tai nghe, đặt microphone đo sát củ loa hoặc dùng coupler. Kết quả không tự áp vào EQ (đo lường không tự thay đổi âm thanh của bạn); kết quả được lưu ở máy này và tự hiện lại khi mở app. Giới hạn trung thực: trình duyệt có thể vẫn xử lý tiếng (echo/noise) dù đã yêu cầu tắt; độ chính xác phụ thuộc microphone, vị trí đặt mic và tiếng ồn phòng.</p>
+            
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
               <button class="btn small" id="hwUsbBtn">🔌 Kết nối DAC/DSP (WebUSB)</button>
               <button class="btn small" id="hwSerBtn">🔌 Kết nối (WebSerial)</button>
@@ -81,8 +81,8 @@
             </div>
             <div class="kv" style="margin-top:6px"><span>Đồng bộ phần cứng</span><b id="hwInfo">Chưa kết nối.</b></div>
             <div class="kv"><span>Tự kiểm giao thức phần cứng (Nhóm 3)</span><b id="hwCheck">—</b></div>
-            <p class="note" style="margin:6px 0 0">Đồng bộ phần cứng (Nhóm 3): app dựng khung nhị phân từ đúng dải band đang chạy (tần số, gain, Q, loại, bật/tắt) rồi gửi qua WebUSB / WebSerial / WebHID tuỳ thiết bị bạn chọn; trước khi gửi, khung luôn được parse-back để kiểm checksum. Gửi xuống phần cứng là thao tác <b>chỉ làm khi bạn bấm tay</b> — app không bao giờ tự gửi mỗi khi bạn chỉnh EQ (ghi đè phần cứng là việc không nên tự động). Thiết bị mô phỏng chỉ kiểm tra khung giao thức, không gửi ra phần cứng thật. Giới hạn trung thực: endpoint USB, baudrate Serial và kích thước report HID phụ thuộc đúng thiết bị bạn cắm (app tự tìm endpoint OUT đầu tiên của USB, Serial dùng 115200 baud, HID gửi report 0 và có thể bị từ chối nếu khung dài hơn giới hạn report của thiết bị); phần gửi qua phần cứng thật chỉ kiểm chứng được khi có thiết bị thật, phần giao thức đã kiểm chứng bằng parse-back và thiết bị mô phỏng.</p>
-            <p class="note" style="margin:6px 0 0">Mới (Nhóm 3): chọn nhiều file hoặc kéo-thả nhiều file audio (FLAC/WAV/MP3/AAC/OGG) vào panel này để thành playlist. File được giải mã bằng decodeAudioData của trình duyệt thành AudioBuffer rồi phát qua đúng engine DSP (cho phép seek chính xác và Loop A–B bằng loopStart/loopEnd); nếu trình duyệt không giải mã được định dạng đó, app tự rơi về đường phát &lt;audio&gt; cũ (seek bằng currentTime, Loop A–B bằng tua lại khi tới B) thay vì báo lỗi. Hết một bài, app tự chuyển bài tiếp theo (trừ khi Loop A–B đang bật); bấm chọn bài trong danh sách luôn ghi đè việc tự chuyển. Giới hạn trung thực: khả năng giải mã FLAC bằng decodeAudioData tuỳ trình duyệt — Chrome giải mã được, trình duyệt không hỗ trợ sẽ dùng đường &lt;audio&gt; và vẫn phát được nếu nó phát được FLAC.</p>
+            
+            
             <audio id="audioEl" preload="auto" style="display:none"></audio>
           </div>
 
@@ -97,14 +97,14 @@
             <canvas id="specCanvas" width="900" height="260" style="display:block;width:100%;height:240px;background:#0a0c0f;border:1px solid var(--line);border-radius:6px;margin-top:8px" role="img" aria-label="Spectrogram / RTA hiển thị phổ trực tiếp"></canvas>
             <div class="kv" style="margin-top:6px"><span>Chế độ / dải tần</span><b id="specInfo">—</b></div>
             <div class="kv"><span>Tự kiểm Spectrogram/RTA (Nhóm 4)</span><b id="specCheck">—</b></div>
-            <p class="note" style="margin:6px 0 0">Spectrogram/RTA (Nhóm 4): đọc phổ trực tiếp từ analyser của engine (FFT 2048) theo trục tần logarit 20 Hz – 20 kHz. Spectrogram cuộn trái 1 cột/khung, màu theo dB (−90…0 dB); RTA vẽ 239 band 1/24-octave (trung bình công suất tuyến tính trong band rồi đổi ra dB). Chỉ vẽ khi bạn bật nút này (tắt là dừng vòng vẽ, không tốn CPU nền); cần engine đang chạy mới có tín hiệu trực tiếp — khi chưa phát, màn hình chỉ phản ánh phổ nền của analyser. Giới hạn trung thực: độ phân giải tần thực tế bị giới hạn bởi FFT 2048 của analyser (bin ≈ 23 Hz ở 48 kHz) nên các band 1/24-octave ở tần thấp gộp nhiều band trên cùng vài bin; đây là hiển thị phổ trực tiếp, không phải phép đo đáp tuyến đã hiệu chuẩn.</p>
+            
           </div>
 
           <!-- ======= CHẾ ĐỘ TỰ ĐỘNG TOÀN DIỆN ======= -->
           <div class="panel" id="autoPanel" style="margin-top:14px">
             <h2>Chế độ Tự Động Toàn Diện <span class="r" id="autoState">ĐANG BẬT (mặc định)</span></h2>
             <button class="btn small tog on" id="autoToggle">Tắt chế độ tự động</button>
-            <p class="note" style="margin:8px 0 0">Khi bật (mặc định khi mở app), app tự động hoá mọi tuỳ chỉnh tính được từ dữ liệu sẵn có: (1) tự chọn số band engine 10/20 theo độ phức tạp của đường correction — 20 band khi có từ 6 lần đổi chiều trở lên và biên độ đỉnh–đỉnh từ 8 dB trở lên, còn lại 10 band; (2) tự chạy solver AutoEQ và áp kết quả ngay khi đổi tai nghe hoặc target; (3) tự đặt pre-amp theo luật Giai đoạn 1; (4) tự bù loudness theo mức âm lượng hiện tại (ước lượng từ thanh âm lượng: 100% = mức tham chiếu, mỗi −10% ≈ −3 phon — chỉ là ước lượng, không phải đo SPL thật); (5) tự bật Dynamic EQ cho band có boost lớn (≥ +6 dB) và cấu hình lại các band Dynamic EQ đang bật có |gain| ≥ 2 dB mà bạn chưa chỉnh tay; (6) tự bật true-peak limiter ở trần −1.0 dBTP; (7) tự lưu trạng thái vào localStorage của trình duyệt và khôi phục khi mở lại. Chỉnh tay bất cứ lúc nào cũng ghi đè kết quả tự động cho mục đó; tắt chế độ này bất cứ lúc nào cũng được. Không tự động: chọn target, tilt/bass theo gu nghe, và đáp án test mù vẫn hoàn toàn thủ công. Solver 20 band (v2, 2026-10-26): ở engine 20 band, chế độ này tự đồng bộ số band solver thành 20 và solver sinh đủ 20 band thật bằng multi-start có phạt gain (xem hàng kiểm chứng aeV5 ở panel Prompt 2).</p>
+            
             <div class="kv"><span>Lần tự động gần nhất</span><b id="autoLast">—</b></div>
             <div class="kv"><span>Số band tự chọn</span><b id="autoBandInfo">—</b></div>
             <div class="kv"><span>Đang giữ theo tay</span><b id="autoManualInfo">—</b></div>
@@ -118,7 +118,7 @@
             <button class="btn small tog on" id="doseToggle">Tắt đồng hồ liều</button>
             <button class="btn small" id="doseReenable">Bật lại giảm nhẹ tự động</button>
             <button class="btn small" id="doseResetWeek">Đặt lại liều tuần này</button>
-            <p class="note" style="margin:8px 0 0">Đồng hồ này cộng dồn <b>ước lượng liều nghe</b> từ mức phát của app: liều % = tổng (số giờ nghe ở mức L) × 2^((L−80)/3) ÷ 40 giờ × 100, với mốc so sánh tuần là <b>80 dB trong 40 giờ/tuần</b> và hệ số trao đổi 3 dB. Mức L chỉ lấy từ ước lượng mức nghe theo vị trí thanh âm lượng mà Chế độ Tự Động Toàn Diện đã dùng (100% = mức tham chiếu, mỗi −10% ≈ −3 phon) — <b>đây là ước lượng từ mức phát, không phải đo SPL thật</b>; con số 80 dB/40 giờ chỉ là <b>mốc so sánh theo tuần</b> và đồng hồ này <b>không phải đánh giá y tế</b>. App <b>không ghi lại nội dung âm thanh</b> — chỉ cộng mức phát ước lượng nhân thời gian đang phát thật. Khi liều đạt từ 80% mốc, app giảm nhẹ âm lượng tối đa −3 dB ở 100% (tăng tuyến tính theo liều, không bao giờ dừng phát); bất kỳ lần chỉnh thanh âm lượng bằng tay nào cũng huỷ ngay phần giảm nhẹ đó và giữ mức của bạn, cho tới khi bạn bấm “Bật lại giảm nhẹ tự động” hoặc sang tuần mới. Liều lưu ở localStorage theo tuần ISO, chỉ ở máy này, và tự về 0 khi sang tuần mới. Đồng hồ chạy tự động theo mặc định; chỉ bật/tắt đồng hồ và bật lại giảm nhẹ là thao tác tay.</p>
+            
             <div class="kv"><span>Liều tích luỹ tuần này</span><b id="doseFigure">—</b></div>
             <div style="height:10px;background:#0a0c0f;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:4px 0 2px"><div id="doseBar" style="height:100%;width:0%;background:var(--amber, #d99a26)"></div></div>
             <div class="kv"><span>Mức nghe ước lượng hiện tại</span><b id="doseLevel">—</b></div>
@@ -149,7 +149,7 @@
                 <button id="bc10" class="on">10 band<small>mặc định · 31 Hz – 16 kHz</small></button>
                 <button id="bc20">20 band<small>thủ công · log-spaced 31 Hz – 16 kHz</small></button>
               </div>
-              <span class="note" style="flex:1;min-width:220px">Ở chế độ 20 band, worklet xử lý đủ 20 band độc lập và hai bộ band được giữ riêng — chuyển qua lại không mất chỉnh sửa của chế độ còn lại. <b>Solver 20 band (v2, 2026-10-26):</b> chọn 20 band ở ô “Số band tối ưu” thì solver sinh đủ 20 band thật (multi-start λ tương đối, xem hàng aeV5); chọn ít band hơn thì các vị trí engine còn lại giữ gain 0 (phẳng). Khi Chế độ Tự Động Toàn Diện đang bật, app tự chọn 10/20 band theo độ phức tạp của đường correction (≥6 lần đổi chiều và biên độ ≥8 dB → 20 band); chọn tay vẫn ghi đè.</span>
+              
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center">
               <span style="font-size:12.5px;color:var(--mut)">Kênh EQ:</span>
@@ -181,7 +181,7 @@
               <button class="btn small" id="btnRedo" disabled>↪ Làm lại</button>
               <span class="note" id="dragMs" style="font-family:var(--mono);font-size:12px"></span>
             </div>
-            <p class="note" style="margin:0 0 10px">Tương tác trực tiếp: <b>kéo node</b> ngang = Fc · dọc = Gain · <b>lăn chuột trên node</b> = Q · <b>Shift+kéo</b> khóa Fc · <b>Alt+kéo</b> khóa Gain · <b>nhấp đúp node</b> bật/tắt band · <b>nhấp đúp vùng trống</b> tạo band mới · <b>Ctrl+Z / Ctrl+Shift+Z</b> hoàn tác/làm lại. Nhấp vào đồ thị rồi dùng phím: <b>[ ]</b> hoặc <b>1–0</b> chọn band, <b>↑↓</b> Gain ±0.1 dB, <b>←→</b> Fc ±1 Hz (giữ Shift = nudge thô), <b>PgUp/PgDn</b> Q, <b>B</b> bật/tắt band, <b>S</b> solo.</p>
+            
             <div class="graphbox">
               <canvas id="graph" tabindex="0" aria-label="Đồ thị đáp tuyến EQ tương tác: kéo node để chỉnh tần số và gain, lăn chuột trên node để chỉnh Q, dùng phím mũi tên khi đồ thị đang focus"></canvas>
               <div class="tooltip" id="gtip"></div>
@@ -223,7 +223,7 @@
               </div>
               <canvas class="qacv" id="qaGdCv" aria-label="Đồ thị group delay theo tần số"></canvas>
               <div class="qawarn" id="qaGdWarn"></div>
-              <p class="note" style="margin:8px 0 0">Cả hai đồ thị tính <b>giải tích</b> từ đúng các hệ số biquad đang hoạt động (EQ 10 hoặc 20 band theo chế độ đang chọn + shelf loudness + notch cá nhân khi bật; ở chế độ FIR là pha tuyến tính −ω·(N−1)/2), dùng chung trục log 20 Hz–20 kHz với đồ thị đáp tuyến phía trên và vẽ lại mỗi khi bạn kéo node hay đổi cấu hình.</p>
+              
             </div>
           </div>
         </div>
@@ -282,7 +282,7 @@
               <button class="btn small preset" data-p="treble">Sáng / Air</button>
               <button class="btn small preset" data-p="loud">Loudness nhẹ</button>
             </div>
-            <p class="note" style="margin:10px 0 0">Preset chỉ đặt gain các band — bạn vẫn chỉnh tiếp gain/Q từng band theo thời gian thực.</p>
+            
           </div>
         </div>
       </div>
@@ -291,7 +291,7 @@
       <div class="cols" style="margin-top:14px">
         <div class="panel">
           <h2>AutoEQ — Tai nghe → Target <span class="r">Giai đoạn 2/6</span></h2>
-          <p class="note" style="margin:0 0 10px">Luồng của AutoEQ: <b>Bước 1</b> chọn tai nghe — đáp tuyến của chính tai nghe đó là đường nguồn · <b>Bước 2</b> chọn Target · <b>Bước 3</b> chạy AutoEQ để tính correction đưa tai nghe về target.</p>
+          
           <label class="flabel" for="aePhoneSearch">Bước 1 — Chọn tai nghe (đáp tuyến của tai nghe này là đường nguồn) — chọn trong thanh danh sách bên dưới, ô tìm kiếm nằm ngay trong thanh danh sách</label>
           <div class="phonelist">
             <div class="plhead"><span class="pltitle">🎧 Danh sách tai nghe</span><input class="numin plsearch" id="aePhoneSearch" type="text" value="Sennheiser HD 600" placeholder="🔍 Tìm trong danh sách: hd 600, aria, xm5, sundara, hexa…" autocomplete="off" /></div>
@@ -372,7 +372,7 @@
           </div>
           <div class="ctl">
             <label><input type="checkbox" id="aePreserveChar" /> Bảo toàn đặc tính gốc (Tilt/Bass)</label>
-            <p class="note" style="margin:4px 0 0">Khi bật, solver tự khớp phần nghiêng phổ và bass shelf chung của correction theo hai thước đo — độ dốc 500 Hz–8 kHz và mức bass trung bình 50–150 Hz (cùng trọng số tri giác W(f), vùng null đã loại) — rồi trừ chúng đi — đáp tuyến sau EQ giữ nguyên tilt/bass gốc của tai nghe, chỉ sửa các lệch cục bộ (đỉnh/vực). Slider Tilt/Bass ở trên vẫn cộng thêm gu nghe của bạn lên trên đặc tính gốc. Mặc định tắt để không đổi hành vi AutoEQ hiện tại; đây là lựa chọn gu nghe nên Chế độ Tự Động Toàn Diện không tự bật nó, nhưng khi bật thì việc khớp tilt/bass là hoàn toàn tự động, không cần chỉnh thêm.</p>
+            
           </div>
           <div class="ctl">
             <label><input type="checkbox" id="aeRangeOn" /> Giới hạn dải tần sửa — chỉ hiệu chỉnh trong dải chọn</label>
@@ -380,7 +380,7 @@
               <label>Từ <input type="number" id="aeRangeLo" min="20" max="20000" step="1" value="20" style="width:92px" /> Hz</label>
               <label>đến <input type="number" id="aeRangeHi" min="20" max="20000" step="1" value="10000" style="width:92px" /> Hz</label>
             </div>
-            <p class="note" style="margin:4px 0 0">Khi bật, solver chỉ sửa trong dải này: ngoài dải trọng số bằng 0 và band nào có tần số trung tâm nằm ngoài dải rõ rệt sẽ bị vô hiệu hoá (đúng cơ chế bảo vệ vùng null; band sát mép dải trong vòng 1/24 octave được giữ vì tác dụng của nó dồn ngay tại mép) — đáp tuyến ngoài dải giữ nguyên như gốc, trừ phần đuôi tự nhiên của band sát mép dải. Hữu ích khi chỉ muốn chỉnh bass (ví dụ 20–250 Hz) hoặc không tin cậy số đo ở treble cao (ví dụ chỉ sửa đến 8–10 kHz). RMS trước/sau ở panel kết quả vẫn tính trên toàn dải 20 Hz–10 kHz như thường lệ; hàng “RMS trong dải sửa” cho con số riêng trong dải đã chọn. Trạng thái được lưu tự động; mặc định tắt.</p>
+            
           </div>
           <div class="ctl">
             <label class="flabel" for="aeGainCapSel">Giới hạn gain mỗi band AutoEQ</label>
@@ -390,11 +390,11 @@
               <option value="6">±6 dB</option>
               <option value="9">±9 dB</option>
             </select>
-            <p class="note" style="margin:4px 0 0">Khi chọn một giới hạn, sau khi solver chạy xong, band nào vượt giới hạn sẽ bị kẹp về đúng giới hạn đó (kẹp ở tầng hoàn thiện aeComputeFinish, cùng điểm chung với giới hạn dải tần — solver và Worker giữ nguyên nên parity không đổi) và được liệt kê trong Cảnh báo an toàn; RMS sau tính sau khi kẹp nên phản ánh đúng kết quả áp lên engine. Mặc định “Không giới hạn thêm” giữ nguyên tuyệt đối kết quả cũ. Lựa chọn được lưu tự động; áp cho cả nút Bước 3, hàng loạt và So sánh target vì cả ba đều đi qua aeAdj().</p>
+            
           </div>
           <div class="ctl">
             <label><input type="checkbox" id="aeCutOnly" /> Chỉ cắt — không boost (gain các band chỉ ≤ 0 dB)</label>
-            <p class="note" style="margin:4px 0 0">Khi bật, sau khi solver chạy xong, band nào có gain dương sẽ bị đưa về 0 dB (phẳng) và được liệt kê trong Cảnh báo an toàn; RMS sau tính sau khi cắt nên phản ánh đúng kết quả áp lên engine. Hữu ích khi chỉ muốn hạ các đỉnh của tai nghe mà không tăng bất kỳ dải nào (tránh clipping do boost). Mặc định tắt giữ nguyên tuyệt đối kết quả cũ. Lựa chọn được lưu tự động; áp cho cả nút Bước 3, hàng loạt và So sánh target vì cả ba đều đi qua aeAdj().</p>
+            
           </div>
           <div class="ctl">
             <label class="flabel" for="aeDeadbandSel">Bỏ band nhỏ — đơn giản hoá EQ (deadband)</label>
@@ -404,7 +404,7 @@
               <option value="0.5">Bỏ band |gain| &lt; 0,5 dB</option>
               <option value="1">Bỏ band |gain| &lt; 1 dB</option>
             </select>
-            <p class="note" style="margin:4px 0 0">Khi chọn một ngưỡng, sau khi solver chạy xong (và sau kẹp gain / chỉ cắt nếu có), band nào có |gain| nhỏ hơn ngưỡng sẽ bị đưa về 0 dB (phẳng) và được liệt kê trong Cảnh báo an toàn; RMS sau tính sau khi bỏ band nên phản ánh đúng kết quả áp lên engine. Hữu ích khi muốn preset gọn, dễ đọc và dễ chỉnh tay — các band chỉ đóng góp vài phần mười dB thường không nghe thấy nhưng vẫn làm rối preset. Mặc định “Không bỏ band” giữ nguyên tuyệt đối kết quả cũ. Lựa chọn được lưu tự động; áp cho cả nút Bước 3, hàng loạt và So sánh target vì cả ba đều đi qua aeAdj().</p>
+            
           </div>
           <div class="ctl">
             <label class="flabel" for="aeRoundSel">Làm tròn gain mỗi band — khớp bước chỉnh của thiết bị</label>
@@ -414,7 +414,7 @@
               <option value="0.5">Làm tròn về bội số 0,5 dB</option>
               <option value="1">Làm tròn về bội số 1 dB</option>
             </select>
-            <p class="note" style="margin:4px 0 0">Khi chọn một bước, sau khi solver chạy xong (và sau kẹp gain / chỉ cắt / bỏ band nhỏ nếu có), gain mỗi band được làm tròn về bội số gần nhất của bước đó và được liệt kê trong Cảnh báo an toàn; RMS sau tính sau khi làm tròn nên phản ánh đúng kết quả áp lên engine. Hữu ích khi thiết bị đích chỉ chỉnh gain theo bước thô (ví dụ 0,5 dB) hoặc khi muốn preset gọn, dễ đọc, dễ chỉnh tay — khác với làm tròn chỉ lúc xuất preset theo hồ sơ thiết bị, đây là làm tròn ngay trên kết quả AutoEQ. Mặc định “Không làm tròn” giữ nguyên tuyệt đối kết quả cũ. Lựa chọn được lưu tự động; áp cho cả nút Bước 3, hàng loạt và So sánh target vì cả ba đều đi qua aeAdj().</p>
+            
           </div>
           <div class="ctl">
             <label class="flabel" for="aeSmoothSel">Mức làm mượt đáp tuyến đo trước khi solve</label>
@@ -424,16 +424,16 @@
               <option value="sixth">1/6 octave — cố định toàn dải</option>
               <option value="twelfth">1/12 octave — làm mượt nhẹ, giữ chi tiết hẹp</option>
             </select>
-            <p class="note" style="margin:4px 0 0">Đáp tuyến đưa vào solver là bản đã làm mượt của đường đo (đường thô và phát hiện null không đổi). Mặc định là đúng hành vi hiện tại nên không đổi kết quả cũ; đổi lựa chọn sẽ nạp lại đường đo đang chọn với mức mới. Nếu công tắc smoothing ERB ở panel Nâng cấp 1 đang bật thì ERB ghi đè lựa chọn này cho tới khi tắt ERB.</p>
+            
             <div class="kv"><span>Đang dùng</span><b id="aeSmoothInfo">Psychoacoustic (mặc định)</b></div>
           </div>
           <button class="btn primary" id="btnAeMaxAcc" style="width:100%;justify-content:center;margin-top:10px">&#9733; EQ chu&#7849;n x&#225;c t&#7889;i &#273;a &#8212; 1 l&#7847;n b&#7845;m (target g&#7889;c &#183; kh&#244;ng h&#7853;u k&#7923; &#183; gi&#7919; s&#7889; band &#273;ang ch&#7885;n)</button>
           <p class="note" id="aeMaxAccInfo" style="margin:6px 0 10px">M&#7897;t l&#7847;n b&#7845;m t&#7921; &#273;&#7863;t: <b>giữ nguyên số band bạn đang chọn</b>, <b>t&#7855;t m&#244; h&#236;nh 13 tham s&#7889; Kh&#7889;i 6</b> (gi&#7843;i th&#7859;ng tr&#234;n target g&#7889;c &#273;&#227; ch&#7885;n &#7903; B&#432;&#7899;c 2 &#8212; kh&#244;ng qua l&#7899;p kh&#7899;p m&#244; h&#236;nh n&#234;n kh&#244;ng t&#7889;n sai s&#7889; kh&#7899;p), <b>m&#7913;c l&#224;m m&#432;&#7907;t psychoacoustic m&#7863;c &#273;&#7883;nh</b>, t&#7855;t b&#7843;o to&#224;n &#273;&#7863;c t&#237;nh, gi&#7899;i h&#7841;n gain, ch&#7881; c&#7855;t, b&#7887; band nh&#7887; v&#224; l&#224;m tr&#242;n gain, <b>b&#7853;t gi&#7899;i h&#7841;n d&#7843;i t&#7847;n 20&#8211;10.000 Hz</b> &#8212; r&#7891;i ch&#7841;y ngay B&#432;&#7899;c 3. Tilt/Bass/Ear &#7903; B&#432;&#7899;c 2 l&#224; gu target c&#7911;a b&#7841;n n&#234;n n&#250;t n&#224;y kh&#244;ng &#273;&#7909;ng v&#224;o. N&#250;t n&#224;y c&#361;ng <b>t&#7855;t lu&#244;n smoothing ERB</b> (N&#226;ng c&#7845;p 1) v&#224; <b>b&#7853;t tr&#7885;ng s&#7889; ERB c&#7911;a tu&#7923; ch&#7885;n solver Kh&#7889;i 3</b> (cap gain/Q gi&#7919; m&#7863;c &#273;&#7883;nh 12/10). &#272;&#226;y l&#224; c&#7845;u h&#236;nh cho RMS sau th&#7845;p nh&#7845;t theo lab 6 &#244; chu&#7849;n ng&#224;y 07/11/2026 (trung b&#236;nh 0,125 &#8594; 0,107 dB, 6/6 &#244; kh&#244;ng t&#7879; h&#417;n): nếu bạn chọn 20 band thì RMS thường thấp hơn 10 band (20 band thắng ở 93,1% lượt chạy toàn kho); chọn 10 band khi cần xuất cho thiết bị chỉ hỗ trợ 10 band.</p>
           <button class="btn primary" id="btnAutoEq" disabled style="width:100%;justify-content:center;margin-top:4px">Bước 3 — Chạy AutoEQ: đưa tai nghe về target → áp vào PEQ</button>
-          <p class="note" style="margin:10px 0 0">Bộ tối ưu dùng đường <b>đã làm mượt theo mức chọn ở trên</b> (mặc định psychoacoustic: 1/6 oct dưới 6 kHz, 1/12 oct từ 6 kHz) trên lưới log 1/24 oct, 20 Hz–20 kHz: Regularized Least Squares khởi tạo gain, sau đó Nelder–Mead tinh chỉnh (Fc, Gain, Q) từng band, hàm mục tiêu có trọng số tri giác W(f) (cao ở 20 Hz–4 kHz, giảm trên 10 kHz). Safety cứng: trên 6 kHz Q ≤ 6 và gain trong ±8 dB; toàn cục gain ±12 dB, Q 0.5–10; không bao giờ boost null hẹp.</p>
+          
           <div class="ux-adv-block" style="margin-top:14px">
             <h2>AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2>
-            <p class="note" style="margin:0 0 10px">Chạy AutoEQ cho nhiều tai nghe đã chọn với đúng target, số band, Tilt/Bass/Ear, bảo toàn đặc tính, giới hạn dải tần, giới hạn gain mỗi band, chỉ cắt, bỏ band nhỏ, làm tròn gain và mức làm mượt đang đặt ở Bước 2–3. Mỗi tai nghe được tính bằng đường aeCompute đồng bộ trên chính đáp tuyến của nó, rồi trả về một mục preset APO riêng trong file gộp — tai nghe đang chọn ở Bước 1 và EQ engine hiện tại KHÔNG đổi. Tối đa 20 tai nghe mỗi lần bấm, để một lần chạy không kéo dài quá lâu.</p>
+            
             <label class="flabel" for="batchSearch">Tìm tai nghe để thêm vào danh sách hàng loạt — tích vào ô vuông của từng tai nghe cần chạy</label>
             <input class="numin plsearch" id="batchSearch" type="text" value="" placeholder="🔍 Tìm trong kho: hd 600, aria, xm5, sundara…" autocomplete="off" style="width:100%" />
             <div class="dbres" id="batchList"></div>
@@ -450,11 +450,11 @@
               <tr><td colspan="4" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — chạy hàng loạt để xem bảng tổng kết.</td></tr>
             </table>
             <textarea id="batchText" readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Kết quả AutoEQ hàng loạt (text)"></textarea>
-            <p class="note" style="margin:8px 0 0">File gộp: mỗi tai nghe một mục, mở đầu bằng dòng ##### tên tai nghe, tiếp theo là Preamp và các dòng Filter APO (PK/LSC/HSC) đúng cú pháp Equalizer APO như nút xuất APO đơn. Pre-amp của mỗi mục theo đúng luật Giai đoạn 1: −(đỉnh dương lớn nhất của đáp tuyến EQ + 1,0 dB headroom), bằng 0 khi đáp tuyến không có đỉnh dương; đỉnh tính trên lưới solver 1/24 octave. RMS trước/sau tính trên dải 20 Hz–10 kHz như panel kết quả AutoEQ.</p>
+            
           </div>
           <div class="ux-adv-block" style="margin-top:14px">
             <h2>So sánh target — tai nghe này khớp target nào sát nhất</h2>
-            <p class="note" style="margin:0 0 10px">Chạy AutoEQ cho tai nghe đang chọn với mọi target trong ô Bước 2, dùng đúng số band, Tilt/Bass/Ear, bảo toàn đặc tính, giới hạn dải tần, giới hạn gain mỗi band, chỉ cắt, bỏ band nhỏ, làm tròn gain và mức làm mượt đang đặt — tai nghe đang chọn và EQ engine KHÔNG đổi (chỉ bấm “Chọn target này” rồi bấm Bước 3 mới áp lên engine). RMS sau thấp nhất nghĩa là khớp sát nhất về số đo, không đồng nghĩa gu nghe hay nhất — hãy chọn theo tai nghe của bạn.</p>
+            
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
               <button class="btn primary" id="tgtCmpRun">So sánh tất cả target cho tai nghe đang chọn</button>
             </div>
@@ -495,7 +495,7 @@
         <h2>Psychoacoustics — Giai đoạn 3/6 <span class="r">4 mô-đun độc lập</span></h2>
         <div class="psybar">
           <button class="btn small tog" id="psBypass">Bypass Psycho: Tắt (đang áp dụng)</button>
-          <span class="note">Mỗi mô-đun bật/tắt riêng; bypass tổng để so sánh A/B nhanh. Thứ tự chuỗi tín hiệu: PEQ + shelf loudness + notch cá nhân → Crossfeed → Limiter −1.0 dBTP. Mọi mô-đun đều được lưu vào preset schema v2.</span>
+          
         </div>
       </div>
 
@@ -518,7 +518,7 @@
           <div class="kv"><span>High shelf đang áp (9 kHz)</span><b class="amber" id="psCurHigh">0.00 dB</b></div>
           <div class="kv"><span>Sai số khớp ngân hàng loudness (20 Hz–12,5 kHz)</span><b class="cyan" id="psFitErr">—</b></div>
           <div class="kv"><span>6 section đang áp (LS90 · P200 · P600 · P1500 · P4000 · HS9000)</span><b class="amber" id="psLoudSections">—</b></div>
-          <p class="note" style="margin:10px 0 0"><b>Nguồn số liệu &amp; phương pháp:</b> đường đẳng âm <b>ISO 226:2023(E)</b> tính bằng Công thức (1) Mục 4.1 (và Công thức (2) Mục 4.2 cho chiều nghịch) với Table 1 chính thức tại 29 tần số 1/3-octave (20 Hz–12,5 kHz), α<sub>f</sub> tại 1 kHz = 0,300, phon kẹp [0,90]; neo 1 kHz chính xác tuyệt đối theo cấu trúc công thức. Độ bù tại f = [SPL<sub>nghe</sub>(f) − phon<sub>nghe</sub>] − [SPL<sub>tham chiếu</sub>(f) − phon<sub>tham chiếu</sub>], được khớp bằng ngân hàng 6 section (LS 90 Hz · P 200/600/1500/4000 Hz · HS 9 kHz, mỗi section kẹp ±15 dB) thay cho xấp xỉ 2 shelf cũ. Kiểm chứng: neo 1 kHz = phon (lệch ≤ 0,02 dB); đối chiếu Annex B ISO 226:2023 tại 20 điểm (lệch ≤ 0,57 dB). Trên 12,5 kHz tiêu chuẩn không định nghĩa contour — đáp tuyến treble kéo dài theo dạng shelf. Night Mode: mức nghe 45 phon so với tham chiếu 80 phon + bật bù.</p>
+          
         </div>
 
         <div class="panel">
@@ -532,7 +532,7 @@
             <button class="btn small" id="psSweep">Quét 5.5 → 9.5 kHz (lặp 6 giây)</button>
             <button class="btn small" id="psMark" style="border-color:var(--amber);color:var(--amber)">Đánh dấu tần số chói nhất → đặt notch</button>
           </div>
-          <p class="note" style="margin:8px 0 0">Kéo thanh trượt (hoặc chạy quét) bằng nguồn tone tích hợp chạy qua chính engine DSP, nghe bằng tai nghe của bạn và bấm đánh dấu tại tần số nghe chói/gắt nhất — thường là đỉnh cộng hưởng ống tai của riêng bạn.</p>
+          
           <div style="height:6px"></div>
           <button class="btn small tog" id="psNotchToggle">Bật notch cá nhân</button>
           <span class="tag hot">NOTCH CÁ NHÂN — ngoài các band PEQ của engine</span>
@@ -545,11 +545,11 @@
             <input type="range" id="psNotchQ" min="1" max="8" step="0.5" value="4" aria-label="Q notch" />
           </div>
           <div class="kv"><span>Notch hiện tại</span><b class="red" id="psNotchInfo">—</b></div>
-          <p class="note" style="margin:8px 0 0">Notch là 1 biquad peaking phụ riêng, tần số do bạn đánh dấu (không bị solver AutoEQ ghi đè), hiện trên đồ thị bằng đường đáp tuyến tổng + vạch đỏ đứt nét, và được ghi nhãn riêng trong preset v2.</p>
+          
           <div style="height:10px"></div>
           <div class="ctl" style="border-top:1px dashed var(--line);padding-top:10px">
             <label><b>Suy luận từ nhạc thực tế (Pink Noise / nhạc của bạn)</b></label>
-            <p class="note" style="margin:6px 0 0">Phát pink noise tích hợp (nút “Tín hiệu demo: Pink noise” ở panel nguồn phát) hoặc file nhạc của bạn, rồi bấm quét notch dò bên dưới: một notch hẹp (−12 dB, Q 8) quét logarit 5.5 → 9.5 kHz, lặp 12 giây, chạy qua đúng engine DSP. Pink noise phẳng theo quãng tám nên khi notch dò trùng đỉnh cộng hưởng ống tai của bạn, đỉnh đó bị triệt mạnh nhất và tiếng nghe êm nhất — điểm êm nhất đó là ứng viên cộng hưởng từ nhạc thực tế, đối chiếu với điểm chói nhất của quét tone ở trên.</p>
+            
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             <button class="btn small" id="earProbeBtn">▶ Quét notch dò trên nhạc đang phát</button>
@@ -560,14 +560,14 @@
           <div class="kv"><span>Đánh dấu quét tone (chói nhất)</span><b id="earSweepMark">—</b></div>
           <div class="kv"><span>Đánh dấu nhạc thực tế (êm nhất)</span><b id="earNoiseMark">—</b></div>
           <div class="kv"><span>Kết luận suy luận</span><b id="earResInfo">—</b></div>
-          <p class="note" style="margin:8px 0 0">Trung thực về phương pháp: đây là suy luận cảm nhận, không phải phép đo bằng micro — app chỉ đề xuất áp dụng khi hai đánh dấu khớp nhau trong ±2 bán âm; nếu lệch hơn, app giữ cả hai đánh dấu và không tự áp dụng. Nút áp dụng chỉ đặt tần số notch (giữ nguyên độ sâu/Q hiện tại) và cần bạn bấm tay — lựa chọn cảm nhận không bao giờ bị Chế độ Tự Động Toàn Diện tự áp. Hai đánh dấu được lưu/khôi phục cùng trạng thái tự động (localStorage, chỉ ở máy này).</p>
+          
         </div>
       </div>
 
       <!-- ======= CHAM DIEM MU DA CAU HINH (Nhom 2 v2) ======= -->
       <div class="panel" style="margin-top:14px">
         <h2>Chấm điểm mù đa cấu hình — Preference Rating (Nhóm 2 v2)</h2>
-        <p class="note" style="margin:8px 0 0">Khác Blind A/B/X ở dưới (đoán X là A hay B): đây là <b>chấm điểm ưa thích cho tối đa 4 cấu hình EQ</b>. Cách dùng: chỉnh một cấu hình EQ → “Thêm cấu hình hiện tại làm ứng viên” (lặp lại cho các cấu hình khác, tối đa 4) → “Bắt đầu chấm mù”: app xáo trộn thứ tự và giấu tên ứng viên, bạn chỉ thấy “Mẫu 1…N” → nghe từng mẫu qua nguồn phát hiện tại (pink noise hoặc file nhạc của bạn) → chấm 1–5 sao cho mẫu đang nghe → hết các mẫu mới bấm “Hiện kết quả” để xem xếp hạng. Nghe lại mẫu trước được (nút “Mẫu trước”), chấm lại mẫu đang nghe được trước khi hiện kết quả.</p>
+        
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
           <button class="btn small" id="blindAddBtn">＋ Thêm cấu hình hiện tại làm ứng viên</button>
           <button class="btn small" id="blindClearBtn">Xoá tất cả ứng viên</button>
@@ -601,7 +601,7 @@
         </div>
         <div class="kv"><span>Trạng thái</span><b id="blindInfo">—</b></div>
         <div class="kv"><span>Kết quả chấm mù</span><b id="blindResult">—</b></div>
-        <p class="note" style="margin:8px 0 0">Trung thực về phương pháp: (1) đây là chấm cảm nhận, không phải phép đo — điểm có thể lệch nếu các ứng viên chênh loudness — tính năng này <b>nay đã cân LUFS giữa các ứng viên theo BS.1770 giống A/B/X</b> (mặc định bật, tắt được ở ô chọn phía trên; mỗi ứng viên vẫn mang pre-amp tự động riêng trước khi cân, và phổ mô hình là cùng một phổ với A/B/X nên hai tính năng nhất quán nhau). (2) Trong lúc chấm, ứng viên đang nghe sẽ ghi đè lên dải band hiện tại của bạn — nút “Dừng / khôi phục cấu hình gốc” trả lại đúng cấu hình trước khi chấm. (3) Cấu hình thắng <b>chỉ áp dụng khi bạn bấm tay</b> — lựa chọn cảm nhận nên Chế độ Tự Động Toàn Diện không bao giờ tự áp dụng kết quả chấm mù. (4) Ứng viên lưu ở localStorage, chỉ trên máy này; nếu engine chưa chạy, bấm nguồn phát trước rồi mới nghe mẫu.</p>
+        
       </div>
 
       <div class="cols" style="margin-top:14px">
@@ -626,7 +626,7 @@
           </div>
           <div class="kv"><span>Độ trễ ITD tại sample rate hiện tại</span><b id="psItdSamples">—</b></div>
           <div class="kv"><span>ILD — lọc thông thấp kênh chéo</span><b>6.5 kHz (1 cực)</b></div>
-          <p class="note" style="margin:8px 0 0">Mô phỏng nghe loa bằng tai nghe: mỗi tai nhận thêm tín hiệu kênh đối diện đã trễ ITD và suy hao cao tần (ILD), nằm <b>sau EQ, trước limiter</b> trong worklet — giảm cảm giác “âm thanh trong đầu” và mỏi tai khi nghe lâu.</p>
+          
         </div>
 
         <div class="panel">
@@ -674,7 +674,7 @@
           <div class="kv"><span>Offset realtime từ worklet (band đang chọn)</span><b id="psDynLive">—</b></div>
           <div class="kv"><span>Đường cong tĩnh: offset tại tone −30 dBFS</span><b id="psDyn30">—</b></div>
           <div class="kv"><span>Đường cong tĩnh: offset tại tone −10 dBFS</span><b id="psDyn10">—</b></div>
-          <p class="note" style="margin:8px 0 0">Detector sidechain <b>độc lập với tần số band</b>: chọn Band-pass / Low-pass / High-pass + tần số + Q riêng (mặc định theo band để giữ hành vi cũ), detector Peak hoặc RMS theo block 128 mẫu; envelope follower attack/release chạy <b>trong AudioWorklet</b>, gain hiệu dụng = gain tĩnh + offset, offset realtime được worklet gửi về vẽ lên đồ thị chính (chấm hồng tại tần số band). Offset = −min(|range|, (mức − threshold)·(1 − 1/ratio)) khi range âm. Dynamic EQ hoạt động ở chế độ IIR Minimum Phase (chế độ FIR không chạy tầng này).</p>
+          
         </div>
       </div>
 
@@ -704,7 +704,7 @@
         </div>
         <div class="kv"><span>Bộ HRTF đang nạp</span><b id="hrtfInfo">—</b></div>
         <div class="kv"><span>Hướng đang dùng</span><b id="hrtfSel">—</b></div>
-        <p class="note" style="margin:8px 0 0">Mô hình thật, không bịa dữ liệu: app chỉ dùng HRIR trong file <b>của bạn</b>. Tín hiệu sau EQ/limiter được downmix mono (L+R)/2 rồi chập với HRIR trái/phải của hướng gần nhất qua 2 ConvolverNode đặt <b>sau masterGain</b> (trước destination); worklet/solver/limiter không động tới nên các mốc DSP cũ giữ nguyên, và analyser (Spectrogram/RTA) vẫn đo tín hiệu trước binaural. HRIR giữ đúng biên độ trong file, chỉ giảm chung khi đỉnh cặp vượt 1.0; nếu rate file khác rate engine thì resample tuyến tính. <b>Định dạng:</b> JSON <code>{sampleRate?, directions:[{azimuth, elevation, left:[...], right:[...]}]}</code> (nạp thay toàn bộ bộ cũ); WAV stereo = một cặp HRIR cho một hướng (kênh trái = HRIR trái, phải = HRIR phải; mỗi file WAV thêm một hướng, khác rate sẽ resample về rate bộ đang có). <b>SOFA (.sofa, HDF5):</b> app giải mã thật file HDF5 superblock v0, dữ liệu contiguous không nén — đọc Data.IR, Data.SamplingRate, SourcePosition (hệ spherical: azimuth/elevation độ; bán kính bỏ qua vì app không có mô hình khoảng cách) và cộng Data.Delay (mẫu) vào đầu HRIR nếu có; file nén (gzip/filter), chunked, superblock v2/v3 hay cấu trúc lạ bị từ chối kèm lý do rõ ràng, không bao giờ báo "đã nạp" và không tạo HRIR giả. File ngoài phạm vi vẫn chuyển được sang JSON/WAV theo schema trên (gói Python <code>sofa</code> hoặc SOFA Toolbox) rồi nạp lại. <b>Tự động:</b> nạp bộ mới tự chọn hướng gần phía trước (0°, 0°) nhất; bật/tắt là lựa chọn không gian cá nhân nên luôn bấm tay (Chế độ Tự Động không tự bật HRTF). Bộ HRTF chỉ sống trong phiên này (không lưu localStorage/preset vì HRIR có thể nặng) — mở lại trang cần nạp lại file. Khi HRTF bật, nên tắt crossfeed tham số để tránh xử lý không gian 2 lần.</p>
+        
       </div>
 
       <!-- ======= WASM + SIMD (v2) ======= -->
@@ -714,7 +714,7 @@
           <button class="btn small" id="wasmBench">Đo hiệu năng WASM vs JS</button>
         </div>
         <div class="kv"><span>Trạng thái / số đo</span><b id="wasmInfo">—</b></div>
-        <p class="note" style="margin:8px 0 0">Kernel WASM (397 byte, nhúng base64 trong chính file này, không file ngoài) tính độ lớn tuyến tính của một biquad trên lưới tần số bằng SIMD f32x4, đúng công thức của <code>biquadMagDb</code> (trừ bước đổi ra dB do JS làm giống hệt cho cả hai đường); cos/sin tính trước bằng JS và cache theo (N, fs). WASM chỉ dùng cho đáp tuyến hiển thị + quét pre-amp qua <code>gridTotalDb</code> — solver AutoEQ không dùng hàm này nên các mốc solver giữ nguyên. <b>Luôn có đường JS (f64) dự phòng:</b> WASM không khả dụng, lỗi khởi tạo, hoặc tự kiểm vượt ngưỡng 0,05 dB thì app tự dùng JS và đồ thị vẫn đúng. <b>Dung sai đã đo, không đoán:</b> lệch tối đa 0,047 dB trên fixture 20 band hỗn hợp (vùng skirt tần thấp nơi tử/mẫu biquad đều ~10⁻⁵ do triệt tiêu), 0,0025 dB trên fixture giống mẫu thật, 0,00009 dB với band đơn +6 dB; pre-amp từ cực đại lưới lệch tối đa 0,00031 dB. Nút "Đo hiệu năng" đo lại trên máy bạn (lưới 20 band, N=220).</p>
+        
       </div>
 
       <!-- ======= PRESET SCHEMA V2 ======= -->
@@ -726,7 +726,7 @@
           <label class="flabel" style="margin:0" for="psImp">Nhập preset:</label>
           <input type="file" id="psImp" class="fileinput" accept=".json,.txt,application/json,text/plain" />
         </div>
-        <p class="note" style="margin:10px 0 0">Schema v2 gồm: PEQ theo số band engine đang chọn (10 hoặc 20 band — mảng bands trong preset chứa đủ số band của chế độ khi chụp) + chế độ/pre-amp (Giai đoạn 1), target &amp; hiệu chỉnh AutoEQ (Giai đoạn 2), và khối <b>psycho</b> (loudness ISO 226, notch cá nhân ghi nhãn riêng, crossfeed, Dynamic EQ từng band). Preset v1 (định dạng cũ chỉ gồm <i>gains</i>) khi nhập sẽ được <b>migration tự động lên v2</b>: giữ nguyên gain, các mô-đun psycho mặc định tắt. Preset sống trong trang và qua file JSON bạn tải xuống — trang không tự lưu trữ lâu dài trên máy chủ. Ngoài ra, Chế độ Tự Động Toàn Diện tự lưu trạng thái vào localStorage của trình duyệt và khôi phục khi mở lại (chỉ ở máy này, không gửi lên máy chủ). Ngoài JSON preset v2/v1 và bundle, ô nhập nay nhận cả file Equalizer APO (.txt — Preamp + Filter PK/LSC/HSC, kể cả file do chính app xuất, preset AutoEq và Qudelix): band OFF và band hỏng bị bỏ qua, preamp trong file (nếu có) áp làm preamp thủ công, target/psycho hiện tại giữ nguyên.</p>
+        
         <details>
           <summary>Xem JSON preset v2 đã chụp</summary>
           <pre class="presetjson" id="psPresetJson">Chưa chụp — bấm “Chụp preset v2”.</pre>
@@ -734,7 +734,7 @@
         <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px">
           <button class="btn small" id="psStoreOptIn">Lưu trữ bền vững phía máy khách (Opt-In): ĐANG TẮT</button>
           <span class="tag" id="psStoreOptInState">ĐANG TẮT</span>
-          <p class="note" style="margin:8px 0 0">Mặc định TẮT: preset và báo cáo QA chỉ sống trong trang/file tải xuống. Bật Opt-In để lưu thư viện preset v2 (tối đa 20) và lịch sử QA (tối đa 15 lần chạy) vào localStorage của chính trình duyệt này (đồng bộ best-effort sang IndexedDB riêng “webAutoEqVault.v1”, không gửi máy chủ). Tắt Opt-In là xoá sạch cả hai danh sách ngay lập tức.</p>
+          
           <div id="psStoreBox" style="display:none;margin-top:8px">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
               <label class="flabel" style="margin:0" for="psStoreName">Tên preset:</label>
@@ -785,7 +785,7 @@
           <input class="numin" id="dbSearch" type="text" placeholder="ví dụ: hd600, airpod, sundara, xm5…" autocomplete="off" />
           <p class="note" id="dbCount" style="margin:6px 0 0"></p>
           <div class="dbres" id="dbResults"></div>
-          <p class="note" style="margin:10px 0 0"><b>Tính trung thực dữ liệu:</b> các đường cong trong kho là <b>dữ liệu đo GỐC</b> lấy từ dự án mã nguồn mở <b>AutoEQ</b> (github.com/jaakkopasanen/AutoEq, thư mục results/) — đáp tuyến do chính các nguồn đo công bố (oratory1990, Innerfidelity, Rtings, Super Review, HypetheSonics, Kuulokenurkka, Headphone.com Legacy, Jaytiss), đã qua pipeline kiểm định và resample về lưới 1/12 octave khi đóng gói app (chi tiết ở panel <b>Kiểm định dữ liệu</b> bên dưới). Hãng, dạng tai nghe, rig và nguồn hiển thị ngay trên từng kết quả trước khi bạn chọn; chọn xong, tai nghe đó trở thành tai nghe đang chọn ở Bước 1 của panel AutoEQ. Đây là toàn bộ phần dữ liệu đo công khai app đã lấy được từ các nguồn đó — không phải mọi tai nghe từng sản xuất. Muốn số đo của đúng chiếc tai nghe của mình mà kho chưa có, hãy import file đo ở dưới — file nạp vào cũng trở thành một mục tai nghe trong danh sách Bước 1.</p>
+          
           <div style="height:12px"></div>
           <label class="flabel" for="dbFile">Import file đo — tự nhận diện 3 định dạng: AutoEQ CSV · Squig.link CSV · REW TXT</label>
           <input type="file" id="dbFile" class="fileinput" accept=".csv,.txt,text/csv,text/plain" style="width:100%" />
@@ -816,11 +816,11 @@
               <button class="btn small" id="dbSwBtn">Tải sw.js (Service Worker)</button>
               <button class="btn small" id="dbManifestBtn">Tải manifest.json (PWA)</button>
             </div>
-            <p class="note" style="margin:10px 0 0">Kho tai nghe trong file này vẫn là nguồn chính và luôn hiển thị ngay khi mở trang — IndexedDB chỉ là <b>bản cache đã kiểm chứng</b> (đối chiếu số lượng + tên đầu/cuối với kho nhúng) để đối chiếu và khôi phục khi cần, không thay đường nạp kho hiện tại nên không làm chậm hay làm trống danh sách Bước 1. Cache được <b>tự lưu/kiểm tra khi mở app</b> (Chế độ Tự Động Toàn Diện không cần bấm gì thêm); tai nghe bạn import bằng file trong phiên này chưa được lưu vào cache này — đó là hạng mục riêng, xem backlog. <b>Giới hạn thật của Service Worker:</b> file HTML đơn mở qua file:// hoặc qua xem trước Drive không đăng ký được Service Worker (trình duyệt chỉ cho đăng ký SW trên http(s) với file sw.js đặt cạnh app) — vì vậy app chỉ <b>tự thử đăng ký khi mở qua http(s)</b> và luôn báo rõ kết quả; nút “Tải sw.js” / “Tải manifest.json” tạo đúng hai file thật để bạn đặt cạnh file app rồi mở qua https là dùng được offline. Manifest hiện chưa kèm icon (file đơn không có asset icon) nên trình duyệt có thể chưa đề xuất cài đặt cho tới khi bạn thêm icon 192/512 px — điều này được ghi rõ, không giấu.</p>
+            
           </div>
           <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
             <h2 style="margin:0 0 6px">Mở rộng kho đo On-Demand (Chặng 2) <span class="r">Pack Loader + GitHub AutoEq Fetcher</span></h2>
-            <p class="note" style="margin:6px 0">App không nhúng sẵn đường cong đo mới (tránh bịa dữ liệu): dữ liệu thật chỉ vào kho qua tải GitHub hoặc file pack của bạn, mọi mục đều qua dbValidateEntry + chống trùng tên+nguồn, rồi lưu vào localStorage của trình duyệt này để nạp lại sau. Nguồn phụ trợ trong AutoEq: Hi End Portable · Fahryst · Filk · Harpo · DHRME · Auriculares Argentina · Crinacle (chỉ khi nguồn công bố file đáp tuyến thô kèm attribution).</p>
+            
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
               <button class="btn small" id="dbLoadExtBtn">📦 Nạp gói mở rộng On-Demand (gói đã lưu)</button>
               <label class="flabel" style="margin:0" for="dbPackFileInput">Nhập gói mở rộng (.json pack / nhiều file .csv, .txt cùng lúc):</label>
@@ -841,11 +841,11 @@
           <select class="aesel" id="hwProfile"></select>
           <div id="hwSpec" style="margin-top:6px"></div>
           <button class="btn primary" id="btnHwSolve" disabled style="width:100%;justify-content:center;margin-top:10px">Chạy lại bộ tối ưu với ràng buộc của thiết bị này</button>
-          <p class="note" style="margin:10px 0 0">Khi thiết bị giới hạn hơn engine, app <b>chạy lại toàn bộ bộ tối ưu Giai đoạn 2</b> (Regularized Least Squares + Nelder–Mead, cùng safety chống boost null và giới hạn treble) với ràng buộc của profile — <b>không cắt cụt band</b> của preset được tạo cho engine. Chênh lệch sai số (delta RMS) so với bản không giới hạn được hiển thị rõ bên dưới. Profile là dữ liệu trong registry <span style="font-family:var(--mono)">HW_PROFILES</span> — thêm thiết bị mới chỉ cần thêm một mục khai báo.</p>
+          
           <div id="hwOut"></div>
           <ul class="warnlist" id="hwWarn"></ul>
           <button class="btn small" id="btnHwPreview" disabled style="margin-top:10px">Áp các band đầu của kết quả vào engine để nghe thử</button>
-          <p class="note" style="margin:10px 0 0"><b>Lưu ý Qudelix-5K (20 band):</b> profile 20 band được xử lý ở tầng preset / xuất file — file xuất chứa đủ 20 band. Nghe thử trong app: ở chế độ engine <b>10 band (mặc định)</b> chỉ áp được 10 band đầu theo thứ tự solver nên đáp tuyến nghe thử là gần đúng; chuyển engine sang <b>chế độ 20 band</b> (bộ chọn số band ở khu vực EQ) thì nghe thử áp đủ cả 20 band, khớp 1:1 với file xuất.</p>
+          
         </div>
       </div>
 
@@ -909,8 +909,8 @@
         </div>
         <p class="note" id="geqInfo" style="margin:8px 0 0">Chưa tạo Graphic EQ — chọn bộ band rồi bấm “Tạo Graphic EQ từ nguồn trên”. Nguồn band lấy theo ô “Nguồn band để xuất” ở đầu panel này.</p>
         <textarea id="geqText" readonly rows="8" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Nội dung Graphic EQ (text)"></textarea>
-        <p class="note" style="margin:8px 0 0">Cách khớp: đáp tuyến parametric nguồn được tính đúng bằng rbjCoeffs/biquadMagDb trên lưới solver 1/24 octave (20 Hz–20 kHz); các gain Graphic EQ là nghiệm bình phương tối thiểu của đáp tuyến đó theo mô hình nội suy log-tuyến tính giữa các điểm cố định (ngoài dải giữ gain điểm biên). Sai số RMS/max hiển thị đo theo đúng mô hình nội suy này; Equalizer APO tự tổng hợp đáp tuyến từ các điểm GraphicEQ: bằng convolution riêng của nó nên kết quả trên thiết bị có thể lệch thêm một chút so với số hiển thị.</p>
-        <p class="note" style="margin:8px 0 0">Biến thể định dạng: APO dùng dòng <span style="font-family:var(--mono)">Preamp:</span> + <span style="font-family:var(--mono)">Filter N: ON PK/LSC/HSC Fc … Gain … Q …</span> (metadata ở dòng comment <span style="font-family:var(--mono)">#</span> đầu file). SoundSource dùng JSON preset EQ {preampDb, filters[]}. Wavelet dùng JSON export của Wavelet {title, preamp, bands[] với type PEAKING/LOW_SHELF/HIGH_SHELF}. Poweramp Equalizer dùng JSON preset {name, preamp, bands[] với freq/gain/q}. JamesDSP không có preset EQ dạng text chuẩn — app xuất biến thể <b>DDC (.vdc)</b> mà JamesDSP/ViPER nạp được: bảng tần số → độ hiệu chỉnh dB cho 44.1 và 48 kHz. Biến thể mới (Nhóm 5 v2): <b>CamillaDSP (.yml)</b> xuất đúng cấu trúc filters/pipeline của CamillaDSP — mỗi band là Biquad Peaking/Lowshelf/Highshelf (freq/gain/q) cộng một Gain filter pre-amp, pipeline áp cho cả hai kênh; file này chỉ chứa filters + pipeline, bạn cần ghép vào file cấu hình CamillaDSP của mình (mục devices là của riêng hệ thống bạn). <b>Qudelix-5K (.txt)</b> dùng đúng dòng Filter/Preamp của Equalizer APO — là dạng giá trị mà app Qudelix nhận nhập tay theo hướng dẫn sử dụng (app Qudelix không có định dạng file preset nhập trực tiếp) — và bị cắt ở 10 band vì 5K là EQ 10 band: ở engine 20 band, file chỉ chứa 10 band đầu theo thứ tự tần số và KHÔNG tương đương đáp tuyến đầy đủ, muốn khớp 1:1 hãy chuyển engine sang 10 band trước khi xuất. <b>Roon (.wav)</b> không dùng preset text vì Roon không có định dạng file preset EQ nhập được — đường xuất chính thức cho Roon là Convolution: nút này xuất IR Minimum Phase (theo sample rate/taps bạn đang chọn ở mục IR) để nạp làm Convolution filter trong Roon DSP.</p>
+        
+        
         <h2 style="margin-top:14px">Chia sẻ trạng thái — link + mã QR (v2)</h2>
         <div class="frow">
           <div>
@@ -958,8 +958,8 @@
           <button class="btn" id="expIr16Lin">Tải IR — Linear Phase 16-bit + TPDF (.wav)</button>
           <button class="btn" id="expIr16Mix">Tải IR — Mixed Phase 16-bit + TPDF (.wav)</button>
         </div>
-        <p class="note" style="margin:8px 0 0">Hai biến thể pha là <b>hai file riêng, ghi nhãn rõ trong tên file và trong chunk INFO của WAV</b>: Minimum Phase tái cấu trúc bằng cepstrum (độ trễ tối thiểu, giống EQ IIR tương đương); Linear Phase là IR đối xứng cửa sổ Hann (độ trễ = nửa độ dài IR); Mixed Phase (Nhóm 2 v2) = pha tối thiểu + &alpha; × pha thừa, với pha thừa = pha tuyến tính (trễ (N−1)/2) trừ pha tối thiểu, &alpha; lấy từ thanh trượt trên (mặc định 50% — tự động cân bằng giữa trễ thấp và pre-ringing thấp; &alpha;=0% ≡ Minimum Phase, &alpha;=100% ≈ Linear Phase). Metadata (tai nghe, rig, target, pre-amp, ngày, phiên bản app, pha, sample rate, taps) nằm trong chunk LIST/INFO của file WAV.</p>
-        <p class="note" style="margin:8px 0 0">Biến thể <b>16-bit PCM + TPDF</b> (Nhóm 1 v2): trước khi làm tròn mỗi mẫu float về số nguyên 16-bit, cộng nhiễu TPDF — tổng của hai nhiễu đều độc lập, phân phối tam giác trong [−1, +1] LSB, phương sai LSB²/6 — rồi mới làm tròn và kẹp về [−32768, 32767]. Nhờ đó tín hiệu nhỏ hơn 1 LSB không bị “dính” về một mã cố định mà được mã hoá không thiên lệch theo trung bình, và méo lượng tử biến thành nhiễu trắng thay vì hài méo tương quan tín hiệu. Dither <b>chỉ</b> áp tại bước lượng tử hoá này: bản IR float 32-bit giữ nguyên không dither, và đường phát realtime float trong worklet cũng không thêm dither (thêm nhiễu vào float mà không có bước lượng tử sau đó chỉ làm xấu SNR).</p>
+        
+        
         <p class="note" id="expMsg" style="margin:10px 0 0">Chưa xuất file nào trong phiên này.</p>
         <div class="locknote" id="qaGateNote"></div>
       </div>
@@ -995,7 +995,7 @@
           <tr><td>Mở rộng kho đo On-Demand (Chặng 2): dbEncodeV ↔ dbDecodeV round-trip, Pack Loader + GitHub Fetcher, chống trùng/hỏng, kho giữ nguyên sau self-check (dùng id p5V8 vì p5V6 đã là hàng CamillaDSP/Qudelix)</td><td id="p5V8">—</td><td id="p5V8Ok">—</td></tr>
         </table>
         <button class="btn primary" id="btnP5Verify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 5</button>
-        <p class="note" style="margin-top:10px">Kiểm chứng dùng đúng parser, solver, validator và bộ sinh IR đang chạy trong app: 3 file mẫu được sinh từ cùng một đường cong tham chiếu trơn nhưng khác lưới tần, khác delimiter/header và khác độ làm tròn theo đúng đặc trưng từng định dạng; IR được kiểm bằng chập thật với sweep hàm mũ (ESS) rồi giải chập bằng chia phổ FFT, so với đáp tuyến giải tích của chính các band đó.</p>
+        
       </div>
 
       <!-- ======= KIỂM CHỨNG PROMPT 3 ======= -->
@@ -1013,7 +1013,7 @@
 <tr><td>Nạp HRTF/SOFA + binaural (v2): JSON/WAV stereo thật, chọn hướng gần nhất, chập HRIR trái/phải qua ConvolverNode sau masterGain; SOFA HDF5 giải mã thật (superblock v0, contiguous, không nén; biến thể khác bị từ chối kèm lý do, không tạo HRIR giả)</td><td id="psV8">—</td><td id="psV8Ok">—</td></tr>
         </table>
         <button class="btn primary" id="btnPsVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 3</button>
-        <p class="note" style="margin-top:10px">Kiểm chứng dùng đúng các hàm đang chạy trong app: bảng ISO nội suy song tuyến tính, hệ số shelf/notch RBJ của engine, mô phỏng crossfeed ITD/ILD trên nhiễu mono xác định (hạt giống cố định), và đường cong Dynamic EQ tĩnh mà worklet áp dụng. Riêng mục 2 sẽ đặt thật notch cá nhân về 7.2 kHz / −5 dB / Q 4 và bật lên để bạn thấy ngay trên đồ thị.</p>
+        
       </div>
 
       <!-- ======= KIỂM CHỨNG PROMPT 4 ======= -->
@@ -1028,7 +1028,7 @@
           <tr><td>Chênh loudness giữa các slot sau khi cân ≤ 0.3 LU (BS.1770, K-weighting)</td><td id="p4V4">—</td><td id="p4V4Ok">—</td></tr>
         </table>
         <button class="btn primary" id="btnP4Verify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 4</button>
-        <p class="note" style="margin-top:10px"><b>Công nghệ đồ thị: Canvas 2D</b> (không dùng WebGL) — mỗi khung chỉ vẽ ~880 điểm × tối đa 6 lớp đường cong giải tích cộng phổ FFT, tổng dưới ~60 nghìn phép tính số học: thừa ngân sách 16.7 ms/khung của 60 fps trên CPU phổ thông, trong khi WebGL thêm rủi ro tương thích và độ phức tạp không cần thiết cho đồ thị 2D này. Lưới 880 đoạn (2026-11-07, lab Node trên hàm thật): đỉnh hẹp hiển thị thiếu tối đa 0,73 dB thay vì 6,09 dB ở lưới 220 cũ, vẽ nóng 6 lớp 0,43 ms/khung. <b>Phương pháp đo:</b> độ trễ kéo node = thời gian từ sự kiện pointermove tới khi hàm cập nhật (tính pre-amp + vẽ lại + đẩy hệ số xuống worklet) hoàn tất, đo bằng performance.now() ngay trong app; FPS = bộ đếm khung hình rAF của chính app khi lớp FFT bật và đồ thị được vẽ lại mỗi khung; chuyển slot không click nhờ cơ chế worklet: hệ số biquad nội suy tuyến tính theo block 128 mẫu (hệ số 0.35/block) và pre-amp/trim ramp 0.30/block (~8 ms) — khẳng định bằng cơ chế này kèm thời gian áp slot đo được; loudness sau cân = LUFS tích hợp của từng slot cộng trim của chính nó, tính trên cùng một phổ. <b>Điều kiện đo FPS (cổng tiền điều kiện, kiểm tra TRƯỚC khi đo):</b> phép đo chỉ chạy khi đủ cả ba — (1) engine đang chạy và đang phát thật (AudioContext đã khởi tạo, trạng thái “running”, nguồn đang phát; engine chưa chạy thì không có tín hiệu phát và lớp FFT không có phổ thật), (2) tab đang hiển thị và được focus (tab ẩn bị trình duyệt dừng hẳn rAF, tab không focus/headless bị bóp khung), (3) nhịp rAF trần thăm dò 600 ms (không vẽ gì) đạt ≥ 55 fps — nếu rAF trần đã dưới ngưỡng thì môi trường đang bóp khung, không phải lỗi vẽ của app. Thiếu bất kỳ điều kiện nào, hàng FPS ghi “CHƯA ĐỦ ĐIỀU KIỆN ĐO” kèm lý do cụ thể thay vì kết luận PASS/FAIL, và trạng thái đó không khóa xuất file. Đủ điều kiện mới đo 1.5 giây như mô tả trên và phán quyết theo đúng ngưỡng 55 fps.</p>
+        
       </div>
 
       <!-- ======= KIỂM CHỨNG PROMPT 2 ======= -->
@@ -1046,7 +1046,7 @@
           <tr><td>Khớp Harman IE 2019 v2 với đủ 13 tham số (Nâng cấp Khối 6): sai số mô hình 13 tham số ≤ 0,35 dB RMS trên 22 knots, giải AutoEQ 13 band cho IEM đạt giảm lỗi RMS ≥ 65% và 0 vi phạm safety</td><td id="aeV8">—</td><td id="aeV8Ok">—</td></tr>
         </table>
         <button class="btn primary" id="btnAeVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 2 (Mẫu A + Mẫu C)</button>
-        <p class="note" style="margin-top:10px">Kiểm chứng chạy thật bộ tối ưu trên hai tai nghe mẫu kiểm chứng tích hợp (Mẫu A và Mẫu C trong danh sách tai nghe Bước 1; target Harman OE 2018, hiệu chỉnh Tilt/Bass/Ear Gain = 0) và đối chiếu tiêu chí bằng số đo — không thay đổi EQ đang nghe cho tới khi bạn tự bấm “Bước 3 — Chạy AutoEQ”.</p>
+        
       </div>
 
       <!-- ======= ĐIỀU KHIỂN CHÍNH XÁC (Giai đoạn 4) ======= -->
@@ -1073,7 +1073,7 @@
           <button class="btn small" id="precToggle">Tắt band</button>
           <button class="btn small" id="precSolo">Solo band này</button>
         </div>
-        <p class="note" style="margin:10px 0 0">Nhập số chính xác cho band đang chọn — áp xuống engine ngay; hệ số biquad được nội suy mượt trong worklet nên không gây click. Solo nghe riêng vùng tần của band qua lọc thông dải đặt tại đúng Fc/Q của band (các band khác bị thay bằng thông dải này ở đầu ra engine, đồ thị vẫn giữ nguyên EQ đầy đủ).</p>
+        
       </div>
 
       <!-- ======= BANDS ======= -->
@@ -1092,7 +1092,7 @@
             <tr><td>a1</td><td id="cA1">0.0000000000</td></tr>
             <tr><td>a2</td><td id="cA2">0.0000000000</td></tr>
           </table>
-          <p class="note">Hệ số theo <b>Robert Bristow-Johnson — Audio EQ Cookbook</b>, đã chuẩn hoá theo a0. Bên trong worklet, cascade được xử lý dạng <b>Direct Form II Transposed</b> với biến trạng thái là số thực 64-bit (JS number). Engine chính là <b>AudioWorkletProcessor tự viết</b> — không dùng BiquadFilterNode.</p>
+          
           <details>
             <summary>Xem mã nguồn AudioWorkletProcessor (engine đang chạy)</summary>
             <pre id="workletSrc"></pre>
@@ -1111,7 +1111,7 @@
             <tr><td>Engine chính</td><td>Worklet tự viết</td><td class="pass">ĐẠT</td></tr>
           </table>
           <button class="btn primary" id="btnVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng: đặt 1 kHz = +6 dB · Q = 1.41</button>
-          <p class="note" style="margin-top:10px">Nút này đặt mọi band về phẳng, riêng band 1 kHz lên <b>+6 dB, Q = 1.41</b>, rồi đọc lại đáp tuyến giải tích tại đúng 1 kHz và pre-amp tự động. Sai số cho phép ±0.1 dB.</p>
+          
           <div class="formula" style="margin-top:6px">Đáp tuyến hiện tại — 31 Hz: <b id="r31">0.00</b> · 250 Hz: <b id="r250">0.00</b> · 1 kHz: <b id="r1k">0.00</b> · 4 kHz: <b id="r4k">0.00</b> · 16 kHz: <b id="r16k">0.00</b> dB</div>
         </div>
       </div>
@@ -1119,7 +1119,7 @@
       <!-- ======= QA SUITE (Giai đoạn 6) ======= -->
       <div class="panel" style="margin-top:14px">
         <h2>Acoustic QA Suite &amp; Dashboard — Giai đoạn 6/6 <span class="r" id="qaState">chưa chạy trong phiên này</span></h2>
-        <p class="note" style="margin:0 0 10px">Bộ tín hiệu kiểm tra tích hợp — <b>Dirac impulse</b>, <b>log sine sweep 20 Hz–20 kHz</b>, <b>tone 1 kHz ở −1 / −20 dBFS</b> — được đưa qua <b>bản sao ngoại tuyến chính xác của toàn chuỗi DSP</b> (cascade biquad float64 đúng hệ số của engine, shelf/notch psychoacoustics, crossfeed ITD/ILD, brickwall true-peak limiter ×16 lookahead 128 mẫu −1.0 dBTP) và <b>đo thật</b>: mọi con số trong dashboard là kết quả đo trên tín hiệu đã xử lý, không phải số mục tiêu ghi sẵn. Bản sao ngoại tuyến dùng cùng công thức RBJ và cùng thuật toán limiter/crossfeed như worklet đang chạy; phần nghe thời gian thực vẫn do worklet đảm nhiệm.</p>
+        
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button class="btn primary" id="btnQaSuite">Chạy Acoustic QA Suite</button>
           <button class="btn" id="btnQaAll">Chạy toàn bộ QA (Giai đoạn 1–5 + QA Suite)</button>
@@ -1127,7 +1127,7 @@
           <button class="btn" id="btnQaOfflineWorklet">Chạy đối chiếu qua OfflineAudioContext + AudioWorklet trình duyệt</button>
         </div>
         <p class="note" id="qaOfflineWorkletInfo" style="margin:10px 0 0">Chưa chạy — bấm nút để đo THD+N qua AudioWorklet thật trên trình duyệt này (timeout 1500 ms; nếu headless/không hỗ trợ sẽ báo rõ và giữ kết quả WORKLET_SRC đồng bộ).</p>
-        <p class="note" style="margin:10px 0 0"><b>Cổng hồi quy của bản web:</b> nút “Chạy toàn bộ QA” là tương đương của lệnh <b><span style="font-family:var(--mono)">pnpm qa</span></b> trong quy trình gốc — nó chạy lại lần lượt mọi panel kiểm chứng Giai đoạn 1–5 rồi chạy Acoustic QA Suite mới, gom tất cả vào dashboard dưới đây và sinh báo cáo tổng hợp một trang. Trạng thái EQ/psycho của bạn — cùng tai nghe đang chọn và toàn bộ danh sách tai nghe (kho tích hợp, tai nghe mẫu, tai nghe bạn thêm) — được chụp lại trước và khôi phục nguyên trạng sau khi chạy xong; dòng trạng thái sau mỗi lần chạy ghi rõ số mục tai nghe trước/sau để đối chiếu. <b>Toàn bộ kiểm chứng tự chạy một lần ngay khi tải trang</b> để các panel hiện số đo thật ngay khi mở app — bấm nút bất cứ lúc nào để chạy lại. <b>Mutation test</b> cộng sai có chủ đích +0.5 dB vào hệ số biquad của band 1 kHz trong <i>bản sao hệ số của harness QA</i> (không đụng vào engine đang nghe) để chứng minh bài kiểm tra đáp tuyến liên quan chuyển FAIL thật; mutation được gỡ ngay sau khi đo.</p>
+        
         <div class="locknote" id="qaGateNote2"></div>
         <div>
         <table class="qatable" style="margin-top:10px">
@@ -1149,16 +1149,16 @@
             <button class="btn small" id="qaHistClearBtn">Xoá lịch sử QA</button>
           </div>
           <ul id="qaHistList" style="margin:8px 0 0"></ul>
-          <p class="note" style="margin:8px 0 0">Chỉ hiện khi Opt-In đang bật; mỗi lần “Chạy toàn bộ QA” sinh báo cáo xong sẽ tự thêm một mục (tối đa 15 lần gần nhất).</p>
+          
         </div>
-        <div id="qaReport"><p class="note" style="margin:8px 0 0">Báo cáo một trang sẽ hiện tại đây sau khi chạy toàn bộ QA (kèm tóm tắt từng giai đoạn, kết quả mutation và phán quyết cuối).</p></div>
+        <div id="qaReport"></div>
       </div>
 
       <!-- ======= TỔNG HỢP HỆ THỐNG — MASTER ROADMAP (Giai đoạn 6) ======= -->
       <div class="panel" style="margin-top:14px">
         <h2>Tổng hợp hệ thống — Master Roadmap <span class="r">6/6 giai đoạn</span></h2>
           <div class="chainbox">Nguồn phát (file / pink noise / sweep) → <b>AudioWorklet DSP</b> (biquad RBJ float64 + WASM f64, DF-II Transposed) → <b>EQ IIR Minimum-Phase / FIR Linear-Phase (Partitioned FFT)</b> → <b>Dynamic EQ</b> (detector sidechain độc lập trong worklet) → <b>Crossfeed / Binaural HRIR</b> (ITD/ILD) → <b>Loudness ISO 226 (6 section) + notch cá nhân</b> → <b>True-Peak Limiter −1.0 dBTP</b> (windowed-sinc ×16, lookahead 128 mẫu) → Đầu ra (analyser → master gain → loa/tai nghe)</div>
-        <p class="note" style="margin:8px 0 0">Lưu ý thứ tự vật lý trong worklet: các shelf loudness + notch chạy ngay sau cascade PEQ trong cùng tầng IIR, Dynamic EQ điều chế gain band theo block, crossfeed nằm sau EQ và trước limiter — sơ đồ trên là chuỗi chức năng tổng hợp của toàn hệ thống.</p>
+        
         <table style="margin-top:10px">
           <tr><th scope="col">Thứ tự xây dựng</th><th scope="col">Nội dung</th><th scope="col">Trạng thái</th></tr>
           <tr><td>1 · DSP Core</td><td class="mono" style="text-align:left">AudioWorklet tự viết, PEQ RBJ 10 band (mặc định) / 20 band (tự động/chọn tay), IIR/FIR, auto pre-amp, true-peak limiter, FIR Partitioned FFT Convolution, Dithering TPDF cho IR 16-bit, Chế độ Tự Động Toàn Diện mặc định BẬT, Look-ahead Brickwall True-Peak Limiter ×16 (Nhóm 1 v2)</td><td class="pass">ĐÃ XONG</td></tr>
@@ -1213,7 +1213,7 @@
           </ol>
       </div>
 
-      <p class="note" style="margin-top:16px">Web AutoEQ — đã hoàn thành cả 6/6 giai đoạn: DSP Core · AutoEQ &amp; Target Curve · Psychoacoustics · Studio UI 60fps &amp; Blind A/B/X · Database &amp; Universal Export · QA Suite &amp; tổng hợp cuối. Backlog v2: 26/26 mục đã hoàn thành sau Chặng 3 (lộ trình ghi 25 — danh sách thực tế có 26 mục vì mục WASM+SIMD được thêm sau; mục 5 nay có cả kernel SIMD f32 đáp tuyến và nhân f64 cascade bit-accurate).</p>
+      
     </div>
 
 <script src="js/01-engine.js"></script>
