@@ -119,6 +119,95 @@
       seed.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
       return seed;
     }
+    /* Ung vien Variable Projection (#503, 2026-12-05): loai bien gain bang LS tuyen tinh
+       (basis = dap ung unit-gain cua tung band), toi uu chi (fc, Q) bang xuong toa do;
+       sau do polish seeded tu ket qua va giu ban RMS-after thap nhat. Xac dinh, khong RNG.
+       Lab 2026-12-05 (EQ-max config, 10 band, 10 fixture): thang 10/10, delta -0.0019..-0.0348 dB;
+       HD600xharmanOE 0,089581 -> 0,079864 dB, IE300xharmanIE 0,104055 -> 0,092901 dB. */
+    function _aeMaxClampBand(b){
+      var cap = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+      if (b.gain > cap) b.gain = cap; else if (b.gain < -cap) b.gain = -cap;
+      if (b.q < AE_LIMITS.qMin) b.q = AE_LIMITS.qMin; else if (b.q > AE_LIMITS.qMax) b.q = AE_LIMITS.qMax;
+    }
+    function _aeMaxGainOnlyLS(freqs, errDb, W, bandShapes, fs){
+      var n = bandShapes.length, K = freqs.length, i, j, k;
+      var A = [];
+      for (k = 0; k < n; ++k){
+        var u = { type: bandShapes[k].type, freq: bandShapes[k].freq, gain: 1, q: bandShapes[k].q };
+        A.push(aeBandCurve(u, freqs, fs));
+      }
+      var AtA = [], Atb = [];
+      for (i = 0; i < n; ++i){
+        AtA.push(new Array(n).fill(0)); Atb.push(0);
+        for (j = 0; j < n; ++j){
+          var s = 0;
+          for (k = 0; k < K; ++k){ var w = W ? W[k] : 1; s += w * A[i][k] * A[j][k]; }
+          AtA[i][j] = s;
+        }
+        var sb = 0;
+        for (k = 0; k < K; ++k){ var w2 = W ? W[k] : 1; sb += w2 * A[i][k] * errDb[k]; }
+        Atb[i] = sb;
+      }
+      for (i = 0; i < n; ++i) AtA[i][i] += 1e-6;
+      var M = AtA.map(function(r, ii){ return r.concat([Atb[ii]]); });
+      for (i = 0; i < n; ++i){
+        var piv = i, pv = Math.abs(M[i][i]);
+        for (j = i + 1; j < n; ++j){ if (Math.abs(M[j][i]) > pv){ pv = Math.abs(M[j][i]); piv = j; } }
+        if (piv !== i){ var tmp = M[i]; M[i] = M[piv]; M[piv] = tmp; }
+        if (Math.abs(M[i][i]) < 1e-12) continue;
+        for (j = i + 1; j < n; ++j){
+          var fct = M[j][i] / M[i][i];
+          for (var c = i; c <= n; ++c) M[j][c] -= fct * M[i][c];
+        }
+      }
+      var x = new Array(n).fill(0);
+      for (i = n - 1; i >= 0; --i){
+        var s2 = M[i][n];
+        for (j = i + 1; j < n; ++j) s2 -= M[i][j] * x[j];
+        x[i] = Math.abs(M[i][i]) < 1e-12 ? 0 : s2 / M[i][i];
+      }
+      return x;
+    }
+    function _aeMaxVarPro(freqs, errDb, W, startBands, fs, rounds){
+      var shapes = startBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+      function solveGains(sh){
+        var gains = _aeMaxGainOnlyLS(freqs, errDb, W, sh, fs);
+        return sh.map(function(s2, i){ var b = { type:s2.type, freq:s2.freq, gain:gains[i], q:s2.q }; _aeMaxClampBand(b); return b; });
+      }
+      function wRms(bands){
+        var tot = aeTotalCurve(bands, freqs, fs);
+        var ss = 0, sw = 0, i;
+        for (i = 0; i < freqs.length; ++i){ var w = W ? W[i] : 1; var e = errDb[i] - tot[i]; ss += w * e * e; sw += w; }
+        return Math.sqrt(ss / sw);
+      }
+      var bands = solveGains(shapes);
+      var cur = wRms(bands);
+      var fcSteps = [Math.pow(2, 1/48), Math.pow(2, -1/48), Math.pow(2, 1/24), Math.pow(2, -1/24)];
+      var qSteps = [1.1, 1/1.1, 1.21, 1/1.21];
+      for (var r = 0; r < (rounds || 6); ++r){
+        var improved = false;
+        for (var bi = 0; bi < shapes.length; ++bi){
+          for (var fi = 0; fi < fcSteps.length; ++fi){
+            var sh2 = shapes.map(function(s2){ return { type:s2.type, freq:s2.freq, q:s2.q }; });
+            sh2[bi].freq = shapes[bi].freq * fcSteps[fi];
+            if (sh2[bi].freq < 20) sh2[bi].freq = 20; if (sh2[bi].freq > 20000) sh2[bi].freq = 20000;
+            var b2 = solveGains(sh2);
+            var rr = wRms(b2);
+            if (rr < cur - 1e-12){ cur = rr; shapes = sh2; bands = b2; improved = true; }
+          }
+          for (var qi = 0; qi < qSteps.length; ++qi){
+            var sh3 = shapes.map(function(s2){ return { type:s2.type, freq:s2.freq, q:s2.q }; });
+            sh3[bi].q = shapes[bi].q * qSteps[qi];
+            if (sh3[bi].q < 0.5) sh3[bi].q = 0.5; if (sh3[bi].q > 10) sh3[bi].q = 10;
+            var b3 = solveGains(sh3);
+            var rr3 = wRms(b3);
+            if (rr3 < cur - 1e-12){ cur = rr3; shapes = sh3; bands = b3; improved = true; }
+          }
+        }
+        if (!improved) break;
+      }
+      return bands;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -156,10 +245,27 @@
                 aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL2){
                   var outL2 = null;
                   try { outL2 = aeComputeFinish(prep, S, resL2, fsv); } catch(eL2){}
+                  var bestFinal = bestL;
                   if (outL2 && outL2.errAfter < bestL.errAfter){
                     outL2.res.ms = (bestL.res.ms||0) + (outL2.res.ms||0);
-                    cb(outL2);
-                  } else cb(bestL);
+                    bestFinal = outL2;
+                  }
+                  /* Ung vien them Variable Projection (#503, 2026-12-05): xuat phat tu band
+                     tot nhat hien tai, toi uu (fc, Q) voi gain giai bang LS, roi polish seeded;
+                     giu ban RMS-after thap nhat (khong bao gio te hon duong hien tai).
+                     Chi chay khi 3<=nB<=10; moi loi deu roi ve ket qua hien tai. */
+                  try {
+                    if (!(nB >= 3 && nB <= 10)) throw new Error("varpro-candidate skipped");
+                    var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
+                    aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resV){
+                      var outV = null;
+                      try { outV = aeComputeFinish(prep, S, resV, fsv); } catch(eV){}
+                      if (outV && outV.errAfter < bestFinal.errAfter){
+                        outV.res.ms = (bestFinal.res.ms||0) + (outV.res.ms||0);
+                        cb(outV);
+                      } else cb(bestFinal);
+                    }, vpBands);
+                  } catch(eV0){ cb(bestFinal); }
                 }, outL.res.bands);
               }, seedL);
             } catch(eL0){ cb(best); }
