@@ -211,7 +211,7 @@
       for (var r = 0; r < (rounds || 6); ++r){
         var improved = false;
         for (var bi = 0; bi < shapes.length; ++bi){
-          for (var fi = 0; fi < fcSteps.length; ++fi){
+          for (var fi = 0; shapes[bi].freq !== 31 && fi < fcSteps.length; ++fi){ /* Band 31 Hz: giu nguyen fc, chi toi uu Q */
             var sh2 = shapes.map(function(s2){ return { type:s2.type, freq:s2.freq, q:s2.q }; });
             sh2[bi].freq = shapes[bi].freq * fcSteps[fi];
             if (sh2[bi].freq < 20) sh2[bi].freq = 20; if (sh2[bi].freq > 20000) sh2[bi].freq = 20000;

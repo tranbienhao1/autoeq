@@ -961,7 +961,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    function toBand(x){ var t={ type:b.type, freq:Math.pow(2,x[0]), gain:x[1], q:Math.pow(2,x[2]) }; if (anchorShelf && b.type!=="peaking") t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
+    function toBand(x){ var t={ type:b.type, freq:Math.pow(2,x[0]), gain:x[1], q:Math.pow(2,x[2]) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
       var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
