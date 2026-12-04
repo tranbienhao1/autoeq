@@ -397,8 +397,8 @@ $("aeTarget").addEventListener("change", function(){ try { autoMaybeSolve("targe
 $("vol").addEventListener("input", function(){ try { autoApplyLoudnessFromVol(); } catch (e) {} });
 
 /* --- Cờ chỉnh tay: listener chạy SAU handler gốc (đăng ký sau) --- */
-$("bc10").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
-$("bc20").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
+if ($("bc10")) $("bc10").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
+if ($("bc20")) $("bc20").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
 $("preManual").addEventListener("click", function(){ AUTO.manual.pre = true; autoSyncUI(); });
 $("preAuto").addEventListener("click", function(){ AUTO.manual.pre = false; autoSyncUI(); });
 $("btnLimiter").addEventListener("click", function(){ AUTO.manual.limiter = !limiterOn; autoSyncUI(); });

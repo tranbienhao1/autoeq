@@ -190,8 +190,9 @@ buildBandStrips();
    đệm theo độ dài bộ hệ số). Không đụng vào preset, slot A/B/X hay psycho —
    các cấu trúc đó áp theo chỉ số band nên vẫn hợp lệ ở cả hai chế độ. */
 function syncBandCountUI(){
-  $("bc10").classList.toggle("on", bandCount === 10);
-  $("bc20").classList.toggle("on", bandCount === 20);
+  var b10 = $("bc10"), b20 = $("bc20");
+  if (b10) b10.classList.toggle("on", bandCount === 10);
+  if (b20) b20.classList.toggle("on", bandCount === 20);
   $("bands").classList.toggle("n20", bandCount === 20);
 }
 function setBandCount(n){
@@ -208,8 +209,8 @@ function setBandCount(n){
   syncBandCountUI();
   updateAll(true);
 }
-$("bc10").addEventListener("click", function(){ setBandCount(10); });
-$("bc20").addEventListener("click", function(){ setBandCount(20); });
+if ($("bc10")) $("bc10").addEventListener("click", function(){ setBandCount(10); });
+if ($("bc20")) $("bc20").addEventListener("click", function(){ setBandCount(20); });
 
 function syncBandUI(){
   bandEls.forEach(function(e, i){
