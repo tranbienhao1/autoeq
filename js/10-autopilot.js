@@ -268,7 +268,7 @@ function uxAutoPilotSelfCheck(){
     var hub = $("quickEqHub"), tp = $("tpPanel");
     if (hub && tp && tp.parentNode) tp.parentNode.insertBefore(hub, tp.nextSibling);
     var qaHeads = ["Kiểm chứng nghiệm thu", "Acoustic QA Suite", "Kiểm định dữ liệu"];
-    var advHeads = ["Spectrogram", "Đo mức & Limiter", "Pre-amp tự động", "Preset nhanh", "Psychoacoustics", "Bù Loudness", "Hiệu chuẩn cộng hưởng", "Chấm điểm mù", "Natural Crossfeed", "Dynamic EQ chọn band", "Binaural HRTF", "WASM + SIMD", "Preset — Schema", "Blind A/B/X", "Kho tai nghe", "Hardware Constraint", "Universal Export", "Attribution", "Hệ số biquad", "Tổng hợp hệ thống", "Chế độ Tự Động Toàn Diện", "Liều nghe trong tuần", "Lưu trữ ngoại tuyến", "Mở rộng kho đo", "Giới hạn nền tảng", "Backlog v2", "Preset EQ dạng text", "Graphic EQ", "Chia sẻ trạng thái", "Convolution IR"];
+    var advHeads = ["Spectrogram", "Đo mức & Limiter", "Pre-amp tự động", "Preset nhanh", "Psychoacoustics", "Bù Loudness", "Hiệu chuẩn cộng hưởng", "Chấm điểm mù", "Natural Crossfeed", "Dynamic EQ chọn band", "Binaural HRTF", "WASM + SIMD", "Preset — Schema", "Blind A/B/X", "Kho tai nghe", "Hardware Constraint", "Universal Export", "Attribution", "Hệ số biquad", "Tổng hợp hệ thống", "Chế độ Tự Động Toàn Diện", "Liều nghe trong tuần", "Lưu trữ ngoại tuyến", "Mở rộng kho đo", "Giới hạn nền tảng", "Backlog v2", "Preset EQ dạng text", "Graphic EQ", "Chia sẻ trạng thái", "Convolution IR", "Điều khiển chính xác", "EQ nhanh 1 chạm"];
     Array.prototype.forEach.call(document.querySelectorAll("div.panel"), function(p){
       var h = p.querySelector("h2"); if (!h) return;
       var t = h.textContent || "";

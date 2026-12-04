@@ -139,6 +139,7 @@
           <!-- ======= GRAPH ======= -->
           <div class="panel" style="margin-top:14px">
             <h2>Đáp tuyến tần số tổng hợp — tính giải tích từ hệ số biquad <span class="r" id="readout1k">tại 1 kHz: 0.00 dB</span></h2>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn small" id="uxCompactToggle" aria-pressed="true">Giao diện tinh gọn: Bật</button></div>
             <div class="seg" style="margin-bottom:12px">
               <button id="modeIir" class="on">Minimum Phase<small>IIR · cascade biquad trong AudioWorklet</small></button>
               <button id="modeFir">Linear Phase<small>FIR đối xứng · Partitioned FFT Convolution · pha tuyến tính</small></button>
@@ -1236,7 +1237,6 @@
     <button class="btn small tog" id="uxStyleVocal">Giọng hát</button>
     <button class="btn small tog" id="uxStylePreserve">Giữ gốc</button>
     <button class="btn small" id="uxExportApo">Xuất APO 1 chạm</button>
-    <button class="btn small" id="uxCompactToggle" aria-pressed="true">Giao diện tinh gọn: Bật</button>
   </div>
   <p class="note" id="uxPilotStatus" style="margin:8px 0 0">Smart Auto-Pilot v2: 12 tự động hoá — số band, solver, pre-amp, loudness, Dynamic EQ, limiter, khôi phục trạng thái, chọn target, guard group-delay, chọn crossfeed, phong cách âm thanh, xuất APO 1 chạm. Bấm một phong cách là EQ chạy ngay (khi Chế độ Tự Động đang bật).</p>
 </div>
