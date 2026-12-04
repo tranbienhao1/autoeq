@@ -3501,7 +3501,26 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
    không được ánh xạ giữ gain 0 (phẳng) nhờ vòng reset ngay dưới đây. */
 function aeApplyToEngine(resBands){
   if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(20);
-  var n = resBands.length, idx = [0], nP = n-2, j, last = bands.length - 1;
+  var rb = resBands;
+  if (rb.length > bands.length){
+    /* Solver nhieu band hon slot engine (vd 31 band -> engine toi da 20 slot):
+       gop cac peaking ke nhau thanh du slot (trung binh gain dB, trung binh hinh hoc freq/Q),
+       giu nguyen lowshelf dau va highshelf cuoi; khi so band bang nhau anh xa la dong nhat. */
+    var nS = bands.length;
+    var lsB = rb[0], hsB = rb[rb.length-1];
+    var pk = rb.slice(1, rb.length-1);
+    var nG = nS - 2;
+    var merged = [lsB];
+    for (var g = 0; g < nG; g++){
+      var a = Math.floor(g * pk.length / nG), b = Math.floor((g+1) * pk.length / nG);
+      var sf = 0, sg = 0, sq = 0, cnt = 0;
+      for (var k = a; k < b; k++){ sf += Math.log(pk[k].freq); sg += pk[k].gain; sq += pk[k].q; cnt++; }
+      if (cnt > 0) merged.push({ type:"peaking", freq: Math.exp(sf/cnt), gain: sg/cnt, q: sq/cnt });
+    }
+    merged.push(hsB);
+    rb = merged;
+  }
+  var n = rb.length, idx = [0], nP = n-2, j, last = bands.length - 1;
   for (j=0;j<nP;j++){
     var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
     while (idx.indexOf(cand)>=0 && cand<last-1) cand++;
@@ -3510,9 +3529,9 @@ function aeApplyToEngine(resBands){
   idx.push(last);
   var BS = bandSet();
   bands.forEach(function(b,i){ b.gain=0; b.q=BS.defq[i]; b.on=true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
-  resBands.forEach(function(rb, k){
+  rb.forEach(function(rbi, k){
     var eb = bands[idx[k]];
-    eb.type = rb.type; eb.freq = Math.round(rb.freq*10)/10; eb.gain = Math.round(rb.gain*100)/100; eb.q = Math.round(rb.q*100)/100; eb.on = true;
+    eb.type = rbi.type; eb.freq = Math.round(rbi.freq*10)/10; eb.gain = Math.round(rbi.gain*100)/100; eb.q = Math.round(rbi.q*100)/100; eb.on = true;
   });
   selBand = idx[0];
   return idx;

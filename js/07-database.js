@@ -2951,7 +2951,7 @@ function shareParseState(str){
   var b10 = shareParseBands(p[18], 10), b20 = shareParseBands(p[19], 20);
   if (!b10 || !b20) return null;
   var aeB = parseInt(p[7], 10);
-  if (!isFinite(aeB) || aeB < 5 || aeB > 20) aeB = 10;
+  if (!isFinite(aeB) || aeB < 5 || aeB > 31) aeB = 10;
   var bc = (p[8] === "20") ? 20 : 10;
   var vol = parseInt(p[14], 10);
   if (!isFinite(vol)) vol = 80;

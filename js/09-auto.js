@@ -288,7 +288,7 @@ function autoApplySnapshot(s){
     var sbv = parseFloat(s.bass); if (isFinite(sbv)){ $("aeBass").value = clampN(sbv, -6, 6); $("aeBassOut").textContent = parseFloat($("aeBass").value).toFixed(1) + " dB"; }
     var sev = parseFloat(s.ear); if (isFinite(sev)){ $("aeEar").value = clampN(sev, -4, 4); $("aeEarOut").textContent = parseFloat($("aeEar").value).toFixed(1) + " dB"; }
     if (typeof s.preserveChar === "boolean"){ $("aePreserveChar").checked = s.preserveChar; }
-    var sabv = parseInt(s.aeBands, 10); if (isFinite(sabv) && sabv >= 5 && sabv <= 20) $("aeBands").value = String(sabv > 10 ? 20 : 10);
+    var sabv = parseInt(s.aeBands, 10); if (isFinite(sabv) && sabv >= 5 && sabv <= 31) $("aeBands").value = String(sabv <= 10 ? 10 : sabv <= 20 ? 20 : 31);
     aeUpdateTarget();
     /* Pha C 2026-11-05: chi nhan mang band DUNG DO DAI (10/20) — truoc day chi
        kiem Array.isArray: ban luu localStorage ban (bands10 3 muc hoac rong)
