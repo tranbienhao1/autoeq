@@ -211,6 +211,13 @@ function setBandCount(n){
 }
 if ($("bc10")) $("bc10").addEventListener("click", function(){ setBandCount(10); });
 if ($("bc20")) $("bc20").addEventListener("click", function(){ setBandCount(20); });
+/* Ô chọn số band theo list (#aeBands) là điều khiển số band duy nhất còn lại:
+   chọn >10 band thì engine chuyển sang chế độ 20 band, chọn <=10 thì về 10 band —
+   nếu không, solver sinh nhiều band hơn số slot engine sẽ ghi đè lẫn nhau. */
+if ($("aeBands")) $("aeBands").addEventListener("change", function(){
+  var v = parseInt($("aeBands").value, 10);
+  if (isFinite(v)) setBandCount(v > 10 ? 20 : 10);
+});
 
 function syncBandUI(){
   bandEls.forEach(function(e, i){

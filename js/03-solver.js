@@ -3494,6 +3494,7 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
    ánh xạ này là đồng nhất 1:1, còn khi solver ít band hơn engine thì các vị trí
    không được ánh xạ giữ gain 0 (phẳng) nhờ vòng reset ngay dưới đây. */
 function aeApplyToEngine(resBands){
+  if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(20);
   var n = resBands.length, idx = [0], nP = n-2, j, last = bands.length - 1;
   for (j=0;j<nP;j++){
     var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
