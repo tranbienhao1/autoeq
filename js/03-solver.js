@@ -1347,7 +1347,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
   var is10 = !(nBands>10);
   var lamA = is10 ? null : 0.1, lamB = 0.3;
   var p0 = is10 ? 12 : 6, pHi = is10 ? 16 : 10;
-  var rc = (is10 ? 0.02 : 0.06) * (AE_RC_SCALE || 1);
+  var rc = (is10 ? 0.02 : (nBands > 20 ? 0.03 : 0.06)) * (AE_RC_SCALE || 1);
   var bi = 0, i, pick, pickObj, pickLam, pickShelf;
   var ms = 0;
   var ss=0, cc=0;
