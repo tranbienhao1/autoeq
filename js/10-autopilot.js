@@ -165,7 +165,7 @@ function autoGuardLowGroupDelay(fs){
   var iter = 0;
   /* (vòng tự động 18:08, hướng B): hoist chỉ số band ứng viên ra khỏi vòng lặp guard — điều kiện on/freq<=120/|gain|>0.5 bất biến trong suốt vòng lặp (chỉ bands[i].q bị vòng lặp tự sửa, đơn điệu giảm) nên tính danh sách chỉ số ứng viên MỘT lần (lười, ở lần lặp đầu tiên cần quét) rồi mỗi vòng chỉ kiểm tra q>0.65 trên các ứng viên theo đúng thứ tự chỉ số gốc; thứ tự chạm band, công thức cập nhật q, cờ touched và số lần gọi qaGdMaxLowOnly giữ nguyên nên kết quả giống từng bit, kể cả đường lỗi (band null ném đúng TypeError ở lần quét đầu như cũ; khi gdMaxLow<=5/null thì vòng không chạy, không quét, không ném — như cũ). */
   var cand = null;
-  while (QA6.gdMaxLow !== null && QA6.gdMaxLow > 5.0 && iter < 8){
+  while (QA6.gdMaxLow !== null && QA6.gdMaxLow > 5.0 && iter < 16){
     if (cand === null){
       cand = [];
       for (var ci = 0; ci < bands.length; ci++){

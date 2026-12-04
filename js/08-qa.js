@@ -260,7 +260,7 @@ function qaDrawPhaseGd(){
       warn.style.display = "block";
       warn.innerHTML = "<b>Cảnh báo group delay:</b> ở chế độ Minimum-Phase, group delay đo được dưới 100 Hz đạt <b>" + QA6.gdMaxLow.toFixed(2) + " ms</b> (vượt ngưỡng 5 ms). Nguyên nhân: bộ lọc minimum-phase gắn liền độ lệch pha với đáp tuyến biên độ — boost/cắt bass mạnh ở tần số thấp (shelf/peaking Q cao) tạo trễ nhóm lớn ngay quanh tần số lọc. Hệ quả thực tế: tiếng bass “trễ nhịp” nhẹ và smearing thoáng qua ở dải trầm; đổi sang chế độ Linear-Phase FIR sẽ cho group delay hằng số " + (((firLen - 1)/2)/(fs)*1000).toFixed(2) + " ms ở mọi tần số (đổi lại là độ trễ tổng lớn hơn và có thể có pre-ringing), hoặc giảm gain/Q của band thấp nhất.";
     } else warn.style.display = "none";
-  } catch (e) { /* đồ thị phụ không được phép làm hỏng đồ thị chính */ }
+  } catch (e) { try { console.warn("[qaDrawPhaseGd]", e); } catch (e2) {} /* đồ thị phụ không được phép làm hỏng đồ thị chính */ }
 }
 $("qaPhaseW").addEventListener("click", function(){ QA6.unwrapped = false; this.classList.add("on"); $("qaPhaseU").classList.remove("on"); qaDrawPhaseGd(); });
 $("qaPhaseU").addEventListener("click", function(){ QA6.unwrapped = true; this.classList.add("on"); $("qaPhaseW").classList.remove("on"); qaDrawPhaseGd(); });
