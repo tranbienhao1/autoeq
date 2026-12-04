@@ -124,11 +124,17 @@
       } catch (e) {}
     }
     /* Seed band-locked (#466, viet lai thuan JS tu co che BiasNet/Deep Optimization):
-       chia dai 200-8000 Hz thanh nB-2 dai con log-deu, moi band peaking dat o tam hinh hoc
-       cua dai con (khoa fc), gain = errDb tai diem luoi gan nhat (kep +-gainMax), Q=1.1;
+       band peaking dau tien neo tai 31 Hz (yeu cau nguoi dung 05/12/2026: band 31 luon co
+       trong ket qua EQ-max; freq dung 31 de neo NM giu nguyen), chia dai 200-8000 Hz thanh
+       nB-3 dai con log-deu, moi band peaking dat o tam hinh hoc cua dai con (khoa fc),
+       gain = errDb tai diem luoi gan nhat (kep +-gainMax), Q=1.1;
        kem 2 band neo lowshelf@105 / highshelf@10000 gain 0. Xac dinh, khong RNG. */
     function _aeMaxLockedSeed(freqs, errDb, nB){
-      var nP = nB - 2, bands = [], i, j;
+      var nP = nB - 3, bands = [], i, j;
+      var bi31 = 0, bd31 = 1e9, j31;
+      for (j31 = 0; j31 < freqs.length; ++j31){ var d31 = Math.abs(Math.log2(freqs[j31] / 31)); if (d31 < bd31){ bd31 = d31; bi31 = j31; } }
+      var g31 = Math.max(-AE_LIMITS.gainMax, Math.min(AE_LIMITS.gainMax, errDb[bi31]));
+      bands.push({ type:"peaking", freq:31, gain:g31, q:1.1 });
       for (i = 0; i < nP; ++i){
         var lo = 200 * Math.pow(8000/200, i / nP), hi = 200 * Math.pow(8000/200, (i+1) / nP);
         var fc = Math.sqrt(lo * hi);
