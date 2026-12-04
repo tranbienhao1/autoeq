@@ -2,7 +2,7 @@
 
       :root{
         color-scheme: dark;
-        --bg:#0b0d10; --bg2:#0f1216; --panel:#13161b; --panel2:#171b21; --line:#22262e; --line2:#2c313a;
+        --bg:#0b0d10; --bg2:#0f1216; --panel:#13161b; --panel2:#171b21; --line:#22262e; --line2:#5f6b7a;
         --txt:#e7eaee; --mut:#98a1ad; --dim:#7d8694;
         --amber:#ffb224; --amber-d:#332708;
         --cyan:#4cc9d8; --cyan-d:#0d2a2e;
