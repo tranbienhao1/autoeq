@@ -289,7 +289,10 @@ function uxAutoPilotSelfCheck(){
     try { var cv = window.localStorage.getItem("webAutoEq.compactUx.v1"); if (cv === "0") compact = false; } catch (e) {}
     document.body.classList.toggle("compact-ux", compact);
     function uxSyncToggle(){
-      var b = $("uxCompactToggle"); if (b) b.textContent = "Giao diện tinh gọn: " + (document.body.classList.contains("compact-ux") ? "Bật" : "Tắt");
+      var b = $("uxCompactToggle"); if (!b) return;
+      var on = document.body.classList.contains("compact-ux");
+      b.textContent = "Giao diện tinh gọn: " + (on ? "Bật" : "Tắt");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     }
     uxSyncToggle();
     function uxMarkStyle(key){

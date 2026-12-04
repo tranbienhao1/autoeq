@@ -16,6 +16,9 @@
       html,body{margin:0;padding:0}
       html{scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
       body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:var(--fs-6);line-height:1.45;-webkit-font-smoothing:antialiased}
+      /* Skip link (v175): ẩn tới khi focus bàn phím — theme-aware, dùng token */
+      .skip-link{position:absolute;top:-48px;left:var(--sp-2);z-index:100;background:var(--amber);color:#000;padding:var(--sp-2) var(--sp-3);border-radius:6px;font-weight:600;text-decoration:none}
+      .skip-link:focus{top:var(--sp-2);outline:2px solid var(--amber);outline-offset:2px}
       button{font-family:inherit;cursor:pointer}
       input{font-family:inherit}
       ::selection{background:var(--amber-d);color:var(--txt)}

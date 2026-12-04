@@ -11,7 +11,8 @@
     <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
-    <div class="wrap" role="main">
+    <a class="skip-link" href="#mainContent">Bỏ qua tới nội dung chính</a>
+    <div class="wrap" role="main" id="mainContent">
       <!-- ======= STATUS ======= -->
       <div class="statusbar">
         <span class="pill"><span class="dot" id="dotEngine"></span>Engine <b id="stEngine">Chưa khởi tạo</b></span>
@@ -431,7 +432,7 @@
           <button class="btn primary" id="btnAutoEq" disabled style="width:100%;justify-content:center;margin-top:4px">Bước 3 — Chạy AutoEQ: đưa tai nghe về target → áp vào PEQ</button>
           <p class="note" style="margin:10px 0 0">Bộ tối ưu dùng đường <b>đã làm mượt theo mức chọn ở trên</b> (mặc định psychoacoustic: 1/6 oct dưới 6 kHz, 1/12 oct từ 6 kHz) trên lưới log 1/24 oct, 20 Hz–20 kHz: Regularized Least Squares khởi tạo gain, sau đó Nelder–Mead tinh chỉnh (Fc, Gain, Q) từng band, hàm mục tiêu có trọng số tri giác W(f) (cao ở 20 Hz–4 kHz, giảm trên 10 kHz). Safety cứng: trên 6 kHz Q ≤ 6 và gain trong ±8 dB; toàn cục gain ±12 dB, Q 0.5–10; không bao giờ boost null hẹp.</p>
           <div class="ux-adv-block" style="margin-top:14px">
-            <h2 style="margin:0 0 8px">AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2>
+            <h2>AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2>
             <p class="note" style="margin:0 0 10px">Chạy AutoEQ cho nhiều tai nghe đã chọn với đúng target, số band, Tilt/Bass/Ear, bảo toàn đặc tính, giới hạn dải tần, giới hạn gain mỗi band, chỉ cắt, bỏ band nhỏ, làm tròn gain và mức làm mượt đang đặt ở Bước 2–3. Mỗi tai nghe được tính bằng đường aeCompute đồng bộ trên chính đáp tuyến của nó, rồi trả về một mục preset APO riêng trong file gộp — tai nghe đang chọn ở Bước 1 và EQ engine hiện tại KHÔNG đổi. Tối đa 20 tai nghe mỗi lần bấm, để một lần chạy không kéo dài quá lâu.</p>
             <label class="flabel" for="batchSearch">Tìm tai nghe để thêm vào danh sách hàng loạt — tích vào ô vuông của từng tai nghe cần chạy</label>
             <input class="numin plsearch" id="batchSearch" type="text" value="" placeholder="🔍 Tìm trong kho: hd 600, aria, xm5, sundara…" autocomplete="off" style="width:100%" />
@@ -452,7 +453,7 @@
             <p class="note" style="margin:8px 0 0">File gộp: mỗi tai nghe một mục, mở đầu bằng dòng ##### tên tai nghe, tiếp theo là Preamp và các dòng Filter APO (PK/LSC/HSC) đúng cú pháp Equalizer APO như nút xuất APO đơn. Pre-amp của mỗi mục theo đúng luật Giai đoạn 1: −(đỉnh dương lớn nhất của đáp tuyến EQ + 1,0 dB headroom), bằng 0 khi đáp tuyến không có đỉnh dương; đỉnh tính trên lưới solver 1/24 octave. RMS trước/sau tính trên dải 20 Hz–10 kHz như panel kết quả AutoEQ.</p>
           </div>
           <div class="ux-adv-block" style="margin-top:14px">
-            <h2 style="margin:0 0 8px">So sánh target — tai nghe này khớp target nào sát nhất</h2>
+            <h2>So sánh target — tai nghe này khớp target nào sát nhất</h2>
             <p class="note" style="margin:0 0 10px">Chạy AutoEQ cho tai nghe đang chọn với mọi target trong ô Bước 2, dùng đúng số band, Tilt/Bass/Ear, bảo toàn đặc tính, giới hạn dải tần, giới hạn gain mỗi band, chỉ cắt, bỏ band nhỏ, làm tròn gain và mức làm mượt đang đặt — tai nghe đang chọn và EQ engine KHÔNG đổi (chỉ bấm “Chọn target này” rồi bấm Bước 3 mới áp lên engine). RMS sau thấp nhất nghĩa là khớp sát nhất về số đo, không đồng nghĩa gu nghe hay nhất — hãy chọn theo tai nghe của bạn.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
               <button class="btn primary" id="tgtCmpRun">So sánh tất cả target cho tai nghe đang chọn</button>
@@ -1235,7 +1236,7 @@
     <button class="btn small tog" id="uxStyleVocal">Giọng hát</button>
     <button class="btn small tog" id="uxStylePreserve">Giữ gốc</button>
     <button class="btn small" id="uxExportApo">Xuất APO 1 chạm</button>
-    <button class="btn small" id="uxCompactToggle">Giao diện tinh gọn: Bật</button>
+    <button class="btn small" id="uxCompactToggle" aria-pressed="true">Giao diện tinh gọn: Bật</button>
   </div>
   <p class="note" id="uxPilotStatus" style="margin:8px 0 0">Smart Auto-Pilot v2: 12 tự động hoá — số band, solver, pre-amp, loudness, Dynamic EQ, limiter, khôi phục trạng thái, chọn target, guard group-delay, chọn crossfeed, phong cách âm thanh, xuất APO 1 chạm. Bấm một phong cách là EQ chạy ngay (khi Chế độ Tự Động đang bật).</p>
 </div>
