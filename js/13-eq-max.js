@@ -99,6 +99,30 @@
     var _origAeComputeAsync = aeComputeAsync;
     var _armed = null;
     window.__aeMaxArmPolish = function(targetId, nB){ _armed = { targetId: targetId, nB: nB }; };
+    /* Tien trinh % solve ngay duoi nut EQ-max (yeu cau nguoi dung 05/12/2026):
+       cap nhat theo tung giai doan cua luong armed (ban chinh -> polish ->
+       ung vien band-locked -> polish -> Variable Projection). Chi la UI,
+       khong doi ket qua solver. */
+    function _aeMaxProgEl(){ return document.getElementById("aeMaxProgress"); }
+    function _aeMaxProg(pct, label){
+      try {
+        var w = _aeMaxProgEl(); if (!w) return;
+        w.style.display = "block";
+        var bar = document.getElementById("aeMaxProgBar");
+        if (bar) bar.style.width = pct + "%";
+        var pc = document.getElementById("aeMaxProgPct");
+        if (pc) pc.textContent = pct + "%";
+        var lb = document.getElementById("aeMaxProgLabel");
+        if (lb && label) lb.textContent = label;
+        w.setAttribute("aria-valuenow", String(pct));
+      } catch (e) {}
+    }
+    function _aeMaxProgDone(){
+      try {
+        _aeMaxProg(100, "Hoàn tất — đã áp kết quả tốt nhất");
+        setTimeout(function(){ var w = _aeMaxProgEl(); if (w) w.style.display = "none"; }, 1200);
+      } catch (e) {}
+    }
     /* Seed band-locked (#466, viet lai thuan JS tu co che BiasNet/Deep Optimization):
        chia dai 200-8000 Hz thanh nB-2 dai con log-deu, moi band peaking dat o tam hinh hoc
        cua dai con (khoa fc), gain = errDb tai diem luoi gan nhat (kep +-gainMax), Q=1.1;
@@ -214,10 +238,12 @@
         return _origAeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb);
       }
       _armed = null;
+      _aeMaxProg(5, "Đang tính bản chính…");
       _origAeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, function(out){
         try {
           var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
           var S = aeComputeSetup(prep, targetId, adj, preserve);
+          _aeMaxProg(35, "Bản chính xong — đang polish theo band đã chọn…");
           aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res2){
             var out2 = null;
             try { out2 = aeComputeFinish(prep, S, res2, fsv); } catch(e2){}
@@ -230,18 +256,20 @@
                1/3-octave -> giai seeded -> polish tu ket qua; giu ban RMS-after thap nhat
                (khong bao gio te hon duong hien tai). Chi chay khi 3<=nB<=10 (da kiem chung
                o lab); moi loi deu roi ve ket qua hien tai. */
+            _aeMaxProg(55, "Đang thử ứng viên band-locked…");
             try {
               if (!(nB >= 3 && nB <= 10)) throw new Error("locked-candidate skipped");
               var seedL = _aeMaxLockedSeed(AE.freqs, S.err, nB);
               aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL){
                 var outL = null;
                 try { outL = aeComputeFinish(prep, S, resL, fsv); } catch(eL){}
-                if (!outL){ cb(best); return; }
+                if (!outL){ _aeMaxProgDone(); cb(best); return; }
                 var bestL = best;
                 if (outL.errAfter < best.errAfter){
                   outL.res.ms = (best.res.ms||0) + (outL.res.ms||0);
                   bestL = outL;
                 }
+                _aeMaxProg(75, "Đang polish ứng viên band-locked…");
                 aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL2){
                   var outL2 = null;
                   try { outL2 = aeComputeFinish(prep, S, resL2, fsv); } catch(eL2){}
@@ -254,6 +282,7 @@
                      tot nhat hien tai, toi uu (fc, Q) voi gain giai bang LS, roi polish seeded;
                      giu ban RMS-after thap nhat (khong bao gio te hon duong hien tai).
                      Chi chay khi 3<=nB<=10; moi loi deu roi ve ket qua hien tai. */
+                  _aeMaxProg(90, "Đang chạy Variable Projection…");
                   try {
                     if (!(nB >= 3 && nB <= 10)) throw new Error("varpro-candidate skipped");
                     var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
@@ -262,15 +291,15 @@
                       try { outV = aeComputeFinish(prep, S, resV, fsv); } catch(eV){}
                       if (outV && outV.errAfter < bestFinal.errAfter){
                         outV.res.ms = (bestFinal.res.ms||0) + (outV.res.ms||0);
-                        cb(outV);
-                      } else cb(bestFinal);
+                        _aeMaxProgDone(); cb(outV);
+                      } else { _aeMaxProgDone(); cb(bestFinal); }
                     }, vpBands);
-                  } catch(eV0){ cb(bestFinal); }
+                  } catch(eV0){ _aeMaxProgDone(); cb(bestFinal); }
                 }, outL.res.bands);
               }, seedL);
-            } catch(eL0){ cb(best); }
+            } catch(eL0){ _aeMaxProgDone(); cb(best); }
           }, out.res.bands);
-        } catch(e){ cb(out); }
+        } catch(e){ _aeMaxProgDone(); cb(out); }
       });
     };
   } catch(e){}

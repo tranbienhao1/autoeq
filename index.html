@@ -421,6 +421,15 @@
             <div class="kv"><span>Đang dùng</span><b id="aeSmoothInfo">Psychoacoustic (mặc định)</b></div>
           </div>
           <button class="btn primary" id="btnAeMaxAcc" style="width:100%;justify-content:center;margin-top:10px">&#9733; EQ chu&#7849;n x&#225;c t&#7889;i &#273;a &#8212; 1 l&#7847;n b&#7845;m (target g&#7889;c &#183; kh&#244;ng h&#7853;u k&#7923; &#183; gi&#7919; s&#7889; band &#273;ang ch&#7885;n)</button>
+          <div id="aeMaxProgress" style="display:none;margin-top:8px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Ti&#7871;n tr&#236;nh t&#237;nh EQ chu&#7849;n x&#225;c t&#7889;i &#273;a">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-2);color:var(--mut);margin-bottom:4px">
+              <span id="aeMaxProgLabel">&#272;ang t&#237;nh EQ chu&#7849;n x&#225;c t&#7889;i &#273;a&#8230;</span>
+              <span id="aeMaxProgPct" style="font-variant-numeric:tabular-nums">0%</span>
+            </div>
+            <div style="height:6px;background:var(--panel2);border-radius:3px;overflow:hidden">
+              <div id="aeMaxProgBar" style="height:100%;width:0%;background:var(--amber);border-radius:3px;transition:width .25s ease"></div>
+            </div>
+          </div>
           <button class="btn primary ux-adv-block" id="btnAutoEq" disabled style="width:100%;justify-content:center;margin-top:4px">Bước 3 — Chạy AutoEQ: đưa tai nghe về target → áp vào PEQ</button>
           
           <div class="ux-adv-block" style="margin-top:14px">
