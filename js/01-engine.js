@@ -3118,7 +3118,6 @@ lrSelfCheck();
    chung. Gioi han giong L/R: chi IIR, chan FIR/doi so band khi dang tach,
    bo kenh con lai chi giu trong phien, preset/xuat theo bo dang xem. */
 var MS_MODE="linked", MS_M=null, MS_S=null;
-function msSetInfo(msg){ lrSetInfo(msg); }
 function msSyncUI(){ lrSyncUI(); }
 function msSetMode(m){
   if (m===MS_MODE){ msSyncUI(); return; }

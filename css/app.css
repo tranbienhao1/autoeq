@@ -226,6 +226,8 @@
       }
     
   body.compact-ux .ux-adv-panel, body.compact-ux .ux-qa-panel { display: none !important; }
+  /* Đơn giản hóa v173: sub-block batch + so sánh target nằm trong panel AutoEQ (không phải .panel) — ẩn trong compact mode */
+  body.compact-ux .ux-adv-block { display: none !important; }
   body.compact-ux .pill:has(#stFs), body.compact-ux .pill:has(#stMode),
   body.compact-ux .pill:has(#stLatency), body.compact-ux .pill:has(#stWorklet) { display: none !important; }
   /* Vòng 4: chỉ giữ nút chuẩn xác + phần điều chỉnh — ẩn statusbar + transport mặc định */
