@@ -6097,7 +6097,7 @@ function applyPresetV2(p){
     if (isFinite(bv)){ $("aeBass").value = clampN(bv, -6, 6); $("aeBassOut").textContent = parseFloat($("aeBass").value).toFixed(1)+" dB"; }
     if (isFinite(ev)){ $("aeEar").value = clampN(ev, -4, 4); $("aeEarOut").textContent = parseFloat($("aeEar").value).toFixed(1)+" dB"; }
     var nbv = parseInt(p.autoeq.nBands, 10);
-    if (isFinite(nbv) && nbv >= 5 && nbv <= 20) $("aeBands").value = String(nbv);
+    if (isFinite(nbv) && nbv >= 5 && nbv <= 20) $("aeBands").value = String(nbv > 10 ? 20 : 10);
     aeUpdateTarget();
   }
   if (p.psycho){
