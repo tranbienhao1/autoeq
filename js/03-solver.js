@@ -485,8 +485,14 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   } else {
     bands.push({ type:"lowshelf", freq:(shelfFreq||105), gain:0, q:0.707 });
     var nP = nBands-2;
+    /* Band 31 Hz (yeu cau nguoi dung 05/12/2026): band peaking thap nhat seed tai 31 Hz
+       va luon toi uu (bien tu do trong NM/RLS); cac band con lai giu nguyen vi tri seed
+       log-deu 200-8000 Hz nhu cu, tong so band khong doi. Lab single-realm: HD600xharmanOE
+       10 band 0,1838->0,1710 dB, IE300xharmanIE 10 band 0,2345->0,2316 dB,
+       HD600xharmanOE 20 band 0,1698->0,0704 dB, IE300xharmanIE 20 band 0,1495->0,1306 dB;
+       determinism IDENTICAL. */
     for (i=0;i<nP;i++){
-      var ff = nP===1 ? 1260 : 200*Math.pow(8000/200, i/(nP-1));
+      var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.pow(8000/200, i/(nP-1)));
       bands.push({ type:"peaking", freq:ff, gain:0, q:1.1 });
     }
     bands.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
