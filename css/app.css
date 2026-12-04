@@ -3,12 +3,14 @@
       :root{
         color-scheme: dark;
         --bg:#0b0d10; --bg2:#0f1216; --panel:#13161b; --panel2:#171b21; --line:#22262e; --line2:#2c313a;
-        --txt:#e7eaee; --mut:#98a1ad; --dim:#79828e;
+        --txt:#e7eaee; --mut:#98a1ad; --dim:#7d8694;
         --amber:#ffb224; --amber-d:#332708;
         --cyan:#4cc9d8; --cyan-d:#0d2a2e;
         --red:#ff6b6b; --green:#3ddc84;
         --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
         --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+        --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px; --sp-9:96px;
+        --fs-1:11px; --fs-2:12px; --fs-3:12.5px; --fs-4:13px; --fs-5:13.5px; --fs-6:14px; --fs-7:16px; --fs-8:19px;
       }
       *{box-sizing:border-box}
       html,body{margin:0;padding:0}
@@ -33,7 +35,7 @@
       .pill .val{color:var(--amber)}
       .spacer{flex:1}
       /* ---------- layout ---------- */
-      .grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:8px;align-items:start}
+      .grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--sp-2);align-items:start}
       @media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
       .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
       .panel:not(:has(canvas)){content-visibility:auto;contain-intrinsic-size:auto 420px}
@@ -44,7 +46,7 @@
       .btn{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);border-radius:6px;padding:8px 12px;font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px}
       .btn:hover{border-color:#3d4654}
       .btn:active{transform:translateY(1px)}
-      .btn.primary{background:var(--amber);border-color:var(--amber);color:#191104;font-weight:700;min-width:110px;justify-content:center}
+      .btn.primary{background:var(--amber);border-color:var(--amber);color:#191104;font-weight:700;min-width:110px;justify-content:center;min-height:44px}
       .btn.primary:hover{background:#ffc14d}
       .btn.active{background:var(--cyan-d);border-color:var(--cyan);color:var(--cyan)}
       .btn.danger.active{background:#3a1414;border-color:var(--red);color:var(--red)}
@@ -56,7 +58,7 @@
       .trackname b{color:var(--txt)}
       .progwrap{display:flex;align-items:center;gap:10px;margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--mut);flex-wrap:wrap}
       .progwrap input[type=range]{flex:1;min-width:90px}
-      .volwrap{display:flex;align-items:center;gap:8px;flex:1 1 170px}
+      .volwrap{display:flex;align-items:center;gap:var(--sp-2);flex:1 1 170px}
       .volwrap input[type=range]{flex:1;min-width:80px}
       input[type=range]{accent-color:var(--amber);cursor:pointer}
       /* ---------- mode switch ---------- */
@@ -98,7 +100,7 @@
       .formula{font-family:var(--mono);font-size:11.8px;color:var(--dim);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;line-height:1.6;word-break:break-word}
       .formula b{color:var(--amber);font-weight:600}
       /* ---------- bands ---------- */
-      .bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-top:10px}
+      .bands{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--sp-2);margin-top:10px}
       @media (max-width:1020px){.bands{grid-template-columns:repeat(5,minmax(0,1fr))}}
       @media (max-width:560px){.bands{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media (max-width:560px){.bands.n20{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -117,7 +119,7 @@
       .band .onoff.on{color:#141005;background:var(--amber);border-color:var(--amber);font-weight:700}
       .band .dbl{font-size:10.5px;color:var(--dim);background:none;border:0;text-decoration:underline;padding:0}
       /* ---------- tables / verify ---------- */
-      .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+      .cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-top:10px}
       @media (max-width:920px){.cols{grid-template-columns:1fr}}
       table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.8px}
       th,td{padding:5px 8px;text-align:right;border-bottom:1px solid #20262f}
@@ -152,15 +154,15 @@
       .bigstat div span{font-size:12px;color:var(--mut)}
       .err{background:#2a1010;border:1px solid var(--red);color:#ffb3b3;border-radius:8px;padding:10px 12px;font-size:13.5px;margin-bottom:14px;display:none}
       /* ---------- Psychoacoustics — Giai đoạn 3 ---------- */
-      .psybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .psybar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
       .btn.tog.on{background:var(--cyan-d);border-color:var(--cyan);color:var(--cyan)}
       .tag{display:inline-block;border:1px solid var(--line2);border-radius:5px;padding:0 7px;font-family:var(--mono);font-size:11px;color:var(--mut);margin-left:6px;vertical-align:1px}
       .tag.hot{border-color:var(--red);color:var(--red)}
       pre.presetjson{max-height:190px;font-size:11px}
       /* ---------- Studio UI — Giai đoạn 4 ---------- */
-      .studio{display:grid;grid-template-columns:292px minmax(0,1fr) 324px;gap:8px;align-items:start}
-      .st-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;margin-top:8px;align-items:start}
-      .st-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+      .studio{display:grid;grid-template-columns:292px minmax(0,1fr) 324px;gap:var(--sp-2);align-items:start}
+      .st-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--sp-2);margin-top:8px;align-items:start}
+      .st-col{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
       .st-col .panel{margin-top:0 !important}
       .st-col>.cols{margin-top:0}
       .st-left .cols{grid-template-columns:1fr}
@@ -174,13 +176,14 @@
       }
       canvas#graph{cursor:crosshair;touch-action:none}
       canvas#graph:focus{outline:2px solid var(--amber);outline-offset:-2px}
-      .frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+      .frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-2)}
+      @media (max-width:560px){.frow3{grid-template-columns:1fr}}
       .numin{background:var(--bg2);border:1px solid var(--line2);color:var(--txt);border-radius:7px;padding:8px 9px;font-size:13.5px;width:100%;font-family:var(--mono)}
       .numin:focus{outline:2px solid var(--amber);outline-offset:-1px}
       /* ---------- Database & Export — Giai đoạn 5 ---------- */
       .dbres{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:308px;overflow-y:auto}
       .phonelist{border:1px solid var(--line2);border-radius:8px;padding:10px;background:var(--bg2)}
-      .phonelist .plhead{display:flex;gap:8px;align-items:center}
+      .phonelist .plhead{display:flex;gap:var(--sp-2);align-items:center}
       .phonelist .pltitle{flex:none;font-weight:600;font-size:13px;color:var(--mut)}
       .phonelist .plsearch{flex:1;width:auto}
       .phonelist .dbres{max-height:300px;margin-top:8px}
@@ -190,7 +193,7 @@
       .dbitem .nm{font-weight:600;display:block}
       .dbitem .mt{font-size:11.5px;color:var(--mut);font-family:var(--mono);display:block;margin-top:1px}
       .rigbadge{flex:none;border:1px solid var(--cyan);color:var(--cyan);border-radius:5px;font-family:var(--mono);font-size:11px;padding:2px 7px}
-      .expgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+      .expgrid{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:4px}
       .attrlist{list-style:none;margin:0;padding:0}
       .attrlist li{padding:7px 0;border-bottom:1px dashed #232a34;font-size:13.5px}
       .attrlist li:last-child{border-bottom:0}

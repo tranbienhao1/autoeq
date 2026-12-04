@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="css/app.css" />
   </head>
   <body>
-    <div class="wrap">
+    <div class="wrap" role="main">
       <!-- ======= STATUS ======= -->
       <div class="statusbar">
         <span class="pill"><span class="dot" id="dotEngine"></span>Engine <b id="stEngine">Chưa khởi tạo</b></span>
@@ -40,10 +40,10 @@
             <div class="trackname" id="trackName">Chưa chọn file. Bạn có thể tải file audio từ máy, hoặc dùng tín hiệu demo tích hợp để nghe EQ ngay.</div>
             <div class="progwrap">
               <span id="tCur">0:00</span>
-              <input type="range" id="seek" min="0" max="1000" value="0" />
+              <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Vị trí phát (seek)" />
               <span id="tDur">0:00</span>
               <span class="volwrap"><span>Âm lượng</span>
-              <input type="range" id="vol" min="0" max="100" value="85" /></span>
+              <input type="range" id="vol" min="0" max="100" value="85" aria-label="Âm lượng" /></span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
               <button class="btn small" id="tpPrev">⏮ Bài trước</button>
@@ -93,7 +93,7 @@
               <button class="btn small" id="specModeBtn">Chế độ: Spectrogram</button>
               <button class="btn small" id="specClearBtn">Xoá màn hình</button>
             </div>
-            <canvas id="specCanvas" width="900" height="260" style="display:block;width:100%;height:240px;background:#0a0c0f;border:1px solid var(--line);border-radius:6px;margin-top:8px"></canvas>
+            <canvas id="specCanvas" width="900" height="260" style="display:block;width:100%;height:240px;background:#0a0c0f;border:1px solid var(--line);border-radius:6px;margin-top:8px" role="img" aria-label="Spectrogram / RTA hiển thị phổ trực tiếp"></canvas>
             <div class="kv" style="margin-top:6px"><span>Chế độ / dải tần</span><b id="specInfo">—</b></div>
             <div class="kv"><span>Tự kiểm Spectrogram/RTA (Nhóm 4)</span><b id="specCheck">—</b></div>
             <p class="note" style="margin:6px 0 0">Spectrogram/RTA (Nhóm 4): đọc phổ trực tiếp từ analyser của engine (FFT 2048) theo trục tần logarit 20 Hz – 20 kHz. Spectrogram cuộn trái 1 cột/khung, màu theo dB (−90…0 dB); RTA vẽ 239 band 1/24-octave (trung bình công suất tuyến tính trong band rồi đổi ra dB). Chỉ vẽ khi bạn bật nút này (tắt là dừng vòng vẽ, không tốn CPU nền); cần engine đang chạy mới có tín hiệu trực tiếp — khi chưa phát, màn hình chỉ phản ánh phổ nền của analyser. Giới hạn trung thực: độ phân giải tần thực tế bị giới hạn bởi FFT 2048 của analyser (bin ≈ 23 Hz ở 48 kHz) nên các band 1/24-octave ở tần thấp gộp nhiều band trên cùng vài bin; đây là hiển thị phổ trực tiếp, không phải phép đo đáp tuyến đã hiệu chuẩn.</p>
@@ -239,7 +239,7 @@
               <label>True-Peak ước lượng (oversample ×16, windowed-sinc) <output id="mTp">−∞ dBTP</output></label>
               <div class="meter"><i id="mTpBar"></i></div>
             </div>
-            <canvas id="spec" width="268" height="74"></canvas>
+            <canvas id="spec" width="268" height="74" role="img" aria-label="Phổ mini của tín hiệu đầu ra"></canvas>
             <div style="height:8px"></div>
             <div class="kv"><span>Trần limiter (ceiling)</span><b class="red">−1.0 dBTP</b></div>
             <div class="kv"><span>Limiter</span><span class="limbadge" id="limBadge">ĐANG NGHỈ</span></div>
@@ -256,7 +256,7 @@
             <div class="kv"><span>Pre-amp áp dụng</span><b class="amber" id="kvPreamp">0.00 dB</b></div>
             <div class="ctl">
               <label>Headroom phụ thêm <output id="extraOut">0.0 dB</output></label>
-              <input type="range" id="extraHead" min="0" max="6" step="0.5" value="0" />
+              <input type="range" id="extraHead" min="0" max="6" step="0.5" value="0" aria-label="Headroom phụ thêm" />
             </div>
             <div class="ctl">
               <label>Chế độ pre-amp <output id="preModeOut">Tự động</output></label>
@@ -267,7 +267,7 @@
             </div>
             <div class="ctl" id="manualWrap" style="display:none">
               <label>Pre-amp thủ công <output id="manualOut">0.0 dB</output></label>
-              <input type="range" id="manualPre" min="-30" max="6" step="0.1" value="0" />
+              <input type="range" id="manualPre" min="-30" max="6" step="0.1" value="0" aria-label="Pre-amp thủ công" />
             </div>
             <div class="formula">Pre-amp = −( max dương + <b>1.0 dB</b> headroom + phụ thêm )<br/>Đỉnh EQ +6.00 dB → Pre-amp = <b>−7.00 dB</b> → đỉnh tổng sau EQ = −1.0 dBTP, đúng trần limiter.</div>
           </div>
@@ -359,15 +359,15 @@
           <p class="note" id="aeTargetNote" style="margin:8px 0 0"></p>
           <div class="ctl">
             <label>Tilt (nghiêng phổ) <output id="aeTiltOut">0.00 dB/oct</output></label>
-            <input type="range" id="aeTilt" min="-1" max="1" step="0.05" value="0" />
+            <input type="range" id="aeTilt" min="-1" max="1" step="0.05" value="0" aria-label="Tilt (nghiêng phổ)" />
           </div>
           <div class="ctl">
             <label>Bass shelf <output id="aeBassOut">0.0 dB</output></label>
-            <input type="range" id="aeBass" min="-6" max="6" step="0.5" value="0" />
+            <input type="range" id="aeBass" min="-6" max="6" step="0.5" value="0" aria-label="Bass shelf" />
           </div>
           <div class="ctl">
             <label>Ear Gain (bù gain tai ~3 kHz) <output id="aeEarOut">0.0 dB</output></label>
-            <input type="range" id="aeEar" min="-4" max="4" step="0.5" value="0" />
+            <input type="range" id="aeEar" min="-4" max="4" step="0.5" value="0" aria-label="Ear Gain (bù gain tai ~3 kHz)" />
           </div>
           <div class="ctl">
             <label><input type="checkbox" id="aePreserveChar" /> Bảo toàn đặc tính gốc (Tilt/Bass)</label>
@@ -445,10 +445,10 @@
             <p class="note" id="batchSelInfo" style="margin:8px 0 0">Chưa chọn tai nghe nào — gõ vào ô tìm kiếm rồi tích chọn, lựa chọn được lưu tự động.</p>
             <p class="note" id="batchInfo" style="margin:8px 0 0">Chưa chạy hàng loạt — chọn tai nghe rồi bấm “Chạy AutoEQ hàng loạt”.</p>
             <table style="margin-top:8px" id="batchTable">
-              <tr><th>Tai nghe</th><th>RMS trước (dB)</th><th>RMS sau (dB)</th><th>Pre-amp (dB)</th></tr>
+              <tr><th scope="col">Tai nghe</th><th scope="col">RMS trước (dB)</th><th scope="col">RMS sau (dB)</th><th scope="col">Pre-amp (dB)</th></tr>
               <tr><td colspan="4" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — chạy hàng loạt để xem bảng tổng kết.</td></tr>
             </table>
-            <textarea id="batchText" readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px"></textarea>
+            <textarea id="batchText" readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Kết quả AutoEQ hàng loạt (text)"></textarea>
             <p class="note" style="margin:8px 0 0">File gộp: mỗi tai nghe một mục, mở đầu bằng dòng ##### tên tai nghe, tiếp theo là Preamp và các dòng Filter APO (PK/LSC/HSC) đúng cú pháp Equalizer APO như nút xuất APO đơn. Pre-amp của mỗi mục theo đúng luật Giai đoạn 1: −(đỉnh dương lớn nhất của đáp tuyến EQ + 1,0 dB headroom), bằng 0 khi đáp tuyến không có đỉnh dương; đỉnh tính trên lưới solver 1/24 octave. RMS trước/sau tính trên dải 20 Hz–10 kHz như panel kết quả AutoEQ.</p>
           </div>
           <div style="margin-top:14px">
@@ -459,7 +459,7 @@
             </div>
             <p class="note" id="tgtCmpInfo" style="margin:8px 0 0">Chưa so sánh — bấm nút để chạy AutoEQ cho mọi target trong ô Bước 2.</p>
             <table style="margin-top:8px" id="tgtCmpTable">
-              <tr><th>Target</th><th>RMS trước (dB)</th><th>RMS sau (dB)</th><th>Pre-amp (dB)</th><th></th></tr>
+              <tr><th scope="col">Target</th><th scope="col">RMS trước (dB)</th><th scope="col">RMS sau (dB)</th><th scope="col">Pre-amp (dB)</th><th scope="col"></th></tr>
               <tr><td colspan="5" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — bấm “So sánh tất cả target” để xem bảng tổng kết.</td></tr>
             </table>
           </div>
@@ -481,7 +481,7 @@
           <div class="kv"><span>Target đang dùng</span><b id="aeUsedTgt">—</b></div>
           <div class="kv"><span>Bảo toàn đặc tính gốc</span><b id="aePreserveRes">—</b></div>
           <table style="margin-top:8px" id="aeBandTable">
-            <tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>
+            <tr><th scope="col">Band → Engine</th><th scope="col">Loại</th><th scope="col">Fc</th><th scope="col">Gain</th><th scope="col">Q</th></tr>
             <tr><td colspan="5" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — chạy AutoEQ để xem bảng band.</td></tr>
           </table>
           <h2 style="margin-top:16px">Cảnh báo an toàn (Acoustic Safety)</h2>
@@ -505,11 +505,11 @@
           <button class="btn small" id="psNight" style="margin-left:6px">Night Mode (một chạm)</button>
           <div class="ctl">
             <label>Mức tham chiếu (mức master khi cân nhạc) <output id="psRefOut">80 phon</output></label>
-            <input type="range" id="psRef" min="40" max="90" step="1" value="80" />
+            <input type="range" id="psRef" min="40" max="90" step="1" value="80" aria-label="Mức tham chiếu (mức master khi cân nhạc)" />
           </div>
           <div class="ctl">
             <label>Mức nghe hiện tại <output id="psListenOut">80 phon</output></label>
-            <input type="range" id="psListen" min="20" max="90" step="1" value="80" />
+            <input type="range" id="psListen" min="20" max="90" step="1" value="80" aria-label="Mức nghe hiện tại" />
           </div>
           <div class="kv"><span>Hiệu contour tại 50 Hz (theo bảng ISO)</span><b class="cyan" id="psCompLow">0.00 dB</b></div>
           <div class="kv"><span>Hiệu contour tại 10 kHz (theo bảng ISO)</span><b class="cyan" id="psCompHigh">0.00 dB</b></div>
@@ -524,7 +524,7 @@
           <h2>2 · Hiệu chuẩn cộng hưởng ống tai cá nhân <span class="r" id="psNotchState">CHƯA ĐẶT</span></h2>
           <div class="ctl" style="margin-top:0">
             <label>Tần số tone kiểm tra (5.5–9.5 kHz) <output id="psCalOut">7000 Hz</output></label>
-            <input type="range" id="psCalFreq" min="5500" max="9500" step="10" value="7000" />
+            <input type="range" id="psCalFreq" min="5500" max="9500" step="10" value="7000" aria-label="Tần số tone kiểm tra (5.5–9.5 kHz)" />
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             <button class="btn small" id="psTone">▶ Tone tại tần số đã chọn</button>
@@ -537,11 +537,11 @@
           <span class="tag hot">NOTCH CÁ NHÂN — ngoài các band PEQ của engine</span>
           <div class="ctl">
             <label>Độ sâu notch <output id="psDepthOut">−5.0 dB</output></label>
-            <input type="range" id="psDepth" min="-8" max="-3" step="0.5" value="-5" />
+            <input type="range" id="psDepth" min="-8" max="-3" step="0.5" value="-5" aria-label="Độ sâu notch" />
           </div>
           <div class="ctl">
             <label>Q notch <output id="psQOut">4.0</output></label>
-            <input type="range" id="psNotchQ" min="1" max="8" step="0.5" value="4" />
+            <input type="range" id="psNotchQ" min="1" max="8" step="0.5" value="4" aria-label="Q notch" />
           </div>
           <div class="kv"><span>Notch hiện tại</span><b class="red" id="psNotchInfo">—</b></div>
           <p class="note" style="margin:8px 0 0">Notch là 1 biquad peaking phụ riêng, tần số do bạn đánh dấu (không bị solver AutoEQ ghi đè), hiện trên đồ thị bằng đường đáp tuyến tổng + vạch đỏ đứt nét, và được ghi nhãn riêng trong preset v2.</p>
@@ -617,11 +617,11 @@
           </div>
           <div class="ctl">
             <label>Mix kênh đối diện <output id="psMixOut">35%</output></label>
-            <input type="range" id="psMix" min="0" max="100" step="1" value="35" />
+            <input type="range" id="psMix" min="0" max="100" step="1" value="35" aria-label="Mix kênh đối diện" />
           </div>
           <div class="ctl">
             <label>ITD — trễ tai xa <output id="psItdOut">0.30 ms</output></label>
-            <input type="range" id="psItd" min="0.25" max="0.35" step="0.01" value="0.30" />
+            <input type="range" id="psItd" min="0.25" max="0.35" step="0.01" value="0.30" aria-label="ITD, trễ tai xa" />
           </div>
           <div class="kv"><span>Độ trễ ITD tại sample rate hiện tại</span><b id="psItdSamples">—</b></div>
           <div class="kv"><span>ILD — lọc thông thấp kênh chéo</span><b>6.5 kHz (1 cực)</b></div>
@@ -634,29 +634,29 @@
           <button class="btn small tog" id="psDynToggle" style="margin-top:8px">Bật Dynamic EQ cho band này</button>
           <div class="ctl">
             <label>Threshold detector <output id="psThrOut">−20 dBFS</output></label>
-            <input type="range" id="psThr" min="-60" max="0" step="1" value="-20" />
+            <input type="range" id="psThr" min="-60" max="0" step="1" value="-20" aria-label="Threshold detector" />
           </div>
           <div class="ctl">
             <label>Ratio <output id="psRatioOut">4.0 : 1</output></label>
-            <input type="range" id="psRatio" min="1" max="20" step="0.5" value="4" />
+            <input type="range" id="psRatio" min="1" max="20" step="0.5" value="4" aria-label="Ratio" />
           </div>
           <div class="frow">
             <div class="ctl" style="margin:0">
               <label>Attack <output id="psAtkOut">10 ms</output></label>
-              <input type="range" id="psAtk" min="0" max="100" step="1" value="10" />
+              <input type="range" id="psAtk" min="0" max="100" step="1" value="10" aria-label="Attack" />
             </div>
             <div class="ctl" style="margin:0">
               <label>Release <output id="psRelOut">120 ms</output></label>
-              <input type="range" id="psRel" min="20" max="500" step="5" value="120" />
+              <input type="range" id="psRel" min="20" max="500" step="5" value="120" aria-label="Release" />
             </div>
           </div>
           <div class="ctl">
             <label>Range — độ cắt/boost tối đa khi vượt threshold <output id="psRangeOut">−8.0 dB</output></label>
-            <input type="range" id="psRange" min="-12" max="12" step="0.5" value="-8" />
+            <input type="range" id="psRange" min="-12" max="12" step="0.5" value="-8" aria-label="Range, độ cắt/boost tối đa khi vượt threshold" />
           </div>
           <div class="ctl">
             <label>Sidechain — tần số độc lập (mặc định = tần số band) <output id="psScFreqOut">theo band</output></label>
-            <input type="range" id="psScFreq" min="0" max="1000" step="1" value="500" />
+            <input type="range" id="psScFreq" min="0" max="1000" step="1" value="500" aria-label="Sidechain, tần số độc lập (mặc định = tần số band)" />
           </div>
           <div class="frow" style="gap:8px;flex-wrap:wrap;align-items:center">
             <span class="flabel">Lọc sidechain:</span>
@@ -667,7 +667,7 @@
           </div>
           <div class="ctl">
             <label>Sidechain Q <output id="psScQOut">theo band</output></label>
-            <input type="range" id="psScQ" min="0.3" max="10" step="0.1" value="1" />
+            <input type="range" id="psScQ" min="0.3" max="10" step="0.1" value="1" aria-label="Sidechain Q" />
           </div>
           <div class="kv"><span>Sidechain hiệu dụng</span><b id="psDynScInfo">—</b></div>
           <div class="kv"><span>Offset realtime từ worklet (band đang chọn)</span><b id="psDynLive">—</b></div>
@@ -689,17 +689,17 @@
         <div class="ctl">
           <label>Hướng của file WAV khi nạp (JSON đã mang hướng trong file, không dùng 2 ô này) — Azimuth (°) / Elevation (°)</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="number" id="hrtfWavAz" value="0" min="-180" max="180" step="1" style="width:110px" />
-            <input type="number" id="hrtfWavEl" value="0" min="-90" max="90" step="1" style="width:110px" />
+            <input type="number" id="hrtfWavAz" value="0" min="-180" max="180" step="1" style="width:110px" aria-label="Azimuth (độ) của file WAV khi nạp" />
+            <input type="number" id="hrtfWavEl" value="0" min="-90" max="90" step="1" style="width:110px" aria-label="Elevation (độ) của file WAV khi nạp" />
           </div>
         </div>
         <div class="ctl">
           <label>Hướng nguồn ảo muốn nghe — Azimuth <output id="hrtfAzOut">0°</output></label>
-          <input type="range" id="hrtfAz" min="-180" max="180" step="1" value="0" />
+          <input type="range" id="hrtfAz" min="-180" max="180" step="1" value="0" aria-label="Hướng nguồn ảo muốn nghe, Azimuth" />
         </div>
         <div class="ctl">
           <label>Hướng nguồn ảo muốn nghe — Elevation <output id="hrtfElOut">0°</output></label>
-          <input type="range" id="hrtfEl" min="-90" max="90" step="1" value="0" />
+          <input type="range" id="hrtfEl" min="-90" max="90" step="1" value="0" aria-label="Hướng nguồn ảo muốn nghe, Elevation" />
         </div>
         <div class="kv"><span>Bộ HRTF đang nạp</span><b id="hrtfInfo">—</b></div>
         <div class="kv"><span>Hướng đang dùng</span><b id="hrtfSel">—</b></div>
@@ -907,21 +907,21 @@
           <button class="btn" id="geqDownload">Tải file GraphicEQ (.txt)</button>
         </div>
         <p class="note" id="geqInfo" style="margin:8px 0 0">Chưa tạo Graphic EQ — chọn bộ band rồi bấm “Tạo Graphic EQ từ nguồn trên”. Nguồn band lấy theo ô “Nguồn band để xuất” ở đầu panel này.</p>
-        <textarea id="geqText" readonly rows="8" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px"></textarea>
+        <textarea id="geqText" readonly rows="8" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Nội dung Graphic EQ (text)"></textarea>
         <p class="note" style="margin:8px 0 0">Cách khớp: đáp tuyến parametric nguồn được tính đúng bằng rbjCoeffs/biquadMagDb trên lưới solver 1/24 octave (20 Hz–20 kHz); các gain Graphic EQ là nghiệm bình phương tối thiểu của đáp tuyến đó theo mô hình nội suy log-tuyến tính giữa các điểm cố định (ngoài dải giữ gain điểm biên). Sai số RMS/max hiển thị đo theo đúng mô hình nội suy này; Equalizer APO tự tổng hợp đáp tuyến từ các điểm GraphicEQ: bằng convolution riêng của nó nên kết quả trên thiết bị có thể lệch thêm một chút so với số hiển thị.</p>
         <p class="note" style="margin:8px 0 0">Biến thể định dạng: APO dùng dòng <span style="font-family:var(--mono)">Preamp:</span> + <span style="font-family:var(--mono)">Filter N: ON PK/LSC/HSC Fc … Gain … Q …</span> (metadata ở dòng comment <span style="font-family:var(--mono)">#</span> đầu file). SoundSource dùng JSON preset EQ {preampDb, filters[]}. Wavelet dùng JSON export của Wavelet {title, preamp, bands[] với type PEAKING/LOW_SHELF/HIGH_SHELF}. Poweramp Equalizer dùng JSON preset {name, preamp, bands[] với freq/gain/q}. JamesDSP không có preset EQ dạng text chuẩn — app xuất biến thể <b>DDC (.vdc)</b> mà JamesDSP/ViPER nạp được: bảng tần số → độ hiệu chỉnh dB cho 44.1 và 48 kHz. Biến thể mới (Nhóm 5 v2): <b>CamillaDSP (.yml)</b> xuất đúng cấu trúc filters/pipeline của CamillaDSP — mỗi band là Biquad Peaking/Lowshelf/Highshelf (freq/gain/q) cộng một Gain filter pre-amp, pipeline áp cho cả hai kênh; file này chỉ chứa filters + pipeline, bạn cần ghép vào file cấu hình CamillaDSP của mình (mục devices là của riêng hệ thống bạn). <b>Qudelix-5K (.txt)</b> dùng đúng dòng Filter/Preamp của Equalizer APO — là dạng giá trị mà app Qudelix nhận nhập tay theo hướng dẫn sử dụng (app Qudelix không có định dạng file preset nhập trực tiếp) — và bị cắt ở 10 band vì 5K là EQ 10 band: ở engine 20 band, file chỉ chứa 10 band đầu theo thứ tự tần số và KHÔNG tương đương đáp tuyến đầy đủ, muốn khớp 1:1 hãy chuyển engine sang 10 band trước khi xuất. <b>Roon (.wav)</b> không dùng preset text vì Roon không có định dạng file preset EQ nhập được — đường xuất chính thức cho Roon là Convolution: nút này xuất IR Minimum Phase (theo sample rate/taps bạn đang chọn ở mục IR) để nạp làm Convolution filter trong Roon DSP.</p>
         <h2 style="margin-top:14px">Chia sẻ trạng thái — link + mã QR (v2)</h2>
         <div class="frow">
           <div>
             <label class="flabel">Link chia sẻ trạng thái EQ hiện tại</label>
-            <input class="aesel" id="shareLink" readonly style="width:100%" value="Chưa tạo link — bấm “Tạo link + mã QR”.">
+            <input class="aesel" id="shareLink" readonly style="width:100%" value="Chưa tạo link — bấm “Tạo link + mã QR”." aria-label="Link chia sẻ trạng thái EQ hiện tại">
           </div>
         </div>
         <div class="expgrid">
           <button class="btn" id="shareBuild">Tạo link + mã QR</button>
           <button class="btn" id="shareCopy">Sao chép link</button>
         </div>
-        <div style="margin-top:10px"><canvas id="shareQr" width="100" height="100" style="background:#fff"></canvas></div>
+        <div style="margin-top:10px"><canvas id="shareQr" width="100" height="100" style="background:#fff" role="img" aria-label="Mã QR của link chia sẻ trạng thái EQ"></canvas></div>
         <p class="note" id="shareMsg" style="margin:8px 0 0">Link mã hoá trạng thái EQ chính (tai nghe, target, tilt/bass/ear, bảo toàn đặc tính, số band solver, band 10/20, mode, pre-amp, limiter, âm lượng, loudness) vào tham số ?waeq= của chính file này; mở link là khôi phục đúng trạng thái đó, và bản lưu localStorage cũ không ghi đè lên nó khi mở trang. Link KHÔNG mang theo notch/crossfeed/Dynamic EQ/điểm chấm mù (những thứ này vẫn lấy theo máy mở link). Mã QR tự chứa trong file (byte mode, EC level L, version 1–20, không cần mạng) và vẽ đúng link trên. Sau khi Chế độ Tự Động chạy solver mới, nếu bạn đã tạo link trước đó thì link + mã QR tự làm mới theo trạng thái mới.</p>
         <h2 style="margin-top:14px">Convolution IR (.wav, 32-bit float, stereo dual-mono)</h2>
         <div class="frow">
@@ -983,7 +983,7 @@
       <div class="panel" style="margin-top:14px">
         <h2>Kiểm chứng nghiệm thu Prompt 5 — Database &amp; Universal Export</h2>
         <table>
-          <tr><th>Hạng mục</th><th>Kết quả đo</th><th></th></tr>
+          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr>
           <tr><td>3 file mẫu thuộc 3 định dạng (REW TXT · Squig.link CSV · AutoEQ CSV) của cùng một đường cong → sau khi parse &amp; resample về lưới chung, khớp nhau trong ±0.2 dB</td><td id="p5V1">—</td><td id="p5V1Ok">—</td></tr>
           <tr><td>Xuất một preset cố định → nội dung ổn định dạng golden: hash giống hệt nhau giữa 2 lần xuất sau khi loại trường ngày</td><td id="p5V2">—</td><td id="p5V2Ok">—</td></tr>
           <tr><td>Chạy solver cho profile bị giới hạn hơn (Moondrop DSP: chỉ peaking, tối đa 8 band) → preset qua validator của profile, delta RMS hiển thị</td><td id="p5V3">—</td><td id="p5V3Ok">—</td></tr>
@@ -1001,7 +1001,7 @@
       <div class="panel" style="margin-top:14px">
         <h2>Kiểm chứng nghiệm thu Prompt 3</h2>
         <table>
-          <tr><th>Hạng mục</th><th>Kết quả đo</th><th></th></tr>
+          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr>
           <tr><td>Bù loudness: nghe thấp hơn tham chiếu 20 phon (60 vs 80) — đáp tuyến shelf tại 50 Hz khớp hiệu contour ISO 226:2023 trong ±1 dB</td><td id="psV1">—</td><td id="psV1Ok">—</td></tr>
           <tr><td>Đánh dấu 7.2 kHz → notch cá nhân tại 7.2 kHz ±1%, thấy trên đồ thị đáp tuyến tổng</td><td id="psV2">—</td><td id="psV2Ok">—</td></tr>
           <tr><td>Crossfeed 100%: tương quan liên kênh (zero-lag) giảm rõ trên tín hiệu mono test qua loa ảo +30°</td><td id="psV3">—</td><td id="psV3Ok">—</td></tr>
@@ -1019,7 +1019,7 @@
       <div class="panel" style="margin-top:14px">
         <h2>Kiểm chứng nghiệm thu Prompt 4 — Studio UI &amp; A/B/X</h2>
         <table>
-          <tr><th>Hạng mục</th><th>Kết quả đo</th><th></th></tr>
+          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr>
           <tr><td>FPS hiện tại — đồng hồ đo trong app (bộ đếm requestAnimationFrame)</td><td id="p4FpsLive">—</td><td></td></tr>
           <tr><td>Kéo node → đáp tuyến + hệ số engine cập nhật trong ≤ 16 ms</td><td id="p4V1">—</td><td id="p4V1Ok">—</td></tr>
           <tr><td>FPS ≥ 55 duy trì khi phát + hiển thị phổ FFT (đo 1.5 giây, vẽ lại đồ thị mỗi khung)</td><td id="p4V2">—</td><td id="p4V2Ok">—</td></tr>
@@ -1034,7 +1034,7 @@
       <div class="panel" style="margin-top:14px">
         <h2>Kiểm chứng nghiệm thu Prompt 2</h2>
         <table>
-          <tr><th>Hạng mục</th><th>Kết quả đo</th><th></th></tr>
+          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr>
           <tr><td>Mẫu A → Harman OE 2018, 10 band: RMS error giảm ≥ 60% và 0 vi phạm safety</td><td id="aeV1">—</td><td id="aeV1Ok">—</td></tr>
           <tr><td>Mẫu C (null hẹp 15 dB tại 8 kHz): không sinh band boost nhắm vào null, có warning</td><td id="aeV2">—</td><td id="aeV2Ok">—</td></tr>
           <tr><td>Thời gian tối ưu 10 band (mục tiêu &lt; 500 ms)</td><td id="aeV3">—</td><td id="aeV3Ok">—</td></tr>
@@ -1084,7 +1084,7 @@
           <h2>Hệ số biquad — band đang chọn <span class="r" id="coefTitle">Band 6 · 1 kHz</span></h2>
           <div class="hz" id="hzLine">H(z) = (b0 + b1·z⁻¹ + b2·z⁻²) / (1 + a1·z⁻¹ + a2·z⁻²)</div>
           <table style="margin-top:8px">
-            <tr><th>Hệ số</th><th>Giá trị (float64)</th></tr>
+            <tr><th scope="col">Hệ số</th><th scope="col">Giá trị (float64)</th></tr>
             <tr><td>b0</td><td id="cB0">1.0000000000</td></tr>
             <tr><td>b1</td><td id="cB1">0.0000000000</td></tr>
             <tr><td>b2</td><td id="cB2">1.0000000000</td></tr>
@@ -1101,7 +1101,7 @@
         <div class="panel">
           <h2>Kiểm chứng nghiệm thu Prompt 1</h2>
           <table>
-            <tr><th>Hạng mục</th><th>Kết quả đo</th><th></th></tr>
+            <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr>
             <tr><td>Band 1 kHz, +6 dB, Q = 1.41 → đáp tuyến tại 1 kHz</td><td id="vResp">—</td><td id="vRespOk">—</td></tr>
             <tr><td>Pre-amp tự động tương ứng (kỳ vọng −7.00 dB)</td><td id="vPre">—</td><td id="vPreOk">—</td></tr>
             <tr><td>WASM + SIMD (v2): đáp tuyến biquad bằng kernel SIMD f32x4, lệch tối đa ≤ 0,05 dB so với JS (f64), có đường JS dự phòng</td><td id="wasmV1">—</td><td id="wasmV1Ok">—</td></tr>
@@ -1130,7 +1130,7 @@
         <div class="locknote" id="qaGateNote2"></div>
         <div>
         <table class="qatable" style="margin-top:10px">
-          <tr><th style="min-width:170px">Test</th><th>Kỳ vọng</th><th>Giá trị đo</th><th>Kết quả</th><th>Cấu hình đã dùng</th></tr>
+          <tr><th scope="col" style="min-width:170px">Test</th><th scope="col">Kỳ vọng</th><th scope="col">Giá trị đo</th><th scope="col">Kết quả</th><th scope="col">Cấu hình đã dùng</th></tr>
           <tbody id="qaRows"><tr><td colspan="5" style="color:var(--dim)">Chưa có kết quả — toàn bộ kiểm chứng tự chạy khi tải trang, hoặc bấm “Chạy toàn bộ QA” ở trên để chạy lại.</td></tr></tbody>
         </table>
         </div>
@@ -1159,7 +1159,7 @@
           <div class="chainbox">Nguồn phát (file / pink noise / sweep) → <b>AudioWorklet DSP</b> (biquad RBJ float64 + WASM f64, DF-II Transposed) → <b>EQ IIR Minimum-Phase / FIR Linear-Phase (Partitioned FFT)</b> → <b>Dynamic EQ</b> (detector sidechain độc lập trong worklet) → <b>Crossfeed / Binaural HRIR</b> (ITD/ILD) → <b>Loudness ISO 226 (6 section) + notch cá nhân</b> → <b>True-Peak Limiter −1.0 dBTP</b> (windowed-sinc ×16, lookahead 128 mẫu) → Đầu ra (analyser → master gain → loa/tai nghe)</div>
         <p class="note" style="margin:8px 0 0">Lưu ý thứ tự vật lý trong worklet: các shelf loudness + notch chạy ngay sau cascade PEQ trong cùng tầng IIR, Dynamic EQ điều chế gain band theo block, crossfeed nằm sau EQ và trước limiter — sơ đồ trên là chuỗi chức năng tổng hợp của toàn hệ thống.</p>
         <table style="margin-top:10px">
-          <tr><th>Thứ tự xây dựng</th><th>Nội dung</th><th>Trạng thái</th></tr>
+          <tr><th scope="col">Thứ tự xây dựng</th><th scope="col">Nội dung</th><th scope="col">Trạng thái</th></tr>
           <tr><td>1 · DSP Core</td><td class="mono" style="text-align:left">AudioWorklet tự viết, PEQ RBJ 10 band (mặc định) / 20 band (tự động/chọn tay), IIR/FIR, auto pre-amp, true-peak limiter, FIR Partitioned FFT Convolution, Dithering TPDF cho IR 16-bit, Chế độ Tự Động Toàn Diện mặc định BẬT, Look-ahead Brickwall True-Peak Limiter ×16 (Nhóm 1 v2)</td><td class="pass">ĐÃ XONG</td></tr>
           <tr><td>2 · AutoEQ &amp; Target</td><td class="mono" style="text-align:left">Parser đường đo, 28 target curve (22 target lấy từ file gốc AutoEq, 2 xấp xỉ ghi nhãn rõ), RLS + Nelder–Mead, acoustic safety chống boost null</td><td class="pass">ĐÃ XONG</td></tr>
           <tr><td>3 · Psychoacoustics</td><td class="mono" style="text-align:left">Loudness ISO 226, notch ống tai cá nhân, crossfeed, Dynamic EQ, preset schema v2, suy luận ống tai từ nhạc thực tế (Nhóm 2 v2)</td><td class="pass">ĐÃ XONG</td></tr>
