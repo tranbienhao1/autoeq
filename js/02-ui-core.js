@@ -158,10 +158,10 @@ function buildBandStrips(){
       '<div class="freq">'+fmtFreqFull(b.freq)+'</div>'+
       '<div class="type">'+TYPELBL[b.type]+'</div>'+
       '<input class="vgain" type="range" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+fmtFreqFull(b.freq)+'"/>'+
-      '<div class="gval"><input type="number" min="-12" max="12" step="0.1" value="0"/><span>dB</span></div>'+
+      '<div class="gval"><input type="number" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+fmtFreqFull(b.freq)+' (nhập số)"/><span>dB</span></div>'+
       '<div class="qrow"><label><span>Q</span><span class="qv">1.00</span></label>'+
-      '<input class="qslider" type="range" min="0.4" max="8" step="0.01" value="'+b.q+'"/></div>'+
-      '<button class="onoff on">BẬT</button>'+
+      '<input class="qslider" type="range" min="0.4" max="8" step="0.01" value="'+b.q+'" aria-label="Q '+fmtFreqFull(b.freq)+'"/></div>'+
+      '<button class="onoff on" aria-pressed="true">BẬT</button>'+
       '<button class="dbl">nhấp đôi slider: về 0 dB</button>';
     host.appendChild(d);
     var vg = d.querySelector(".vgain"), gn = d.querySelector(".gval input"),
@@ -224,6 +224,7 @@ function syncBandUI(){
     var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
     var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
+    var tgp = String(b.on); if (e.tg.getAttribute("aria-pressed") !== tgp) e.tg.setAttribute("aria-pressed", tgp);
     /* (vòng tự động 16:54 nhóm D): gác classList.toggle trong syncBandUI bằng trạng thái cache theo từng phần tử band (e._off/e._sel) — toggle(token, force) với force đã đúng trạng thái hiện tại là no-op theo spec DOM (không đột biến), nên chỉ gọi khi trạng thái thật sự đổi; trạng thái class cuối giống hệt bản cũ cho mọi dãy thao tác (kiểm chứng lab: parity DOM 400/400 bước, đột biến thật 162/162, số lần gọi toggle 8000→463/555 trên 200 khung hình). Khác hướng đã bác: inline Y/bỏ specPts trong vòng phổ FFT (23:49), hoist W/bars trong meterLoop (17:54) — lượt này không đụng các hàm đó. */
     var _off = !b.on;
     if (e._off !== _off){ e.root.classList.toggle("off", _off); e._off = _off; }
