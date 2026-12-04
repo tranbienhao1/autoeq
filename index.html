@@ -358,23 +358,23 @@
             </div>
           </div>
           <p class="note" id="aeTargetNote" style="margin:8px 0 0"></p>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label>Tilt (nghiêng phổ) <output id="aeTiltOut">0.00 dB/oct</output></label>
             <input type="range" id="aeTilt" min="-1" max="1" step="0.05" value="0" aria-label="Tilt (nghiêng phổ)" />
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label>Bass shelf <output id="aeBassOut">0.0 dB</output></label>
             <input type="range" id="aeBass" min="-6" max="6" step="0.5" value="0" aria-label="Bass shelf" />
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label>Ear Gain (bù gain tai ~3 kHz) <output id="aeEarOut">0.0 dB</output></label>
             <input type="range" id="aeEar" min="-4" max="4" step="0.5" value="0" aria-label="Ear Gain (bù gain tai ~3 kHz)" />
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label><input type="checkbox" id="aePreserveChar" /> Bảo toàn đặc tính gốc (Tilt/Bass)</label>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label><input type="checkbox" id="aeRangeOn" /> Giới hạn dải tần sửa — chỉ hiệu chỉnh trong dải chọn</label>
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px">
               <label>Từ <input type="number" id="aeRangeLo" min="20" max="20000" step="1" value="20" style="width:92px" /> Hz</label>
@@ -382,7 +382,7 @@
             </div>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label class="flabel" for="aeGainCapSel">Giới hạn gain mỗi band AutoEQ</label>
             <select class="aesel" id="aeGainCapSel">
               <option value="0" selected>Không giới hạn thêm (mặc định — chỉ giới hạn cứng ±12 dB, ±8 dB trên 6 kHz)</option>
@@ -392,11 +392,11 @@
             </select>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label><input type="checkbox" id="aeCutOnly" /> Chỉ cắt — không boost (gain các band chỉ ≤ 0 dB)</label>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label class="flabel" for="aeDeadbandSel">Bỏ band nhỏ — đơn giản hoá EQ (deadband)</label>
             <select class="aesel" id="aeDeadbandSel">
               <option value="0" selected>Không bỏ band (mặc định)</option>
@@ -406,7 +406,7 @@
             </select>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label class="flabel" for="aeRoundSel">Làm tròn gain mỗi band — khớp bước chỉnh của thiết bị</label>
             <select class="aesel" id="aeRoundSel">
               <option value="0" selected>Không làm tròn (mặc định)</option>
@@ -416,7 +416,7 @@
             </select>
             
           </div>
-          <div class="ctl">
+          <div class="ctl ux-adv-block">
             <label class="flabel" for="aeSmoothSel">Mức làm mượt đáp tuyến đo trước khi solve</label>
             <select class="aesel" id="aeSmoothSel">
               <option value="psycho">Psychoacoustic (mặc định): 1/6 oct dưới 6 kHz, 1/12 oct từ 6 kHz</option>
@@ -429,7 +429,7 @@
           </div>
           <button class="btn primary" id="btnAeMaxAcc" style="width:100%;justify-content:center;margin-top:10px">&#9733; EQ chu&#7849;n x&#225;c t&#7889;i &#273;a &#8212; 1 l&#7847;n b&#7845;m (target g&#7889;c &#183; kh&#244;ng h&#7853;u k&#7923; &#183; gi&#7919; s&#7889; band &#273;ang ch&#7885;n)</button>
           <p class="note" id="aeMaxAccInfo" style="margin:6px 0 10px">M&#7897;t l&#7847;n b&#7845;m t&#7921; &#273;&#7863;t: <b>giữ nguyên số band bạn đang chọn</b>, <b>t&#7855;t m&#244; h&#236;nh 13 tham s&#7889; Kh&#7889;i 6</b> (gi&#7843;i th&#7859;ng tr&#234;n target g&#7889;c &#273;&#227; ch&#7885;n &#7903; B&#432;&#7899;c 2 &#8212; kh&#244;ng qua l&#7899;p kh&#7899;p m&#244; h&#236;nh n&#234;n kh&#244;ng t&#7889;n sai s&#7889; kh&#7899;p), <b>m&#7913;c l&#224;m m&#432;&#7907;t psychoacoustic m&#7863;c &#273;&#7883;nh</b>, t&#7855;t b&#7843;o to&#224;n &#273;&#7863;c t&#237;nh, gi&#7899;i h&#7841;n gain, ch&#7881; c&#7855;t, b&#7887; band nh&#7887; v&#224; l&#224;m tr&#242;n gain, <b>b&#7853;t gi&#7899;i h&#7841;n d&#7843;i t&#7847;n 20&#8211;10.000 Hz</b> &#8212; r&#7891;i ch&#7841;y ngay B&#432;&#7899;c 3. Tilt/Bass/Ear &#7903; B&#432;&#7899;c 2 l&#224; gu target c&#7911;a b&#7841;n n&#234;n n&#250;t n&#224;y kh&#244;ng &#273;&#7909;ng v&#224;o. N&#250;t n&#224;y c&#361;ng <b>t&#7855;t lu&#244;n smoothing ERB</b> (N&#226;ng c&#7845;p 1) v&#224; <b>b&#7853;t tr&#7885;ng s&#7889; ERB c&#7911;a tu&#7923; ch&#7885;n solver Kh&#7889;i 3</b> (cap gain/Q gi&#7919; m&#7863;c &#273;&#7883;nh 12/10). &#272;&#226;y l&#224; c&#7845;u h&#236;nh cho RMS sau th&#7845;p nh&#7845;t theo lab 6 &#244; chu&#7849;n ng&#224;y 07/11/2026 (trung b&#236;nh 0,125 &#8594; 0,107 dB, 6/6 &#244; kh&#244;ng t&#7879; h&#417;n): nếu bạn chọn 20 band thì RMS thường thấp hơn 10 band (20 band thắng ở 93,1% lượt chạy toàn kho); chọn 10 band khi cần xuất cho thiết bị chỉ hỗ trợ 10 band.</p>
-          <button class="btn primary" id="btnAutoEq" disabled style="width:100%;justify-content:center;margin-top:4px">Bước 3 — Chạy AutoEQ: đưa tai nghe về target → áp vào PEQ</button>
+          <button class="btn primary ux-adv-block" id="btnAutoEq" disabled style="width:100%;justify-content:center;margin-top:4px">Bước 3 — Chạy AutoEQ: đưa tai nghe về target → áp vào PEQ</button>
           
           <div class="ux-adv-block" style="margin-top:14px">
             <h2>AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2>
