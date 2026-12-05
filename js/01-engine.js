@@ -962,18 +962,18 @@ function buildFirTaps(fs, L){
   var psyB0=null,psyB1=null,psyB2=null,psyA1=null,psyA2=null;
   if (hasPsy){ psyB0=[];psyB1=[];psyB2=[];psyA1=[];psyA2=[]; for(_fi=0;_fi<psyAct.length;_fi++){ _fc=psyAct[_fi]; psyB0.push(_fc.b0); psyB1.push(_fc.b1); psyB2.push(_fc.b2); psyA1.push(_fc.a1); psyA2.push(_fc.a2); } }
   var _dw = 2*Math.PI/N, _cdw = Math.cos(_dw), _sdw = Math.sin(_dw);
-  var _rcw = 0, _rsw = 0;
+  var _rcw = 0, _rsw = 0, _recBad = false; /* (vòng tự động 15:54, hướng B — ÁP DỤNG, vá code): sửa lệch pha truy hồi lượng giác ở fs<40960 — khi fs/4096<10 (fs<40960) điểm k=1 rơi vào nhánh else (fq=10) đặt _rcw/_rsw theo cos/sin(2π·10/fs) thay vì cos/sin(2π/N), khiến mọi k≥2 dùng truy hồi bị lệch pha hằng δw=2π(10/fs−1/N) (đáp tuyến FIR dịch ~10−fs/4096 Hz; đo oracle parity lệch tới 5,9e-3 tại fs=22050). Cờ _recBad khóa truy hồi khi k=1 đã rơi vào else → dùng cos/sin trực tiếp mọi k (đúng hợp đồng). Đường fs≥40960 (gồm mặc định 48000) không bao giờ đặt cờ nên GIỐNG TỪNG BIT. Lab single-realm (hidden_files/run_20261205_1554_B/lab/): oracle parity 108/108 lưới + fuzz 200 trước vá 12 fail toàn fs<40960, sau vá PASS toàn bộ; bit-identity old/new 100% tại fs≥40960. */
   var _fCap = fs*0.499;
   for(k=0;k<=N/2;k++){
     var _fRaw = k*fs/N;
     f = (_fRaw <= _fCap || _fRaw !== _fRaw) ? _fRaw : _fCap;
     var fq=(f<10)?10:f;
     var cw, sw;
-    if (k >= 1 && k <= 2043 && f >= 10){
+    if (k >= 1 && k <= 2043 && f >= 10 && !_recBad){
       if (k === 1){ cw = Math.cos(_dw); sw = Math.sin(_dw); }
       else { var _ncw = _rcw*_cdw - _rsw*_sdw; sw = _rsw*_cdw + _rcw*_sdw; cw = _ncw; }
       _rcw = cw; _rsw = sw;
-    } else { var w=2*Math.PI*fq/fs; cw=Math.cos(w); sw=Math.sin(w); _rcw=cw; _rsw=sw; }
+    } else { var w=2*Math.PI*fq/fs; cw=Math.cos(w); sw=Math.sin(w); _rcw=cw; _rsw=sw; if (k === 1) _recBad = true; }
     var cw2=2*cw*cw-1, sw2=2*sw*cw, lin=1; /* P3a 20:20: tich tuyen tinh thay tong log — 10^(S 10*log10(c)/20) = sqrt(Pi c) */
     for (i=0;i<actCc.length;i++){
       var nr=actB0[i]+actB1[i]*cw+actB2[i]*cw2, ni=-(actB1[i]*sw+actB2[i]*sw2);
