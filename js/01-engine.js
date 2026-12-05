@@ -3087,9 +3087,8 @@ function lrSetMode(m){
 $("lrLinked").addEventListener("click", function(){ lrSetMode("linked"); });
 $("lrL").addEventListener("click", function(){ lrSetMode("L"); });
 $("lrR").addEventListener("click", function(){ lrSetMode("R"); });
-function lrSelfCheck(){
-  var pass=0, total=0;
-  function ck(cond){ total++; if (cond) pass++; }
+/* Tier 2.2: khoi kiem tra store dung chung cho lrSelfCheck/msSelfCheck. */
+function lrStoreChecks(ck){
   var store=[{freq:31,type:"lowshelf",gain:0,q:0.707,on:true},{freq:1000,type:"peaking",gain:6,q:1.41,on:true},{freq:1000,type:"peaking",gain:-6,q:1.41,on:true},{freq:2000,type:"peaking",gain:3,q:1,on:false}];
   var cp=lrCopyStore(store);
   ck(cp.length===4 && cp[1].gain===6 && cp[1]!==store[1]);
@@ -3102,6 +3101,11 @@ function lrSelfCheck(){
   ck(co[1].b0>co[2].b0);
   var flat=lrCoeffsFor(lrCopyStore([{freq:1000,type:"peaking",gain:0,q:1,on:true}]), 48000);
   ck(flat[0].b0===1 && flat[0].b1===0 && flat[0].b2===0 && flat[0].a1===0 && flat[0].a2===0);
+}
+function lrSelfCheck(){
+  var pass=0, total=0;
+  function ck(cond){ total++; if (cond) pass++; }
+  lrStoreChecks(ck);
   var el=$("lrCheck"); if (el) el.textContent = "PASS " + pass + "/" + total + " — sao chép bộ band độc lập, hệ số identity, hệ số L/R khác nhau theo gain";
   lrSyncUI();
   return { pass:pass, total:total };
@@ -3153,18 +3157,7 @@ $("msS").addEventListener("click", function(){ msSetMode("S"); });
 function msSelfCheck(){
   var pass=0, total=0;
   function ck(cond){ total++; if (cond) pass++; }
-  var store=[{freq:31,type:"lowshelf",gain:0,q:0.707,on:true},{freq:1000,type:"peaking",gain:6,q:1.41,on:true},{freq:1000,type:"peaking",gain:-6,q:1.41,on:true},{freq:2000,type:"peaking",gain:3,q:1,on:false}];
-  var cp=lrCopyStore(store);
-  ck(cp.length===4 && cp[1].gain===6 && cp[1]!==store[1]);
-  store[1].gain=99;
-  ck(cp[1].gain===6);
-  var co=lrCoeffsFor(cp, 48000);
-  ck(co.length===4);
-  ck(co[0].b0===1 && co[0].b1===0 && co[0].b2===0);
-  ck(co[3].b0===1 && co[3].b1===0);
-  ck(co[1].b0>co[2].b0);
-  var flat=lrCoeffsFor(lrCopyStore([{freq:1000,type:"peaking",gain:0,q:1,on:true}]), 48000);
-  ck(flat[0].b0===1 && flat[0].b1===0 && flat[0].b2===0 && flat[0].a1===0 && flat[0].a2===0);
+  lrStoreChecks(ck);
   /* Loai tru nhau 3 nac: bat M/S roi bat L/R phai bi chan, va nguoc lai;
      khoi phuc ve Lien ket dung bo band goc. */
   var savedBands=bands;
