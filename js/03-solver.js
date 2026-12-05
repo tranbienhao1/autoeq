@@ -3846,17 +3846,13 @@ $("btnAutoEq").addEventListener("click", function(){
   var nB = parseInt($("aeBands").value, 10);
   var bestOfAuto = (typeof AUTO !== "undefined" && AUTO.bestOfPending);
   if (typeof AUTO !== "undefined") AUTO.bestOfPending = false;
-  var sig = [AE.name, $("aeTarget").value, $("aeTilt").value, $("aeBass").value, $("aeEar").value, $("aeBands").value, $("aePreserveChar").checked, $("aeRangeOn").checked ? 1 : 0, $("aeRangeLo").value, $("aeRangeHi").value, $("aeSmoothSel").value, displayFs].join("|");
+  function curSig(){ return [AE.name, $("aeTarget").value, $("aeTilt").value, $("aeBass").value, $("aeEar").value, $("aeBands").value, $("aePreserveChar").checked, $("aeRangeOn").checked ? 1 : 0, $("aeRangeLo").value, $("aeRangeHi").value, $("aeSmoothSel").value, displayFs].join("|"); }
+  var sig = curSig();
   btn.disabled = true;
   var wi = $("aeWorkerInfo");
   if (wi) wi.textContent = "Đang giải bằng Web Worker — giao diện vẫn dùng bình thường, không bị đơ…";
   var fsUsed = (typeof displayFs !== "undefined" && displayFs) ? displayFs : AE_FS; /* Pha A/C 2026-11-07: giai theo rate that cua engine (48000 neu chua chay). */
-  aeComputeAsync(prep, $("aeTarget").value, aeAdj(), nB, !!$("aePreserveChar").checked, bestOfAuto, fsUsed, function(out){
-    btn.disabled = false;
-    /* Nếu trong lúc giải, người dùng đã chọn tai nghe/target khác hoặc đổi
-       thông số, kết quả này đã cũ: bỏ qua và chạy lại với trạng thái mới. */
-    var sig2 = [AE.name, $("aeTarget").value, $("aeTilt").value, $("aeBass").value, $("aeEar").value, $("aeBands").value, $("aePreserveChar").checked, $("aeRangeOn").checked ? 1 : 0, $("aeRangeLo").value, $("aeRangeHi").value, $("aeSmoothSel").value, displayFs].join("|");
-    if (sig2 !== sig){ btn.click(); return; }
+  function applyOut(out){
   var idx = aeApplyToEngine(out.res.bands);
   aeSolvedFs = fsUsed; /* Pha A/C 2026-11-07: ghi lai rate vua giai de initEngine biet co can giai lai. */
   updateAll(true); /* tính lại pre-amp theo luật Giai đoạn 1 + đẩy hệ số xuống worklet */
@@ -3885,7 +3881,7 @@ $("btnAutoEq").addEventListener("click", function(){
   $("aeUsedMeas").textContent = AE.name+" · "+AE_RIGLBL[AE.rig];
   $("aeUsedTgt").textContent = AE_TARGETS[$("aeTarget").value].name;
   $("aePreserveRes").textContent = out.preserve ? ("BẬT — tilt đã trừ "+out.preserve.tilt.toFixed(2)+" dB/oct · bass đã trừ "+out.preserve.bass.toFixed(2)+" dB (slider Tilt/Bass vẫn cộng thêm)") : "Tắt — correction về đúng target đã chọn";
-  $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : (nB+" band · "+new Date().toLocaleTimeString("vi-VN"));
+  $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : (out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
   var rows = '<tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>';
   out.res.bands.forEach(function(b, k){
     rows += "<tr><td>Band "+(k+1)+" → #"+(idx[k]+1)+"</td><td>"+AE_TYPLBL[b.type]+"</td><td>"+fmtFreq(b.freq)+"</td><td>"+fmtDb(b.gain)+" dB</td><td>"+b.q.toFixed(2)+"</td></tr>";
@@ -3899,6 +3895,25 @@ $("btnAutoEq").addEventListener("click", function(){
     wl.innerHTML = '<li class="ok">Không có correction nào bị giới hạn hay bỏ qua trong lần chạy này — 0 vi phạm safety.</li>';
   }
   AE.last = out;
+  }
+  aeComputeAsync(prep, $("aeTarget").value, aeAdj(), nB, !!$("aePreserveChar").checked, bestOfAuto, fsUsed, function(out){
+    btn.disabled = false;
+    /* Neu trong luc giai, nguoi dung da chon tai nghe/target khac hoac doi
+       thong so, ket qua nay da cu: bo qua va chay lai voi trang thai moi. */
+    if (curSig() !== sig){ btn.click(); return; }
+    /* v191: solver nhieu band hon slot engine (31 > 20) — gop band lam RMS
+       thuc te xau +2.4~5.0 dB (lab #566). Giai lai o dung 20 band cho engine. */
+    if (out.res && out.res.bands && out.res.bands.length > 20){
+      if (wi) wi.textContent = "Đang giải lại ở 20 band cho engine để giữ độ chính xác…";
+      btn.disabled = true;
+      aeComputeAsync(prep, $("aeTarget").value, aeAdj(), 20, !!$("aePreserveChar").checked, false, fsUsed, function(out2){
+        btn.disabled = false;
+        if (curSig() !== sig){ btn.click(); return; }
+        applyOut(out2);
+      });
+      return;
+    }
+    applyOut(out);
   });
 });
 /* ---------- Giới hạn dải tần sửa: nạp/lưu trạng thái (localStorage) ---------- */
