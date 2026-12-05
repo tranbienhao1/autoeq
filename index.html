@@ -65,7 +65,7 @@
               
               
             <span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Vị trí phát (seek)" /><span id="tDur">0:00</span><span class="volwrap">
-              <span>Âm lượng</span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Âm lượng" /></span></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+              <span>Âm lượng</span><input type="range" id="vol" min="0" max="100" value="85" aria-label="Âm lượng" /></span></div><div class="u-flex-gap8-mt10-ac">
               
               
               
@@ -73,19 +73,19 @@
               
               
               
-            <button class="btn small" id="tpPrev">⏮ Bài trước</button><button class="btn small" id="tpNext">⏭ Bài tiếp</button><button class="btn small" id="tpSetA">Đặt điểm A</button><button class="btn small" id="tpSetB">Đặt điểm B</button><button class="btn small tog" id="tpLoop">Loop A–B: Tắt</button><button class="btn small" id="tpClearAB">Xoá A–B</button><span id="tpABInfo" style="font-family:var(--mono);font-size:12px;color:var(--mut)">A–B: chưa đặt</span></div><div id="tpList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div><div class="kv" style="margin-top:6px"><span>Định dạng / nguồn giải mã</span><b id="tpInfo">—</b></div><div class="kv"><span>Tự kiểm Transport (Nhóm 3)</span><b id="tpCheck">—</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+            <button class="btn small" id="tpPrev">⏮ Bài trước</button><button class="btn small" id="tpNext">⏭ Bài tiếp</button><button class="btn small" id="tpSetA">Đặt điểm A</button><button class="btn small" id="tpSetB">Đặt điểm B</button><button class="btn small tog" id="tpLoop">Loop A–B: Tắt</button><button class="btn small" id="tpClearAB">Xoá A–B</button><span id="tpABInfo" style="font-family:var(--mono);font-size:12px;color:var(--mut)">A–B: chưa đặt</span></div><div id="tpList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div><div class="kv u-mt6"><span>Định dạng / nguồn giải mã</span><b id="tpInfo">—</b></div><div class="kv"><span>Tự kiểm Transport (Nhóm 3)</span><b id="tpCheck">—</b></div><div class="u-flex-gap8-mt10-ac">
               
-            <button class="btn small" id="sysAudioBtn">🎧 Âm thanh hệ thống (getDisplayMedia)</button></div><div class="kv" style="margin-top:6px"><span>Nguồn hệ thống (getDisplayMedia)</span><b id="sysInfo">Chưa kết nối.</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
-              
-              
-            <button class="btn small" id="micBtn">🎤 Đo đáp tuyến bằng Microphone (Sine Sweep)</button><button class="btn small" id="micClearBtn">Xoá kết quả đo</button></div><div class="kv" style="margin-top:6px"><span>Đo bằng microphone</span><b id="micInfo">Chưa đo.</b></div><div class="kv"><span>Kết quả đo (tương đối 1 kHz)</span><b id="micResult">—</b></div><div class="kv"><span>Tự kiểm đo microphone (Nhóm 3)</span><b id="micCheck">—</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+            <button class="btn small" id="sysAudioBtn">🎧 Âm thanh hệ thống (getDisplayMedia)</button></div><div class="kv u-mt6"><span>Nguồn hệ thống (getDisplayMedia)</span><b id="sysInfo">Chưa kết nối.</b></div><div class="u-flex-gap8-mt10-ac">
               
               
+            <button class="btn small" id="micBtn">🎤 Đo đáp tuyến bằng Microphone (Sine Sweep)</button><button class="btn small" id="micClearBtn">Xoá kết quả đo</button></div><div class="kv u-mt6"><span>Đo bằng microphone</span><b id="micInfo">Chưa đo.</b></div><div class="kv"><span>Kết quả đo (tương đối 1 kHz)</span><b id="micResult">—</b></div><div class="kv"><span>Tự kiểm đo microphone (Nhóm 3)</span><b id="micCheck">—</b></div><div class="u-flex-gap8-mt10-ac">
               
               
               
               
-            <button class="btn small" id="hwUsbBtn">🔌 Kết nối DAC/DSP (WebUSB)</button><button class="btn small" id="hwSerBtn">🔌 Kết nối (WebSerial)</button><button class="btn small" id="hwHidBtn">🔌 Kết nối (WebHID)</button><button class="btn small" id="hwSimBtn">🧪 Thiết bị mô phỏng</button><button class="btn small" id="hwSendBtn">⬆ Gửi EQ hiện tại xuống thiết bị</button><button class="btn small" id="hwDiscBtn">Ngắt kết nối</button></div><div class="kv" style="margin-top:6px"><span>Đồng bộ phần cứng</span><b id="hwInfo">Chưa kết nối.</b></div><div class="kv"><span>Tự kiểm giao thức phần cứng (Nhóm 3)</span><b id="hwCheck">—</b></div><audio id="audioEl" preload="auto" style="display:none"></audio></div>
+              
+              
+            <button class="btn small" id="hwUsbBtn">🔌 Kết nối DAC/DSP (WebUSB)</button><button class="btn small" id="hwSerBtn">🔌 Kết nối (WebSerial)</button><button class="btn small" id="hwHidBtn">🔌 Kết nối (WebHID)</button><button class="btn small" id="hwSimBtn">🧪 Thiết bị mô phỏng</button><button class="btn small" id="hwSendBtn">⬆ Gửi EQ hiện tại xuống thiết bị</button><button class="btn small" id="hwDiscBtn">Ngắt kết nối</button></div><div class="kv u-mt6"><span>Đồng bộ phần cứng</span><b id="hwInfo">Chưa kết nối.</b></div><div class="kv"><span>Tự kiểm giao thức phần cứng (Nhóm 3)</span><b id="hwCheck">—</b></div><audio id="audioEl" preload="auto" style="display:none"></audio></div>
           <div class="panel">
             
             
@@ -108,7 +108,7 @@
               
               
               
-            <span style="font-size:12.5px;color:var(--mut)">Kênh EQ:</span><div class="seg" id="lrSeg" style="min-width:250px;flex:0 1 320px">
+            <span class="u-fs125-mut">Kênh EQ:</span><div class="seg" id="lrSeg" style="min-width:250px;flex:0 1 320px">
                 
                 
                 
@@ -120,7 +120,7 @@
               
               
               
-            <span style="font-size:12.5px;color:var(--mut)">Lớp AutoEQ:</span><button class="chip" id="chipRaw" disabled>Đáp tuyến tai nghe<i style="background:#d7dee8"></i></button><button class="chip" id="chipTgt" disabled>Target<i style="background:#3ddc84"></i></button><button class="chip" id="chipEq" disabled>Kết quả sau EQ<i style="background:#ff8c42"></i></button><span class="note" id="aeLayerNote">chọn tai nghe ở Bước 1 của panel AutoEQ để bật các lớp này</span></div><div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center">
+            <span class="u-fs125-mut">Lớp AutoEQ:</span><button class="chip" id="chipRaw" disabled>Đáp tuyến tai nghe<i style="background:#d7dee8"></i></button><button class="chip" id="chipTgt" disabled>Target<i style="background:#3ddc84"></i></button><button class="chip" id="chipEq" disabled>Kết quả sau EQ<i style="background:#ff8c42"></i></button><span class="note" id="aeLayerNote">chọn tai nghe ở Bước 1 của panel AutoEQ để bật các lớp này</span></div><div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;align-items:center">
               
               
               
@@ -129,7 +129,7 @@
               
               
               
-            <span style="font-size:12.5px;color:var(--mut)">Lớp hiển thị:</span><button class="chip on" id="chipFilter">Đường lọc EQ<i style="background:#3fd2dc"></i></button><button class="chip on" id="chipFft">Phổ FFT trực tiếp<i style="background:#f0e442"></i></button><span style="flex:1"></span><button class="btn small" id="btnSolo">Solo Band: Tắt</button><button class="btn small" id="btnUndo" disabled>↩ Hoàn tác</button><button class="btn small" id="btnRedo" disabled>↪ Làm lại</button><span class="note" id="dragMs" style="font-family:var(--mono);font-size:12px"></span></div><div class="graphbox">
+            <span class="u-fs125-mut">Lớp hiển thị:</span><button class="chip on" id="chipFilter">Đường lọc EQ<i style="background:#3fd2dc"></i></button><button class="chip on" id="chipFft">Phổ FFT trực tiếp<i style="background:#f0e442"></i></button><span style="flex:1"></span><button class="btn small" id="btnSolo">Solo Band: Tắt</button><button class="btn small" id="btnUndo" disabled>↩ Hoàn tác</button><button class="btn small" id="btnRedo" disabled>↪ Làm lại</button><span class="note" id="dragMs" style="font-family:var(--mono);font-size:12px"></span></div><div class="graphbox">
               
               
             <canvas id="graph" tabindex="0" aria-label="Đồ thị đáp tuyến EQ tương tác: kéo node để chỉnh tần số và gain, lăn chuột trên node để chỉnh Q, dùng phím mũi tên khi đồ thị đang focus"></canvas><div class="tooltip" id="gtip"></div></div><div class="legend">
@@ -164,10 +164,10 @@
                 
                 
                 
-              <span style="font-size:12.5px;color:var(--mut)">Phase Response:</span><button class="chip on" id="qaPhaseW">Wrapped ±180°</button><button class="chip" id="qaPhaseU">Unwrapped</button><span style="flex:1"></span><span class="note" id="qaPhaseRead" style="font-family:var(--mono);font-size:12px">pha tại 1 kHz: —</span></div><canvas class="qacv" id="qaPhaseCv" aria-label="Đồ thị đáp tuyến pha theo tần số"></canvas><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 8px">
+              <span class="u-fs125-mut">Phase Response:</span><button class="chip on" id="qaPhaseW">Wrapped ±180°</button><button class="chip" id="qaPhaseU">Unwrapped</button><span style="flex:1"></span><span class="note" id="qaPhaseRead" style="font-family:var(--mono);font-size:12px">pha tại 1 kHz: —</span></div><canvas class="qacv" id="qaPhaseCv" aria-label="Đồ thị đáp tuyến pha theo tần số"></canvas><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 8px">
                 
                 
-              <span style="font-size:12.5px;color:var(--mut)">Group Delay τ = −dφ/dω (ms):</span><span class="note" id="qaGdRead" style="font-family:var(--mono);font-size:12px">tối đa dưới 100 Hz: —</span></div><canvas class="qacv" id="qaGdCv" aria-label="Đồ thị group delay theo tần số"></canvas><div class="qawarn" id="qaGdWarn"></div></div></div>
+              <span class="u-fs125-mut">Group Delay τ = −dφ/dω (ms):</span><span class="note" id="qaGdRead" style="font-family:var(--mono);font-size:12px">tối đa dưới 100 Hz: —</span></div><canvas class="qacv" id="qaGdCv" aria-label="Đồ thị group delay theo tần số"></canvas><div class="qawarn" id="qaGdWarn"></div></div></div>
         </div>
         <div>
           <div class="panel">
@@ -187,7 +187,7 @@
             <label>Đỉnh đầu ra (sample peak) <output id="mPeakOut">−∞ dBFS</output></label><div class="meter"><i id="mPeakBar"></i><span class="ceil" id="ceilMark"></span></div></div><div class="meterrow">
               
               
-            <label>True-Peak ước lượng (oversample ×16, windowed-sinc) <output id="mTp">−∞ dBTP</output></label><div class="meter"><i id="mTpBar"></i></div></div><canvas id="spec" width="268" height="74" role="img" aria-label="Phổ mini của tín hiệu đầu ra"></canvas><div style="height:8px"></div><div class="kv"><span>Trần limiter (ceiling)</span><b class="red">−1.0 dBTP</b></div><div class="kv"><span>Limiter</span><span class="limbadge" id="limBadge">ĐANG NGHỈ</span></div><div class="kv"><span>Gain reduction</span><b id="kvGr">0.0 dB</b></div><div class="kv"><span>Trạng thái limiter</span><b id="kvLimState">Bật</b></div><button class="btn small" id="btnLimiter" style="margin-top:8px">Tắt limiter</button></div>
+            <label>True-Peak ước lượng (oversample ×16, windowed-sinc) <output id="mTp">−∞ dBTP</output></label><div class="meter"><i id="mTpBar"></i></div></div><canvas id="spec" width="268" height="74" role="img" aria-label="Phổ mini của tín hiệu đầu ra"></canvas><div style="height:8px"></div><div class="kv"><span>Trần limiter (ceiling)</span><b class="red">−1.0 dBTP</b></div><div class="kv"><span>Limiter</span><span class="limbadge" id="limBadge">ĐANG NGHỈ</span></div><div class="kv"><span>Gain reduction</span><b id="kvGr">0.0 dB</b></div><div class="kv"><span>Trạng thái limiter</span><b id="kvLimState">Bật</b></div><button class="btn small u-mt8" id="btnLimiter">Tắt limiter</button></div>
           <div class="panel">
             
             
@@ -215,7 +215,7 @@
             
             
             
-          <h2>Preset nhanh</h2><div style="display:flex;flex-wrap:wrap;gap:8px">
+          <h2>Preset nhanh</h2><div class="u-flex-gap8">
               
               
               
@@ -231,11 +231,11 @@
             
             
             
-          <h2>Spectrogram / RTA 1/24-octave thời gian thực <span class="r" id="specState">Đang tắt</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <h2>Spectrogram / RTA 1/24-octave thời gian thực <span class="r" id="specState">Đang tắt</span></h2><div class="u-flex-gap8-ac">
               
               
               
-            <button class="btn small" id="specToggle">Bật Spectrogram</button><button class="btn small" id="specModeBtn">Chế độ: Spectrogram</button><button class="btn small" id="specClearBtn">Xoá màn hình</button></div><canvas id="specCanvas" width="900" height="260" style="display:block;width:100%;height:240px;background:#0a0c0f;border:1px solid var(--line);border-radius:6px;margin-top:8px" role="img" aria-label="Spectrogram / RTA hiển thị phổ trực tiếp"></canvas><div class="kv" style="margin-top:6px"><span>Chế độ / dải tần</span><b id="specInfo">—</b></div><div class="kv"><span>Tự kiểm Spectrogram/RTA (Nhóm 4)</span><b id="specCheck">—</b></div></div>
+            <button class="btn small" id="specToggle">Bật Spectrogram</button><button class="btn small" id="specModeBtn">Chế độ: Spectrogram</button><button class="btn small" id="specClearBtn">Xoá màn hình</button></div><canvas id="specCanvas" width="900" height="260" style="display:block;width:100%;height:240px;background:#0a0c0f;border:1px solid var(--line);border-radius:6px;margin-top:8px" role="img" aria-label="Spectrogram / RTA hiển thị phổ trực tiếp"></canvas><div class="kv u-mt6"><span>Chế độ / dải tần</span><b id="specInfo">—</b></div><div class="kv"><span>Tự kiểm Spectrogram/RTA (Nhóm 4)</span><b id="specCheck">—</b></div></div>
       <div class="panel" id="autoPanel">
             
             
@@ -267,7 +267,7 @@
               
               
               
-            <span style="font-size:12.5px;color:var(--mut)">Xem trước mô phỏng:</span><label style="font-size:12.5px;color:var(--mut)">mức  dB <span id="doseSimLevelVal">83</span><input type="range" id="doseSimLevel" min="60" max="95" step="1" value="83" style="width:110px;vertical-align:middle" /></label><label style="font-size:12.5px;color:var(--mut)"> giờ <span id="doseSimHoursVal">20</span><input type="range" id="doseSimHours" min="0" max="40" step="0.5" value="20" style="width:110px;vertical-align:middle" /></label><button class="btn small" id="doseSimRun">Chạy xem trước mô phỏng</button><button class="btn small" id="doseSimManual">Mô phỏng chỉnh âm lượng tay</button><button class="btn small" id="doseSimReset">Xoá xem trước</button></div><div class="kv" style="margin-top:6px"><span>Kết quả xem trước</span><b id="doseSimInfo">chưa chạy — xem trước chỉ mô phỏng bằng số, không phát tiếng và không tính là nghe thật</b></div></div>
+            <span class="u-fs125-mut">Xem trước mô phỏng:</span><label class="u-fs125-mut">mức  dB <span id="doseSimLevelVal">83</span><input type="range" id="doseSimLevel" min="60" max="95" step="1" value="83" style="width:110px;vertical-align:middle" /></label><label class="u-fs125-mut"> giờ <span id="doseSimHoursVal">20</span><input type="range" id="doseSimHours" min="0" max="40" step="0.5" value="20" style="width:110px;vertical-align:middle" /></label><button class="btn small" id="doseSimRun">Chạy xem trước mô phỏng</button><button class="btn small" id="doseSimManual">Mô phỏng chỉnh âm lượng tay</button><button class="btn small" id="doseSimReset">Xoá xem trước</button></div><div class="kv u-mt6"><span>Kết quả xem trước</span><b id="doseSimInfo">chưa chạy — xem trước chỉ mô phỏng bằng số, không phát tiếng và không tính là nghe thật</b></div></div>
       <div class="cols">
         
 
@@ -304,7 +304,7 @@
         <h2>AutoEQ — Tai nghe → Target <span class="r">Giai đoạn 2/6</span></h2><label class="flabel" for="aePhoneSearch">Bước 1 — Chọn tai nghe (đáp tuyến của tai nghe này là đường nguồn) — chọn trong thanh danh sách bên dưới, ô tìm kiếm nằm ngay trong thanh danh sách</label><div class="phonelist">
             
             
-          <div class="plhead"><span class="pltitle">🎧 Danh sách tai nghe</span><input class="numin plsearch" id="aePhoneSearch" type="text" value="Sennheiser HD 600" placeholder="🔍 Tìm trong danh sách: hd 600, aria, xm5, sundara, hexa…" autocomplete="off" /></div><div class="dbres" id="aePhoneResults"></div></div><p class="note" id="aePhoneSel" style="margin:8px 0 0">Đang chọn:  · Sennheiser · Over-ear · rig GRAS 711 (RA0045) · nguồn đo: oratory1990 (dữ liệu đo thật từ AutoEq)<b>Sennheiser HD 600</b></p><p class="note" id="aePhoneCount" style="margin:6px 0 0"></p><div class="frow" style="margin-top:10px">
+          <div class="plhead"><span class="pltitle">🎧 Danh sách tai nghe</span><input class="numin plsearch" id="aePhoneSearch" type="text" value="Sennheiser HD 600" placeholder="🔍 Tìm trong danh sách: hd 600, aria, xm5, sundara, hexa…" autocomplete="off" /></div><div class="dbres" id="aePhoneResults"></div></div><p class="note u-m8-0-0" id="aePhoneSel">Đang chọn:  · Sennheiser · Over-ear · rig GRAS 711 (RA0045) · nguồn đo: oratory1990 (dữ liệu đo thật từ AutoEq)<b>Sennheiser HD 600</b></p><p class="note" id="aePhoneCount" style="margin:6px 0 0"></p><div class="frow u-mt10">
             
             
           <div>
@@ -317,7 +317,7 @@
               <option value="711">IEC 60318-4 (711 coupler)</option><option value="5128">B&amp;K 5128 (ITU-T P.57 Type 4.3)</option><option value="other">Rig khác / chưa xác định</option></select></div><div>
               
               
-            <label class="flabel" for="aeFile">Thêm tai nghe của bạn (qua file đo .csv / .txt — REW / AutoEQ: cột tần số Hz, SPL dB)</label><input type="file" id="aeFile" class="fileinput" accept=".csv,.txt,text/csv,text/plain" style="width:100%" /></div></div><p class="note" id="aeMeasInfo" style="margin:10px 0 0">Đang chọn sẵn  → Target : đường “Đáp tuyến tai nghe: Sennheiser HD 600” và đường Target hiện ngay trên đồ thị phía dưới (mọi đường đều chuẩn hoá 0 dB tại 1 kHz). Đổi tai nghe ở Bước 1 hoặc thêm tai nghe của bạn qua file đo nếu muốn.<b>Sennheiser HD 600</b><b>Harman Over-Ear 2018</b></p><div class="aeerr" id="aeErr"></div><div style="height:12px"></div><div class="frow">
+            <label class="flabel" for="aeFile">Thêm tai nghe của bạn (qua file đo .csv / .txt — REW / AutoEQ: cột tần số Hz, SPL dB)</label><input type="file" id="aeFile" class="fileinput u-w100" accept=".csv,.txt,text/csv,text/plain" /></div></div><p class="note u-m10-0-0" id="aeMeasInfo">Đang chọn sẵn  → Target : đường “Đáp tuyến tai nghe: Sennheiser HD 600” và đường Target hiện ngay trên đồ thị phía dưới (mọi đường đều chuẩn hoá 0 dB tại 1 kHz). Đổi tai nghe ở Bước 1 hoặc thêm tai nghe của bạn qua file đo nếu muốn.<b>Sennheiser HD 600</b><b>Harman Over-Ear 2018</b></p><div class="aeerr" id="aeErr"></div><div style="height:12px"></div><div class="frow">
             
             
           <div>
@@ -357,7 +357,7 @@
               
             <label class="flabel" for="aeBands">Số band tối ưu — chọn 10, 20 hoặc 31 band; engine tự chuyển theo số band đã chọn (Chế độ Tự Động Toàn Diện tự đồng bộ số này theo engine khi nó tự đổi số band)</label><select class="aesel" id="aeBands">
                 
-              <option selected>10</option><option>20</option><option>31</option></select></div></div><p class="note" id="aeTargetNote" style="margin:8px 0 0"></p><div class="ctl ux-adv-block">
+              <option selected>10</option><option>20</option><option>31</option></select></div></div><p class="note u-m8-0-0" id="aeTargetNote"></p><div class="ctl ux-adv-block">
             
             
           <label>Tilt (nghiêng phổ) <output id="aeTiltOut">0.00 dB/oct</output></label><input type="range" id="aeTilt" min="-1" max="1" step="0.05" value="0" aria-label="Tilt (nghiêng phổ)" /></div><div class="ctl ux-adv-block">
@@ -436,12 +436,12 @@
             
             
             
-          <h2>AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2><label class="flabel" for="batchSearch">Tìm tai nghe để thêm vào danh sách hàng loạt — tích vào ô vuông của từng tai nghe cần chạy</label><input class="numin plsearch" id="batchSearch" type="text" value="" placeholder="🔍 Tìm trong kho: hd 600, aria, xm5, sundara…" autocomplete="off" style="width:100%" /><div class="dbres" id="batchList"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <h2>AutoEQ hàng loạt — nhiều tai nghe, một file gộp</h2><label class="flabel" for="batchSearch">Tìm tai nghe để thêm vào danh sách hàng loạt — tích vào ô vuông của từng tai nghe cần chạy</label><input class="numin plsearch u-w100" id="batchSearch" type="text" value="" placeholder="🔍 Tìm trong kho: hd 600, aria, xm5, sundara…" autocomplete="off" /><div class="dbres" id="batchList"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
               
               
               
               
-            <button class="btn small" id="batchSelAll">Chọn tất cả kết quả đang hiện</button><button class="btn small" id="batchSelNone">Bỏ chọn tất cả</button><button class="btn primary" id="batchRun">Chạy AutoEQ hàng loạt cho tai nghe đã chọn</button><button class="btn" id="batchDownload">Tải file gộp (.txt)</button></div><p class="note" id="batchSelInfo" style="margin:8px 0 0">Chưa chọn tai nghe nào — gõ vào ô tìm kiếm rồi tích chọn, lựa chọn được lưu tự động.</p><p class="note" id="batchInfo" style="margin:8px 0 0">Chưa chạy hàng loạt — chọn tai nghe rồi bấm “Chạy AutoEQ hàng loạt”.</p><table style="margin-top:8px" id="batchTable">
+            <button class="btn small" id="batchSelAll">Chọn tất cả kết quả đang hiện</button><button class="btn small" id="batchSelNone">Bỏ chọn tất cả</button><button class="btn primary" id="batchRun">Chạy AutoEQ hàng loạt cho tai nghe đã chọn</button><button class="btn" id="batchDownload">Tải file gộp (.txt)</button></div><p class="note u-m8-0-0" id="batchSelInfo">Chưa chọn tai nghe nào — gõ vào ô tìm kiếm rồi tích chọn, lựa chọn được lưu tự động.</p><p class="note u-m8-0-0" id="batchInfo">Chưa chạy hàng loạt — chọn tai nghe rồi bấm “Chạy AutoEQ hàng loạt”.</p><table id="batchTable" class="u-mt8">
               
               
             <tr><th scope="col">Tai nghe</th><th scope="col">RMS trước (dB)</th><th scope="col">RMS sau (dB)</th><th scope="col">Pre-amp (dB)</th></tr><tr><td colspan="4" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — chạy hàng loạt để xem bảng tổng kết.</td></tr></table><textarea id="batchText" readonly rows="10" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Kết quả AutoEQ hàng loạt (text)"></textarea></div><div class="ux-adv-block">
@@ -452,7 +452,7 @@
             
           <h2>So sánh target — tai nghe này khớp target nào sát nhất</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
               
-            <button class="btn primary" id="tgtCmpRun">So sánh tất cả target cho tai nghe đang chọn</button></div><p class="note" id="tgtCmpInfo" style="margin:8px 0 0">Chưa so sánh — bấm nút để chạy AutoEQ cho mọi target trong ô Bước 2.</p><table style="margin-top:8px" id="tgtCmpTable">
+            <button class="btn primary" id="tgtCmpRun">So sánh tất cả target cho tai nghe đang chọn</button></div><p class="note u-m8-0-0" id="tgtCmpInfo">Chưa so sánh — bấm nút để chạy AutoEQ cho mọi target trong ô Bước 2.</p><table id="tgtCmpTable" class="u-mt8">
               
               
             <tr><th scope="col">Target</th><th scope="col">RMS trước (dB)</th><th scope="col">RMS sau (dB)</th><th scope="col">Pre-amp (dB)</th><th scope="col"></th></tr><tr><td colspan="5" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — bấm “So sánh tất cả target” để xem bảng tổng kết.</td></tr></table></div></div><div class="panel">
@@ -473,7 +473,7 @@
             
             
             
-          <div><b id="aeRmsB">—</b><span>RMS error trước (dB, 20 Hz–10 kHz)</span></div><div><b id="aeRmsA">—</b><span>RMS error sau (dB)</span></div><div><b id="aeRed">—</b><span>Mức giảm error</span></div><div><b id="aeMs">—</b><span>Thời gian tối ưu</span></div></div><div class="kv"><span>Pre-amp sau AutoEQ (luật Giai đoạn 1)</span><b class="amber" id="aePre">—</b></div><div class="kv"><span>Luồng giải AutoEQ</span><b id="aeWorkerInfo">—</b></div><div class="kv"><span>RMS có trọng số tri giác W(f) trước → sau (20 Hz–10 kHz)</span><b id="aeRmsW">—</b></div><div class="kv"><span>RMS trong dải sửa (khi bật giới hạn dải tần)</span><b id="aeRmsRange">—</b></div><div class="kv"><span>Tai nghe đang dùng</span><b id="aeUsedMeas">—</b></div><div class="kv"><span>Target đang dùng</span><b id="aeUsedTgt">—</b></div><div class="kv"><span>Bảo toàn đặc tính gốc</span><b id="aePreserveRes">—</b></div><table style="margin-top:8px" id="aeBandTable">
+          <div><b id="aeRmsB">—</b><span>RMS error trước (dB, 20 Hz–10 kHz)</span></div><div><b id="aeRmsA">—</b><span>RMS error sau (dB)</span></div><div><b id="aeRed">—</b><span>Mức giảm error</span></div><div><b id="aeMs">—</b><span>Thời gian tối ưu</span></div></div><div class="kv"><span>Pre-amp sau AutoEQ (luật Giai đoạn 1)</span><b class="amber" id="aePre">—</b></div><div class="kv"><span>Luồng giải AutoEQ</span><b id="aeWorkerInfo">—</b></div><div class="kv"><span>RMS có trọng số tri giác W(f) trước → sau (20 Hz–10 kHz)</span><b id="aeRmsW">—</b></div><div class="kv"><span>RMS trong dải sửa (khi bật giới hạn dải tần)</span><b id="aeRmsRange">—</b></div><div class="kv"><span>Tai nghe đang dùng</span><b id="aeUsedMeas">—</b></div><div class="kv"><span>Target đang dùng</span><b id="aeUsedTgt">—</b></div><div class="kv"><span>Bảo toàn đặc tính gốc</span><b id="aePreserveRes">—</b></div><table id="aeBandTable" class="u-mt8">
             
             
           <tr><th scope="col">Band → Engine</th><th scope="col">Loại</th><th scope="col">Fc</th><th scope="col">Gain</th><th scope="col">Q</th></tr><tr><td colspan="5" style="text-align:left;color:var(--dim);font-family:var(--sans);font-size:13px">Chưa có kết quả — chạy AutoEQ để xem bảng band.</td></tr></table><h2 style="margin-top:16px">Cảnh báo an toàn (Acoustic Safety)</h2><ul class="warnlist" id="aeWarn"><li class="ok">Chưa chạy — mọi correction bị giới hạn hoặc bỏ qua sẽ được liệt kê tại đây kèm lý do, không clamp im lặng.</li></ul></div></div>
@@ -531,7 +531,7 @@
         <h2>2 · Hiệu chuẩn cộng hưởng ống tai cá nhân <span class="r" id="psNotchState">CHƯA ĐẶT</span></h2><div class="ctl" style="margin-top:0">
             
             
-          <label>Tần số tone kiểm tra (5.5–9.5 kHz) <output id="psCalOut">7000 Hz</output></label><input type="range" id="psCalFreq" min="5500" max="9500" step="10" value="7000" aria-label="Tần số tone kiểm tra (5.5–9.5 kHz)" /></div><div style="display:flex;flex-wrap:wrap;gap:8px">
+          <label>Tần số tone kiểm tra (5.5–9.5 kHz) <output id="psCalOut">7000 Hz</output></label><input type="range" id="psCalFreq" min="5500" max="9500" step="10" value="7000" aria-label="Tần số tone kiểm tra (5.5–9.5 kHz)" /></div><div class="u-flex-gap8">
             
             
             
@@ -544,7 +544,7 @@
           <label>Q notch <output id="psQOut">4.0</output></label><input type="range" id="psNotchQ" min="1" max="8" step="0.5" value="4" aria-label="Q notch" /></div><div class="kv"><span>Notch hiện tại</span><b class="red" id="psNotchInfo">—</b></div><div style="height:10px"></div><div class="ctl" style="border-top:1px dashed var(--line);padding-top:10px">
             
             
-          <label><b>Suy luận từ nhạc thực tế (Pink Noise / nhạc của bạn)</b></label></div><div style="display:flex;flex-wrap:wrap;gap:8px">
+          <label><b>Suy luận từ nhạc thực tế (Pink Noise / nhạc của bạn)</b></label></div><div class="u-flex-gap8">
             
             
             
@@ -565,7 +565,7 @@
           
           
           
-        <button class="btn small" id="blindAddBtn">＋ Thêm cấu hình hiện tại làm ứng viên</button><button class="btn small" id="blindClearBtn">Xoá tất cả ứng viên</button><button class="btn small" id="blindStartBtn">Bắt đầu chấm mù (xáo trộn thứ tự)</button></div><div id="blindCands" style="margin-top:8px"></div><div style="margin-top:8px">
+        <button class="btn small" id="blindAddBtn">＋ Thêm cấu hình hiện tại làm ứng viên</button><button class="btn small" id="blindClearBtn">Xoá tất cả ứng viên</button><button class="btn small" id="blindStartBtn">Bắt đầu chấm mù (xáo trộn thứ tự)</button></div><div id="blindCands" class="u-mt8"></div><div class="u-mt8">
           
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
             
@@ -629,7 +629,7 @@
           
           
           
-        <h2>4 · Dynamic EQ <span class="r" id="psDynState">chọn band để chỉnh</span></h2><div class="kv"><span>Band đang chọn trên dải PEQ</span><b class="cyan" id="psDynBand">—</b></div><button class="btn small tog" id="psDynToggle" style="margin-top:8px">Bật Dynamic EQ cho band này</button><div class="ctl">
+        <h2>4 · Dynamic EQ <span class="r" id="psDynState">chọn band để chỉnh</span></h2><div class="kv"><span>Band đang chọn trên dải PEQ</span><b class="cyan" id="psDynBand">—</b></div><button class="btn small tog u-mt8" id="psDynToggle">Bật Dynamic EQ cho band này</button><div class="ctl">
             
             
           <label>Threshold detector <output id="psThrOut">−20 dBFS</output></label><input type="range" id="psThr" min="-60" max="0" step="1" value="-20" aria-label="Threshold detector" /></div><div class="ctl">
@@ -638,10 +638,10 @@
           <label>Ratio <output id="psRatioOut">4.0 : 1</output></label><input type="range" id="psRatio" min="1" max="20" step="0.5" value="4" aria-label="Ratio" /></div><div class="frow">
             
             
-          <div class="ctl" style="margin:0">
+          <div class="ctl u-m0">
               
               
-            <label>Attack <output id="psAtkOut">10 ms</output></label><input type="range" id="psAtk" min="0" max="100" step="1" value="10" aria-label="Attack" /></div><div class="ctl" style="margin:0">
+            <label>Attack <output id="psAtkOut">10 ms</output></label><input type="range" id="psAtk" min="0" max="100" step="1" value="10" aria-label="Attack" /></div><div class="ctl u-m0">
               
               
             <label>Release <output id="psRelOut">120 ms</output></label><input type="range" id="psRel" min="20" max="500" step="5" value="120" aria-label="Release" /></div></div><div class="ctl">
@@ -669,12 +669,12 @@
         
         
         
-      <h2>5 · Binaural HRTF / SOFA (v2) — nguồn ảo bằng convolution HRIR <span class="r" id="hrtfState">ĐANG TẮT</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <h2>5 · Binaural HRTF / SOFA (v2) — nguồn ảo bằng convolution HRIR <span class="r" id="hrtfState">ĐANG TẮT</span></h2><div class="u-flex-gap8-ac">
           
           
           
           
-        <button class="btn small tog" id="hrtfToggle">Bật HRTF</button><button class="btn small" id="hrtfClear">Xoá bộ HRTF</button><label class="flabel" style="margin:0" for="hrtfFile">Nạp file HRTF của bạn:</label><input type="file" id="hrtfFile" class="fileinput" accept=".json,.wav,.sofa" /></div><div class="ctl">
+        <button class="btn small tog" id="hrtfToggle">Bật HRTF</button><button class="btn small" id="hrtfClear">Xoá bộ HRTF</button><label class="flabel u-m0" for="hrtfFile">Nạp file HRTF của bạn:</label><input type="file" id="hrtfFile" class="fileinput" accept=".json,.wav,.sofa" /></div><div class="ctl">
           
           
         <label>Hướng của file WAV khi nạp (JSON đã mang hướng trong file, không dùng 2 ô này) — Azimuth (°) / Elevation (°)</label><div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -692,7 +692,7 @@
         
         
         
-      <h2>6 · WASM + SIMD cho đáp tuyến biquad (v2) <span class="r" id="wasmState">CHƯA KIỂM TRA</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <h2>6 · WASM + SIMD cho đáp tuyến biquad (v2) <span class="r" id="wasmState">CHƯA KIỂM TRA</span></h2><div class="u-flex-gap8-ac">
           
         <button class="btn small" id="wasmBench">Đo hiệu năng WASM vs JS</button></div><div class="kv"><span>Trạng thái / số đo</span><b id="wasmInfo">—</b></div></div>
 </section>
@@ -702,12 +702,12 @@
         
         
         
-      <h2>Preset — Schema v2 <span class="r" id="psPresetMsg">chưa chụp preset</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <h2>Preset — Schema v2 <span class="r" id="psPresetMsg">chưa chụp preset</span></h2><div class="u-flex-gap8-ac">
           
           
           
           
-        <button class="btn small" id="psCap">Chụp preset v2 từ trạng thái hiện tại</button><button class="btn small" id="psDl" disabled>Tải preset (.json)</button><label class="flabel" style="margin:0" for="psImp">Nhập preset:</label><input type="file" id="psImp" class="fileinput" accept=".json,.txt,application/json,text/plain" /></div><details>
+        <button class="btn small" id="psCap">Chụp preset v2 từ trạng thái hiện tại</button><button class="btn small" id="psDl" disabled>Tải preset (.json)</button><label class="flabel u-m0" for="psImp">Nhập preset:</label><input type="file" id="psImp" class="fileinput" accept=".json,.txt,application/json,text/plain" /></div><details>
           
           
         <summary>Xem JSON preset v2 đã chụp</summary><pre class="presetjson" id="psPresetJson">Chưa chụp — bấm “Chụp preset v2”.</pre></details><div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px">
@@ -718,13 +718,13 @@
         <button class="btn small" id="psStoreOptIn">Lưu trữ bền vững phía máy khách (Opt-In): ĐANG TẮT</button><span class="tag" id="psStoreOptInState">ĐANG TẮT</span><div id="psStoreBox" style="display:none;margin-top:8px">
             
             
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div class="u-flex-gap8-ac">
               
               
               
               
               
-            <label class="flabel" style="margin:0" for="psStoreName">Tên preset:</label><input class="numin" id="psStoreName" type="text" value="" placeholder="VD: HD 600 Harman OE" maxlength="80" style="width:220px" /><button class="btn small" id="psStoreSaveBtn">Lưu preset hiện tại vào thư viện máy khách</button><button class="btn small" id="psStoreDlAllBtn">Tải tất cả preset (JSON)</button><button class="btn small" id="psStoreClearBtn">Xoá hết thư viện đã lưu</button></div><ul id="psStoreList" style="margin:8px 0 0"></ul></div></div></div>
+            <label class="flabel u-m0" for="psStoreName">Tên preset:</label><input class="numin" id="psStoreName" type="text" value="" placeholder="VD: HD 600 Harman OE" maxlength="80" style="width:220px" /><button class="btn small" id="psStoreSaveBtn">Lưu preset hiện tại vào thư viện máy khách</button><button class="btn small" id="psStoreDlAllBtn">Tải tất cả preset (JSON)</button><button class="btn small" id="psStoreClearBtn">Xoá hết thư viện đã lưu</button></div><ul id="psStoreList" class="u-m8-0-0"></ul></div></div></div>
       <div class="panel" id="abxPanel">
         
         
@@ -735,7 +735,7 @@
         
         
         
-      <h2>Blind A/B/X — cân loudness LUFS (ITU-R BS.1770) <span class="r" id="abxState">đang nghe: EQ trực tiếp</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px">
+      <h2>Blind A/B/X — cân loudness LUFS (ITU-R BS.1770) <span class="r" id="abxState">đang nghe: EQ trực tiếp</span></h2><div class="u-flex-gap8">
           
           
           
@@ -746,12 +746,12 @@
           
           
           
-        <button class="btn small" id="abxSaveA">Lưu EQ hiện tại → A</button><button class="btn small" id="abxSaveB">Lưu EQ hiện tại → B</button><button class="btn small" id="abxMatch">Đo &amp; cân loudness các slot</button><button class="btn small" id="abxSpec">Đo phổ từ tín hiệu đang phát (1 giây)</button><button class="btn small" id="abxSpecReset">Quay lại phổ pink (mô hình)</button></div><div class="kv" style="margin-top:6px"><span>Phổ dùng để tính LUFS</span><b id="abxSpecName">mô hình pink noise (mặc định)</b></div><div class="kv"><span>Bypass — LUFS tích hợp / trim</span><b id="abxLufsOff">—</b></div><div class="kv"><span>Preset A — LUFS tích hợp / trim</span><b id="abxLufsA">—</b></div><div class="kv"><span>Preset B — LUFS tích hợp / trim</span><b id="abxLufsB">—</b></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
+        <button class="btn small" id="abxSaveA">Lưu EQ hiện tại → A</button><button class="btn small" id="abxSaveB">Lưu EQ hiện tại → B</button><button class="btn small" id="abxMatch">Đo &amp; cân loudness các slot</button><button class="btn small" id="abxSpec">Đo phổ từ tín hiệu đang phát (1 giây)</button><button class="btn small" id="abxSpecReset">Quay lại phổ pink (mô hình)</button></div><div class="kv u-mt6"><span>Phổ dùng để tính LUFS</span><b id="abxSpecName">mô hình pink noise (mặc định)</b></div><div class="kv"><span>Bypass — LUFS tích hợp / trim</span><b id="abxLufsOff">—</b></div><div class="kv"><span>Preset A — LUFS tích hợp / trim</span><b id="abxLufsA">—</b></div><div class="kv"><span>Preset B — LUFS tích hợp / trim</span><b id="abxLufsB">—</b></div><div class="u-flex-gap8-mt10-ac">
           
           
           
           
-        <span style="font-size:13px;color:var(--mut)">Đoán X đang nghe:</span><button class="btn small" id="abxGuessA" disabled>X là A</button><button class="btn small" id="abxGuessB" disabled>X là B</button><span class="note" id="abxScore" style="font-family:var(--mono)">Điểm X: 0 lượt thử · đúng 0 · 0%</span></div><p class="note" id="abxMsg" style="margin:10px 0 0">Quy trình: chỉnh EQ → “Lưu EQ hiện tại → A” → chỉnh khác đi → “Lưu → B” → bấm “Đo &amp; cân loudness” (trim tự áp khi chuyển slot để loại bỏ thiên kiến “to hơn = hay hơn”) → nghe qua lại A/B, rồi bật chế độ X: app chọn ngẫu nhiên A hoặc B và giấu đáp án, bạn đoán và app chấm điểm. Chuyển slot là tức thời — đổi toàn bộ hệ số + trim trong worklet với nội suy mượt chống click, không reload, không ngắt luồng âm thanh. LUFS tích hợp tính theo trọng số K (BS.1770) trên phổ đang dùng, gồm cả pre-amp tự động của từng slot; trim chỉ giảm (neo theo slot nhỏ nhất) để không bao giờ đẩy quá trần −1.0 dBTP. Nút “Đo phổ…” tự chuyển sang Bypass trong 1 giây đo để phổ đo là phổ nguồn thật (analyser nằm sau EQ nên đo lúc EQ bật sẽ đếm trùng EQ, lệch trim tới ~1,4 dB), rồi khôi phục đúng slot bạn đang nghe; đổi nguồn phát sau khi đã đo thì bấm “Quay lại phổ pink” hoặc đo lại phổ.</p></div>
+        <span style="font-size:13px;color:var(--mut)">Đoán X đang nghe:</span><button class="btn small" id="abxGuessA" disabled>X là A</button><button class="btn small" id="abxGuessB" disabled>X là B</button><span class="note" id="abxScore" style="font-family:var(--mono)">Điểm X: 0 lượt thử · đúng 0 · 0%</span></div><p class="note u-m10-0-0" id="abxMsg">Quy trình: chỉnh EQ → “Lưu EQ hiện tại → A” → chỉnh khác đi → “Lưu → B” → bấm “Đo &amp; cân loudness” (trim tự áp khi chuyển slot để loại bỏ thiên kiến “to hơn = hay hơn”) → nghe qua lại A/B, rồi bật chế độ X: app chọn ngẫu nhiên A hoặc B và giấu đáp án, bạn đoán và app chấm điểm. Chuyển slot là tức thời — đổi toàn bộ hệ số + trim trong worklet với nội suy mượt chống click, không reload, không ngắt luồng âm thanh. LUFS tích hợp tính theo trọng số K (BS.1770) trên phổ đang dùng, gồm cả pre-amp tự động của từng slot; trim chỉ giảm (neo theo slot nhỏ nhất) để không bao giờ đẩy quá trần −1.0 dBTP. Nút “Đo phổ…” tự chuyển sang Bypass trong 1 giây đo để phổ đo là phổ nguồn thật (analyser nằm sau EQ nên đo lúc EQ bật sẽ đếm trùng EQ, lệch trim tới ~1,4 dB), rồi khôi phục đúng slot bạn đang nghe; đổi nguồn phát sau khi đã đo thì bấm “Quay lại phổ pink” hoặc đo lại phổ.</p></div>
       <section class="zone" aria-label="Kho tai nghe và xuất file">
 <div class="cols">
         
@@ -775,12 +775,12 @@
           
           
           
-        <h2>Kho tai nghe — tìm kiếm &amp; import <span class="r">Giai đoạn 5/6 · nguồn cho Bước 1 của AutoEQ</span></h2><label class="flabel" for="dbSearch">Tìm tai nghe trong kho dữ liệu đo thật (fuzzy — gõ sai chính tả vẫn ra)</label><input class="numin" id="dbSearch" type="text" placeholder="ví dụ: hd600, airpod, sundara, xm5…" autocomplete="off" /><p class="note" id="dbCount" style="margin:6px 0 0"></p><div class="dbres" id="dbResults"></div><div style="height:12px"></div><label class="flabel" for="dbFile">Import file đo — tự nhận diện 3 định dạng: AutoEQ CSV · Squig.link CSV · REW TXT</label><input type="file" id="dbFile" class="fileinput" accept=".csv,.txt,text/csv,text/plain" style="width:100%" /><div style="height:8px"></div><label class="flabel" for="dbRigSel">Rig của file (khi file không tự khai báo)</label><select class="aesel" id="dbRigSel">
+        <h2>Kho tai nghe — tìm kiếm &amp; import <span class="r">Giai đoạn 5/6 · nguồn cho Bước 1 của AutoEQ</span></h2><label class="flabel" for="dbSearch">Tìm tai nghe trong kho dữ liệu đo thật (fuzzy — gõ sai chính tả vẫn ra)</label><input class="numin" id="dbSearch" type="text" placeholder="ví dụ: hd600, airpod, sundara, xm5…" autocomplete="off" /><p class="note" id="dbCount" style="margin:6px 0 0"></p><div class="dbres" id="dbResults"></div><div style="height:12px"></div><label class="flabel" for="dbFile">Import file đo — tự nhận diện 3 định dạng: AutoEQ CSV · Squig.link CSV · REW TXT</label><input type="file" id="dbFile" class="fileinput u-w100" accept=".csv,.txt,text/csv,text/plain" /><div style="height:8px"></div><label class="flabel" for="dbRigSel">Rig của file (khi file không tự khai báo)</label><select class="aesel" id="dbRigSel">
             
             
             
             
-          <option value="auto">Tự nhận diện từ nội dung file</option><option value="711">IEC 60318-4 (711 coupler)</option><option value="5128">B&amp;K 5128</option><option value="other">Rig khác / chưa xác định</option></select><p class="note" id="dbInfo" style="margin:10px 0 0">Parser chuẩn hoá mọi định dạng về một kiểu Measurement {tai nghe, rig, nguồn, attribution, điểm đo}, chịu được khác biệt delimiter (phẩy / chấm phẩy / tab / khoảng trắng), header và lưới tần; dòng dữ liệu hỏng sẽ báo lỗi kèm số dòng — không âm thầm bỏ dữ liệu. Sau khi đọc, đường đo được resample về lưới log 1/24 octave chung của Giai đoạn 2.</p><div class="aeerr" id="dbErr"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+          <option value="auto">Tự nhận diện từ nội dung file</option><option value="711">IEC 60318-4 (711 coupler)</option><option value="5128">B&amp;K 5128</option><option value="other">Rig khác / chưa xác định</option></select><p class="note u-m10-0-0" id="dbInfo">Parser chuẩn hoá mọi định dạng về một kiểu Measurement {tai nghe, rig, nguồn, attribution, điểm đo}, chịu được khác biệt delimiter (phẩy / chấm phẩy / tab / khoảng trắng), header và lưới tần; dòng dữ liệu hỏng sẽ báo lỗi kèm số dòng — không âm thầm bỏ dữ liệu. Sau khi đọc, đường đo được resample về lưới log 1/24 octave chung của Giai đoạn 2.</p><div class="aeerr" id="dbErr"></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
             
             
             
@@ -791,7 +791,7 @@
             
             
             
-          <h2 style="margin:0 0 6px">Lưu trữ ngoại tuyến — IndexedDB + PWA <span class="r">Nhóm 5 v2</span></h2><p class="note" id="dbIdbStatus" style="margin:6px 0">Đang kiểm tra cache IndexedDB…</p><p class="note" id="dbIdbSwStatus" style="margin:6px 0"></p><div style="display:flex;flex-wrap:wrap;gap:8px">
+          <h2 style="margin:0 0 6px">Lưu trữ ngoại tuyến — IndexedDB + PWA <span class="r">Nhóm 5 v2</span></h2><p class="note" id="dbIdbStatus" style="margin:6px 0">Đang kiểm tra cache IndexedDB…</p><p class="note" id="dbIdbSwStatus" style="margin:6px 0"></p><div class="u-flex-gap8">
               
               
               
@@ -803,15 +803,15 @@
             
             
             
-          <h2 style="margin:0 0 6px">Mở rộng kho đo On-Demand (Chặng 2) <span class="r">Pack Loader + GitHub AutoEq Fetcher</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <h2 style="margin:0 0 6px">Mở rộng kho đo On-Demand (Chặng 2) <span class="r">Pack Loader + GitHub AutoEq Fetcher</span></h2><div class="u-flex-gap8-ac">
               
               
               
-            <button class="btn small" id="dbLoadExtBtn">📦 Nạp gói mở rộng On-Demand (gói đã lưu)</button><label class="flabel" style="margin:0" for="dbPackFileInput">Nhập gói mở rộng (.json pack / nhiều file .csv, .txt cùng lúc):</label><input type="file" id="dbPackFileInput" class="fileinput" accept=".json,.csv,.txt,application/json,text/csv,text/plain" multiple /></div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+            <button class="btn small" id="dbLoadExtBtn">📦 Nạp gói mở rộng On-Demand (gói đã lưu)</button><label class="flabel u-m0" for="dbPackFileInput">Nhập gói mở rộng (.json pack / nhiều file .csv, .txt cùng lúc):</label><input type="file" id="dbPackFileInput" class="fileinput" accept=".json,.csv,.txt,application/json,text/csv,text/plain" multiple /></div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
               
               
               
-            <label class="flabel" style="margin:0" for="dbFetchGhPath">Tải trực tiếp từ GitHub AutoEq (results/...):</label><input class="numin" id="dbFetchGhPath" type="text" placeholder="results/<nguồn>/<target>/<tên>.csv" style="flex:1;min-width:260px" /><button class="btn small" id="dbFetchGhBtn">⬇ Tải từ GitHub AutoEq</button></div><p class="note" id="dbExtInfo" style="margin:10px 0 0">Chưa nạp gói mở rộng nào trong phiên này — bấm “Nạp gói mở rộng” để nạp lại gói đã lưu, hoặc nhập file pack / tải từ GitHub.</p></div></div><div class="panel">
+            <label class="flabel u-m0" for="dbFetchGhPath">Tải trực tiếp từ GitHub AutoEq (results/...):</label><input class="numin" id="dbFetchGhPath" type="text" placeholder="results/<nguồn>/<target>/<tên>.csv" style="flex:1;min-width:260px" /><button class="btn small" id="dbFetchGhBtn">⬇ Tải từ GitHub AutoEq</button></div><p class="note u-m10-0-0" id="dbExtInfo">Chưa nạp gói mở rộng nào trong phiên này — bấm “Nạp gói mở rộng” để nạp lại gói đã lưu, hoặc nhập file pack / tải từ GitHub.</p></div></div><div class="panel">
           
           
           
@@ -822,7 +822,7 @@
           
           
           
-        <h2>Hardware Constraint Solver <span class="r">registry thiết bị</span></h2><label class="flabel" for="hwProfile">Thiết bị đích — profile ràng buộc phần cứng</label><select class="aesel" id="hwProfile"></select><div id="hwSpec" style="margin-top:6px"></div><button class="btn primary" id="btnHwSolve" disabled style="width:100%;justify-content:center;margin-top:10px">Chạy lại bộ tối ưu với ràng buộc của thiết bị này</button><div id="hwOut"></div><ul class="warnlist" id="hwWarn"></ul><button class="btn small" id="btnHwPreview" disabled style="margin-top:10px">Áp các band đầu của kết quả vào engine để nghe thử</button></div></div>
+        <h2>Hardware Constraint Solver <span class="r">registry thiết bị</span></h2><label class="flabel" for="hwProfile">Thiết bị đích — profile ràng buộc phần cứng</label><select class="aesel" id="hwProfile"></select><div id="hwSpec" class="u-mt6"></div><button class="btn primary" id="btnHwSolve" disabled style="width:100%;justify-content:center;margin-top:10px">Chạy lại bộ tối ưu với ràng buộc của thiết bị này</button><div id="hwOut"></div><ul class="warnlist" id="hwWarn"></ul><button class="btn small u-mt10" id="btnHwPreview" disabled>Áp các band đầu của kết quả vào engine để nghe thử</button></div></div>
 <div class="panel">
         
         
@@ -835,7 +835,7 @@
           
           
           
-        <div><b id="dvCand">—</b><span>Mẫu ứng viên đã tải &amp; kiểm định</span></div><div><b id="dvPass">—</b><span>Đạt kiểm định &amp; đã nhúng</span></div><div><b id="dvRej">—</b><span>Bị loại kèm lý do</span></div><div><b id="dvTargets">—</b><span>Target trong thư viện</span></div></div><div class="kv"><span>Kiểm định lại ngay trong app khi nạp trang (giải mã dữ liệu đã nhúng, cùng tiêu chí)</span><b id="dvRuntime">—</b></div><table style="margin-top:10px" id="dvPerSource"></table><p class="note" id="dvRejects" style="margin:10px 0 0"></p><p class="note" id="dvNote" style="margin:8px 0 0"></p></div>
+        <div><b id="dvCand">—</b><span>Mẫu ứng viên đã tải &amp; kiểm định</span></div><div><b id="dvPass">—</b><span>Đạt kiểm định &amp; đã nhúng</span></div><div><b id="dvRej">—</b><span>Bị loại kèm lý do</span></div><div><b id="dvTargets">—</b><span>Target trong thư viện</span></div></div><div class="kv"><span>Kiểm định lại ngay trong app khi nạp trang (giải mã dữ liệu đã nhúng, cùng tiêu chí)</span><b id="dvRuntime">—</b></div><table id="dvPerSource" class="u-mt10"></table><p class="note u-m10-0-0" id="dvRejects"></p><p class="note u-m8-0-0" id="dvNote"></p></div>
 <div class="panel">
         
         
@@ -895,15 +895,15 @@
             <option value="10">10 band — 31/62/125/250/500/1k/2k/4k/8k/16k Hz</option><option value="31" selected>31 band ISO 1/3 octave — 20 Hz–20 kHz</option></select></div></div><div class="expgrid">
           
           
-        <button class="btn" id="geqBuild">Tạo Graphic EQ từ nguồn trên</button><button class="btn" id="geqDownload">Tải file GraphicEQ (.txt)</button></div><p class="note" id="geqInfo" style="margin:8px 0 0">Chưa tạo Graphic EQ — chọn bộ band rồi bấm “Tạo Graphic EQ từ nguồn trên”. Nguồn band lấy theo ô “Nguồn band để xuất” ở đầu panel này.</p><textarea id="geqText" readonly rows="8" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Nội dung Graphic EQ (text)"></textarea><h2>Chia sẻ trạng thái — link + mã QR (v2)</h2><div class="frow">
+        <button class="btn" id="geqBuild">Tạo Graphic EQ từ nguồn trên</button><button class="btn" id="geqDownload">Tải file GraphicEQ (.txt)</button></div><p class="note u-m8-0-0" id="geqInfo">Chưa tạo Graphic EQ — chọn bộ band rồi bấm “Tạo Graphic EQ từ nguồn trên”. Nguồn band lấy theo ô “Nguồn band để xuất” ở đầu panel này.</p><textarea id="geqText" readonly rows="8" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:12px" aria-label="Nội dung Graphic EQ (text)"></textarea><h2>Chia sẻ trạng thái — link + mã QR (v2)</h2><div class="frow">
           
         <div>
             
             
-          <label class="flabel">Link chia sẻ trạng thái EQ hiện tại</label><input class="aesel" id="shareLink" readonly style="width:100%" value="Chưa tạo link — bấm “Tạo link + mã QR”." aria-label="Link chia sẻ trạng thái EQ hiện tại" /></div></div><div class="expgrid">
+          <label class="flabel">Link chia sẻ trạng thái EQ hiện tại</label><input class="aesel u-w100" id="shareLink" readonly value="Chưa tạo link — bấm “Tạo link + mã QR”." aria-label="Link chia sẻ trạng thái EQ hiện tại" /></div></div><div class="expgrid">
           
           
-        <button class="btn" id="shareBuild">Tạo link + mã QR</button><button class="btn" id="shareCopy">Sao chép link</button></div><div style="margin-top:10px"><canvas id="shareQr" width="100" height="100" style="background:#fff" role="img" aria-label="Mã QR của link chia sẻ trạng thái EQ"></canvas></div><p class="note" id="shareMsg" style="margin:8px 0 0">Link mã hoá trạng thái EQ chính (tai nghe, target, tilt/bass/ear, bảo toàn đặc tính, số band solver, band 10/20, mode, pre-amp, limiter, âm lượng, loudness) vào tham số ?waeq= của chính file này; mở link là khôi phục đúng trạng thái đó, và bản lưu localStorage cũ không ghi đè lên nó khi mở trang. Link KHÔNG mang theo notch/crossfeed/Dynamic EQ/điểm chấm mù (những thứ này vẫn lấy theo máy mở link). Mã QR tự chứa trong file (byte mode, EC level L, version 1–20, không cần mạng) và vẽ đúng link trên. Sau khi Chế độ Tự Động chạy solver mới, nếu bạn đã tạo link trước đó thì link + mã QR tự làm mới theo trạng thái mới.</p><h2>Convolution IR (.wav, 32-bit float, stereo dual-mono)</h2><div class="frow">
+        <button class="btn" id="shareBuild">Tạo link + mã QR</button><button class="btn" id="shareCopy">Sao chép link</button></div><div class="u-mt10"><canvas id="shareQr" width="100" height="100" style="background:#fff" role="img" aria-label="Mã QR của link chia sẻ trạng thái EQ"></canvas></div><p class="note u-m8-0-0" id="shareMsg">Link mã hoá trạng thái EQ chính (tai nghe, target, tilt/bass/ear, bảo toàn đặc tính, số band solver, band 10/20, mode, pre-amp, limiter, âm lượng, loudness) vào tham số ?waeq= của chính file này; mở link là khôi phục đúng trạng thái đó, và bản lưu localStorage cũ không ghi đè lên nó khi mở trang. Link KHÔNG mang theo notch/crossfeed/Dynamic EQ/điểm chấm mù (những thứ này vẫn lấy theo máy mở link). Mã QR tự chứa trong file (byte mode, EC level L, version 1–20, không cần mạng) và vẽ đúng link trên. Sau khi Chế độ Tự Động chạy solver mới, nếu bạn đã tạo link trước đó thì link + mã QR tự làm mới theo trạng thái mới.</p><h2>Convolution IR (.wav, 32-bit float, stereo dual-mono)</h2><div class="frow">
           
           
         <div>
@@ -926,14 +926,14 @@
         <div>
             
             
-          <label class="flabel" for="irMix">Tỉ lệ pha thừa α cho Mixed Phase <output id="irMixOut">50% (cân bằng)</output></label><input type="range" id="irMix" min="0" max="100" step="1" value="50" style="width:100%" /></div></div><div class="expgrid">
+          <label class="flabel" for="irMix">Tỉ lệ pha thừa α cho Mixed Phase <output id="irMixOut">50% (cân bằng)</output></label><input type="range" id="irMix" min="0" max="100" step="1" value="50"  class="u-w100"/></div></div><div class="expgrid">
           
           
           
           
           
           
-        <button class="btn" id="expIrMin">Tải IR — Minimum Phase (.wav)</button><button class="btn" id="expIrLin">Tải IR — Linear Phase (.wav)</button><button class="btn" id="expIrMix">Tải IR — Mixed Phase (.wav)</button><button class="btn" id="expIr16Min">Tải IR — Minimum Phase 16-bit + TPDF (.wav)</button><button class="btn" id="expIr16Lin">Tải IR — Linear Phase 16-bit + TPDF (.wav)</button><button class="btn" id="expIr16Mix">Tải IR — Mixed Phase 16-bit + TPDF (.wav)</button></div><p class="note" id="expMsg" style="margin:10px 0 0">Chưa xuất file nào trong phiên này.</p><div class="locknote" id="qaGateNote"></div></div>
+        <button class="btn" id="expIrMin">Tải IR — Minimum Phase (.wav)</button><button class="btn" id="expIrLin">Tải IR — Linear Phase (.wav)</button><button class="btn" id="expIrMix">Tải IR — Mixed Phase (.wav)</button><button class="btn" id="expIr16Min">Tải IR — Minimum Phase 16-bit + TPDF (.wav)</button><button class="btn" id="expIr16Lin">Tải IR — Linear Phase 16-bit + TPDF (.wav)</button><button class="btn" id="expIr16Mix">Tải IR — Mixed Phase 16-bit + TPDF (.wav)</button></div><p class="note u-m10-0-0" id="expMsg">Chưa xuất file nào trong phiên này.</p><div class="locknote" id="qaGateNote"></div></div>
 <div class="panel">
         
         
@@ -965,7 +965,7 @@
           
           
           
-        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>3 file mẫu thuộc 3 định dạng (REW TXT · Squig.link CSV · AutoEQ CSV) của cùng một đường cong → sau khi parse &amp; resample về lưới chung, khớp nhau trong ±0.2 dB</td><td id="p5V1">—</td><td id="p5V1Ok">—</td></tr><tr><td>Xuất một preset cố định → nội dung ổn định dạng golden: hash giống hệt nhau giữa 2 lần xuất sau khi loại trường ngày</td><td id="p5V2">—</td><td id="p5V2Ok">—</td></tr><tr><td>Chạy solver cho profile bị giới hạn hơn (Moondrop DSP: chỉ peaking, tối đa 8 band) → preset qua validator của profile, delta RMS hiển thị</td><td id="p5V3">—</td><td id="p5V3Ok">—</td></tr><tr><td>IR .wav (48 kHz, 32768 taps, cả Minimum-Phase, Linear-Phase và Mixed-Phase α=50%) chập với sweep trong harness → tái tạo đáp tuyến mục tiêu trong ±0.5 dB ở 20 Hz–16 kHz</td><td id="p5V4">—</td><td id="p5V4Ok">—</td></tr><tr><td>IndexedDB + PWA (Nhóm 5 v2): kho tai nghe chia chunk → khôi phục đúng tuyệt đối (tên, thứ tự, knots), verify bắt được cache lệch, manifest JSON hợp lệ, sw.js chứa install/fetch/cache web-autoeq-v1</td><td id="p5V5">—</td><td id="p5V5Ok">—</td></tr><tr><td>Xuất Roon / CamillaDSP / Qudelix-5K (Nhóm 5 v2): CamillaDSP YAML đúng cấu trúc filters/pipeline (Biquad + Gain pre-amp), Qudelix cắt đúng 10 band kèm cảnh báo khi nguồn &gt; 10 band, Roon là IR Convolution Minimum Phase thật (WAV 32-bit float stereo, đúng sample rate/taps đang chọn)</td><td id="p5V6">—</td><td id="p5V6Ok">—</td></tr><tr><td>Xuất EasyEffects + Pro-Q + chia sẻ URL + mã QR (v2): EasyEffects JSON đúng cấu trúc output/equalizer#0 (left/right bandN, input-gain = pre-amp, num-bands, plugins_order); Pro-Q là bảng band nhập tay kèm cảnh báo rõ KHÔNG phải file .ffp gốc (định dạng .ffp nhị phân độc quyền, không có đặc tả text công khai); URL chia sẻ mã hoá trạng thái EQ chính và khôi phục giống hệt (kể cả 20 band), localStorage cũ không ghi đè; mã QR tự chứa vẽ từ link đó</td><td id="p5V7">—</td><td id="p5V7Ok">—</td></tr><tr><td>Mở rộng kho đo On-Demand (Chặng 2): dbEncodeV ↔ dbDecodeV round-trip, Pack Loader + GitHub Fetcher, chống trùng/hỏng, kho giữ nguyên sau self-check (dùng id p5V8 vì p5V6 đã là hàng CamillaDSP/Qudelix)</td><td id="p5V8">—</td><td id="p5V8Ok">—</td></tr></table><button class="btn primary" id="btnP5Verify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 5</button></div>
+        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>3 file mẫu thuộc 3 định dạng (REW TXT · Squig.link CSV · AutoEQ CSV) của cùng một đường cong → sau khi parse &amp; resample về lưới chung, khớp nhau trong ±0.2 dB</td><td id="p5V1">—</td><td id="p5V1Ok">—</td></tr><tr><td>Xuất một preset cố định → nội dung ổn định dạng golden: hash giống hệt nhau giữa 2 lần xuất sau khi loại trường ngày</td><td id="p5V2">—</td><td id="p5V2Ok">—</td></tr><tr><td>Chạy solver cho profile bị giới hạn hơn (Moondrop DSP: chỉ peaking, tối đa 8 band) → preset qua validator của profile, delta RMS hiển thị</td><td id="p5V3">—</td><td id="p5V3Ok">—</td></tr><tr><td>IR .wav (48 kHz, 32768 taps, cả Minimum-Phase, Linear-Phase và Mixed-Phase α=50%) chập với sweep trong harness → tái tạo đáp tuyến mục tiêu trong ±0.5 dB ở 20 Hz–16 kHz</td><td id="p5V4">—</td><td id="p5V4Ok">—</td></tr><tr><td>IndexedDB + PWA (Nhóm 5 v2): kho tai nghe chia chunk → khôi phục đúng tuyệt đối (tên, thứ tự, knots), verify bắt được cache lệch, manifest JSON hợp lệ, sw.js chứa install/fetch/cache web-autoeq-v1</td><td id="p5V5">—</td><td id="p5V5Ok">—</td></tr><tr><td>Xuất Roon / CamillaDSP / Qudelix-5K (Nhóm 5 v2): CamillaDSP YAML đúng cấu trúc filters/pipeline (Biquad + Gain pre-amp), Qudelix cắt đúng 10 band kèm cảnh báo khi nguồn &gt; 10 band, Roon là IR Convolution Minimum Phase thật (WAV 32-bit float stereo, đúng sample rate/taps đang chọn)</td><td id="p5V6">—</td><td id="p5V6Ok">—</td></tr><tr><td>Xuất EasyEffects + Pro-Q + chia sẻ URL + mã QR (v2): EasyEffects JSON đúng cấu trúc output/equalizer#0 (left/right bandN, input-gain = pre-amp, num-bands, plugins_order); Pro-Q là bảng band nhập tay kèm cảnh báo rõ KHÔNG phải file .ffp gốc (định dạng .ffp nhị phân độc quyền, không có đặc tả text công khai); URL chia sẻ mã hoá trạng thái EQ chính và khôi phục giống hệt (kể cả 20 band), localStorage cũ không ghi đè; mã QR tự chứa vẽ từ link đó</td><td id="p5V7">—</td><td id="p5V7Ok">—</td></tr><tr><td>Mở rộng kho đo On-Demand (Chặng 2): dbEncodeV ↔ dbDecodeV round-trip, Pack Loader + GitHub Fetcher, chống trùng/hỏng, kho giữ nguyên sau self-check (dùng id p5V8 vì p5V6 đã là hàng CamillaDSP/Qudelix)</td><td id="p5V8">—</td><td id="p5V8Ok">—</td></tr></table><button class="btn primary u-mt12-w100-jcc" id="btnP5Verify">Chạy kiểm chứng Prompt 5</button></div>
 <div class="panel">
         
         
@@ -981,7 +981,7 @@
 
 
 
-        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Bù loudness: nghe thấp hơn tham chiếu 20 phon (60 vs 80) — đáp tuyến shelf tại 50 Hz khớp hiệu contour ISO 226:2023 trong ±1 dB</td><td id="psV1">—</td><td id="psV1Ok">—</td></tr><tr><td>Đánh dấu 7.2 kHz → notch cá nhân tại 7.2 kHz ±1%, thấy trên đồ thị đáp tuyến tổng</td><td id="psV2">—</td><td id="psV2Ok">—</td></tr><tr><td>Crossfeed 100%: tương quan liên kênh (zero-lag) giảm rõ trên tín hiệu mono test qua loa ảo +30°</td><td id="psV3">—</td><td id="psV3Ok">—</td></tr><tr><td>Dynamic EQ (band 6 kHz, threshold −20 dBFS, ratio 4, range −8 dB): tone −30 dBFS gần như không tác động, tone −10 dBFS cắt rõ</td><td id="psV4">—</td><td id="psV4Ok">—</td></tr><tr><td>Dynamic EQ sidechain độc lập + RMS: lọc sidechain LP/HP/BP, tần số sidechain khác tần số band, detector RMS theo block</td><td id="psV5">—</td><td id="psV5Ok">—</td></tr><tr><td>Suy luận ống tai từ nhạc thực tế (Nhóm 2 v2): ánh xạ quét notch dò logarit 5.5–9.5 kHz + đối chiếu hai đánh dấu (khớp trong ±2 bán âm → đề xuất trung bình hình học, lệch hơn → không áp dụng)</td><td id="psV6">—</td><td id="psV6Ok">—</td></tr><tr><td>Chấm điểm mù đa cấu hình (Nhóm 2 v2): xáo trộn ẩn danh tối đa 4 ứng viên, chấm 1–5 sao từng mẫu, xếp hạng theo điểm, thắng chỉ áp dụng khi bấm tay</td><td id="psV7">—</td><td id="psV7Ok">—</td></tr><tr><td>Nạp HRTF/SOFA + binaural (v2): JSON/WAV stereo thật, chọn hướng gần nhất, chập HRIR trái/phải qua ConvolverNode sau masterGain; SOFA HDF5 giải mã thật (superblock v0, contiguous, không nén; biến thể khác bị từ chối kèm lý do, không tạo HRIR giả)</td><td id="psV8">—</td><td id="psV8Ok">—</td></tr></table><button class="btn primary" id="btnPsVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 3</button></div>
+        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Bù loudness: nghe thấp hơn tham chiếu 20 phon (60 vs 80) — đáp tuyến shelf tại 50 Hz khớp hiệu contour ISO 226:2023 trong ±1 dB</td><td id="psV1">—</td><td id="psV1Ok">—</td></tr><tr><td>Đánh dấu 7.2 kHz → notch cá nhân tại 7.2 kHz ±1%, thấy trên đồ thị đáp tuyến tổng</td><td id="psV2">—</td><td id="psV2Ok">—</td></tr><tr><td>Crossfeed 100%: tương quan liên kênh (zero-lag) giảm rõ trên tín hiệu mono test qua loa ảo +30°</td><td id="psV3">—</td><td id="psV3Ok">—</td></tr><tr><td>Dynamic EQ (band 6 kHz, threshold −20 dBFS, ratio 4, range −8 dB): tone −30 dBFS gần như không tác động, tone −10 dBFS cắt rõ</td><td id="psV4">—</td><td id="psV4Ok">—</td></tr><tr><td>Dynamic EQ sidechain độc lập + RMS: lọc sidechain LP/HP/BP, tần số sidechain khác tần số band, detector RMS theo block</td><td id="psV5">—</td><td id="psV5Ok">—</td></tr><tr><td>Suy luận ống tai từ nhạc thực tế (Nhóm 2 v2): ánh xạ quét notch dò logarit 5.5–9.5 kHz + đối chiếu hai đánh dấu (khớp trong ±2 bán âm → đề xuất trung bình hình học, lệch hơn → không áp dụng)</td><td id="psV6">—</td><td id="psV6Ok">—</td></tr><tr><td>Chấm điểm mù đa cấu hình (Nhóm 2 v2): xáo trộn ẩn danh tối đa 4 ứng viên, chấm 1–5 sao từng mẫu, xếp hạng theo điểm, thắng chỉ áp dụng khi bấm tay</td><td id="psV7">—</td><td id="psV7Ok">—</td></tr><tr><td>Nạp HRTF/SOFA + binaural (v2): JSON/WAV stereo thật, chọn hướng gần nhất, chập HRIR trái/phải qua ConvolverNode sau masterGain; SOFA HDF5 giải mã thật (superblock v0, contiguous, không nén; biến thể khác bị từ chối kèm lý do, không tạo HRIR giả)</td><td id="psV8">—</td><td id="psV8Ok">—</td></tr></table><button class="btn primary u-mt12-w100-jcc" id="btnPsVerify">Chạy kiểm chứng Prompt 3</button></div>
 <div class="panel">
         
         
@@ -994,7 +994,7 @@
           
           
           
-        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>FPS hiện tại — đồng hồ đo trong app (bộ đếm requestAnimationFrame)</td><td id="p4FpsLive">—</td><td></td></tr><tr><td>Kéo node → đáp tuyến + hệ số engine cập nhật trong ≤ 16 ms</td><td id="p4V1">—</td><td id="p4V1Ok">—</td></tr><tr><td>FPS ≥ 55 duy trì khi phát + hiển thị phổ FFT (đo 1.5 giây, vẽ lại đồ thị mỗi khung)</td><td id="p4V2">—</td><td id="p4V2Ok">—</td></tr><tr><td>Chuyển slot Bypass/A/B tức thời, không click (không reload, không ngắt AudioContext)</td><td id="p4V3">—</td><td id="p4V3Ok">—</td></tr><tr><td>Chênh loudness giữa các slot sau khi cân ≤ 0.3 LU (BS.1770, K-weighting)</td><td id="p4V4">—</td><td id="p4V4Ok">—</td></tr></table><button class="btn primary" id="btnP4Verify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 4</button></div>
+        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>FPS hiện tại — đồng hồ đo trong app (bộ đếm requestAnimationFrame)</td><td id="p4FpsLive">—</td><td></td></tr><tr><td>Kéo node → đáp tuyến + hệ số engine cập nhật trong ≤ 16 ms</td><td id="p4V1">—</td><td id="p4V1Ok">—</td></tr><tr><td>FPS ≥ 55 duy trì khi phát + hiển thị phổ FFT (đo 1.5 giây, vẽ lại đồ thị mỗi khung)</td><td id="p4V2">—</td><td id="p4V2Ok">—</td></tr><tr><td>Chuyển slot Bypass/A/B tức thời, không click (không reload, không ngắt AudioContext)</td><td id="p4V3">—</td><td id="p4V3Ok">—</td></tr><tr><td>Chênh loudness giữa các slot sau khi cân ≤ 0.3 LU (BS.1770, K-weighting)</td><td id="p4V4">—</td><td id="p4V4Ok">—</td></tr></table><button class="btn primary u-mt12-w100-jcc" id="btnP4Verify">Chạy kiểm chứng Prompt 4</button></div>
 <div class="panel">
         
         
@@ -1010,7 +1010,7 @@
           
           
           
-        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Mẫu A → Harman OE 2018, 10 band: RMS error giảm ≥ 60% và 0 vi phạm safety</td><td id="aeV1">—</td><td id="aeV1Ok">—</td></tr><tr><td>Mẫu C (null hẹp 15 dB tại 8 kHz): không sinh band boost nhắm vào null, có warning</td><td id="aeV2">—</td><td id="aeV2Ok">—</td></tr><tr><td>Thời gian tối ưu 10 band (mục tiêu &lt; 500 ms)</td><td id="aeV3">—</td><td id="aeV3Ok">—</td></tr><tr><td>Bảo toàn đặc tính gốc (Nhóm 2 v2): bật chế độ này trên Mẫu A, đáp tuyến sau EQ giữ tilt (dốc 500 Hz–8 kHz) trong ±0,30 dB/oct và giữ bass (trung bình 50–150 Hz) trong ±0,60 dB so với đáp tuyến gốc, 0 vi phạm safety, và khớp tilt/bass của correction phải khác 0 đáng kể (không phải hàng kiểm tra tầm thường)</td><td id="aeV4">—</td><td id="aeV4Ok">—</td></tr><tr><td>Solver 20 band đầy đủ (v2): Mẫu A với 20 band — đủ 20 band, RMS sau giải không tệ hơn mốc 10 band (0,53 dB), ≥15 band có |gain| ≥ 0,5 dB, 0 vi phạm safety; thời gian giải được đo thật và ghi rõ</td><td id="aeV5">—</td><td id="aeV5Ok">—</td></tr><tr><td>Solver Web Worker (Chặng 2): đối chiếu worker vs main thread trên Mẫu A — 10 và 20 band, maxDiff === 0 tuyệt đối</td><td id="aeV6">—</td><td id="aeV6Ok">—</td></tr><tr><td>Solver 10 band multi-start (nâng cấp tính toán 2026-10-28): mục tiêu có phạt của bản chọn không tệ hơn đường cũ, RMS Mẫu A ≤ 0,54 dB, 0 vi phạm safety</td><td id="aeV7">—</td><td id="aeV7Ok">—</td></tr><tr><td>Khớp Harman IE 2019 v2 với đủ 13 tham số (Nâng cấp Khối 6): sai số mô hình 13 tham số ≤ 0,35 dB RMS trên 22 knots, giải AutoEQ 13 band cho IEM đạt giảm lỗi RMS ≥ 65% và 0 vi phạm safety</td><td id="aeV8">—</td><td id="aeV8Ok">—</td></tr></table><button class="btn primary" id="btnAeVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng Prompt 2 (Mẫu A + Mẫu C)</button></div>
+        <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Mẫu A → Harman OE 2018, 10 band: RMS error giảm ≥ 60% và 0 vi phạm safety</td><td id="aeV1">—</td><td id="aeV1Ok">—</td></tr><tr><td>Mẫu C (null hẹp 15 dB tại 8 kHz): không sinh band boost nhắm vào null, có warning</td><td id="aeV2">—</td><td id="aeV2Ok">—</td></tr><tr><td>Thời gian tối ưu 10 band (mục tiêu &lt; 500 ms)</td><td id="aeV3">—</td><td id="aeV3Ok">—</td></tr><tr><td>Bảo toàn đặc tính gốc (Nhóm 2 v2): bật chế độ này trên Mẫu A, đáp tuyến sau EQ giữ tilt (dốc 500 Hz–8 kHz) trong ±0,30 dB/oct và giữ bass (trung bình 50–150 Hz) trong ±0,60 dB so với đáp tuyến gốc, 0 vi phạm safety, và khớp tilt/bass của correction phải khác 0 đáng kể (không phải hàng kiểm tra tầm thường)</td><td id="aeV4">—</td><td id="aeV4Ok">—</td></tr><tr><td>Solver 20 band đầy đủ (v2): Mẫu A với 20 band — đủ 20 band, RMS sau giải không tệ hơn mốc 10 band (0,53 dB), ≥15 band có |gain| ≥ 0,5 dB, 0 vi phạm safety; thời gian giải được đo thật và ghi rõ</td><td id="aeV5">—</td><td id="aeV5Ok">—</td></tr><tr><td>Solver Web Worker (Chặng 2): đối chiếu worker vs main thread trên Mẫu A — 10 và 20 band, maxDiff === 0 tuyệt đối</td><td id="aeV6">—</td><td id="aeV6Ok">—</td></tr><tr><td>Solver 10 band multi-start (nâng cấp tính toán 2026-10-28): mục tiêu có phạt của bản chọn không tệ hơn đường cũ, RMS Mẫu A ≤ 0,54 dB, 0 vi phạm safety</td><td id="aeV7">—</td><td id="aeV7Ok">—</td></tr><tr><td>Khớp Harman IE 2019 v2 với đủ 13 tham số (Nâng cấp Khối 6): sai số mô hình 13 tham số ≤ 0,35 dB RMS trên 22 knots, giải AutoEQ 13 band cho IEM đạt giảm lỗi RMS ≥ 65% và 0 vi phạm safety</td><td id="aeV8">—</td><td id="aeV8Ok">—</td></tr></table><button class="btn primary u-mt12-w100-jcc" id="btnAeVerify">Chạy kiểm chứng Prompt 2 (Mẫu A + Mẫu C)</button></div>
 </section>
       <div class="panel" id="precPanel">
         
@@ -1048,7 +1048,7 @@
           
           
           
-        <h2>Hệ số biquad — band đang chọn <span class="r" id="coefTitle">Band 6 · 1 kHz</span></h2><div class="hz" id="hzLine">H(z) = (b0 + b1·z⁻¹ + b2·z⁻²) / (1 + a1·z⁻¹ + a2·z⁻²)</div><table style="margin-top:8px">
+        <h2>Hệ số biquad — band đang chọn <span class="r" id="coefTitle">Band 6 · 1 kHz</span></h2><div class="hz" id="hzLine">H(z) = (b0 + b1·z⁻¹ + b2·z⁻²) / (1 + a1·z⁻¹ + a2·z⁻²)</div><table class="u-mt8">
             
             
             
@@ -1072,7 +1072,7 @@
             
             
             
-          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Band 1 kHz, +6 dB, Q = 1.41 → đáp tuyến tại 1 kHz</td><td id="vResp">—</td><td id="vRespOk">—</td></tr><tr><td>Pre-amp tự động tương ứng (kỳ vọng −7.00 dB)</td><td id="vPre">—</td><td id="vPreOk">—</td></tr><tr><td>WASM + SIMD (v2): đáp tuyến biquad bằng kernel SIMD f32x4, lệch tối đa ≤ 0,05 dB so với JS (f64), có đường JS dự phòng</td><td id="wasmV1">—</td><td id="wasmV1Ok">—</td></tr><tr><td>Trần true-peak limiter</td><td>−1.0 dBTP</td><td class="pass">ĐẠT</td></tr><tr><td>Group delay FIR (N = 1023)</td><td id="vGd">—</td><td class="pass">HẰNG SỐ</td></tr><tr><td>Engine chính</td><td>Worklet tự viết</td><td class="pass">ĐẠT</td></tr></table><button class="btn primary" id="btnVerify" style="margin-top:12px;width:100%;justify-content:center">Chạy kiểm chứng: đặt 1 kHz = +6 dB · Q = 1.41</button><div class="formula" style="margin-top:6px">Đáp tuyến hiện tại — 31 Hz:  · 250 Hz:  · 1 kHz:  · 4 kHz:  · 16 kHz:  dB<b id="r31">0.00</b><b id="r250">0.00</b><b id="r1k">0.00</b><b id="r4k">0.00</b><b id="r16k">0.00</b></div></div></div>
+          <tr><th scope="col">Hạng mục</th><th scope="col">Kết quả đo</th><th scope="col"></th></tr><tr><td>Band 1 kHz, +6 dB, Q = 1.41 → đáp tuyến tại 1 kHz</td><td id="vResp">—</td><td id="vRespOk">—</td></tr><tr><td>Pre-amp tự động tương ứng (kỳ vọng −7.00 dB)</td><td id="vPre">—</td><td id="vPreOk">—</td></tr><tr><td>WASM + SIMD (v2): đáp tuyến biquad bằng kernel SIMD f32x4, lệch tối đa ≤ 0,05 dB so với JS (f64), có đường JS dự phòng</td><td id="wasmV1">—</td><td id="wasmV1Ok">—</td></tr><tr><td>Trần true-peak limiter</td><td>−1.0 dBTP</td><td class="pass">ĐẠT</td></tr><tr><td>Group delay FIR (N = 1023)</td><td id="vGd">—</td><td class="pass">HẰNG SỐ</td></tr><tr><td>Engine chính</td><td>Worklet tự viết</td><td class="pass">ĐẠT</td></tr></table><button class="btn primary u-mt12-w100-jcc" id="btnVerify">Chạy kiểm chứng: đặt 1 kHz = +6 dB · Q = 1.41</button><div class="formula u-mt6">Đáp tuyến hiện tại — 31 Hz:  · 250 Hz:  · 1 kHz:  · 4 kHz:  · 16 kHz:  dB<b id="r31">0.00</b><b id="r250">0.00</b><b id="r1k">0.00</b><b id="r4k">0.00</b><b id="r16k">0.00</b></div></div></div>
       <section class="zone" aria-label="QA và tổng hợp hệ thống">
 <div class="panel">
         
@@ -1089,17 +1089,17 @@
         
         
         
-      <h2>Acoustic QA Suite &amp; Dashboard — Giai đoạn 6/6 <span class="r" id="qaState">chưa chạy trong phiên này</span></h2><div style="display:flex;flex-wrap:wrap;gap:8px">
+      <h2>Acoustic QA Suite &amp; Dashboard — Giai đoạn 6/6 <span class="r" id="qaState">chưa chạy trong phiên này</span></h2><div class="u-flex-gap8">
           
           
           
           
-        <button class="btn primary" id="btnQaSuite">Chạy Acoustic QA Suite</button><button class="btn" id="btnQaAll">Chạy toàn bộ QA (Giai đoạn 1–5 + QA Suite)</button><button class="btn" id="btnQaMutation">Mutation test: +0.5 dB vào hệ số biquad</button><button class="btn" id="btnQaOfflineWorklet">Chạy đối chiếu qua OfflineAudioContext + AudioWorklet trình duyệt</button></div><p class="note" id="qaOfflineWorkletInfo" style="margin:10px 0 0">Chưa chạy — bấm nút để đo THD+N qua AudioWorklet thật trên trình duyệt này (timeout 1500 ms; nếu headless/không hỗ trợ sẽ báo rõ và giữ kết quả WORKLET_SRC đồng bộ).</p><div class="locknote" id="qaGateNote2"></div><div>
+        <button class="btn primary" id="btnQaSuite">Chạy Acoustic QA Suite</button><button class="btn" id="btnQaAll">Chạy toàn bộ QA (Giai đoạn 1–5 + QA Suite)</button><button class="btn" id="btnQaMutation">Mutation test: +0.5 dB vào hệ số biquad</button><button class="btn" id="btnQaOfflineWorklet">Chạy đối chiếu qua OfflineAudioContext + AudioWorklet trình duyệt</button></div><p class="note u-m10-0-0" id="qaOfflineWorkletInfo">Chưa chạy — bấm nút để đo THD+N qua AudioWorklet thật trên trình duyệt này (timeout 1500 ms; nếu headless/không hỗ trợ sẽ báo rõ và giữ kết quả WORKLET_SRC đồng bộ).</p><div class="locknote" id="qaGateNote2"></div><div>
         
-        <table class="qatable" style="margin-top:10px">
+        <table class="qatable u-mt10">
           
           
-        <tr><th scope="col" style="min-width:170px">Test</th><th scope="col">Kỳ vọng</th><th scope="col">Giá trị đo</th><th scope="col">Kết quả</th><th scope="col">Cấu hình đã dùng</th></tr><tbody id="qaRows"><tr><td colspan="5" style="color:var(--dim)">Chưa có kết quả — toàn bộ kiểm chứng tự chạy khi tải trang, hoặc bấm “Chạy toàn bộ QA” ở trên để chạy lại.</td></tr></tbody></table></div><div class="kv" style="margin-top:6px"><span>Tổng kết</span><b id="qaSummary">—</b></div><canvas class="qair" id="qaIrCv" aria-label="Impulse response thu được cho IIR và FIR"></canvas><p class="note" id="qaIrNote" style="margin:6px 0 0">Impulse response: chạy QA Suite để thu IR thật của chuỗi IIR (amber) và FIR (cyan) từ Dirac impulse.</p><h2 style="margin-top:16px">Báo cáo tổng hợp QA</h2><div style="display:flex;flex-wrap:wrap;gap:8px">
+        <tr><th scope="col" style="min-width:170px">Test</th><th scope="col">Kỳ vọng</th><th scope="col">Giá trị đo</th><th scope="col">Kết quả</th><th scope="col">Cấu hình đã dùng</th></tr><tbody id="qaRows"><tr><td colspan="5" style="color:var(--dim)">Chưa có kết quả — toàn bộ kiểm chứng tự chạy khi tải trang, hoặc bấm “Chạy toàn bộ QA” ở trên để chạy lại.</td></tr></tbody></table></div><div class="kv u-mt6"><span>Tổng kết</span><b id="qaSummary">—</b></div><canvas class="qair" id="qaIrCv" aria-label="Impulse response thu được cho IIR và FIR"></canvas><p class="note" id="qaIrNote" style="margin:6px 0 0">Impulse response: chạy QA Suite để thu IR thật của chuỗi IIR (amber) và FIR (cyan) từ Dirac impulse.</p><h2 style="margin-top:16px">Báo cáo tổng hợp QA</h2><div class="u-flex-gap8">
           
           
         <button class="btn small" id="btnQaRepJson" disabled>Tải báo cáo (.json)</button><button class="btn small" id="btnQaRepHtml" disabled>Tải báo cáo (.html)</button></div><div id="qaHistoryBox" style="display:none;margin-top:12px">
@@ -1107,9 +1107,9 @@
           
           
           
-        <h2 style="margin:0 0 6px">Lịch sử QA đã lưu (Opt-In)</h2><div style="display:flex;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0 0 6px">Lịch sử QA đã lưu (Opt-In)</h2><div class="u-flex-gap8">
             
-          <button class="btn small" id="qaHistClearBtn">Xoá lịch sử QA</button></div><ul id="qaHistList" style="margin:8px 0 0"></ul></div><div id="qaReport"></div></div>
+          <button class="btn small" id="qaHistClearBtn">Xoá lịch sử QA</button></div><ul id="qaHistList" class="u-m8-0-0"></ul></div><div id="qaReport"></div></div>
 <div class="panel">
         
           
@@ -1119,7 +1119,7 @@
         
         
         
-      <h2>Tổng hợp hệ thống — Master Roadmap <span class="r">6/6 giai đoạn</span></h2><div class="chainbox">Nguồn phát (file / pink noise / sweep) →  (biquad RBJ float64 + WASM f64, DF-II Transposed) →  →  (detector sidechain độc lập trong worklet) →  (ITD/ILD) →  →  (windowed-sinc ×16, lookahead 128 mẫu) → Đầu ra (analyser → master gain → loa/tai nghe)<b>AudioWorklet DSP</b><b>EQ IIR Minimum-Phase / FIR Linear-Phase (Partitioned FFT)</b><b>Dynamic EQ</b><b>Crossfeed / Binaural HRIR</b><b>Loudness ISO 226 (6 section) + notch cá nhân</b><b>True-Peak Limiter −1.0 dBTP</b></div><table style="margin-top:10px">
+      <h2>Tổng hợp hệ thống — Master Roadmap <span class="r">6/6 giai đoạn</span></h2><div class="chainbox">Nguồn phát (file / pink noise / sweep) →  (biquad RBJ float64 + WASM f64, DF-II Transposed) →  →  (detector sidechain độc lập trong worklet) →  (ITD/ILD) →  →  (windowed-sinc ×16, lookahead 128 mẫu) → Đầu ra (analyser → master gain → loa/tai nghe)<b>AudioWorklet DSP</b><b>EQ IIR Minimum-Phase / FIR Linear-Phase (Partitioned FFT)</b><b>Dynamic EQ</b><b>Crossfeed / Binaural HRIR</b><b>Loudness ISO 226 (6 section) + notch cá nhân</b><b>True-Peak Limiter −1.0 dBTP</b></div><table class="u-mt10">
           
           
           
@@ -1127,7 +1127,7 @@
           
           
           
-        <tr><th scope="col">Thứ tự xây dựng</th><th scope="col">Nội dung</th><th scope="col">Trạng thái</th></tr><tr><td>1 · DSP Core</td><td class="mono" style="text-align:left">AudioWorklet tự viết, PEQ RBJ 10 band (mặc định) / 20 band (tự động/chọn tay), IIR/FIR, auto pre-amp, true-peak limiter, FIR Partitioned FFT Convolution, Dithering TPDF cho IR 16-bit, Chế độ Tự Động Toàn Diện mặc định BẬT, Look-ahead Brickwall True-Peak Limiter ×16 (Nhóm 1 v2)</td><td class="pass">ĐÃ XONG</td></tr><tr><td>2 · AutoEQ &amp; Target</td><td class="mono" style="text-align:left">Parser đường đo, 28 target curve (22 target lấy từ file gốc AutoEq, 2 xấp xỉ ghi nhãn rõ), RLS + Nelder–Mead, acoustic safety chống boost null</td><td class="pass">ĐÃ XONG</td></tr><tr><td>3 · Psychoacoustics</td><td class="mono" style="text-align:left">Loudness ISO 226, notch ống tai cá nhân, crossfeed, Dynamic EQ, preset schema v2, suy luận ống tai từ nhạc thực tế (Nhóm 2 v2)</td><td class="pass">ĐÃ XONG</td></tr><tr><td>4 · Studio UI &amp; A/B/X</td><td class="mono" style="text-align:left">Kéo-thả node trên đồ thị, 60 fps, solo band, undo/redo, blind A/B/X cân LUFS BS.1770</td><td class="pass">ĐÃ XONG</td></tr><tr><td>5 · Database &amp; Export</td><td class="mono" style="text-align:left">Kho đường đo + import 3 định dạng, hardware constraint solver, xuất APO/SoundSource/Wavelet/Poweramp/JamesDSP + IR WAV</td><td class="pass">ĐÃ XONG</td></tr><tr><td>6 · QA Suite</td><td class="mono" style="text-align:left">Phase/Group Delay giải tích, THD+N, null test IIR+FIR, IR capture, mutation test, dashboard + cổng xuất file, báo cáo tổng hợp</td><td class="pass">ĐÃ XONG</td></tr></table><h2 style="margin-top:16px">Giới hạn nền tảng đã gặp (ghi trung thực)</h2><ul class="attrlist">
+        <tr><th scope="col">Thứ tự xây dựng</th><th scope="col">Nội dung</th><th scope="col">Trạng thái</th></tr><tr><td>1 · DSP Core</td><td class="mono u-tal">AudioWorklet tự viết, PEQ RBJ 10 band (mặc định) / 20 band (tự động/chọn tay), IIR/FIR, auto pre-amp, true-peak limiter, FIR Partitioned FFT Convolution, Dithering TPDF cho IR 16-bit, Chế độ Tự Động Toàn Diện mặc định BẬT, Look-ahead Brickwall True-Peak Limiter ×16 (Nhóm 1 v2)</td><td class="pass">ĐÃ XONG</td></tr><tr><td>2 · AutoEQ &amp; Target</td><td class="mono u-tal">Parser đường đo, 28 target curve (22 target lấy từ file gốc AutoEq, 2 xấp xỉ ghi nhãn rõ), RLS + Nelder–Mead, acoustic safety chống boost null</td><td class="pass">ĐÃ XONG</td></tr><tr><td>3 · Psychoacoustics</td><td class="mono u-tal">Loudness ISO 226, notch ống tai cá nhân, crossfeed, Dynamic EQ, preset schema v2, suy luận ống tai từ nhạc thực tế (Nhóm 2 v2)</td><td class="pass">ĐÃ XONG</td></tr><tr><td>4 · Studio UI &amp; A/B/X</td><td class="mono u-tal">Kéo-thả node trên đồ thị, 60 fps, solo band, undo/redo, blind A/B/X cân LUFS BS.1770</td><td class="pass">ĐÃ XONG</td></tr><tr><td>5 · Database &amp; Export</td><td class="mono u-tal">Kho đường đo + import 3 định dạng, hardware constraint solver, xuất APO/SoundSource/Wavelet/Poweramp/JamesDSP + IR WAV</td><td class="pass">ĐÃ XONG</td></tr><tr><td>6 · QA Suite</td><td class="mono u-tal">Phase/Group Delay giải tích, THD+N, null test IIR+FIR, IR capture, mutation test, dashboard + cổng xuất file, báo cáo tổng hợp</td><td class="pass">ĐÃ XONG</td></tr></table><h2 style="margin-top:16px">Giới hạn nền tảng đã gặp (ghi trung thực)</h2><ul class="attrlist">
           
           
           
@@ -1177,7 +1177,7 @@
     <button class="btn small tog" id="uxStylePreserve">Giữ gốc</button>
     <button class="btn small" id="uxExportApo">Xuất APO 1 chạm</button>
   </div>
-  <p class="note" id="uxPilotStatus" style="margin:8px 0 0">Smart Auto-Pilot v2: 12 tự động hoá — số band, solver, pre-amp, loudness, Dynamic EQ, limiter, khôi phục trạng thái, chọn target, guard group-delay, chọn crossfeed, phong cách âm thanh, xuất APO 1 chạm. Bấm một phong cách là EQ chạy ngay (khi Chế độ Tự Động đang bật).</p>
+  <p class="note u-m8-0-0" id="uxPilotStatus">Smart Auto-Pilot v2: 12 tự động hoá — số band, solver, pre-amp, loudness, Dynamic EQ, limiter, khôi phục trạng thái, chọn target, guard group-delay, chọn crossfeed, phong cách âm thanh, xuất APO 1 chạm. Bấm một phong cách là EQ chạy ngay (khi Chế độ Tự Động đang bật).</p>
 </div>
     </main>
     <footer class="app-footer">

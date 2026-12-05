@@ -310,3 +310,17 @@ body.compact-ux .statusbar, body.compact-ux #tpPanel { display: none !important;
   .bigstat div b{font-size:17px}
   .app-title{font-size:var(--fs-6)}
 }
+/* Tier 2.3: utility classes thay inline style lap lai (value-identical, khong doi thi giac) */
+.u-m8-0-0{margin:8px 0 0}
+.u-mt6{margin-top:6px}
+.u-mt8{margin-top:8px}
+.u-fs125-mut{font-size:12.5px;color:var(--mut)}
+.u-flex-gap8{display:flex;flex-wrap:wrap;gap:8px}
+.u-m10-0-0{margin:10px 0 0}
+.u-m0{margin:0}
+.u-tal{text-align:left}
+.u-mt10{margin-top:10px}
+.u-flex-gap8-ac{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.u-w100{width:100%}
+.u-mt12-w100-jcc{margin-top:12px;width:100%;justify-content:center}
+.u-flex-gap8-mt10-ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
