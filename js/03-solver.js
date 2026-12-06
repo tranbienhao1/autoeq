@@ -30,6 +30,12 @@ var AE_TARGETS = {
     [1000,-1.3],[1500,1.6],[2000,4.1],[2500,7.5],[3000,8.4],[3500,7.1],[4000,4.9],[5000,2.3],[6000,0.5],[7000,0.3],
     [8000,0.1],[9000,-2.7],[10000,-5.8],[11000,-8.9],[12000,-10.6],[13000,-8.6],[14000,-7.4],[16000,-7.0],[18000,-8.2],
     [19000,-9.8],[20000,-9.8]]},
+  /* (v218, JM-1 Delta 711 + tilt -1 dB/oct — mục 3 chương trình "làm tất cả", người dùng chốt variant B): thêm target JM-1 Delta 711 (-1 dB/oct). Nguồn: suy ra từ IEF Preference 2025 bản 711 (v216) trừ shelf HS -4 dB @2500 Q0.4 và LS +8.5 dB @80 Q0.71 theo định nghĩa tác giả (crinacle.com 05/02/2025), cộng tilt -1 dB/oct pivot 1 kHz; kiểm chứng vòng kín tới 1,8e-15 dB (proposal_jm1/README.md). Resample về 31 knot (lưới chuẩn 29 + 11500/19000; lệch tối đa so với đường suy ra 0,34 dB @16975 Hz). Caveat bắt buộc trong note: community reconstruction, không phải file gốc của tác giả. Không đổi solver, không đổi mặc định. */
+  jm1Delta711Tilt: { name:"JM-1 Delta 711 (-1 dB/oct)", note:"JM-1 Delta 711 + tilt -1 dB/oct — suy ra từ bản tái dựng cộng đồng IEF Preference 2025 (711) trừ shelf HS -4 dB @2500 Q0.4 và LS +8.5 dB @80 Q0.71 theo định nghĩa tác giả (crinacle.com 05/02/2025); không phải file gốc của tác giả; tham chiếu rig 711", knots:[
+    [20,4.2],[30,4.1],[50,4.1],[80,4.7],[100,4.4],[150,2.7],[200,1.7],[300,1.6],[400,1.8],[500,1.8],[700,1],
+    [1000,0],[1500,2.8],[2000,5.2],[2500,8.6],[3000,9.5],[3500,8.2],[4000,5.9],[5000,3.3],[6000,1.4],[7000,1.2],
+    [8000,0.9],[9000,-1.8],[10000,-5],[11500,-9.8],[12000,-9.9],[14000,-6.9],[16000,-6.7],[18000,-8],[19000,-9.7],
+    [20000,-9.7]]},
   jm1: { name:"JM-1 Diffuse Field", note:"Target trường khuếch tán (diffuse field), tham chiếu B&K 5128", knots:[
     [20,0.4],[50,0.3],[100,0.2],[200,0.1],[400,0.0],[700,0.1],[1000,0.4],[1500,2.4],[2000,6.0],[2500,9.4],
     [3000,11.6],[3500,12.0],[4000,10.8],[5000,8.0],[6000,6.4],[7000,6.8],[8000,7.2],[9000,6.0],[10000,4.6],
