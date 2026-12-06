@@ -103,7 +103,8 @@ function syncAeBandTable(){
   for (var k2=0;k2<bands.length;k2++){
     var b2 = bands[k2];
     var ek = sameLen ? idx[k2] : k2;
-    rows += "<tr><td>Band "+(k2+1)+" → #"+(ek+1)+"</td><td>"+AE_TYPLBL[b2.type]+"</td><td>"+fmtFreq(b2.freq)+"</td><td>"+fmtDb(b2.gain)+" dB</td><td>"+b2.q.toFixed(2)+"</td></tr>";
+    /* v221 03:48 07/12/2026 (Roon Q1): Fc hiển thị Hz nguyên (fmtFreqFull), không làm tròn kHz 2 chữ số (fmtFreq) — nhập tay vào Roon không lệch; gain/Q giữ nguyên. */
+    rows += "<tr><td>Band "+(k2+1)+" → #"+(ek+1)+"</td><td>"+AE_TYPLBL[b2.type]+"</td><td>"+fmtFreqFull(b2.freq)+"</td><td>"+fmtDb(b2.gain)+" dB</td><td>"+b2.q.toFixed(2)+"</td></tr>";
     var o2 = 1 + k2*4;
     newVals[o2] = b2.type; newVals[o2+1] = b2.freq; newVals[o2+2] = b2.gain; newVals[o2+3] = b2.q;
   }

@@ -3887,7 +3887,8 @@ $("btnAutoEq").addEventListener("click", function(){
   $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : ("Đã áp "+out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
   var rows = '<tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>';
   out.res.bands.forEach(function(b, k){
-    rows += "<tr><td>Band "+(k+1)+" → #"+(idx[k]+1)+"</td><td>"+AE_TYPLBL[b.type]+"</td><td>"+fmtFreq(b.freq)+"</td><td>"+fmtDb(b.gain)+" dB</td><td>"+b.q.toFixed(2)+"</td></tr>";
+    /* v221 03:48 07/12/2026 (Roon Q1): Fc hiển thị Hz nguyên (fmtFreqFull), không làm tròn kHz 2 chữ số (fmtFreq) — nhập tay vào Roon không lệch; gain/Q giữ nguyên. */
+    rows += "<tr><td>Band "+(k+1)+" → #"+(idx[k]+1)+"</td><td>"+AE_TYPLBL[b.type]+"</td><td>"+fmtFreqFull(b.freq)+"</td><td>"+fmtDb(b.gain)+" dB</td><td>"+b.q.toFixed(2)+"</td></tr>";
   });
   $("aeBandTable").innerHTML = rows;
   AE.lastIdx = idx; /* luu anh xa Band->Engine de bang dong bo voi band live khi keo/chinh tay (02-ui-core.js syncAeBandTable) */
