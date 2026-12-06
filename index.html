@@ -1187,8 +1187,9 @@
     <script src="js/01-engine.js"></script>
 <script src="js/02-ui-core.js"></script>
 <script src="js/03-solver.js"></script>
-<script src="js/04-psychoacoustics.js"></script>
+<!-- v210 23:44 06/12/2026: 05-studio-ui.js lên trước 04 — clampN (định nghĩa ở 05:18) phải tồn tại trước khi 04 init gọi refreshDynPanel→dynCfgFor→normalizeDynEntry (04:7315→5392) ném ReferenceError khi tải trang; 05 init chỉ cần 01/02/03 (aeGridFreqs ở 03:137) nên không được lên trước 03. -->
 <script src="js/05-studio-ui.js"></script>
+<script src="js/04-psychoacoustics.js"></script>
 <script src="js/06-data-db.js"></script>
 <script src="js/07-database.js"></script>
 <script src="js/08-qa.js"></script>
