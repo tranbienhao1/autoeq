@@ -2573,6 +2573,9 @@ function expRender(kind, src, meta){
        Roon không có định dạng preset text nhập được nên file này là bảng
        band để nhập tay vào Roon Parametric EQ. v1 map tất cả band thành
        Peak/dip (solver hiện chỉ sinh peaking; map shelf/pass là Q2).
+       Q2 V1 (v224): band lowshelf (band 0 + band được aeRoonTypeSwap đổi)
+       xuất đúng "Low shelf" với F+Gain+Q; các loại khác vẫn Peak/dip
+       (highshelf/pass/notch là V2–V4).
        Giới hạn Roon (ảnh người dùng 03:26 07/12): F tối đa 22000 Hz,
        gain ±24 dB, Q tối đa 10. */
     /* Roon (v220): guard NaN/Infinity/denormal + kẹp giới hạn Roon chỉ
@@ -2595,7 +2598,7 @@ function expRender(kind, src, meta){
     var lines = [expHead(rtMeta, "#"),
       "# Roon Parametric EQ — BANG BAND NHAP TAY (Roon khong co dinh dang preset text nhap duoc).",
       "# Gioi han Roon: Frequency toi da 22000 Hz, Gain ±24 dB, Q toi da 10.",
-      "# v1: moi band la Peak/dip (solver hien chi sinh peaking; map shelf/pass la Q2).",
+      "# v1: Peak/dip + Low shelf (Q2 V1 — v224); map highshelf/pass/notch la V2-V4.",
       "# Nhap pre-amp vao Headroom Management / Volume Levelling cua Roon, hoac tru vao Gain tung band.",
       "Roon Pre-amp: " + rtPre.toFixed(2) + " dB"];
     var rtInvalid = 0, rtN = 0, rtWarn = [];
@@ -2608,7 +2611,8 @@ function expRender(kind, src, meta){
       if (f !== nf){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Frequency " + Math.round(nf) + " Hz vuot gioi han Roon, da kep ve " + Math.round(f) + " Hz."); }
       if (g !== ng){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Gain " + ng + " dB vuot gioi han Roon, da kep ve " + g.toFixed(2) + " dB."); }
       if (q !== nq){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Q " + nq + " vuot gioi han Roon, da kep ve " + q.toFixed(3) + "."); }
-      lines.push("Band " + rtN + ": Peak/dip, Freq " + Math.round(f) + " Hz, Gain " + g.toFixed(2) + " dB, Q " + q.toFixed(3) + (b.on === false ? " (OFF — bo qua khi nhap)" : "") + mark);
+      var rtType = (b.type === "lowshelf") ? "Low shelf" : "Peak/dip"; /* Q2 V1 (v224): lowshelf xuat dung loai, F+Gain+Q nhu Peak/dip. */
+      lines.push("Band " + rtN + ": " + rtType + ", Freq " + Math.round(f) + " Hz, Gain " + g.toFixed(2) + " dB, Q " + q.toFixed(3) + (b.on === false ? " (OFF — bo qua khi nhap)" : "") + mark);
     });
     if (rtInvalid) lines.push("# Da bo " + rtInvalid + " band khong hop le.");
     if (rtWarn.length){

@@ -3352,6 +3352,101 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   if (roonInfo) warnings.push("Chế độ Roon đang BẬT: mọi band sẽ bị kẹp trong giới hạn Roon (F ≤ 22000 Hz, gain ±24 dB, Q ≤ 10) sau solver — band nào vượt giới hạn sẽ được liệt kê ở cảnh báo kẹp.");
   return { W:W, warnings:warnings, tf:tf, tgtG:tgtG, err:err, preserveInfo:preserveInfo, range:rangeInfo, gainCap:gainCapInfo, cutOnly:cutOnlyInfo, deadband:deadbandInfo, gainRound:gainRoundInfo, roon:roonInfo };
 }
+/* Chế độ Roon Q2 V1 (vòng tự động 04:12, Roon mode Q2 — v224): thử đổi loại band
+   sau solve — mỗi band peaking ở giữa (|gain| ≥ 1 dB; bỏ band 0 lowshelf, band
+   cuối highshelf, band 31 Hz đóng băng tần số) thử đổi sang lowshelf, GIỮ NGUYÊN
+   Fc, tối ưu lại (gain, Q) bằng Nelder–Mead lite 2 biến (gain, log2 Q) trên
+   đường cong band đó — các band khác cố định, total = tot − curveCũ + curveMới
+   (aeBandCurve), chấm bằng aeSolveObjective cùng rc = 0,06 như solve. Chấp nhận
+   swap khi và chỉ khi RMS-after (cùng định nghĩa aeRms như aeComputeFinish)
+   cải thiện ≥ 0,02 dB (ngưỡng ý #595, Enhanced EQ v1.4.8); mỗi band thử tối đa
+   1 lần, thứ tự |gain| giảm dần. Trả { swapped, total, details } — total trả
+   về là tổng đã cập nhật theo từng swap được chấp nhận; aeComputeFinish tính
+   lại total chuẩn bằng aeTotalCurve qua _finMod khi swapped > 0. Chỉ gọi khi
+   S.roon đúng; Roon tắt → không gọi → bit-identical. Không đụng aeSolve /
+   aeSolveSingle / AE_WORKER_SRC. */
+function aeRoonTypeSwap(bands, total, errDb, weights, fs){
+  var out = { swapped: 0, total: total, details: [] };
+  if (!Array.isArray(bands) || !total || total.length !== AE.freqs.length || !errDb || !weights) return out;
+  var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
+  var n = AE.freqs.length, m = bands.length;
+  if (m < 3) return out;
+  var tot = total.slice();
+  function rmsOf(t){ var ea = new Array(n); for (var i = 0; i < n; i++) ea[i] = errDb[i] - t[i]; return aeRms(ea, AE.freqs); }
+  /* thứ tự thử: |gain| giảm dần, chỉ band peaking ở giữa, |gain| ≥ 1 dB */
+  var order = [];
+  for (var bi = 0; bi < m; bi++){
+    var b0 = bands[bi];
+    if (!b0 || b0.type !== "peaking" || b0.freq === 31 || bi === 0 || bi === m - 1) continue;
+    if (!isFinite(b0.gain) || !isFinite(b0.q) || !isFinite(b0.freq) || b0.q <= 0 || Math.abs(b0.gain) < 1) continue;
+    order.push(bi);
+  }
+  order.sort(function(a, b){ return Math.abs(bands[b].gain) - Math.abs(bands[a].gain); });
+  for (var oi = 0; oi < order.length; oi++){
+    var idx = order[oi], b = bands[idx];
+    var oldCurve = aeBandCurve(b, AE.freqs, fsv);
+    var gMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+    var qMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+    function clampTrial(g, q){
+      if (g > gMax) g = gMax; else if (g < -gMax) g = -gMax;
+      if (q > qMax) q = qMax; else if (q < AE_LIMITS.qMin) q = AE_LIMITS.qMin;
+      return { type: "lowshelf", freq: b.freq, gain: g, q: q };
+    }
+    function evalTrial(x){
+      var tb = clampTrial(x[0], Math.pow(2, x[1]));
+      var nc = aeBandCurve(tb, AE.freqs, fsv);
+      var tt = new Array(n);
+      for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
+      var tbands = bands.slice(); tbands[idx] = tb;
+      var o;
+      try { o = aeSolveObjective(tbands, tt, errDb, weights, 0.06); }
+      catch (e) { o = Infinity; }
+      return { obj: o, total: tt, band: tb };
+    }
+    /* NM-lite 2 biến, theo mẫu nmBand (simplex 3 điểm, bước gain 1,5 dB / log2 Q 0,30) */
+    var x0 = [b.gain, Math.log2(b.q)];
+    var simp = [x0.slice(), [x0[0] + 1.5, x0[1]], [x0[0], x0[1] + 0.30]];
+    var vals = simp.map(function(x){ return evalTrial(x); });
+    var v = vals.map(function(r){ return r.obj; });
+    for (var it = 0; it < 60; it++){
+      var o = [0, 1, 2].sort(function(a, c){ return v[a] - v[c]; });
+      simp = [simp[o[0]], simp[o[1]], simp[o[2]]];
+      vals = [vals[o[0]], vals[o[1]], vals[o[2]]];
+      v = [v[o[0]], v[o[1]], v[o[2]]];
+      if (Math.abs(v[2] - v[0]) < 1e-5) break;
+      var cen = [(simp[0][0] + simp[1][0]) / 2, (simp[0][1] + simp[1][1]) / 2];
+      var xr = [cen[0] + (cen[0] - simp[2][0]), cen[1] + (cen[1] - simp[2][1])];
+      var rr = evalTrial(xr);
+      if (rr.obj < v[0]){
+        var xe = [cen[0] + 2 * (cen[0] - simp[2][0]), cen[1] + 2 * (cen[1] - simp[2][1])];
+        var er = evalTrial(xe);
+        if (er.obj < rr.obj){ simp[2] = xe; vals[2] = er; v[2] = er.obj; }
+        else { simp[2] = xr; vals[2] = rr; v[2] = rr.obj; }
+      } else if (rr.obj < v[1]){ simp[2] = xr; vals[2] = rr; v[2] = rr.obj; }
+      else {
+        var xc = [cen[0] + 0.5 * (simp[2][0] - cen[0]), cen[1] + 0.5 * (simp[2][1] - cen[1])];
+        var cr = evalTrial(xc);
+        if (cr.obj < v[2]){ simp[2] = xc; vals[2] = cr; v[2] = cr.obj; }
+        else {
+          for (var si = 1; si < 3; si++){
+            simp[si] = [(simp[0][0] + simp[si][0]) / 2, (simp[0][1] + simp[si][1]) / 2];
+            vals[si] = evalTrial(simp[si]); v[si] = vals[si].obj;
+          }
+        }
+      }
+    }
+    var _bi = 0; for (var _k2 = 1; _k2 < 3; _k2++) if (v[_k2] < v[_bi]) _bi = _k2;
+    var best = vals[_bi]; /* argmin tường minh: sort chỉ ở đầu vòng, hết 60 vòng chưa chắc vals[0] tốt nhất */
+    var rmsBefore = rmsOf(tot), rmsAfter = rmsOf(best.total);
+    if (rmsBefore - rmsAfter >= 0.02){
+      bands[idx] = best.band; tot = best.total;
+      out.swapped++;
+      out.details.push({ index: idx, freq: b.freq, gain: best.band.gain, q: best.band.q, rmsBefore: rmsBefore, rmsAfter: rmsAfter });
+    }
+  }
+  out.total = tot;
+  return out;
+}
 function aeComputeFinish(prep, S, res, fs){
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS; /* Pha A/C 2026-11-07: total/RMS tinh o dung fs da giai. */
   var warnings = S.warnings.slice(), err = S.err;
@@ -3365,6 +3460,20 @@ function aeComputeFinish(prep, S, res, fs){
       }
     });
   });
+  /* Chế độ Roon Q2 V1 (vòng tự động 04:12 — v224): thử đổi loại band sang
+     lowshelf (aeRoonTypeSwap) — SAU kiểm tra null-boost, TRƯỚC các khối kẹp
+     để band sau swap vẫn được kẹp chuẩn; total tính lại qua _finMod khi có
+     band được swap. */
+  var nSwapped = 0;
+  if (S.roon){
+    var _sw = aeRoonTypeSwap(res.bands, res.total, S.err, S.W, fsv);
+    if (_sw && _sw.swapped > 0){
+      nSwapped = _sw.swapped; res.total = _sw.total;
+      _sw.details.forEach(function(d){
+        warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+" Hz) đổi peaking → Low shelf (gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2)+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
+      });
+    }
+  }
   /* giới hạn dải tần sửa: band nào có tần số trung tâm ngoài dải rõ rệt thì vô
      hiệu hoá. Dung sai 1 bước lưới (1/24 oct, đúng mức nới mép của vùng null):
      band nằm sát mép dải được giữ vì tác dụng của nó dồn ngay tại mép — vô hiệu
@@ -3446,8 +3555,8 @@ function aeComputeFinish(prep, S, res, fs){
       if (ch.length){ nRoon++; warnings.push("Band "+(bi+1)+" vượt giới hạn Roon — đã kẹp: "+ch.join(", ")+"."); }
     });
   }
-  /* (vòng tự động 06:06, hướng A — ÁP DỤNG, vá code): bỏ tính lại total trong aeComputeFinish khi Finish không sửa band nào — total của solver đã GIỐNG TỪNG BIT với aeTotalCurve(res.bands, AE.freqs, fsv): aeSolveSingle trả total là tổng cộng dồn các đường cong aeBandCurve theo thứ tự band 0..m-1 từ fill(0) (cùng biểu thức biquad, cùng rbjCoeffs, cùng cache lượng giác và cùng thứ tự cộng như aeTotalCurve; nhánh chiếu null và mọi đường aeSolve/aeSolveSeeded/Worker đều qua aeSolveSingle), nên khi cả 7 khối sửa trong Finish (nullBoost, range, gainCap, cutOnly, deadband, gainRound, roon) đều không đổi band nào thì giữ nguyên res.total; khi có sửa, hoặc res.total thiếu/lệch độ dài, hoặc res.bands không phải mảng thì vẫn tính lại bằng aeTotalCurve gốc. Không đổi tên/chữ ký hàm, không tham chiếu biến ngoài mới (chỉ dùng nullBoost/nRanged/nCapped/nCut/nDb/nRnd/nRoon đã có trong hàm) nên parity Worker giữ nguyên. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_0606_A/, 2 lần chạy độc lập): bất biến total 100/100 ca aeSolveSingle + 6/6 aeSolve 10 band + 1/1 aeSolve 20 band đầy đủ GIỐNG TỪNG BIT; parity Finish cũ/mới trên các ca sửa/không sửa và bench paired-median xem run_log.md. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261124_0606_A/. */
-  var _finMod = !!nullBoost || (S.range && nRanged > 0) || (S.gainCap && nCapped > 0) || (S.cutOnly && nCut > 0) || (S.deadband && nDb > 0) || (S.gainRound && nRnd > 0) || (S.roon && nRoon > 0);
+  /* (vòng tự động 06:06, hướng A — ÁP DỤNG, vá code): bỏ tính lại total trong aeComputeFinish khi Finish không sửa band nào — total của solver đã GIỐNG TỪNG BIT với aeTotalCurve(res.bands, AE.freqs, fsv): aeSolveSingle trả total là tổng cộng dồn các đường cong aeBandCurve theo thứ tự band 0..m-1 từ fill(0) (cùng biểu thức biquad, cùng rbjCoeffs, cùng cache lượng giác và cùng thứ tự cộng như aeTotalCurve; nhánh chiếu null và mọi đường aeSolve/aeSolveSeeded/Worker đều qua aeSolveSingle), nên khi cả 7 khối sửa trong Finish (nullBoost, range, gainCap, cutOnly, deadband, gainRound, roon) và vòng đổi loại Roon (nSwapped, Q2 V1) đều không đổi band nào thì giữ nguyên res.total; khi có sửa, hoặc res.total thiếu/lệch độ dài, hoặc res.bands không phải mảng thì vẫn tính lại bằng aeTotalCurve gốc. Không đổi tên/chữ ký hàm, không tham chiếu biến ngoài mới (chỉ dùng nullBoost/nRanged/nCapped/nCut/nDb/nRnd/nRoon đã có trong hàm) nên parity Worker giữ nguyên. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_0606_A/, 2 lần chạy độc lập): bất biến total 100/100 ca aeSolveSingle + 6/6 aeSolve 10 band + 1/1 aeSolve 20 band đầy đủ GIỐNG TỪNG BIT; parity Finish cũ/mới trên các ca sửa/không sửa và bench paired-median xem run_log.md. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261124_0606_A/. */
+  var _finMod = !!nullBoost || (S.roon && nSwapped > 0) || (S.range && nRanged > 0) || (S.gainCap && nCapped > 0) || (S.cutOnly && nCut > 0) || (S.deadband && nDb > 0) || (S.gainRound && nRnd > 0) || (S.roon && nRoon > 0);
   if (_finMod || !res.total || res.total.length !== AE.freqs.length || !Array.isArray(res.bands)) res.total = aeTotalCurve(res.bands, AE.freqs, fsv);
   /* cảnh báo chạm giới hạn cứng — liệt kê, không clamp im lặng */
   res.bands.forEach(function(b, bi){
