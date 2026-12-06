@@ -833,7 +833,8 @@ function upNormalizeMeasurement(m){
     rigRaw: rig.raw, source: m.source || "", date: date, points: m.points || [] };
 }
 function upTargetRig(id, targets){
-  var map = { harmanOE: "711", harmanIE: "711", ief: "711", harmanOE2013: "711", harmanOE2015: "711", oratoryOptimum: "711",
+  /* (v217, vòng tự động 00:49 nhóm C): thêm ief2025: "711" vào map rig — target IEF Preference 2025 (v216) là bản 711 (JM-1 Delta + bass +8,5 dB, tham chiếu rig 711) nên rig check với đo 711 phải báo "ok" thay vì "unknown"; không đổi target cũ nào, không đổi tên hàm/biến/chữ ký. */
+  var map = { harmanOE: "711", harmanIE: "711", ief: "711", ief2025: "711", harmanOE2013: "711", harmanOE2015: "711", oratoryOptimum: "711",
     harmanIE2016: "711", harmanIE2017_1: "711", harmanIE2017_2: "711", oratoryInEar: "711",
     jm1: "5128", soundguys: "5128", diffuseField5128: "5128", diffuseField: "other", diffuseFieldKemar: "other", freeField: "other", rtings: "other",
     flat: "other", autoEqInEar: "711", crinacleHarmanOE2018: "711", diffuseField5128Tilt: "5128", harmanIE2019autoeq: "711", harmanOE2018autoeq: "711",
