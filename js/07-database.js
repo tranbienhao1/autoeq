@@ -339,7 +339,7 @@ function dbMakeKnots(vals){
 }
 function dbExtEntryToPhoneVals(e, vals){
   return { name: e.n, brand: e.b || "", type: e.t || "", rig: e.r || "other", rigLabel: e.rl || "Rig khác / chưa xác định",
-    source: "AutoEq · " + e.s, srcKey: e.s,
+    source: (e.src === "Squiglink" ? "Squiglink · " : "AutoEq · ") + e.s, srcKey: e.s,
     knots: dbMakeKnots(vals),
     attribution: dbAttribution(e) };
 }
@@ -495,6 +495,7 @@ function dbExtParseCsv(text){
   pts.sort(function(a, b){ return a[0] - b[0]; });
   return pts;
 }
+/* (vòng tự động 16:23 nhóm D, bản đa file — ÁP DỤNG, vá code): dbExtPackFromJson giữ trường src qua pack — trước đây cả 3 nhánh (v / points / values) đều rớt src nên 5 mục Squiglink thật trong DB_RAW khi nhập qua pack bị gán source "AutoEq · ..." / attribution AutoEq thay vì "Squiglink · ..." / attribution Squiglink như kho nhúng sẵn (đo 15:43 D: sourceDiff 5/5, attributionDiff 5/5, knotsDiff 0/5; toàn corpus 5.000: sourceDiff/attributionDiff đúng 5). Nay cả hai nhánh pack đều sao chép src: e.src || "" (mục không có src về "" như cũ), và dbExtEntryToPhoneVals dùng đúng biểu thức tiền tố của dbBuildPhones: (e.src === "Squiglink" ? "Squiglink · " : "AutoEq · ") + e.s — dbAttribution vốn đã rẽ theo e.src nên nay khớp DB_PHONES hoàn toàn. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). Lab (hidden_files/run_20261206_1623_D/lab/, hàm trích verbatim + harness phẳng single-realm, 2 lần chạy độc lập): trước vá PASS 63/87 (24 FAIL đều do src: sourceDiff/attributionDiff 5/5, fuzz 221/400); sau vá PASS 87/87 + fuzz 400/400, sourceDiff/attributionDiff/knotsDiff/otherDiff 0/5.000, checksum knots FNV 2632422d không đổi. QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
 function dbExtPackFromJson(obj){
   /* Pha C 2026-11-07 (guard pack): loai rieng tung muc xau thay vi .map()
      throw giua chung lam mat ca goi — lab packguard 10/10: 1 muc co diem
@@ -510,7 +511,7 @@ function dbExtPackFromJson(obj){
       if (e && e.v && typeof e.v === "string"){
         out.push({ n: e.n || e.name, b: e.b || e.brand || "", t: e.t || e.type || "",
           r: e.r || e.rig || "other", rl: e.rl || e.rigLabel || "Rig khác / chưa xác định",
-          s: e.s || e.source || "pack", v: e.v });
+          s: e.s || e.source || "pack", src: e.src || "", v: e.v });
         return;
       }
       var vals = null;
@@ -526,7 +527,7 @@ function dbExtPackFromJson(obj){
       if (!vals) throw new Error("Mục pack thiếu v / points / values (121 điểm): " + name);
       out.push({ n: e.n || e.name, b: e.b || e.brand || "", t: e.t || e.type || "",
         r: e.r || e.rig || "other", rl: e.rl || e.rigLabel || "Rig khác / chưa xác định",
-        s: e.s || e.source || "pack", v: dbEncodeV(vals) });
+        s: e.s || e.source || "pack", src: e.src || "", v: dbEncodeV(vals) });
     } catch (err){
       rejected.push({ n: (e && (e.n || e.name)) || "(không tên)", s: (e && e.s) || "?", r: err && err.message ? err.message : String(err) });
     }
