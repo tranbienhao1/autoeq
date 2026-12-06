@@ -3443,16 +3443,67 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
     var _bi = 0; for (var _k2 = 1; _k2 < 3; _k2++) if (v[_k2] < v[_bi]) _bi = _k2;
       return vals[_bi]; /* argmin tường minh: sort chỉ ở đầu vòng, hết 60 vòng chưa chắc vals[0] tốt nhất */
     }
-    /* Q2 V2 (vòng tự động 04:30 — v225): thử cả lowshelf (V1) và highshelf, chọn ứng viên cho RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1). */
+    /* Q2 V3 (vòng tự động 04:37 — v226): trial Low/High pass 12 dB/oct (biquad
+       đơn RBJ, Q cố định 0,707 Butterworth, gain cố định 0) — CHỈ tối ưu Fc
+       bằng NM-lite 1 biến (log2 Fc, simplex 2 điểm, bước 0,30, tối đa 40 vòng);
+       CHỈ thử ở band biên: highpass khi Fc ≤ 100 Hz (cắt sub), lowpass khi
+       Fc ≥ 10000 Hz (cắt treble). Fc thử kẹp trong [20,100] (HP) / [10000,20000]
+       (LP) nên không trôi khỏi vùng biên. Trả null khi band không ở biên. */
+    function tryPass(passType){
+      var isHP = (passType === "highpass");
+      if (isHP ? b.freq > 100 : b.freq < 10000) return null;
+      var loF = isHP ? 20 : 10000, hiF = isHP ? 100 : 20000;
+      function clampPass(fc){
+        if (fc > hiF) fc = hiF; else if (fc < loF) fc = loF;
+        return { type: passType, freq: fc, gain: 0, q: 0.707 };
+      }
+      function evalPass(x){
+        var tb = clampPass(Math.pow(2, x));
+        var nc = aeBandCurve(tb, AE.freqs, fsv);
+        var tt = new Array(n);
+        for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
+        var tbands = bands.slice(); tbands[idx] = tb;
+        var o;
+        try { o = aeSolveObjective(tbands, tt, errDb, weights, 0.06); }
+        catch (e) { o = Infinity; }
+        return { obj: o, total: tt, band: tb };
+      }
+      var x0 = Math.log2(b.freq);
+      var simp = [x0, x0 + 0.30];
+      var vals = simp.map(function(x){ return evalPass(x); });
+      var v = vals.map(function(r){ return r.obj; });
+      for (var it = 0; it < 40; it++){
+        var o = [0, 1].sort(function(a, c){ return v[a] - v[c]; });
+        simp = [simp[o[0]], simp[o[1]]]; vals = [vals[o[0]], vals[o[1]]]; v = [v[o[0]], v[o[1]]];
+        if (Math.abs(v[1] - v[0]) < 1e-5) break;
+        var xr = 2 * simp[0] - simp[1];
+        var rr = evalPass(xr);
+        if (rr.obj < v[0]){ simp[1] = xr; vals[1] = rr; v[1] = rr.obj; }
+        else {
+          var xc = (simp[0] + simp[1]) / 2;
+          var cr = evalPass(xc);
+          if (cr.obj < v[1]){ simp[1] = xc; vals[1] = cr; v[1] = cr.obj; }
+          else { simp[1] = (simp[0] + simp[1]) / 2; vals[1] = evalPass(simp[1]); v[1] = vals[1].obj; }
+        }
+      }
+      return (v[0] <= v[1]) ? vals[0] : vals[1];
+    }
+    /* Q2 V2 (vòng tự động 04:30 — v225): thử cả lowshelf (V1) và highshelf, chọn ứng viên cho RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1).
+       Q2 V3 (vòng tự động 04:37 — v226): thêm trial lowpass/highpass ở band biên
+       (tryPass trả null khi không ở biên); hòa → shelf giữ hành vi V1/V2. */
     var rmsBefore = rmsOf(tot);
     var candLo = tryShelf("lowshelf");
     var candHi = tryShelf("highshelf");
     var best = (rmsOf(candHi.total) < rmsOf(candLo.total)) ? candHi : candLo;
+    var candHP = tryPass("highpass");
+    if (candHP && rmsOf(candHP.total) < rmsOf(best.total)) best = candHP;
+    var candLP = tryPass("lowpass");
+    if (candLP && rmsOf(candLP.total) < rmsOf(best.total)) best = candLP;
     var rmsAfter = rmsOf(best.total);
     if (rmsBefore - rmsAfter >= 0.02){
       bands[idx] = best.band; tot = best.total;
       out.swapped++;
-      out.details.push({ index: idx, type: best.band.type, freq: b.freq, gain: best.band.gain, q: best.band.q, rmsBefore: rmsBefore, rmsAfter: rmsAfter });
+      out.details.push({ index: idx, type: best.band.type, freq: b.freq, gain: best.band.gain, q: best.band.q, slope: (best.band.type === "lowpass" || best.band.type === "highpass") ? 12 : 0, rmsBefore: rmsBefore, rmsAfter: rmsAfter }); /* Q2 V3 (v226): slope 12 dB/oct cho band pass. */
     }
   }
   out.total = tot;
@@ -3472,8 +3523,9 @@ function aeComputeFinish(prep, S, res, fs){
     });
   });
   /* Chế độ Roon Q2 V1 (vòng tự động 04:12 — v224) + V2 (vòng tự động 04:30 —
-     v225): thử đổi loại band sang lowshelf/highshelf (aeRoonTypeSwap) — SAU kiểm
-     tra null-boost, TRƯỚC các khối kẹp để band sau swap vẫn được kẹp chuẩn;
+     v225) + V3 (vòng tự động 04:37 — v226): thử đổi loại band sang
+     lowshelf/highshelf/lowpass/highpass (aeRoonTypeSwap) — SAU kiểm tra
+     null-boost, TRƯỚC các khối kẹp để band sau swap vẫn được kẹp chuẩn;
      total tính lại qua _finMod khi có band được swap. */
   var nSwapped = 0;
   if (S.roon){
@@ -3481,8 +3533,9 @@ function aeComputeFinish(prep, S, res, fs){
     if (_sw && _sw.swapped > 0){
       nSwapped = _sw.swapped; res.total = _sw.total;
       _sw.details.forEach(function(d){
-        var _lbl = (d.type === "highshelf") ? "High shelf" : "Low shelf"; /* Q2 V2 (v225): cảnh báo ghi rõ loại mới. */
-        warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+" Hz) đổi peaking → "+_lbl+" (gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2)+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
+        var _lbl = (d.type === "highshelf") ? "High shelf" : (d.type === "lowpass") ? "Low pass" : (d.type === "highpass") ? "High pass" : "Low shelf"; /* Q2 V3 (v226): cảnh báo ghi rõ loại mới, kể cả pass. */
+        var _prm = (d.type === "lowpass" || d.type === "highpass") ? "Slope 12 dB/oct" : "gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2); /* Q2 V3 (v226): band pass không có gain/Q — ghi slope; fmtFreqFull đã gồm "Hz" nên bỏ hậu tố " Hz" thừa (lỗi "8000 Hz Hz" có từ V1). */
+        warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+") đổi peaking → "+_lbl+" ("+_prm+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
       });
     }
   }
