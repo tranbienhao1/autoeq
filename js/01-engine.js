@@ -1663,14 +1663,30 @@ async function initEngine(){
       mediaSrc.connect(inputBus);
     }
     if (!workletNode){
-      var blob = new Blob([WORKLET_SRC], { type:"application/javascript" });
-      var url = URL.createObjectURL(blob);
+      /* v207 (22:31 06/12/2026): nạp worklet từ file js/worklet.js thật trước —
+         Chrome của người dùng timeout Blob URL >8 s nhưng chạy được demo MDN
+         nạp từ URL file; fallback Blob khi mở zip qua file:// (addModule từ
+         file URL bị CORS chặn). WORKLET_SRC giữ nguyên cho fallback + xem mã nguồn. */
+      var _wkFileLoaded = false;
       try{
+        var _wkFileP = AC.audioWorklet.addModule("js/worklet.js");
+        _wkFileP.catch(function(){}); /* nuốt rejection muộn: nếu module file resolve sau timeout, registerProcessor trùng tên chỉ reject promise này, node Blob vẫn chạy */
         await Promise.race([
-          AC.audioWorklet.addModule(url),
-          new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("hết thời gian chờ nạp module AudioWorklet (> 8 giây) — thiết bị/trình duyệt hiện tại có thể không chạy được luồng worklet âm thanh")); }, 8000); })
+          _wkFileP,
+          new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("timeout")); }, 8000); })
         ]);
-      } finally { URL.revokeObjectURL(url); }
+        _wkFileLoaded = true;
+      }catch(_wkErr){ /* rớt xuống fallback Blob bên dưới */ }
+      if (!_wkFileLoaded){
+        var blob = new Blob([WORKLET_SRC], { type:"application/javascript" });
+        var url = URL.createObjectURL(blob);
+        try{
+          await Promise.race([
+            AC.audioWorklet.addModule(url),
+            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("hết thời gian chờ nạp module AudioWorklet (> 8 giây) — thiết bị/trình duyệt hiện tại có thể không chạy được luồng worklet âm thanh")); }, 8000); })
+          ]);
+        } finally { URL.revokeObjectURL(url); }
+      }
       workletNode = new AudioWorkletNode(AC, "autoeq-dsp", { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[2] });
       workletNode.port.onmessage = function(e){
         if (e.data && e.data.type==="meter"){ meter = e.data; }
