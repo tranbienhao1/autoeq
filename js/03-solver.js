@@ -24,6 +24,12 @@ var AE_TARGETS = {
     [20,2.2],[50,2.0],[100,1.4],[200,0.7],[400,0.2],[700,0.0],[1000,0.2],[1500,1.6],[2000,4.2],[2500,6.2],
     [3000,7.4],[3500,7.6],[4000,7.0],[5000,5.4],[6000,4.4],[7000,5.0],[8000,5.4],[9000,4.6],[10000,3.4],
     [12000,1.6],[16000,-1.0],[20000,-3.0]]},
+  /* (v216, vòng tự động 00:44 nhóm A): thêm target IEF Preference 2025 (bản 711) — mục 3 chương trình "làm tất cả". Nguồn: gist zelodev/AEQDB "IEF Preference 2025 Target 711.txt" (481 điểm, 20 Hz–20 kHz, đã fetch và xác minh trực tiếp lượt này), resample về 32 knot bằng nội suy log-f (lưới chuẩn 29 điểm + 3 knot phụ 11k/13k/19k để bắt notch sâu 11–13 kHz và hõm đuôi 19 kHz; lệch tối đa so với đường gốc 0,68 dB @11,5 kHz, sai số làm tròn 1 chữ số thập phân ≤0,05 dB). Định nghĩa tham số của tác giả (crinacle.com 05/02/2025): bản 711 = JM-1 Delta + bass +8,5 dB. Caveat bắt buộc trong note: community reconstruction, not author's file. Không đổi solver, không đổi mặc định. */
+  ief2025: { name:"IEF Preference 2025", note:"Target IEF Preference 2025 của Crinacle (bản 711, bài 05/02/2025) — community reconstruction, not author's file: bản tái dựng từ cộng đồng theo đồ thị/bài viết của tác giả, không phải file gốc của tác giả; tham chiếu rig 711", knots:[
+    [20,6.6],[30,6.9],[50,6.6],[80,4.8],[100,3.2],[150,0.2],[200,-0.9],[300,-0.6],[400,-0.1],[500,0.1],[700,-0.4],
+    [1000,-1.3],[1500,1.6],[2000,4.1],[2500,7.5],[3000,8.4],[3500,7.1],[4000,4.9],[5000,2.3],[6000,0.5],[7000,0.3],
+    [8000,0.1],[9000,-2.7],[10000,-5.8],[11000,-8.9],[12000,-10.6],[13000,-8.6],[14000,-7.4],[16000,-7.0],[18000,-8.2],
+    [19000,-9.8],[20000,-9.8]]},
   jm1: { name:"JM-1 Diffuse Field", note:"Target trường khuếch tán (diffuse field), tham chiếu B&K 5128", knots:[
     [20,0.4],[50,0.3],[100,0.2],[200,0.1],[400,0.0],[700,0.1],[1000,0.4],[1500,2.4],[2000,6.0],[2500,9.4],
     [3000,11.6],[3500,12.0],[4000,10.8],[5000,8.0],[6000,6.4],[7000,6.8],[8000,7.2],[9000,6.0],[10000,4.6],
