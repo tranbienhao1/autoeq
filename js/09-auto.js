@@ -264,6 +264,27 @@ function autoSaveState(){
       notch: { on: PSY.notch.on, freq: PSY.notch.freq, depth: PSY.notch.depth, q: PSY.notch.q },
       cross: { on: PSY.cross.on, mix: PSY.cross.mix, itdMs: PSY.cross.itdMs, preset: PSY.cross.preset },
       dyn: JSON.parse(JSON.stringify(PSY.dyn || {})), earRes: (typeof earRes !== "undefined") ? { sweep: earRes.sweep, noise: earRes.noise } : null };
+    /* v214 00:12 07/12/2026: luu them tom tat ket qua toi uu (res) — chi khi da
+       chay AutoEQ trong phien (aeRmsB la so huu han, khong phai "—"); doc thang
+       tu DOM nen dung cho ca duong bam tay va tu dong, ke ca khi save chay
+       truoc khi AE.last duoc gan (worker bat dong bo). Chi them field khi co
+       du lieu — snapshot cu khong co res van load dung nhu truoc. */
+    var _rB = $("aeRmsB") ? $("aeRmsB").textContent : "—";
+    var _rA = $("aeRmsA") ? $("aeRmsA").textContent : "—";
+    if (isFinite(parseFloat(_rB)) && isFinite(parseFloat(_rA))){
+      snap.res = { rmsB: _rB, rmsA: _rA,
+        red: $("aeRed") ? $("aeRed").textContent : "—",
+        ms: $("aeMs") ? $("aeMs").textContent : "—",
+        pre: $("aePre") ? $("aePre").textContent : "—",
+        rmsW: $("aeRmsW") ? $("aeRmsW").textContent : "—",
+        rmsRange: $("aeRmsRange") ? $("aeRmsRange").textContent : "—",
+        usedMeas: $("aeUsedMeas") ? $("aeUsedMeas").textContent : "—",
+        usedTgt: $("aeUsedTgt") ? $("aeUsedTgt").textContent : "—",
+        preserveRes: $("aePreserveRes") ? $("aePreserveRes").textContent : "—",
+        meta: $("aeResMeta") ? $("aeResMeta").textContent : "",
+        bandRows: $("aeBandTable") ? $("aeBandTable").innerHTML : "",
+        warnHtml: $("aeWarn") ? $("aeWarn").innerHTML : "" };
+    }
     window.localStorage.setItem("webAutoEq.state.v1", JSON.stringify(snap));
     window.localStorage.setItem("webAutoEq.autoMode.v1", AUTO.on ? "1" : "0");
     var el = $("autoSavedInfo");
@@ -369,6 +390,27 @@ function autoApplySnapshot(s){
     }
     PSY.loud.cur = [0, 0, 0, 0, 0, 0]; PSY.loud.tgt = [0, 0, 0, 0, 0, 0];
     syncPsyUI(); applyPsycho(); refreshDerived(); updateAll(true); drawGraph();
+    /* v214 00:12 07/12/2026: khoi phuc tom tat ket qua toi uu da luu (s.res) —
+       gan lai dung cac chuoi/bang da hien thi luc save, SAU updateAll/drawGraph
+       de khong bi ghi de. Chi khoi phuc khi tai nghe + target da luu van khop
+       (khong thi ket qua cu thuoc ve cau hinh khac); snapshot cu khong co res
+       thi giu "chua chay" nhu cu; res thieu/xau thi bo qua toan bo. Gioi han:
+       chi khoi phuc HIEN THI — AE.last/AE.lastIdx van trong cho den khi chay
+       lai AutoEQ (chay lai se ghi de dung ket qua moi). */
+    if (s.res && typeof s.res === "object" && (phoneOk || !s.phoneId) && (!s.target || (typeof AE_TARGETS !== "undefined" && AE_TARGETS[s.target]))){
+      var _rr = s.res;
+      var _rb = parseFloat(_rr.rmsB), _ra = parseFloat(_rr.rmsA);
+      if (isFinite(_rb) && isFinite(_ra) && typeof _rr.meta === "string" && _rr.meta && typeof _rr.bandRows === "string" && (_rr.bandRows.indexOf("<tr") === 0 || _rr.bandRows.indexOf("<tbody") === 0) && typeof _rr.warnHtml === "string" && _rr.warnHtml.indexOf("<li") !== -1){
+        var _setT = function(id, v){ var _e = $(id); if (_e && typeof v === "string") _e.textContent = v; };
+        _setT("aeRmsB", _rr.rmsB); _setT("aeRmsA", _rr.rmsA); _setT("aeRed", _rr.red);
+        _setT("aeMs", _rr.ms); _setT("aePre", _rr.pre); _setT("aeRmsW", _rr.rmsW);
+        _setT("aeRmsRange", _rr.rmsRange); _setT("aeUsedMeas", _rr.usedMeas);
+        _setT("aeUsedTgt", _rr.usedTgt); _setT("aePreserveRes", _rr.preserveRes);
+        _setT("aeResMeta", _rr.meta);
+        var _bt = $("aeBandTable"); if (_bt) _bt.innerHTML = _rr.bandRows;
+        var _wn = $("aeWarn"); if (_wn) _wn.innerHTML = _rr.warnHtml;
+      }
+    }
     if (info) info.textContent = "đã khôi phục lúc mở trang" +
       (s.savedAt ? " · bản lưu " + new Date(s.savedAt).toLocaleTimeString("vi-VN") : "") +
       (phoneOk ? "" : " · không tìm thấy tai nghe đã lưu, giữ tai nghe mặc định");
