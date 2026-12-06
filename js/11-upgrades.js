@@ -1694,7 +1694,14 @@ function h13FitCacheKey(targetPts, p){
     }
     base = "pts" + targetPts.length + ":h" + h.toString(36);
   }
-  var ik = H13_KEYS.map(function(k){ return Math.round(p[k] * 1000) / 1000; }).join(",");
+  /* (vòng tự động 18:54, nhóm A — ÁP DỤNG): khóa cache theo đúng giá trị tham số,
+     bỏ làm tròn 3 chữ số thập phân — trước đây hai điểm bắt đầu chỉ lệch 0,0004
+     (vd g1 10,0000 vs 10,0004) va chạm cùng key nên lần fit thứ hai trả nhầm kết
+     quả fit từ điểm bắt đầu kia (đo trên v203: ΔRMS 9,474e-4 dB); nay key phân biệt
+     mọi giá trị khác nhau nên mỗi điểm bắt đầu có đúng kết quả của nó. Các giá trị
+     ≤3 chữ số thập phân (mặc định/UI thường gặp) cho chuỗi key giống hệt bản cũ nên
+     đường trúng cache quen thuộc không đổi; key chỉ dùng nội bộ trong bộ nhớ. */
+  var ik = H13_KEYS.map(function(k){ return p[k]; }).join(",");
   return base + "|" + ik + "|" + h13Fs();
 }
 function h13FitResultCopy(r){
