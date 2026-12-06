@@ -2568,6 +2568,55 @@ function expRender(kind, src, meta){
     if (pqInvalid) lines.push("# Da bo " + pqInvalid + " band khong hop le.");
     return lines.join("\n") + "\n";
   }
+  if (kind === "roonTable"){
+    /* Roon — bảng band nhập tay (vòng tự động 03:34, Roon mode Q1 — v220):
+       Roon không có định dạng preset text nhập được nên file này là bảng
+       band để nhập tay vào Roon Parametric EQ. v1 map tất cả band thành
+       Peak/dip (solver hiện chỉ sinh peaking; map shelf/pass là Q2).
+       Giới hạn Roon (ảnh người dùng 03:26 07/12): F tối đa 22000 Hz,
+       gain ±24 dB, Q tối đa 10. */
+    /* Roon (v220): guard NaN/Infinity/denormal + kẹp giới hạn Roon chỉ
+       trong khối này, theo mẫu guard Pro-Q (Pha C 2026-11-05). Band không
+       hữu hạn thì bỏ (tương đương identity) và ghi riêng một dòng comment
+       (chỉ khi > 0, không ghi chữ NaN/Infinity vào file); band hữu hạn
+       ngoài giới hạn Roon thì kẹp về giới hạn, đánh dấu (!) và liệt kê
+       cảnh báo cuối file; pre-amp không hữu hạn về 0, kể cả header qua
+       bản sao meta như Pro-Q. Band OFF hữu hạn vẫn giữ dòng OFF, band OFF
+       không hữu hạn cũng bỏ vì dòng OFF vẫn mang giá trị. Số Band đánh
+       lại liên tục theo các band còn lại.
+       ĐỘ CHÍNH XÁC (yêu cầu người dùng 03:36 07/12): tần số ghi Hz NGUYÊN
+       đúng giá trị solver (Math.round) — KHÔNG dùng fmtFreq (js/01-engine.js:59
+       làm tròn kHz 2 chữ số, vd 5920 Hz thành "5.92 kHz" khiến nhập tay
+       vào Roon bị lệch tần số); gain 2 chữ số thập phân, Q 3 chữ số (giữ
+       đúng 0.707). */
+    function rtNorm(v){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return v; }
+    var rtPre = isFinite(pre) ? pre : 0;
+    var rtMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: rtPre };
+    var lines = [expHead(rtMeta, "#"),
+      "# Roon Parametric EQ — BANG BAND NHAP TAY (Roon khong co dinh dang preset text nhap duoc).",
+      "# Gioi han Roon: Frequency toi da 22000 Hz, Gain ±24 dB, Q toi da 10.",
+      "# v1: moi band la Peak/dip (solver hien chi sinh peaking; map shelf/pass la Q2).",
+      "# Nhap pre-amp vao Headroom Management / Volume Levelling cua Roon, hoac tru vao Gain tung band.",
+      "Roon Pre-amp: " + rtPre.toFixed(2) + " dB"];
+    var rtInvalid = 0, rtN = 0, rtWarn = [];
+    B.forEach(function(b){
+      var nf = rtNorm(b.freq), ng = rtNorm(b.gain), nq = rtNorm(b.q);
+      if (nf === null || ng === null || nq === null){ rtInvalid++; return; }
+      var f = Math.max(10, Math.min(22000, nf)), g = Math.max(-24, Math.min(24, ng)), q = Math.max(0.1, Math.min(10, nq));
+      rtN++;
+      var mark = "";
+      if (f !== nf){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Frequency " + Math.round(nf) + " Hz vuot gioi han Roon, da kep ve " + Math.round(f) + " Hz."); }
+      if (g !== ng){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Gain " + ng + " dB vuot gioi han Roon, da kep ve " + g.toFixed(2) + " dB."); }
+      if (q !== nq){ mark = " (!)"; rtWarn.push("Band " + rtN + ": Q " + nq + " vuot gioi han Roon, da kep ve " + q.toFixed(3) + "."); }
+      lines.push("Band " + rtN + ": Peak/dip, Freq " + Math.round(f) + " Hz, Gain " + g.toFixed(2) + " dB, Q " + q.toFixed(3) + (b.on === false ? " (OFF — bo qua khi nhap)" : "") + mark);
+    });
+    if (rtInvalid) lines.push("# Da bo " + rtInvalid + " band khong hop le.");
+    if (rtWarn.length){
+      lines.push("# CANH BAO — " + rtWarn.length + " band bi kep ve gioi han Roon (danh dau (!) o dong band):");
+      rtWarn.forEach(function(w){ lines.push("# " + w); });
+    }
+    return lines.join("\n") + "\n";
+  }
   throw new Error("Exporter không tồn tại: " + kind);
 }
 function expDo(kind, filename, mime){
@@ -2589,6 +2638,7 @@ $("expQudelix").addEventListener("click", function(){ expDo("qudelix", function(
 $("expRoon").addEventListener("click", function(){ expRoon(); });
 $("expEasy").addEventListener("click", function(){ expDo("easyeffects", function(s){ return s + "_easyeffects.json"; }, "application/json;charset=utf-8"); });
 $("expProq").addEventListener("click", function(){ expDo("proq", function(s){ return s + "_proq-bands.txt"; }); });
+$("expRoonTable").addEventListener("click", function(){ expDo("roonTable", function(s){ return s + "_roon-bands.txt"; }); }); /* (vòng tự động 03:34, Roon mode Q1 — v220): nút xuất bảng band nhập tay Roon. */
 try { var gk = localStorage.getItem("webAutoEq.geqset.v1"); if (gk && GEQ_SETS[gk]) $("geqSel").value = gk; } catch (e) {}
 $("geqSel").addEventListener("change", function(){ try { localStorage.setItem("webAutoEq.geqset.v1", $("geqSel").value); } catch (e) {} });
 $("geqBuild").addEventListener("click", geqBuild);
