@@ -3352,17 +3352,19 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   if (roonInfo) warnings.push("Chế độ Roon đang BẬT: mọi band sẽ bị kẹp trong giới hạn Roon (F ≤ 22000 Hz, gain ±24 dB, Q ≤ 10) sau solver — band nào vượt giới hạn sẽ được liệt kê ở cảnh báo kẹp.");
   return { W:W, warnings:warnings, tf:tf, tgtG:tgtG, err:err, preserveInfo:preserveInfo, range:rangeInfo, gainCap:gainCapInfo, cutOnly:cutOnlyInfo, deadband:deadbandInfo, gainRound:gainRoundInfo, roon:roonInfo };
 }
-/* Chế độ Roon Q2 V1 (vòng tự động 04:12, Roon mode Q2 — v224): thử đổi loại band
-   sau solve — mỗi band peaking ở giữa (|gain| ≥ 1 dB; bỏ band 0 lowshelf, band
-   cuối highshelf, band 31 Hz đóng băng tần số) thử đổi sang lowshelf, GIỮ NGUYÊN
-   Fc, tối ưu lại (gain, Q) bằng Nelder–Mead lite 2 biến (gain, log2 Q) trên
-   đường cong band đó — các band khác cố định, total = tot − curveCũ + curveMới
-   (aeBandCurve), chấm bằng aeSolveObjective cùng rc = 0,06 như solve. Chấp nhận
-   swap khi và chỉ khi RMS-after (cùng định nghĩa aeRms như aeComputeFinish)
-   cải thiện ≥ 0,02 dB (ngưỡng ý #595, Enhanced EQ v1.4.8); mỗi band thử tối đa
-   1 lần, thứ tự |gain| giảm dần. Trả { swapped, total, details } — total trả
-   về là tổng đã cập nhật theo từng swap được chấp nhận; aeComputeFinish tính
-   lại total chuẩn bằng aeTotalCurve qua _finMod khi swapped > 0. Chỉ gọi khi
+/* Chế độ Roon Q2 V1 (vòng tự động 04:12, Roon mode Q2 — v224) + V2 (vòng tự động
+   04:30 — v225): thử đổi loại band sau solve — mỗi band peaking ở giữa (|gain|
+   ≥ 1 dB; bỏ band 0 lowshelf, band cuối highshelf, band 31 Hz đóng băng tần số)
+   thử đổi sang lowshelf (V1) và highshelf (V2), GIỮ NGUYÊN Fc, tối ưu lại
+   (gain, Q) bằng Nelder–Mead lite 2 biến (gain, log2 Q) trên đường cong band
+   đó — các band khác cố định, total = tot − curveCũ + curveMới (aeBandCurve),
+   chấm bằng aeSolveObjective cùng rc = 0,06 như solve; chọn ứng viên cho
+   RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1). Chấp nhận swap khi
+   và chỉ khi RMS-after (cùng định nghĩa aeRms như aeComputeFinish) cải thiện
+   ≥ 0,02 dB (ngưỡng ý #595, Enhanced EQ v1.4.8); mỗi band thử tối đa 1 lần,
+   thứ tự |gain| giảm dần. Trả { swapped, total, details } — total trả về là
+   tổng đã cập nhật theo từng swap được chấp nhận; aeComputeFinish tính lại
+   total chuẩn bằng aeTotalCurve qua _finMod khi swapped > 0. Chỉ gọi khi
    S.roon đúng; Roon tắt → không gọi → bit-identical. Không đụng aeSolve /
    aeSolveSingle / AE_WORKER_SRC. */
 function aeRoonTypeSwap(bands, total, errDb, weights, fs){
@@ -3387,10 +3389,13 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
     var oldCurve = aeBandCurve(b, AE.freqs, fsv);
     var gMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
     var qMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+    /* Q2 V2 (vòng tự động 04:30 — v225): bọc NM-lite thành tryShelf để thử cả
+       lowshelf (V1) và highshelf; giữ nguyên Fc, bước NM, rc chấm điểm. */
+    function tryShelf(shelfType){
     function clampTrial(g, q){
       if (g > gMax) g = gMax; else if (g < -gMax) g = -gMax;
       if (q > qMax) q = qMax; else if (q < AE_LIMITS.qMin) q = AE_LIMITS.qMin;
-      return { type: "lowshelf", freq: b.freq, gain: g, q: q };
+      return { type: shelfType, freq: b.freq, gain: g, q: q };
     }
     function evalTrial(x){
       var tb = clampTrial(x[0], Math.pow(2, x[1]));
@@ -3436,12 +3441,18 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       }
     }
     var _bi = 0; for (var _k2 = 1; _k2 < 3; _k2++) if (v[_k2] < v[_bi]) _bi = _k2;
-    var best = vals[_bi]; /* argmin tường minh: sort chỉ ở đầu vòng, hết 60 vòng chưa chắc vals[0] tốt nhất */
-    var rmsBefore = rmsOf(tot), rmsAfter = rmsOf(best.total);
+      return vals[_bi]; /* argmin tường minh: sort chỉ ở đầu vòng, hết 60 vòng chưa chắc vals[0] tốt nhất */
+    }
+    /* Q2 V2 (vòng tự động 04:30 — v225): thử cả lowshelf (V1) và highshelf, chọn ứng viên cho RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1). */
+    var rmsBefore = rmsOf(tot);
+    var candLo = tryShelf("lowshelf");
+    var candHi = tryShelf("highshelf");
+    var best = (rmsOf(candHi.total) < rmsOf(candLo.total)) ? candHi : candLo;
+    var rmsAfter = rmsOf(best.total);
     if (rmsBefore - rmsAfter >= 0.02){
       bands[idx] = best.band; tot = best.total;
       out.swapped++;
-      out.details.push({ index: idx, freq: b.freq, gain: best.band.gain, q: best.band.q, rmsBefore: rmsBefore, rmsAfter: rmsAfter });
+      out.details.push({ index: idx, type: best.band.type, freq: b.freq, gain: best.band.gain, q: best.band.q, rmsBefore: rmsBefore, rmsAfter: rmsAfter });
     }
   }
   out.total = tot;
@@ -3460,17 +3471,18 @@ function aeComputeFinish(prep, S, res, fs){
       }
     });
   });
-  /* Chế độ Roon Q2 V1 (vòng tự động 04:12 — v224): thử đổi loại band sang
-     lowshelf (aeRoonTypeSwap) — SAU kiểm tra null-boost, TRƯỚC các khối kẹp
-     để band sau swap vẫn được kẹp chuẩn; total tính lại qua _finMod khi có
-     band được swap. */
+  /* Chế độ Roon Q2 V1 (vòng tự động 04:12 — v224) + V2 (vòng tự động 04:30 —
+     v225): thử đổi loại band sang lowshelf/highshelf (aeRoonTypeSwap) — SAU kiểm
+     tra null-boost, TRƯỚC các khối kẹp để band sau swap vẫn được kẹp chuẩn;
+     total tính lại qua _finMod khi có band được swap. */
   var nSwapped = 0;
   if (S.roon){
     var _sw = aeRoonTypeSwap(res.bands, res.total, S.err, S.W, fsv);
     if (_sw && _sw.swapped > 0){
       nSwapped = _sw.swapped; res.total = _sw.total;
       _sw.details.forEach(function(d){
-        warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+" Hz) đổi peaking → Low shelf (gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2)+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
+        var _lbl = (d.type === "highshelf") ? "High shelf" : "Low shelf"; /* Q2 V2 (v225): cảnh báo ghi rõ loại mới. */
+        warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+" Hz) đổi peaking → "+_lbl+" (gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2)+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
       });
     }
   }
