@@ -340,6 +340,20 @@ function setMode(m){
 }
 $("modeIir").addEventListener("click", function(){ setMode("iir"); });
 $("modeFir").addEventListener("click", function(){ setMode("fir"); });
+/* --- Chế độ Roon (v223, Roon mode Q1 — vòng tự động 03:54): toggle bật/tắt chế độ Roon.
+   Trạng thái duy nhất nằm ở aria-pressed của #roonModeBtn (aeAdj đọc từ DOM
+   như mọi setting khác; autoSaveState/autoApplySnapshot lưu/khôi phục qua đó).
+   Không gọi autoSaveState trực tiếp — như btnLimiter/setMode, trạng thái được
+   lưu qua beforeunload/visibilitychange/save sau solve (js/09-auto.js). */
+function setRoonMode(on){
+  var b = $("roonModeBtn"); if (!b) return;
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.textContent = on ? "Chế độ Roon: Bật" : "Chế độ Roon: Tắt";
+}
+$("roonModeBtn").addEventListener("click", function(){
+  var b = $("roonModeBtn");
+  setRoonMode(b.getAttribute("aria-pressed") !== "true");
+});
 $("firLenSeg").addEventListener("click", function(e){
   var btn = e.target.closest("button"); if(!btn) return;
   firLen = parseInt(btn.dataset.n, 10);

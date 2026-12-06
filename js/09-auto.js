@@ -259,6 +259,7 @@ function autoSaveState(){
       bands10: BAND_STORE[10].map(autoSanitizeBand), bands20: BAND_STORE[20].map(autoSanitizeBand),
       bands31: BAND_STORE[31].map(autoSanitizeBand),
       mode: mode, preMode: preMode, manualPreDb: manualPreDb, extraHeadDb: extraHeadDb, limiterOn: limiterOn,
+      roonMode: ($("roonModeBtn") && $("roonModeBtn").getAttribute("aria-pressed") === "true"),
       vol: parseInt($("vol").value, 10),
       loud: { on: PSY.loud.on, ref: PSY.loud.ref, listen: PSY.loud.listen },
       notch: { on: PSY.notch.on, freq: PSY.notch.freq, depth: PSY.notch.depth, q: PSY.notch.q },
@@ -332,6 +333,9 @@ function autoApplySnapshot(s){
     if (selBand >= bands.length) selBand = bands.length - 1;
     buildBandStrips(); syncBandCountUI();
     if (s.mode === "fir" || s.mode === "iir") setMode(s.mode);
+    /* v223 (Roon mode Q1): khôi phục chế độ Roon đã lưu; snapshot cũ không có
+       roonMode thì giữ Tắt mặc định. */
+    if (typeof s.roonMode === "boolean" && typeof setRoonMode === "function") setRoonMode(s.roonMode);
     preMode = (s.preMode === "manual") ? "manual" : "auto";
     var smpv = parseFloat(s.manualPreDb); if (isFinite(smpv)) manualPreDb = clampN(smpv, -30, 6);
     var sehv = parseFloat(s.extraHeadDb); if (isFinite(sehv)) extraHeadDb = clampN(sehv, 0, 6);
