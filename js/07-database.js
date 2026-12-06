@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
+/* (vòng tự động 19:12, 31band Phase 2 P2.2 — share v3: shareStateString them field b31 khi bandCount===31 (link 10/20 giu 20 field, ban cu doc duoc; link 31 thanh 21 field); shareParseState chap nhan 20/21 field, bandCount chi nhan 31 khi co b31 di kem; link cu decode bit-identical.) */
 
 "use strict";
 /* ================================================================
@@ -2924,6 +2925,10 @@ function shareStateString(){
     String(parseInt($("vol").value, 10) || 0),
     (PSY.loud.on ? "1" : "0"), shareFmt(PSY.loud.ref, 1), shareFmt(PSY.loud.listen, 1),
     shareBandsStr(b10), shareBandsStr(b20)];
+  /* share v3 (P2.2 v205): them field b31 khi bandCount===31 — link 10/20
+     giu nguyen 20 field (ban cu doc duoc); link 31 thanh 21 field. */
+  var b31 = (typeof BAND_STORE !== "undefined" && BAND_STORE[31]) ? BAND_STORE[31] : [];
+  if (bandCount === 31 && b31.length === 31) parts.push(shareBandsStr(b31));
   return parts.join("~");
 }
 function shareParseBands(txt, n){
@@ -2945,15 +2950,24 @@ function shareParseBands(txt, n){
 function shareParseState(str){
   if (!str) return null;
   var p = str.split("~");
-  if (p.length !== 20 || p[0] !== "1") return null;
+  if ((p.length !== 20 && p.length !== 21) || p[0] !== "1") return null;
   var phoneId = "";
   try { phoneId = decodeURIComponent(p[1]); } catch (e) { return null; }
   function num(i, dft){ var v = parseFloat(p[i]); return isFinite(v) ? v : dft; }
   var b10 = shareParseBands(p[18], 10), b20 = shareParseBands(p[19], 20);
   if (!b10 || !b20) return null;
+  /* share v3 (P2.2 v205): link 21 field mang them b31 o p[20]; link 20 field
+     cu (ke ca link 31-band do v203/v204 sinh) khong co b31 -> bands31 null. */
+  var b31 = null;
+  if (p.length === 21){
+    b31 = shareParseBands(p[20], 31);
+    if (!b31) return null;
+  }
   var aeB = parseInt(p[7], 10);
   if (!isFinite(aeB) || aeB < 5 || aeB > 31) aeB = 10;
-  var bc = (p[8] === "20") ? 20 : 10;
+  /* bandCount chi nhan 31 khi co b31 di kem — link cu khong mang gain 31
+     nen van rot ve 10 nhu truoc (bit-identical decode), khong doan gain. */
+  var bc = (b31 && p[8] === "31") ? 31 : ((p[8] === "20") ? 20 : 10);
   var vol = parseInt(p[14], 10);
   if (!isFinite(vol)) vol = 80;
   var s = { v: 1, phoneId: phoneId, target: p[2], tilt: num(3, 0), bass: num(4, 0), ear: num(5, 0),
@@ -2961,10 +2975,11 @@ function shareParseState(str){
     preMode: (p[10] === "manual" ? "manual" : "auto"), manualPreDb: num(11, 0), extraHeadDb: num(12, 0),
     limiterOn: p[13] === "1", vol: vol,
     loud: { on: p[15] === "1", ref: num(16, 80), listen: num(17, 80) },
-    bands10: b10, bands20: b20 };
+    bands10: b10, bands20: b20, bands31: b31 };
   if (typeof autoSanitizeBand === "function"){
     s.bands10 = s.bands10.map(autoSanitizeBand);
     s.bands20 = s.bands20.map(autoSanitizeBand);
+    if (s.bands31) s.bands31 = s.bands31.map(autoSanitizeBand);
   }
   return s;
 }
@@ -2994,7 +3009,7 @@ function waeqApplyFromUrl(){
   var info = $("autoSavedInfo");
   if (info) info.textContent = "đã khôi phục từ link chia sẻ (?waeq) — bản lưu localStorage không ghi đè lên trạng thái này khi mở trang";
   var el = $("shareMsg");
-  if (el) el.textContent = "Đã khôi phục trạng thái từ link chia sẻ (?waeq). Link này chỉ mang trạng thái EQ chính (tai nghe, target, tilt/bass/ear, band 10/20, mode, pre-amp, limiter, âm lượng, loudness); notch/crossfeed/Dynamic EQ và điểm chấm mù vẫn lấy theo máy này, không nằm trong link.";
+  if (el) el.textContent = "Đã khôi phục trạng thái từ link chia sẻ (?waeq). Link này chỉ mang trạng thái EQ chính (tai nghe, target, tilt/bass/ear, band 10/20/31, mode, pre-amp, limiter, âm lượng, loudness); notch/crossfeed/Dynamic EQ và điểm chấm mù vẫn lấy theo máy này, không nằm trong link.";
   return true;
 }
 function shareBuild(){
