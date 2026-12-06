@@ -14,8 +14,8 @@ var CEIL_DB = -1.0, CEIL_LIN = Math.pow(10, CEIL_DB/20);
 
 var bands = FREQS.map(function(f,i){ return { freq:f, type:TYPES[i], gain:0, q:DEFQ[i], on:true }; });
 
-/* ---------- Chế độ số band PEQ: 10 (mặc định) / 20 — Lộ trình v2 · Nhóm 1 · Giai đoạn 1 ----------
-   Hai bộ band sống độc lập trong BAND_STORE; biến `bands` trỏ tới bộ đang
+/* ---------- Chế độ số band PEQ: 10 (mặc định) / 20 / 31 (chuẩn bị P2.1, chưa bật) — Lộ trình v2 · Nhóm 1 · Giai đoạn 1 ----------
+   Ba bộ band sống độc lập trong BAND_STORE; biến `bands` trỏ tới bộ đang
    hoạt động, nên mọi đường code đọc `bands` / `bands.length` đều tự theo
    đúng chế độ. Chuyển chế độ chỉ đổi con trỏ + dựng lại dải điều khiển:
    trạng thái của chế độ còn lại được giữ nguyên, preset/slot không bị phá.
@@ -26,11 +26,22 @@ var bands = FREQS.map(function(f,i){ return { freq:f, type:TYPES[i], gain:0, q:D
 var FREQS20 = [31, 43, 60, 83, 115, 160, 223, 310, 430, 597, 830, 1150, 1600, 2225, 3090, 4300, 5965, 8290, 11500, 16000];
 var TYPES20 = [], DEFQ20 = [];
 (function(){ for (var i=0;i<20;i++){ TYPES20.push(i===0 ? "lowshelf" : (i===19 ? "highshelf" : "peaking")); DEFQ20.push((i===0 || i===19) ? 0.707 : 1.0); } })();
+/* --- 31band Phase 2 P2.1 — vòng tự động 17:34 nhóm D, 2026-12-06: chuẩn bị nền
+   31 node (CHƯA BẬT — setBandCount vẫn chặn 31 tới Phase 3, production chưa
+   tới được SET31). FREQS31 dùng đúng tập tần số ISO 1/3-octave của
+   GEQ_SETS["31"] (20 Hz–20 kHz, 31 điểm); band đầu lowshelf, band cuối
+   highshelf, còn lại peaking; Q shelf 0.707 / peaking 1.0 — cùng quy ước
+   với SET10/SET20. bandSet() trả SET31 khi bandCount===31 (chỉ tới được
+   qua lab cho tới P3.1); BAND_STORE[31] đủ trường như [10]/[20]. --- */
+var FREQS31 = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000];
+var TYPES31 = [], DEFQ31 = [];
+(function(){ for (var i=0;i<31;i++){ TYPES31.push(i===0 ? "lowshelf" : (i===30 ? "highshelf" : "peaking")); DEFQ31.push((i===0 || i===30) ? 0.707 : 1.0); } })();
 var SET10 = { freqs:FREQS, types:TYPES, defq:DEFQ };
 var SET20 = { freqs:FREQS20, types:TYPES20, defq:DEFQ20 };
+var SET31 = { freqs:FREQS31, types:TYPES31, defq:DEFQ31 };
 var bandCount = 10;
-function bandSet(){ return bandCount === 20 ? SET20 : SET10; }
-var BAND_STORE = { 10: bands, 20: FREQS20.map(function(f,i){ return { freq:f, type:TYPES20[i], gain:0, q:DEFQ20[i], on:true }; }) };
+function bandSet(){ return bandCount === 31 ? SET31 : (bandCount === 20 ? SET20 : SET10); }
+var BAND_STORE = { 10: bands, 20: FREQS20.map(function(f,i){ return { freq:f, type:TYPES20[i], gain:0, q:DEFQ20[i], on:true }; }), 31: FREQS31.map(function(f,i){ return { freq:f, type:TYPES31[i], gain:0, q:DEFQ31[i], on:true }; }) };
 var selBand = 5;
 var mode = "iir";              // "iir" | "fir"
 var firLen = 1023;
