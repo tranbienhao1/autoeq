@@ -1688,7 +1688,7 @@ function qaRenderDashboard(){
     (QA6.ack && fails.length ? " · người dùng đã xác nhận cảnh báo, xuất file đã mở lại" : "");
   qaApplyGate();
 }
-var QA_EXPORT_BTNS = ["expApo", "expSS", "expWav", "expPA", "expJD", "expCamilla", "expQudelix", "expEasy", "expProq", "geqDownload", "batchDownload", "expRoon", "expIrMin", "expIrLin", "expIrMix", "expIr16Min", "expIr16Lin", "expIr16Mix"];
+var QA_EXPORT_BTNS = ["expApo", "expSS", "expWav", "expPA", "expJD", "expCamilla", "expQudelix", "expEasy", "expProq", "geqDownload", "batchDownload", "expRoon", "expRoonTable", "expIrMin", "expIrLin", "expIrMix", "expIr16Min", "expIr16Lin", "expIr16Mix"]; /* (vòng tự động 03:51, Roon mode Q1 — v222): thêm "expRoonTable" (nút xuất bảng band nhập tay Roon, v220) vào danh sách nút bị khóa khi QA có FAIL thật, cạnh nút expRoon; qaApplyGate không đổi. */
 function qaApplyGate(){
   var fails = qaRealFails();
   var locked = fails.length > 0 && !QA6.ack;
