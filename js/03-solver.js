@@ -3844,13 +3844,19 @@ $("btnAutoEq").addEventListener("click", function(){
   if (btn.disabled) return;
   var prep = { ptsN:AE.ptsN, rawG:AE.rawG, sm:AE.sm, nulls:AE.nulls };
   var nB = parseInt($("aeBands").value, 10);
+  var nBReq = nB;
+  /* 31band Phase 1 P1.2 — vòng tự động 17:26 nhóm D, 2026-12-06: engine hiện chỉ có
+     tối đa 20 slot — chọn 31 thì giải thẳng ở 20 thay vì giải 31 rồi bỏ (luồng v191
+     cũ tốn thêm 14–32 s chờ vô ích, lab run_20261206_31band_probe). Giữ nBReq để
+     báo trung thực ở wi/aeResMeta. */
+  if (nB > 20) nB = 20;
   var bestOfAuto = (typeof AUTO !== "undefined" && AUTO.bestOfPending);
   if (typeof AUTO !== "undefined") AUTO.bestOfPending = false;
   function curSig(){ return [AE.name, $("aeTarget").value, $("aeTilt").value, $("aeBass").value, $("aeEar").value, $("aeBands").value, $("aePreserveChar").checked, $("aeRangeOn").checked ? 1 : 0, $("aeRangeLo").value, $("aeRangeHi").value, $("aeSmoothSel").value, displayFs].join("|"); }
   var sig = curSig();
   btn.disabled = true;
   var wi = $("aeWorkerInfo");
-  if (wi) wi.textContent = "Đang giải bằng Web Worker — giao diện vẫn dùng bình thường, không bị đơ…";
+  if (wi) wi.textContent = nBReq > 20 ? "Đã chọn "+nBReq+" band — engine hiện áp tối đa 20 band, đang giải ở 20 band…" : "Đang giải bằng Web Worker — giao diện vẫn dùng bình thường, không bị đơ…";
   var fsUsed = (typeof displayFs !== "undefined" && displayFs) ? displayFs : AE_FS; /* Pha A/C 2026-11-07: giai theo rate that cua engine (48000 neu chua chay). */
   function applyOut(out){
   var idx = aeApplyToEngine(out.res.bands);
@@ -3881,7 +3887,7 @@ $("btnAutoEq").addEventListener("click", function(){
   $("aeUsedMeas").textContent = AE.name+" · "+AE_RIGLBL[AE.rig];
   $("aeUsedTgt").textContent = AE_TARGETS[$("aeTarget").value].name;
   $("aePreserveRes").textContent = out.preserve ? ("BẬT — tilt đã trừ "+out.preserve.tilt.toFixed(2)+" dB/oct · bass đã trừ "+out.preserve.bass.toFixed(2)+" dB (slider Tilt/Bass vẫn cộng thêm)") : "Tắt — correction về đúng target đã chọn";
-  $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : (out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
+  $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : ((nBReq > 20 ? "Đã chọn "+nBReq+" band → engine áp " : "")+out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
   var rows = '<tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>';
   out.res.bands.forEach(function(b, k){
     rows += "<tr><td>Band "+(k+1)+" → #"+(idx[k]+1)+"</td><td>"+AE_TYPLBL[b.type]+"</td><td>"+fmtFreq(b.freq)+"</td><td>"+fmtDb(b.gain)+" dB</td><td>"+b.q.toFixed(2)+"</td></tr>";
