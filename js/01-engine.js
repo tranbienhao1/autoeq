@@ -1646,47 +1646,94 @@ var bufSrc=null, bufPlaying=false, bufKind=null, fileDur=0;
 function showErr(msg){ var e=$("errBox"); e.textContent=msg; e.style.display="block"; }
 function hideErr(){ $("errBox").style.display="none"; }
 
+var _initVer = "v208"; /* v208 (22:43 06/12/2026): initEngine chẩn đoán + cứng cáp — file-URL v207 vẫn timeout >8 s trên Chrome người dùng trong khi demo MDN chạy được, nên không còn là chuyện Blob-vs-file. Chuỗi mới: resume() trước addModule, control worklet tối giản để phân biệt lỗi nội dung module vs lỗi context, timeout file dài 15 s (luồng worklet máy này có thể khởi động rất chậm), thử lại trên AudioContext mới (chưa gắn MediaElementSource), cuối cùng fallback Blob. Mọi bước ghi trace vào #errBox để probe sau đọc được bằng mắt. */
+var _initTrace = [];
+var _ctlSeq = 0;
+function _trace(s){ _initTrace.push(s); }
+function _errName(e){ if (!e) return "?"; return (e.name ? e.name+": " : "") + (e.message || e); }
+function _acInfo(c){ return "state="+(c?c.state:"?")+" sr="+(c?c.sampleRate:"?")+" baseLat="+(c&&typeof c.baseLatency==="number"?c.baseLatency.toFixed(3):"—")+" outLat="+(c&&typeof c.outputLatency==="number"?c.outputLatency.toFixed(3):"—"); }
+function _wkTry(p, ms){
+  var t0 = performance.now();
+  if (p && p.catch) p.catch(function(){});
+  return Promise.race([
+    Promise.resolve(p).then(function(){ return { ok:true, ms:Math.round(performance.now()-t0) }; },
+      function(e){ return { ok:false, ms:Math.round(performance.now()-t0), err:e }; }),
+    new Promise(function(res){ setTimeout(function(){ res({ ok:false, ms:Math.round(performance.now()-t0), err:new Error("timeout "+ms+"ms") }); }, ms); })
+  ]);
+}
+
 var initBusy = false;
 async function initEngine(){
   if (engineReady) { if (AC && AC.state==="suspended") { try{ await AC.resume(); }catch(e){} } return true; }
   if (initBusy) return false;
   initBusy = true;
+  _initTrace = [];
+  _trace(_initVer+" init "+new Date().toLocaleTimeString("vi-VN"));
   $("stEngine").textContent = "Đang khởi tạo…";
   $("dotEngine").className = "dot warn";
   try{
+    /* (a) Tạo AC — CHƯA gắn MediaElementSource (dời xuống sau khi worklet đã nạp,
+       để AC thử nghiệm không bị ràng buộc với phần tử audio). */
     if (!AC){
+      var _t0 = performance.now();
       AC = new (window.AudioContext||window.webkitAudioContext)({ latencyHint:"interactive" });
       displayFs = AC.sampleRate;
       $("stFs").textContent = displayFs.toLocaleString("vi-VN")+" Hz";
       inputBus = AC.createGain();
-      mediaSrc = AC.createMediaElementSource($("audioEl"));
-      mediaSrc.connect(inputBus);
+      _trace("AC#1 new: "+_acInfo(AC)+" ("+Math.round(performance.now()-_t0)+"ms)");
+    } else {
+      _trace("AC reuse: "+_acInfo(AC));
     }
     if (!workletNode){
-      /* v207 (22:31 06/12/2026): nạp worklet từ file js/worklet.js thật trước —
-         Chrome của người dùng timeout Blob URL >8 s nhưng chạy được demo MDN
-         nạp từ URL file; fallback Blob khi mở zip qua file:// (addModule từ
-         file URL bị CORS chặn). WORKLET_SRC giữ nguyên cho fallback + xem mã nguồn. */
-      var _wkFileLoaded = false;
+      /* (b) resume() TRƯỚC addModule — timeout riêng 3 s, lỗi thì bỏ qua. */
+      var _st0 = AC.state;
+      var _r = await _wkTry(AC.resume(), 3000);
+      _trace("resume: "+_st0+"->"+AC.state+" ("+_r.ms+"ms"+(_r.ok ? "" : " "+_errName(_r.err))+")");
+      /* (c) Control worklet tối giản (Blob, 2 s) — chỉ chẩn đoán: chạy được mà
+         module lớn không chạy thì lỗi ở nội dung module; control cũng treo thì
+         lỗi ở context/luồng worklet. Tên processor duy nhất mỗi lần để tránh
+         nhiễu duplicate-registration khi gọi lại. */
+      var _ctlSrc = "class P extends AudioWorkletProcessor{process(){return true}}registerProcessor('ae-ctl"+(++_ctlSeq)+"',P)";
+      var _ctlUrl = URL.createObjectURL(new Blob([_ctlSrc], { type:"application/javascript" }));
       try{
-        var _wkFileP = AC.audioWorklet.addModule("js/worklet.js");
-        _wkFileP.catch(function(){}); /* nuốt rejection muộn: nếu module file resolve sau timeout, registerProcessor trùng tên chỉ reject promise này, node Blob vẫn chạy */
-        await Promise.race([
-          _wkFileP,
-          new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("timeout")); }, 8000); })
-        ]);
-        _wkFileLoaded = true;
-      }catch(_wkErr){ /* rớt xuống fallback Blob bên dưới */ }
-      if (!_wkFileLoaded){
-        var blob = new Blob([WORKLET_SRC], { type:"application/javascript" });
-        var url = URL.createObjectURL(blob);
-        try{
-          await Promise.race([
-            AC.audioWorklet.addModule(url),
-            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("hết thời gian chờ nạp module AudioWorklet (> 8 giây) — thiết bị/trình duyệt hiện tại có thể không chạy được luồng worklet âm thanh")); }, 8000); })
-          ]);
-        } finally { URL.revokeObjectURL(url); }
+        var _c = await _wkTry(AC.audioWorklet.addModule(_ctlUrl), 2000);
+        _trace("control blob 2s: "+(_c.ok ? "OK ("+_c.ms+"ms)" : "FAIL "+_errName(_c.err)+" ("+_c.ms+"ms)"));
+      } finally { URL.revokeObjectURL(_ctlUrl); }
+      /* (d) Module thật từ file, timeout dài 15 s (H4: luồng worklet trên máy
+         này có thể khởi động rất chậm, race 8 s cắt ngang trước khi kịp resolve). */
+      var _loaded = false, _loadedVia = "";
+      var _f = await _wkTry(AC.audioWorklet.addModule("js/worklet.js"), 15000);
+      if (_f.ok){ _loaded = true; _loadedVia = "file"; }
+      _trace("file js/worklet.js 15s: "+(_f.ok ? "OK ("+_f.ms+"ms)" : "FAIL "+_errName(_f.err)+" ("+_f.ms+"ms)"));
+      if (!_loaded){
+        /* (e) Thử lại trên AudioContext MỚI TINH (chưa gắn MediaElementSource). */
+        try{ var _oldAC = AC; var _cl = _oldAC.close(); if (_cl && _cl.catch) _cl.catch(function(){}); }catch(_e){}
+        var _t1 = performance.now();
+        AC = new (window.AudioContext||window.webkitAudioContext)({ latencyHint:"interactive" });
+        displayFs = AC.sampleRate;
+        $("stFs").textContent = displayFs.toLocaleString("vi-VN")+" Hz";
+        inputBus = AC.createGain();
+        earProbeNode = null; /* node cũ thuộc AC cũ, không nối được sang AC mới */
+        _trace("AC#2 fresh: "+_acInfo(AC)+" ("+Math.round(performance.now()-_t1)+"ms)");
+        var _st2 = AC.state;
+        var _r2 = await _wkTry(AC.resume(), 3000);
+        _trace("resume#2: "+_st2+"->"+AC.state+" ("+_r2.ms+"ms"+(_r2.ok ? "" : " "+_errName(_r2.err))+")");
+        var _f2 = await _wkTry(AC.audioWorklet.addModule("js/worklet.js"), 15000);
+        if (_f2.ok){ _loaded = true; _loadedVia = "file#2"; }
+        _trace("file#2 js/worklet.js 15s: "+(_f2.ok ? "OK ("+_f2.ms+"ms)" : "FAIL "+_errName(_f2.err)+" ("+_f2.ms+"ms)"));
+        /* (f) Cuối cùng fallback Blob trên AC mới. */
+        if (!_loaded){
+          var blob = new Blob([WORKLET_SRC], { type:"application/javascript" });
+          var url = URL.createObjectURL(blob);
+          try{
+            var _b = await _wkTry(AC.audioWorklet.addModule(url), 8000);
+            if (_b.ok){ _loaded = true; _loadedVia = "blob#2"; }
+            _trace("blob AC#2 8s: "+(_b.ok ? "OK ("+_b.ms+"ms)" : "FAIL "+_errName(_b.err)+" ("+_b.ms+"ms)"));
+          } finally { URL.revokeObjectURL(url); }
+        }
       }
+      if (!_loaded) throw new Error("hết thời gian chờ nạp module AudioWorklet — thiết bị/trình duyệt hiện tại có thể không chạy được luồng worklet âm thanh");
+      _trace("loaded via "+_loadedVia);
       workletNode = new AudioWorkletNode(AC, "autoeq-dsp", { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[2] });
       workletNode.port.onmessage = function(e){
         if (e.data && e.data.type==="meter"){ meter = e.data; }
@@ -1700,6 +1747,9 @@ async function initEngine(){
         earProbeNode = AC.createBiquadFilter(); earProbeNode.type = "peaking";
         earProbeNode.frequency.value = 5500; earProbeNode.Q.value = 8; earProbeNode.gain.value = 0;
       }
+      /* MediaElementSource — chỉ tạo SAU khi worklet đã nạp (v208): AC thử
+         nghiệm trước đó không bị ràng buộc với phần tử audio. */
+      if (!mediaSrc){ mediaSrc = AC.createMediaElementSource($("audioEl")); mediaSrc.connect(inputBus); }
       inputBus.connect(earProbeNode);
       earProbeNode.connect(workletNode);
       workletNode.connect(analyser);
@@ -1731,7 +1781,7 @@ async function initEngine(){
     engineError = true;
     $("dotEngine").className = "dot warn";
     $("stEngine").textContent = "Lỗi khởi tạo — bấm nguồn phát để thử lại";
-    showErr("Không khởi tạo được AudioWorklet ("+err.message+"). DSP Core cần trình duyệt hỗ trợ AudioWorklet (Chrome/Edge/Firefox/Safari bản mới) và ngữ cảnh bảo mật HTTPS. Đồ thị đáp tuyến vẫn xem/chỉnh được, nhưng không phát/xử lý âm thanh được. Bấm lại nút nguồn phát để thử lại.");
+    showErr("Không khởi tạo được AudioWorklet ("+err.message+"). DSP Core cần trình duyệt hỗ trợ AudioWorklet (Chrome/Edge/Firefox/Safari bản mới) và ngữ cảnh bảo mật HTTPS. Đồ thị đáp tuyến vẫn xem/chỉnh được, nhưng không phát/xử lý âm thanh được. Bấm lại nút nguồn phát để thử lại. ["+_initTrace.join(" · ")+"]");
     return false;
   } finally {
     initBusy = false;
