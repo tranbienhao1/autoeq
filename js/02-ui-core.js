@@ -183,12 +183,14 @@ function buildBandStrips(){
 }
 buildBandStrips();
 
-/* ---------------- Chuyển chế độ số band: 10 <-> 20 ----------------
+/* ---------------- Chuyển chế độ số band: 10 <-> 20 <-> 31 ----------------
    `bands` trỏ sang bộ band của chế độ mới (bộ cũ giữ nguyên trong
    BAND_STORE), cache hệ số được xoá, dải điều khiển dựng lại đúng số band,
    rồi updateAll đẩy bộ hệ số mới xuống worklet (worklet tự đổi kích thước
    đệm theo độ dài bộ hệ số). Không đụng vào preset, slot A/B/X hay psycho —
-   các cấu trúc đó áp theo chỉ số band nên vẫn hợp lệ ở cả hai chế độ. */
+   các cấu trúc đó áp theo chỉ số band nên vẫn hợp lệ ở cả ba chế độ.
+   31band Phase 3 P3.1 — vòng tự động 18:00 2026-12-06: mở 31 (SET31 +
+   BAND_STORE[31] đã có từ P2.1 v200; worklet setNb động mọi n). */
 function syncBandCountUI(){
   var b10 = $("bc10"), b20 = $("bc20");
   if (b10) b10.classList.toggle("on", bandCount === 10);
@@ -198,7 +200,7 @@ function syncBandCountUI(){
 function setBandCount(n){
   if (typeof LR_MODE!=="undefined" && LR_MODE!=="linked"){ if (typeof lrSetInfo==="function") lrSetInfo("Đang tách kênh L/R ở " + bandCount + " band — về Liên kết trước khi đổi số band."); return; }
   if (typeof MS_MODE!=="undefined" && MS_MODE!=="linked"){ if (typeof lrSetInfo==="function") lrSetInfo("Đang tách kênh Mid/Side ở " + bandCount + " band — về Liên kết trước khi đổi số band."); return; }
-  if (n !== 10 && n !== 20) return;
+  if (n !== 10 && n !== 20 && n !== 31) return;
   if (n === bandCount){ syncBandCountUI(); return; }
   bandCount = n;
   bands = BAND_STORE[n];
@@ -212,11 +214,14 @@ function setBandCount(n){
 if ($("bc10")) $("bc10").addEventListener("click", function(){ setBandCount(10); });
 if ($("bc20")) $("bc20").addEventListener("click", function(){ setBandCount(20); });
 /* Ô chọn số band theo list (#aeBands) là điều khiển số band duy nhất còn lại:
-   chọn >10 band thì engine chuyển sang chế độ 20 band, chọn <=10 thì về 10 band —
-   nếu không, solver sinh nhiều band hơn số slot engine sẽ ghi đè lẫn nhau. */
+   chọn >20 band thì engine chuyển sang chế độ 31 band, >10 thì 20 band,
+   <=10 thì về 10 band — nếu không, solver sinh nhiều band hơn số slot
+   engine sẽ ghi đè lẫn nhau.
+   31band Phase 3 P3.1 — vòng tự động 18:00 2026-12-06: đi thẳng 31
+   (trước đây ép về 20 vì engine chỉ có 20 slot). */
 if ($("aeBands")) $("aeBands").addEventListener("change", function(){
   var v = parseInt($("aeBands").value, 10);
-  if (isFinite(v)) setBandCount(v > 10 ? 20 : 10);
+  if (isFinite(v)) setBandCount(v > 20 ? 31 : v > 10 ? 20 : 10);
 });
 
 function syncBandUI(){
