@@ -2888,7 +2888,7 @@ $("tgtCmpRun").addEventListener("click", function(){
    equalizer#0 -> left/right bandN, input-gain = pre-amp, num-bands,
    plugins_order). Pro-Q: .ffp là nhị phân độc quyền, không có đặc
    tả text công khai — chỉ xuất bảng band nhập tay, ghi rõ giới hạn.
-   QR: Model 2 tự chứa, byte mode, EC level L, version 1-20, không
+   QR: Model 2 tự chứa, byte mode, EC level L, version 1-40, không
    cần mạng. Link chia sẻ: trạng thái EQ chính -> tham số ?waeq=.
    ================================================================ */
 var SHARE = { built: false, link: "", appliedFromUrl: false };
@@ -3024,7 +3024,7 @@ function shareBuild(){
   var msg = $("shareMsg");
   if (msg){
     if (qr) msg.textContent = "Link đã tạo (" + link.length + " ký tự) · mã QR version " + qr.version + " (" + qr.size + "x" + qr.size + " module, EC level L, mask " + qr.mask + ") — quét mã để mở đúng link này. Lưu ý: link trỏ tới file HTML này (đường dẫn hiện tại của trình duyệt); người nhận cần có cùng file mới mở được trạng thái.";
-    else msg.textContent = "Link đã tạo (" + link.length + " ký tự) nhưng quá dài cho mã QR (tối đa version 20, EC level L) — vẫn dùng được nút sao chép link. Rút ngắn bằng cách đặt file ở đường dẫn ngắn hơn.";
+    else msg.textContent = "Link đã tạo (" + link.length + " ký tự) nhưng quá dài cho mã QR (tối đa version 40, EC level L) — vẫn dùng được nút sao chép link. Rút ngắn bằng cách đặt file ở đường dẫn ngắn hơn.";
   }
 }
 function shareCopy(){
@@ -3047,12 +3047,15 @@ function shareCopy(){
 }
 function shareRefreshIfBuilt(){ if (SHARE.built){ try { shareBuild(); } catch (e) {} } }
 
-/* --- QR Model 2, byte mode, EC level L, version 1-20 (tự chứa) --- */
-var QR_EC_L = [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28];
-var QR_BLK_L = [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8];
-var QR_TOT = [26, 44, 70, 100, 134, 172, 196, 242, 292, 346, 404, 466, 532, 581, 655, 733, 815, 901, 991, 1085];
-var QR_ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90]];
-var QR_REM = [0, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3];
+/* --- QR Model 2, byte mode, EC level L, version 1-40 (tự chứa) ---
+   v212 23:52 06/12/2026: mo rong bang tu v1-20 len v1-40 (EC L da la muc thap nhat)
+   de link 31 band (1174 ky tu, can v25) ve duoc QR; bang theo ISO/IEC 18004, doi chieu
+   dung luong byte-mode L 40/40 + bang EC/alignment cua thu vien qrcode, lab jsqr decode. */
+var QR_EC_L = [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30];
+var QR_BLK_L = [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25];
+var QR_TOT = [26, 44, 70, 100, 134, 172, 196, 242, 292, 346, 404, 466, 532, 581, 655, 733, 815, 901, 991, 1085, 1156, 1258, 1364, 1474, 1588, 1706, 1828, 1921, 2051, 2185, 2323, 2465, 2611, 2761, 2876, 3034, 3196, 3362, 3532, 3706];
+var QR_ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90], [6, 28, 50, 72, 94], [6, 26, 50, 74, 98], [6, 30, 54, 78, 102], [6, 28, 54, 80, 106], [6, 32, 58, 84, 110], [6, 30, 58, 86, 114], [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122], [6, 30, 54, 78, 102, 126], [6, 26, 52, 78, 104, 130], [6, 30, 56, 82, 108, 134], [6, 34, 60, 86, 112, 138], [6, 30, 58, 86, 114, 142], [6, 34, 62, 90, 118, 146], [6, 30, 54, 78, 102, 126, 150], [6, 24, 50, 76, 102, 128, 154], [6, 28, 54, 80, 106, 132, 158], [6, 32, 58, 84, 110, 136, 162], [6, 26, 54, 82, 110, 138, 166], [6, 30, 58, 86, 114, 142, 170]];
+var QR_REM = [0, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0];
 var QR_GEXP = [], QR_GLOG = [];
 (function qrInitGf(){
   var x = 1, i;
@@ -3146,7 +3149,7 @@ function qrEncode(text){
   var utf = unescape(encodeURIComponent(text)), bytes = [], i;
   for (i = 0; i < utf.length; i++) bytes.push(utf.charCodeAt(i));
   var ver = 0, dc = 0, ec = 0, blk = 0, v;
-  for (v = 1; v <= 20; v++){
+  for (v = 1; v <= 40; v++){
     var ecc = QR_EC_L[v - 1], nb = QR_BLK_L[v - 1];
     var d = QR_TOT[v - 1] - nb * ecc;
     var cb = (v <= 9) ? 8 : 16;
