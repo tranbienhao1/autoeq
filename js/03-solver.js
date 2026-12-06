@@ -3353,10 +3353,13 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   return { W:W, warnings:warnings, tf:tf, tgtG:tgtG, err:err, preserveInfo:preserveInfo, range:rangeInfo, gainCap:gainCapInfo, cutOnly:cutOnlyInfo, deadband:deadbandInfo, gainRound:gainRoundInfo, roon:roonInfo };
 }
 /* Chế độ Roon Q2 V1 (vòng tự động 04:12, Roon mode Q2 — v224) + V2 (vòng tự động
-   04:30 — v225): thử đổi loại band sau solve — mỗi band peaking ở giữa (|gain|
+   04:30 — v225) + V3 (vòng tự động 04:37 — v226) + V4 (vòng tự động 04:52 —
+   v227): thử đổi loại band sau solve — mỗi band peaking ở giữa (|gain|
    ≥ 1 dB; bỏ band 0 lowshelf, band cuối highshelf, band 31 Hz đóng băng tần số)
-   thử đổi sang lowshelf (V1) và highshelf (V2), GIỮ NGUYÊN Fc, tối ưu lại
-   (gain, Q) bằng Nelder–Mead lite 2 biến (gain, log2 Q) trên đường cong band
+   thử đổi sang lowshelf (V1), highshelf (V2), lowpass/highpass 12 dB/oct ở band
+   biên (V3), và notch (V4, chỉ band Q ≥ 1,5 và Fc ≤ 10000 Hz), GIỮ NGUYÊN Fc
+   (trừ pass/notch tối ưu Fc), tối ưu lại (gain, Q) bằng Nelder–Mead lite 2 biến
+   (gain, log2 Q) trên đường cong band
    đó — các band khác cố định, total = tot − curveCũ + curveMới (aeBandCurve),
    chấm bằng aeSolveObjective cùng rc = 0,06 như solve; chọn ứng viên cho
    RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1). Chấp nhận swap khi
@@ -3488,9 +3491,71 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       }
       return (v[0] <= v[1]) ? vals[0] : vals[1];
     }
+    /* Q2 V4 (vòng tự động 04:52 — v227): trial Band stop (notch) cho đỉnh hẹp
+       — gain cố định 0 (notch bỏ qua gain), CHỈ tối ưu (Fc, Q) bằng NM-lite
+       2 biến (log2 Fc, log2 Q, simplex 3 điểm, bước 0,30, tối đa 60 vòng,
+       chấm aeSolveObjective rc = 0,06); CHỈ thử band peaking Q cao (Q ≥ 1,5 —
+       đỉnh hẹp mới đáng thử notch) và Fc ≤ 10000 Hz (aeRms mù trên 10 kHz,
+       phát hiện V3 — notch trên 10 kHz không đo được cải thiện). Fc thử kẹp
+       [20,10000], Q kẹp [qMin,qMax] theo tần số như tryShelf. Trả null khi
+       band không đủ điều kiện. */
+    function tryNotch(){
+      if (b.q < 1.5 || b.freq > 10000) return null;
+      function clampNotch(fc, q){
+        if (fc > 10000) fc = 10000; else if (fc < 20) fc = 20;
+        if (q > qMax) q = qMax; else if (q < AE_LIMITS.qMin) q = AE_LIMITS.qMin;
+        return { type: "notch", freq: fc, gain: 0, q: q };
+      }
+      function evalNotch(x){
+        var tb = clampNotch(Math.pow(2, x[0]), Math.pow(2, x[1]));
+        var nc = aeBandCurve(tb, AE.freqs, fsv);
+        var tt = new Array(n);
+        for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
+        var tbands = bands.slice(); tbands[idx] = tb;
+        var o;
+        try { o = aeSolveObjective(tbands, tt, errDb, weights, 0.06); }
+        catch (e) { o = Infinity; }
+        return { obj: o, total: tt, band: tb };
+      }
+      var x0 = [Math.log2(b.freq), Math.log2(b.q)];
+      var simp = [x0.slice(), [x0[0] + 0.30, x0[1]], [x0[0], x0[1] + 0.30]];
+      var vals = simp.map(function(x){ return evalNotch(x); });
+      var v = vals.map(function(r){ return r.obj; });
+      for (var it = 0; it < 60; it++){
+        var o = [0, 1, 2].sort(function(a, c){ return v[a] - v[c]; });
+        simp = [simp[o[0]], simp[o[1]], simp[o[2]]];
+        vals = [vals[o[0]], vals[o[1]], vals[o[2]]];
+        v = [v[o[0]], v[o[1]], v[o[2]]];
+        if (Math.abs(v[2] - v[0]) < 1e-5) break;
+        var cen = [(simp[0][0] + simp[1][0]) / 2, (simp[0][1] + simp[1][1]) / 2];
+        var xr = [cen[0] + (cen[0] - simp[2][0]), cen[1] + (cen[1] - simp[2][1])];
+        var rr = evalNotch(xr);
+        if (rr.obj < v[0]){
+          var xe = [cen[0] + 2 * (cen[0] - simp[2][0]), cen[1] + 2 * (cen[1] - simp[2][1])];
+          var er = evalNotch(xe);
+          if (er.obj < rr.obj){ simp[2] = xe; vals[2] = er; v[2] = er.obj; }
+          else { simp[2] = xr; vals[2] = rr; v[2] = rr.obj; }
+        } else if (rr.obj < v[1]){ simp[2] = xr; vals[2] = rr; v[2] = rr.obj; }
+        else {
+          var xc = [cen[0] + 0.5 * (simp[2][0] - cen[0]), cen[1] + 0.5 * (simp[2][1] - cen[1])];
+          var cr = evalNotch(xc);
+          if (cr.obj < v[2]){ simp[2] = xc; vals[2] = cr; v[2] = cr.obj; }
+          else {
+            for (var si = 1; si < 3; si++){
+              simp[si] = [(simp[0][0] + simp[si][0]) / 2, (simp[0][1] + simp[si][1]) / 2];
+              vals[si] = evalNotch(simp[si]); v[si] = vals[si].obj;
+            }
+          }
+        }
+      }
+      var _bi = 0; for (var _k2 = 1; _k2 < 3; _k2++) if (v[_k2] < v[_bi]) _bi = _k2;
+      return vals[_bi];
+    }
     /* Q2 V2 (vòng tự động 04:30 — v225): thử cả lowshelf (V1) và highshelf, chọn ứng viên cho RMS-after thấp nhất (hòa → lowshelf, giữ hành vi V1).
        Q2 V3 (vòng tự động 04:37 — v226): thêm trial lowpass/highpass ở band biên
-       (tryPass trả null khi không ở biên); hòa → shelf giữ hành vi V1/V2. */
+       (tryPass trả null khi không ở biên); hòa → shelf giữ hành vi V1/V2.
+       Q2 V4 (vòng tự động 04:52 — v227): thêm trial notch (tryNotch trả null khi
+       band Q < 1,5 hoặc Fc > 10000 Hz); hòa → shelf/pass giữ hành vi V1–V3. */
     var rmsBefore = rmsOf(tot);
     var candLo = tryShelf("lowshelf");
     var candHi = tryShelf("highshelf");
@@ -3499,6 +3564,8 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
     if (candHP && rmsOf(candHP.total) < rmsOf(best.total)) best = candHP;
     var candLP = tryPass("lowpass");
     if (candLP && rmsOf(candLP.total) < rmsOf(best.total)) best = candLP;
+    var candNotch = tryNotch();
+    if (candNotch && rmsOf(candNotch.total) < rmsOf(best.total)) best = candNotch;
     var rmsAfter = rmsOf(best.total);
     if (rmsBefore - rmsAfter >= 0.02){
       bands[idx] = best.band; tot = best.total;
@@ -3523,18 +3590,19 @@ function aeComputeFinish(prep, S, res, fs){
     });
   });
   /* Chế độ Roon Q2 V1 (vòng tự động 04:12 — v224) + V2 (vòng tự động 04:30 —
-     v225) + V3 (vòng tự động 04:37 — v226): thử đổi loại band sang
-     lowshelf/highshelf/lowpass/highpass (aeRoonTypeSwap) — SAU kiểm tra
-     null-boost, TRƯỚC các khối kẹp để band sau swap vẫn được kẹp chuẩn;
-     total tính lại qua _finMod khi có band được swap. */
+     v225) + V3 (vòng tự động 04:37 — v226) + V4 (vòng tự động 04:52 — v227):
+     thử đổi loại band sang lowshelf/highshelf/lowpass/highpass/notch
+     (aeRoonTypeSwap) — SAU kiểm tra null-boost, TRƯỚC các khối kẹp để band
+     sau swap vẫn được kẹp chuẩn; total tính lại qua _finMod khi có band được
+     swap. */
   var nSwapped = 0;
   if (S.roon){
     var _sw = aeRoonTypeSwap(res.bands, res.total, S.err, S.W, fsv);
     if (_sw && _sw.swapped > 0){
       nSwapped = _sw.swapped; res.total = _sw.total;
       _sw.details.forEach(function(d){
-        var _lbl = (d.type === "highshelf") ? "High shelf" : (d.type === "lowpass") ? "Low pass" : (d.type === "highpass") ? "High pass" : "Low shelf"; /* Q2 V3 (v226): cảnh báo ghi rõ loại mới, kể cả pass. */
-        var _prm = (d.type === "lowpass" || d.type === "highpass") ? "Slope 12 dB/oct" : "gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2); /* Q2 V3 (v226): band pass không có gain/Q — ghi slope; fmtFreqFull đã gồm "Hz" nên bỏ hậu tố " Hz" thừa (lỗi "8000 Hz Hz" có từ V1). */
+        var _lbl = (d.type === "highshelf") ? "High shelf" : (d.type === "lowpass") ? "Low pass" : (d.type === "highpass") ? "High pass" : (d.type === "notch") ? "Band stop" : "Low shelf"; /* Q2 V4 (v227): cảnh báo ghi rõ loại mới, kể cả notch. */
+        var _prm = (d.type === "lowpass" || d.type === "highpass") ? "Slope 12 dB/oct" : (d.type === "notch") ? "Q "+d.q.toFixed(2) : "gain "+fmtDb(d.gain)+" dB, Q "+d.q.toFixed(2); /* Q2 V4 (v227): notch không có gain — chỉ ghi Q; fmtFreqFull đã gồm "Hz" nên bỏ hậu tố " Hz" thừa (lỗi "8000 Hz Hz" có từ V1). */
         warnings.push("Chế độ Roon: Band "+(d.index+1)+" ("+fmtFreqFull(d.freq)+") đổi peaking → "+_lbl+" ("+_prm+") — RMS sau cải thiện "+(d.rmsBefore-d.rmsAfter).toFixed(3)+" dB.");
       });
     }
