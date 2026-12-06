@@ -2153,6 +2153,7 @@ function geqText(fit, meta, preamp){
 }
 var GEQ_LAST = null;
 function geqBuild(){
+  expMetaLine(); /* v213 00:07 07/12/2026: dong #expMeta chi refresh khi nap do/HW/doi nguon nen kẹt gia tri mac dinh — refresh lai tai thoi diem xuat (khong them live-update) */
   var src = expSource();
   if (!src){
     GEQ_LAST = null;
@@ -2565,6 +2566,7 @@ function expRender(kind, src, meta){
   throw new Error("Exporter không tồn tại: " + kind);
 }
 function expDo(kind, filename, mime){
+  expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var meta = expMetaFor(src);
@@ -3485,6 +3487,7 @@ function irMixSync(){
   if (o) o.textContent = p + "%" + (p === 0 ? " (= Minimum Phase)" : (p === 100 ? " (≈ Linear Phase)" : (p === 50 ? " (cân bằng)" : "")));
 }
 function expIr(phase){
+  expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
@@ -3503,6 +3506,7 @@ $("expIrLin").addEventListener("click", function(){ expIr("lin"); });
 $("expIrMix").addEventListener("click", function(){ expIr("mix"); });
 if ($("irMix")){ $("irMix").addEventListener("input", irMixSync); irMixSync(); }
 function expIr16(phase){
+  expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
@@ -3524,6 +3528,7 @@ $("expIr16Mix").addEventListener("click", function(){ expIr16("mix"); });
    rate/taps dang chon o muc IR). File WAV nay nap lam Convolution filter
    trong Roon DSP; chunk INFO ghi day du metadata nhu cac file IR khac. */
 function expRoon(){
+  expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
