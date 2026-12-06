@@ -3494,32 +3494,21 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
   });
 }
 /* Ánh xạ N band kết quả vào các band engine đang hoạt động: lowshelf -> band
-   đầu, highshelf -> band cuối, peaking rải đều ở giữa. Ở engine 10 band ánh
-   xạ này cho đúng chỉ số như trước; từ bản solver 20 band (v2), solver sinh đủ
-   đúng số band đã chọn (tới 20) nên khi số band solver bằng số band engine thì
-   ánh xạ này là đồng nhất 1:1, còn khi solver ít band hơn engine thì các vị trí
-   không được ánh xạ giữ gain 0 (phẳng) nhờ vòng reset ngay dưới đây. */
+   đầu, highshelf -> band cuối, peaking rải đều ở giữa. Solver sinh đủ đúng số
+   band đã chọn (tới 31) nên khi số band solver bằng số band engine thì ánh xạ
+   này là đồng nhất 1:1, còn khi solver ít band hơn engine thì các vị trí không
+   được ánh xạ giữ gain 0 (phẳng) nhờ vòng reset ngay dưới đây. */
 function aeApplyToEngine(resBands){
-  if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(20);
+  /* 31band Phase 3 P3.3 — vòng tự động 18:38 2026-12-06: bỏ nhánh gộp 31→20
+     (gộp làm RMS xấu +2,3–2,6 dB, lab probe/#566; v191 đã tránh bằng giải lại,
+     P3.2 đã gỡ giải lại). Engine nay đủ 31 slot nên mở engine lên cho vừa kết
+     quả solver (31 nếu >20, 20 nếu ≤20 — giữ hành vi best-of 12→20 như cũ);
+     KHÔNG bao giờ gộp band lặng lẽ. Nếu sau đó vẫn lệch (chỉ khi đang tách
+     kênh L/R hoặc Mid/Side, setBandCount bị chặn theo thiết kế) thì cảnh báo
+     rõ ràng qua console.warn rồi đi tiếp bằng ánh xạ chỉ số cũ. */
+  if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(resBands.length > 20 ? 31 : 20);
   var rb = resBands;
-  if (rb.length > bands.length){
-    /* Solver nhieu band hon slot engine (vd 31 band -> engine toi da 20 slot):
-       gop cac peaking ke nhau thanh du slot (trung binh gain dB, trung binh hinh hoc freq/Q),
-       giu nguyen lowshelf dau va highshelf cuoi; khi so band bang nhau anh xa la dong nhat. */
-    var nS = bands.length;
-    var lsB = rb[0], hsB = rb[rb.length-1];
-    var pk = rb.slice(1, rb.length-1);
-    var nG = nS - 2;
-    var merged = [lsB];
-    for (var g = 0; g < nG; g++){
-      var a = Math.floor(g * pk.length / nG), b = Math.floor((g+1) * pk.length / nG);
-      var sf = 0, sg = 0, sq = 0, cnt = 0;
-      for (var k = a; k < b; k++){ sf += Math.log(pk[k].freq); sg += pk[k].gain; sq += pk[k].q; cnt++; }
-      if (cnt > 0) merged.push({ type:"peaking", freq: Math.exp(sf/cnt), gain: sg/cnt, q: sq/cnt });
-    }
-    merged.push(hsB);
-    rb = merged;
-  }
+  if (rb.length > bands.length && typeof console !== "undefined" && console.warn) console.warn("aeApplyToEngine: solver trả "+rb.length+" band nhưng engine chỉ có "+bands.length+" slot (đang tách kênh? setBandCount bị chặn) — không gộp band; ánh xạ chỉ số có thể ghi đè slot áp chót.");
   var n = rb.length, idx = [0], nP = n-2, j, last = bands.length - 1;
   for (j=0;j<nP;j++){
     var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
