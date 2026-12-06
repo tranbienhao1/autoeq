@@ -92,7 +92,10 @@
    1/3-octave -> seeded solve -> polish tu ket qua) voi cung quy tac keep-best —
    RMS khong bao gio te hon duong cu, chi ton them thoi gian tren nut EQ-max.
    Lab 2026-12-03 (EQ-max config, 10 band): HD600xharmanOE 0,147417 -> 0,089581 dB,
-   IE300xharmanIE 0,215095 -> 0,104055 dB; determinism IDENTICAL; chi ap dung 3<=nB<=10. */
+   IE300xharmanIE 0,215095 -> 0,104055 dB; determinism IDENTICAL; chi ap dung 3<=nB<=31
+   (mo tu 10 len 31 o v215 07/12/2026, Phase 4: locked seed + VarPro deu tong quat
+   theo nB — seed chia nB-3 dai con, VarPro xuong toa do moi band; quy tac keep-best
+   giu nguyen nen khong bao gio te hon duong cu). */
 (function(){
   try {
     if (typeof aeComputeAsync !== "function") return;
@@ -260,11 +263,11 @@
             }
             /* Ung vien them #466 (band-locked seed, 2026-12-03): seed khoa fc trong dai con
                1/3-octave -> giai seeded -> polish tu ket qua; giu ban RMS-after thap nhat
-               (khong bao gio te hon duong hien tai). Chi chay khi 3<=nB<=10 (da kiem chung
-               o lab); moi loi deu roi ve ket qua hien tai. */
+               (khong bao gio te hon duong hien tai). Chi chay khi 3<=nB<=31 (mo tu 10 len 31
+               o v215 07/12/2026, Phase 4); moi loi deu roi ve ket qua hien tai. */
             _aeMaxProg(55, "Đang thử ứng viên band-locked…");
             try {
-              if (!(nB >= 3 && nB <= 10)) throw new Error("locked-candidate skipped");
+              if (!(nB >= 3 && nB <= 31)) throw new Error("locked-candidate skipped");
               var seedL = _aeMaxLockedSeed(AE.freqs, S.err, nB);
               aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL){
                 var outL = null;
@@ -287,10 +290,11 @@
                   /* Ung vien them Variable Projection (#503, 2026-12-05): xuat phat tu band
                      tot nhat hien tai, toi uu (fc, Q) voi gain giai bang LS, roi polish seeded;
                      giu ban RMS-after thap nhat (khong bao gio te hon duong hien tai).
-                     Chi chay khi 3<=nB<=10; moi loi deu roi ve ket qua hien tai. */
+                     Chi chay khi 3<=nB<=31 (mo tu 10 len 31 o v215 07/12/2026, Phase 4);
+                     moi loi deu roi ve ket qua hien tai. */
                   _aeMaxProg(90, "Đang chạy Variable Projection…");
                   try {
-                    if (!(nB >= 3 && nB <= 10)) throw new Error("varpro-candidate skipped");
+                    if (!(nB >= 3 && nB <= 31)) throw new Error("varpro-candidate skipped");
                     var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
                     aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resV){
                       var outV = null;

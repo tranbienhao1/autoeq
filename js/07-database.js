@@ -1341,7 +1341,12 @@ function hwSolve(freqs, errDb, W, P){
     if (typeof P[_pf[_pk]] !== "number" || !isFinite(P[_pf[_pk]]))
       throw new TypeError("hwSolve: P." + _pf[_pk] + " phai la so huu han");
   var t0 = performance.now();
-  var nB = Math.min(P.maxBands, 24);
+  /* v215 00:25 07/12/2026 (Phase 4): mo tran hwSolve 24 -> 31 band — engine
+     31 band that da bat tu v203, profile generic maxBands=32 gio giai dung
+     31 band; cac profile <=20 band khong doi (tran khong rang). Lab 19:53
+     06/12 (v206, bien the bench-only): generic HD600 0,935705 -> 0,800783 dB,
+     IE300 0,491541 -> 0,346254 dB, viol 0. */
+  var nB = Math.min(P.maxBands, 31);
   var bands = hwInitBands(P, nB);
   var n = freqs.length, i, k, sumW = 0, sumW2 = 0;
   /* (vòng tự động 10:24, hướng A — ÁP DỤNG, vá code): hợp nhất 2 vòng tính sumW/sumW2 của hwSolve thành 1 vòng unroll ×2 (port kỹ thuật aeSolveSingle 06:21 sang hwSolve, chưa từng thử ở hwSolve) — trước đây vòng 1 cộng dồn W[0..n-1] vào sumW rồi vòng 2 cộng dồn W[0],W[2],... vào sumW2 (mỗi lần gọi hwSolve duyệt W 2 lần); nay vòng unroll cộng dồn sumW theo đúng thứ tự W[0],W[1],W[2],... và sumW2 theo đúng thứ tự W[0],W[2],W[4],... (phần tử lẻ cuối khi n lẻ xử lý sau vòng) nên mỗi accumulator nhận đúng toán hạng, đúng thứ tự cộng như bản gốc, GIỐNG TỪNG BIT kể cả NaN/Infinity/-0/mảng thưa; chỉ bớt 1 lần duyệt W + 1 lần khởi tạo vòng. Lab Node trên hàm thật trích verbatim (extract.py + harness.js + bench2.js trong hidden_files/run_20261127_1024_A/lab/, 2 lần chạy độc lập): parity toàn hàm hwSolve 1174/1174 GIỐNG TỪNG BIT (Object.is sâu trên bands/total + hành vi lỗi; gồm 4 profile × 5 cỡ lưới × 7 dạng err × 8 dạng W, tần số NaN/Infinity/thưa, W null/undefined/object, P null, 40 fuzz, determinism); tốc độ khối paired-median xen kẽ 31 vòng (sub-batch median 5 × 50.000 rep): lần 1 W240 mảng 1,2130× (31/31), Float64 1,4462× (30/31), frac 1,1576× (30/31); lần 2 1,2211×/1,4353×/1,1794× (31/31 mọi workload); toàn hàm hwSolve trung tính trong nhiễu (1,0197×/0,9673×) đúng kỳ vọng vì khối chỉ ~0,3 µs/lần gọi. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không chạm aeSolve; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261127_1024_A/lab/. */
