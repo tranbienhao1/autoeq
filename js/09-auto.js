@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 09-auto.js (nguon: khoi script L21975 cua ban 1 file) */
+/* (vòng tự động 19:15, 31band Phase 2 P2.3 — autoSave/load 31 band: autoSaveState ghi them bands31; autoApplySnapshot nhan mang 31 dung do dai + bandCount===31; snapshot cu khong co bands31 giu nguyen hanh vi.) */
 
 /* ================================================================
    Chế độ Tự Động Toàn Diện (chỉ đạo người dùng 2026-10-26 13:10):
@@ -256,6 +257,7 @@ function autoSaveState(){
       aeBands: parseInt($("aeBands").value, 10),
       bandCount: bandCount,
       bands10: BAND_STORE[10].map(autoSanitizeBand), bands20: BAND_STORE[20].map(autoSanitizeBand),
+      bands31: BAND_STORE[31].map(autoSanitizeBand),
       mode: mode, preMode: preMode, manualPreDb: manualPreDb, extraHeadDb: extraHeadDb, limiterOn: limiterOn,
       vol: parseInt($("vol").value, 10),
       loud: { on: PSY.loud.on, ref: PSY.loud.ref, listen: PSY.loud.listen },
@@ -290,7 +292,7 @@ function autoApplySnapshot(s){
     if (typeof s.preserveChar === "boolean"){ $("aePreserveChar").checked = s.preserveChar; }
     var sabv = parseInt(s.aeBands, 10); if (isFinite(sabv) && sabv >= 5 && sabv <= 31) $("aeBands").value = String(sabv <= 10 ? 10 : sabv <= 20 ? 20 : 31);
     aeUpdateTarget();
-    /* Pha C 2026-11-05: chi nhan mang band DUNG DO DAI (10/20) — truoc day chi
+    /* Pha C 2026-11-05: chi nhan mang band DUNG DO DAI (10/20/31) — truoc day chi
        kiem Array.isArray: ban luu localStorage ban (bands10 3 muc hoac rong)
        lot thang vao BAND_STORE, roi applyPresetV2 dat selBand=5 cung lam
        updateCoeffPanel/refreshDynPanel doc bands[5] undefined -> TypeError,
@@ -300,7 +302,11 @@ function autoApplySnapshot(s){
        khac trong ham nay); link ?waeq= da bat dung do dai tu shareParseBands. */
     if (Array.isArray(s.bands10) && s.bands10.length === 10) BAND_STORE[10] = s.bands10.map(autoSanitizeBand);
     if (Array.isArray(s.bands20) && s.bands20.length === 20) BAND_STORE[20] = s.bands20.map(autoSanitizeBand);
-    var bc = (s.bandCount === 20) ? 20 : 10;
+    /* P2.3 v206: nhan them mang 31 dung do dai; mang sai do dai bi bo qua
+       nhu 10/20 (giu bo band hien tai). Snapshot cu khong co bands31 -> giu
+       nguyen hanh vi cu. */
+    if (Array.isArray(s.bands31) && s.bands31.length === 31) BAND_STORE[31] = s.bands31.map(autoSanitizeBand);
+    var bc = (s.bandCount === 31) ? 31 : ((s.bandCount === 20) ? 20 : 10);
     bandCount = bc; bands = BAND_STORE[bc];
     if (selBand >= bands.length) selBand = bands.length - 1;
     buildBandStrips(); syncBandCountUI();
