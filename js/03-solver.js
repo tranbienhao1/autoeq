@@ -4145,6 +4145,21 @@ $("btnAutoEq").addEventListener("click", function(){
   var red = out.errBefore>0 ? (1-out.errAfter/out.errBefore)*100 : 0;
   $("aeRmsB").textContent = out.errBefore.toFixed(2);
   $("aeRmsA").textContent = out.errAfter.toFixed(2);
+  /* V-M1 (vòng tự động 03:14 08/12/2026, Roon Q2): hiển thị M2 (treble-fit,
+     RMS20k-W = sqrt(ΣW·e²/ΣW) trên lưới solver 1/24-oct 240 điểm 20 Hz–20 kHz,
+     W = out.weights) cạnh M0 (RMS-after 20 Hz–10 kHz). Chỉ hiển thị, không chạm
+     solver; M2² = objective − rc·reg theo probe metric 07/12 (dual-metric chốt
+     17:49 07/12). */
+  if (out.weights && out.err && out.res && out.res.total){
+    var swM2 = 0, ssM2 = 0;
+    for (var iM2 = 0; iM2 < AE.freqs.length; iM2++){
+      var wM2 = out.weights[iM2];
+      if (!(wM2 > 0)) continue;
+      var eM2 = out.err[iM2] - out.res.total[iM2];
+      swM2 += wM2; ssM2 += wM2*eM2*eM2;
+    }
+    if (swM2 > 0) $("aeRmsA").textContent += " · M2 (treble-fit) " + Math.sqrt(ssM2/swM2).toFixed(2) + " dB";
+  }
   /* RMS có trọng số tri giác W(f) (2026-10-31): solver tối ưu theo W(f) nhưng
      trước đây chỉ báo RMS thường; nay báo thêm RMS trọng số trên cùng dải
      20 Hz–10 kHz (vùng null đã có trọng số 0 sẵn trong out.weights). */
