@@ -1,5 +1,6 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
 /* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
+/* V-P2a accept check 1 lần gọi — vòng tự động 01:04 2026-12-08, nhóm A (v233): trong nmBand, accept check chỉ tính objective(bi,b) lần 2 khi best khác band hiện tại theo giá trị (freq/gain/q); khi bằng nhau tái dùng v1 — objective thuần theo giá trị trial nên bit-identical (NaN thì === sai, vẫn tính đủ 2 lần như cũ). Đính chính SPEC §2.2: SPEC viết `best===b` (tham chiếu) nhưng toBand() luôn trả object mới nên tham chiếu không bao giờ bằng; tỉ lệ 56,0%/28,6%/16,5% trong lab SPEC đo bằng so sánh giá trị và patch dùng đúng điều kiện đó. Lab hidden_files/run_20261208_0103_vp2a/. */
 
 "use strict";
 /* ================================================================
@@ -1034,7 +1035,9 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     var bi2=0; for (var vi=1;vi<4;vi++) if (vals[vi]<vals[bi2]) bi2=vi;
     var best=toBand(simp[bi2]);
     /* (vong tu dong 02:24, huong A - AP DUNG, va code): bo tinh lai tot khi band bi tu choi trong nmBand cua aeSolveSingle - truoc day tot duoc tinh lai (cap phat mang n diem + m x n phep cong) sau MOI lan goi nmBand du band co duoc chap nhan hay khong; khi band bi tu choi, curves khong doi va tot dang co da bang tong cong don curves theo dung thu tu band 0..m-1 tu fill(0) (bat bien duoc duy tri tu khoi tao tot/curves o dau ham va moi lan chap nhan deu tinh lai tot) nen viec tinh lai cho dung gia tri tung bit - chi ton cong thua. Nay chi tinh lai tot khi band duoc chap nhan (curves[bi] vua doi); khi tu choi giu nguyen tot (cung mang, cung tung double). Hai lan goi objective giu nguyen thu tu/so lan nhu cu nen khong doi quy dao NM. Lab Node tren ham that trich verbatim, file thuong noi lien (extract.py + driver.js trong hidden_files/run_20261127_0224_A/lab/, 2 lan chay doc lap): parity 81/81 ca GIONG TUNG BIT (Object.is sau tren bands/total/fixedPoint; gom 10/20 band lanh/am, contBands, nullMid/nullHi, zeroall/NaN/neg weights, err NaN/Infinity/cuc doan, fs 44100/96000/0/NaN/22050, anchor/stepScale, n=0/1/3/9, nBands 2/3, 30 fuzz) + determinism 12/12; toc do paired-median xen ke 15 vong tren toan aeSolveSingle: lan 1 cold10 1,1009x (12/15), warm10 0,9748x (7/15), warm20 0,9719x (7/15); lan 2 cold10 1,0407x (12/15), warm10 1,0365x (14/15), warm20 1,0514x (13/15) - median >=1 o 5/6 do, thang da so moi workload. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
-    var _acc = objective(bi, best) <= objective(bi, b)+1e-9;
+    var _v1 = objective(bi, best);
+    var _v2 = (best.freq===b.freq && best.gain===b.gain && best.q===b.q) ? _v1 : objective(bi, b);
+    var _acc = _v1 <= _v2+1e-9;
     if (_acc){ bands[bi]=best; curves[bi]=aeBandCurve(best, freqs, fsv);
       /* cập nhật tot */
       tot=new Array(n).fill(0); curves.forEach(function(cv){ for (var k3=0;k3<n;k3++) tot[k3]+=cv[k3]; }); }
