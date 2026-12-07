@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
+/* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
 
 "use strict";
 /* ================================================================
@@ -2294,7 +2295,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
        muc tieu, khong doi duong >10 band. Tieu chi chap nhan chat nhu c10y: chi giu khi vua co objective
        cung rc thap hon vua khong lam RMS tho te di; neu khong dat thi giu nguyen tuyet doi. --- */
   if (nBands <= 10 && !skipSSz){
-    var c10z2 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 20, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
+    var c10z2 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 4, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
     ms += c10z2.ms;
     var o10z2 = aeSolveObjective(c10z2.bands, c10z2.total, errDb, weights, rc);
     if (o10z2 < pickObj && aeRmsLocal(c10z2.total) <= pickRms()){ pick = c10z2; pickObj = o10z2; }
@@ -2308,7 +2309,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
        c10y/c10z2: chi giu khi vua co objective cung rc thap hon vua khong lam RMS tho
        te di; neu khong dat thi giu nguyen tuyet doi. --- */
   if (nBands <= 10 && !skipSSz){
-    var c10z3 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 40, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
+    var c10z3 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 4, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
     ms += c10z3.ms;
     var o10z3 = aeSolveObjective(c10z3.bands, c10z3.total, errDb, weights, rc);
     if (o10z3 < pickObj && aeRmsLocal(c10z3.total) <= pickRms()){ pick = c10z3; pickObj = o10z3; }
@@ -2322,7 +2323,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
        objective cung rc thap hon vua khong lam RMS tho te di; neu khong dat thi
        giu nguyen tuyet doi. --- */
   if (nBands <= 10 && !skipSSz){
-    var c10z4 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 80, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
+    var c10z4 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 4, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
     ms += c10z4.ms;
     var o10z4 = aeSolveObjective(c10z4.bands, c10z4.total, errDb, weights, rc);
     if (o10z4 < pickObj && aeRmsLocal(c10z4.total) <= pickRms()){ pick = c10z4; pickObj = o10z4; }
@@ -2336,7 +2337,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
        co objective cung rc thap hon vua khong lam RMS tho te di; neu khong dat thi giu
        nguyen tuyet doi. --- */
   if (nBands <= 10 && !skipSSz){
-    var c10z5 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 160, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
+    var c10z5 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 4, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
     ms += c10z5.ms;
     var o10z5 = aeSolveObjective(c10z5.bands, c10z5.total, errDb, weights, rc);
     if (o10z5 < pickObj && aeRmsLocal(c10z5.total) <= pickRms()){ pick = c10z5; pickObj = o10z5; }
@@ -2350,7 +2351,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
        co objective cung rc thap hon vua khong lam RMS tho te di; neu khong dat thi giu
        nguyen tuyet doi. --- */
   if (nBands <= 10 && !skipSSz){
-    var c10z6 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 320, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
+    var c10z6 = aeSolveSingle(freqs, errDb, weights, nBands, pickLam, 4, rc, pickShelf, pick.bands, anchorShelf, 0.0009765625, fsv);
     ms += c10z6.ms;
     var o10z6 = aeSolveObjective(c10z6.bands, c10z6.total, errDb, weights, rc);
     if (o10z6 < pickObj && aeRmsLocal(c10z6.total) <= pickRms()){ pick = c10z6; pickObj = o10z6; }
