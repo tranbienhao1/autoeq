@@ -151,7 +151,8 @@ function rbjCoeffs(type, freq, gainDb, Q, fs, slopeS){
 var BAND_CC = [];
 function bandCoeffs(i, fs){
   var b = bands[i];
-  if(!b.on || b.gain===0) return { b0:1, b1:0, b2:0, a1:0, a2:0 };
+  /* (vòng tự động 07:08, hướng B — ÁP DỤNG, vá code): thu hẹp guard gain 0 chỉ còn 3 họ peaking/lowshelf/highshelf — rbjCoeffs đã trả identity cho 3 họ này ở gain 0 (CHAIN TASK #2 2026-11-13) và aeTotalCurve (js/03) cũng chỉ bỏ qua band gain 0 ở 3 họ đó; lowpass/highpass/bandpass/notch/allpass gain 0 có đáp tuyến thật (notch -271 dB @fc, LP -42,7 dB @10 kHz) nên phải đi qua rbjCoeffs. Trước đây guard blanket `b.gain===0` nuốt notch/pass gain 0 do aeRoonTypeSwap sinh (Q2 v224–v227), khiến UI/engine tàng hình band đã swap trong khi solver vẫn tính (lệch tới 42,2 dB, lab ROON0–ROON6 05:24 B). Cùng quy tắc áp cho totalDbAt/bandDbAt/gridTotalDb/buildFirTaps/lrCoeffsFor trong file này; đường peaking/shelf gain 0 giữ nguyên từng bit. Lab: hidden_files/run_20261207_0708_B/lab/. */
+  if(!b.on || (b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) return { b0:1, b1:0, b2:0, a1:0, a2:0 };
   var c = BAND_CC[i];
   if (c && c.fs===fs && c.type===b.type && c.freq===b.freq && c.gain===b.gain && c.q===b.q) return c.v;
   var v = rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
@@ -226,12 +227,13 @@ function psyCoeffsFast(fs){
 }
 
 function totalDbAt(freq, fs){
-  /* Band tắt hoặc gain = 0: bandCoeffs trả hệ số đồng nhất (identity) và
+  /* Band tắt hoặc gain = 0 ở 3 họ peaking/lowshelf/highshelf: bandCoeffs trả hệ số đồng nhất (identity) và
      biquadMagDb(identity) = 0 dB đúng tuyệt đối, nên bỏ qua không đổi tổng —
-     chỉ tránh đánh giá lượng giác thừa trong đường cập nhật. */
+     chỉ tránh đánh giá lượng giác thừa trong đường cập nhật. Band gain 0 ở lowpass/highpass/bandpass/notch/allpass
+     có đáp tuyến thật nên vẫn tính (vòng tự động 07:08, hướng B). */
   /* (vòng tự động 15:52, hướng B — ÁP DỤNG, vá code): hoist lượng giác ra khỏi vòng band — cw/sw/cw2/sw2 chỉ phụ thuộc (freq, fs) nên tính MỘT lần (lười, ở band hoạt động đầu tiên) rồi dùng lại cho mọi band, thay vì biquadMagDb tính lại cos/sin cho từng band tại cùng 1 tần số; biểu thức nr/ni/dr/di và phép log giữ nguyên từng toán hạng/thứ tự như biquadMagDb nên giống từng bit. Điều kiện bỏ qua band (on && gain!==0) và thứ tự cộng band 0..n-1 giữ nguyên; phần psycho giữ nguyên lời gọi. */
   var s=0, cw, sw, cw2, sw2, _td=false;
-  for(var i=0;i<bands.length;i++){ if(bands[i].on && bands[i].gain!==0){ if(!_td){ var w = 2*Math.PI*freq/fs; cw = Math.cos(w); sw = Math.sin(w); cw2 = 2*cw*cw - 1; sw2 = 2*sw*cw; _td=true; } var c = bandCoeffs(i,fs); var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2); var dr = 1 + c.a1*cw + c.a2*cw2, di = -(c.a1*sw + c.a2*sw2); s += 4.342944819032518*Math.log(Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)))); } }
+  for(var i=0;i<bands.length;i++){ if(bands[i].on && !(bands[i].gain===0 && (bands[i].type==="peaking" || bands[i].type==="lowshelf" || bands[i].type==="highshelf"))){ if(!_td){ var w = 2*Math.PI*freq/fs; cw = Math.cos(w); sw = Math.sin(w); cw2 = 2*cw*cw - 1; sw2 = 2*sw*cw; _td=true; } var c = bandCoeffs(i,fs); var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2); var dr = 1 + c.a1*cw + c.a2*cw2, di = -(c.a1*sw + c.a2*sw2); s += 4.342944819032518*Math.log(Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)))); } }
   /* Giai đoạn 3: cộng shelf loudness + notch cá nhân (hàm ở khối Psychoacoustics, nạp sau) */
   if (typeof PSY!=="undefined" && PSY && !PSY.bypassAll && typeof psychoDbAt==="function"){
     /* (vòng tự động 17:27, hướng B — ÁP DỤNG, vá code): inline vòng psycho vào totalDbAt dùng chung lượng giác đã tính — cw/sw/cw2/sw2 chỉ phụ thuộc (freq, fs) nên khi đã tính cho band thì dùng lại cho mọi section psycho, thay vì psychoDbAt tính lại cos/sin cho cùng (freq, fs); tổng psycho tích lũy riêng _ps=0 theo đúng thứ tự section 0..n-1 rồi cộng vào s một lần (s += _ps) nên thứ tự cộng và mọi double giống hệt đường gọi psychoDbAt cũ; điều kiện bỏ qua PSY_ID và biểu thức nr/ni/dr/di + phép log giữ nguyên từng toán hạng như psychoDbAt. */
@@ -243,7 +245,7 @@ function totalDbAt(freq, fs){
 }
 /* --- Mở rộng 2026-11-23 (vòng tự động 17:27, hướng B — ÁP DỤNG, vá code): Lượt nhóm B (sau A 17:24, ÁP DỤNG). File Drive tải về (fileId 1TAhnChBQPRlbsrMUOhq5ZF3tHWHGIvbi, sửa 17:25:55+07, 6.198.244 byte / 25.224 dòng, md5 c78020308ac4d096562ac9560b3daa52, version 254) khớp từng byte bản cục bộ (cmp IDENTICAL) — không có thay đổi ngoài; backup pre-download/pre-B lưu tại ~/workspace/autoeq/backups/*2026-11-23_1727*. Ứng viên B duy nhất: inline vòng psycho vào totalDbAt dùng chung lượng giác đã tính — cw/sw/cw2/sw2 chỉ phụ thuộc (freq, fs) nên khi đã tính cho band thì dùng lại cho mọi section psycho, thay vì psychoDbAt tính lại cos/sin cho cùng (freq, fs); tổng psycho tích lũy riêng _ps=0 theo đúng thứ tự section 0..n-1 rồi cộng vào s một lần (s += _ps) nên thứ tự cộng và mọi double giống hệt đường gọi psychoDbAt cũ; điều kiện bỏ qua PSY_ID và biểu thức nr/ni/dr/di + phép log giữ nguyên từng toán hạng như psychoDbAt. Lab Node trên hàm thật trích verbatim (extract.py + harness.js trong hidden_files/run_20261123_1727_B/, 2 lần chạy độc lập): parity 11054/11054 GIỐNG TỪNG BIT cả 2 lần (Object.is; gồm 8 cấu hình PSY × 6 bộ band × 23 tần số × 10 fs, cộng PSY undefined/null, band null ném đúng TypeError, thiếu psychoDbAt); tốc độ paired-median xen kẽ 15 vòng: lần 1 W1 totalDbAt (10 band + 7 psycho) 1,0464x (11/15), W2 control psycho-tắt 0,9848x trung tính-nhiễu, W3 0-band+psycho 1,0105x (9/15), W4 bypass 0,9998x trung tính, W5 sanity 1,0385x nhiễu; lần 2 W1 1,0370x (13/15), W2 1,0078x (8/15), W3 1,0176x (10/15), W4 0,9897x trung tính, W5 0,9705x nhiễu — cải thiện ổn định trên đường nóng W1 cả 2 lần, control đúng kỳ vọng. Kiểm chứng lại trên file đã vá (trích totalDbAt từ file mới so với backup pre-B): parity 396/396 GIỐNG TỪNG BIT. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. QA: 20/20 khối script node --check PASS, 55/55 token bảo vệ, 62/62 ID DOM, kết thúc đúng </html>, diff 2 hunk (vá totalDbAt + comment này). Headless Chrome vẫn bị chặn → QA trình duyệt đầy đủ chưa chạy được trong lượt này. Lượt kế: nhóm C. Lab: hidden_files/run_20261123_1727_B/. --- */
 /* --- Mở rộng 2026-11-23 (vòng tự động 15:52, hướng B — ÁP DỤNG, vá code): Lượt nhóm B (sau A 15:45, ÁP DỤNG). File Drive tải về (fileId 1TAhnChBQPRlbsrMUOhq5ZF3tHWHGIvbi, sửa 15:49:17+07, 6.179.084 byte / 25.188 dòng, md5 a15a125d18b77816ad56fd03c911a551, version 227) khớp từng byte bản cục bộ — không có thay đổi ngoài; backup pre-download/pre-insert lưu tại ~/workspace/autoeq/backups/*2026-11-23_0851_before.html (giờ UTC của máy ảo) và *2026-11-23_1552_pre-insert.html. Ứng viên B duy nhất: hoist lượng giác ra khỏi vòng band trong totalDbAt — cw/sw/cw2/sw2 chỉ phụ thuộc (freq, fs) nên tính MỘT lần (lười, ở band hoạt động đầu tiên) rồi dùng lại cho mọi band, thay vì biquadMagDb tính lại cos/sin cho từng band tại cùng 1 tần số; biểu thức nr/ni/dr/di và phép log giữ nguyên từng toán hạng/thứ tự như biquadMagDb, điều kiện bỏ qua band (on && gain!==0) và thứ tự cộng band 0..n-1 giữ nguyên nên giống từng bit theo cấu trúc; phần psycho giữ nguyên lời gọi psychoDbAt. Đây là đường nóng của computeAutoPre (golden-section ~43 lần gọi totalDbAt mỗi lần tính pre-amp), hover đồ thị và các readout tần số đơn. Lab Node trên hàm thật trích verbatim (extract.py + harness.js trong hidden_files/run_20261123_1552_B/, 2 lần chạy độc lập): parity 2258/2258 GIỐNG TỪNG BIT cả 2 lần (Object.is; gồm 0/1/10/20 band, lưới 241 điểm, biên 0/±0/NaN/±Infinity/subnormal/1e308, fs 0/âm/NaN/Infinity/8000..192000, psycho bật/tắt, band null ném đúng TypeError, band gain 0/tắt/loại lạ); tốc độ paired-median xen kẽ 15 vòng: lần 1 W1 hover10 1,3489x (15/15), W2 hover20 1,3599x (13/15), W3 golden43 1,3957x (15/15), W4 1band 1,0364x (14/15), W5 alloff 0,9918x trung tính; lần 2 W1 1,3981x (15/15), W2 1,4590x (15/15), W3 1,4144x (15/15), W4 1,0402x (15/15), W5 0,9923x trung tính — cải thiện ổn định trên mọi workload có band hoạt động cả 2 lần. Kiểm chứng lại trên file đã vá (trích totalDbAt từ file mới so với backup pre-insert): parity 4980/4980 GIỐNG TỪNG BIT. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. QA: 21/21 khối script node --check PASS, 61/61 hàm bảo vệ, 62/62 ID DOM, kết thúc đúng </html>, diff 2 hunk (vá totalDbAt + comment này). Headless Chrome vẫn bị chặn (Hatch WebGL) → QA trình duyệt đầy đủ gần nhất vẫn 23:37 ngày 2026-11-11 (55/57 pass, aeV3 468/482 ms < 500 ms). Lượt kế: nhóm C. Lab: hidden_files/run_20261123_1552_B/. --- */
-function bandDbAt(i, freq, fs){ return (bands[i].on && bands[i].gain!==0) ? biquadMagDb(bandCoeffs(i,fs), freq, fs) : 0; }
+function bandDbAt(i, freq, fs){ return (bands[i].on && !(bands[i].gain===0 && (bands[i].type==="peaking" || bands[i].type==="lowshelf" || bands[i].type==="highshelf"))) ? biquadMagDb(bandCoeffs(i,fs), freq, fs) : 0; } /* (vòng tự động 07:08, hướng B): guard gain 0 chỉ 3 họ peaking/shelf, như bandCoeffs. */
 
 /* ---------------- Cache đáp tuyến trên lưới log cố định ----------------
    Quét pre-amp (241 điểm) và lớp EQ tổng của đồ thị (881 điểm) dùng cùng họ
@@ -614,7 +616,7 @@ function gridTotalDb(N, fs){
          vi moi lan goi chi tinh lai 1 band (lab 2026-11-07 B1/B3). Voi
          arr = null, band OFF/gain 0 luon nhan mang 0 moi; cac truong hop
          dung truoc day (band ON, band gain 0 o dau chuoi) bit-identical. */
-      var arr = null, cc = (b.on && b.gain !== 0) ? bandCoeffs(i, fs) : null;
+      var arr = null, cc = (b.on && !(b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) ? bandCoeffs(i, fs) : null; /* (vòng tự động 07:08, hướng B): guard gain 0 chỉ 3 họ peaking/shelf, như bandCoeffs. */
       if (cc && typeof wasmBandMagDbArray === "function"){ try { arr = wasmBandMagDbArray(cc, N, fs); } catch (e) { arr = null; } }
       if (!arr){
         var _gf = GRID_FREQ_CACHE[N];
@@ -946,7 +948,7 @@ function buildFirTaps(fs, L){
     var _refs = new Array(_nB);
     for (var _ci = 0; _ci < _nB; _ci++){
       var _b = bands[_ci];
-      _refs[_ci] = (_b.on && _b.gain !== 0) ? bandCoeffs(_ci, fs) : null;
+      _refs[_ci] = (_b.on && !(_b.gain===0 && (_b.type==="peaking" || _b.type==="lowshelf" || _b.type==="highshelf"))) ? bandCoeffs(_ci, fs) : null; /* (vòng tự động 07:08, hướng B): guard gain 0 chỉ 3 họ peaking/shelf, như bandCoeffs. */
     }
     /* (vòng tự động 09:54, hướng B — ÁP DỤNG, vá code): dùng psyCoeffsFast thay cho psychoCoeffs trong fingerprint memoize của buildFirTaps (và thân hàm) — psychoCoeffs dựng chuỗi khóa (nối chuỗi + join, ~0,94 µs/lần đo single-realm) mỗi lần gọi kể cả khi trúng cache PSY_CC, trong khi psyCoeffsFast so fingerprint trạng thái PSY bằng === từng trường và trả lại đúng mảng đã cache; mọi trường hợp khác rơi về psychoCoeffs gốc nguyên vẹn (kể cả NaN tự trượt fingerprint, cur chuẩn hoá, lỗi ném) nên taps GIỐNG TỪNG BIT theo cấu trúc. Đây là điểm gọi buildFirTaps chưa được phủ bởi fingerprint 08:24 (totalDbAt/gridTotalDb). Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_0954_B/lab/, 2 lần bench độc lập): parity 384/384 GIỐNG TỪNG BIT (Object.is/Buffer taps; gồm 0/1/10/20 band × psycho bật/tắt × fs 44100/48000/96000/0/NaN × L 0/1/255/511/1023/4097, cache-hit identity, mutate psycho/band, null-band ném đúng TypeError, NaN-cur, bypassAll); tốc độ single-realm paired-median xen kẽ 21 vòng: psyCoeffsFast vs psychoCoeffs lần 1 39,22× thắng 21/21, lần 2 40,14× thắng 21/21; fingerprint buildFirTaps (bandCoeffs loop + psycho) lần 1 4,56× thắng 21/21, lần 2 4,76× thắng 21/21 — tiết kiệm ~0,85 µs/lần gọi hit. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
     var _psyRef = (typeof PSY !== "undefined" && PSY && !PSY.bypassAll && typeof psychoDbAt === "function") ? psyCoeffsFast(fs) : null;
@@ -959,7 +961,7 @@ function buildFirTaps(fs, L){
   } catch (e) {}
   var N=4096, re=new Float64Array(N), im=new Float64Array(N), k, f, i;
   var nB=bands.length, cc=new Array(nB), act=new Array(nB);
-  for (i=0;i<nB;i++){ act[i]=bands[i].on && bands[i].gain!==0; cc[i]=act[i]?bandCoeffs(i,fs):null; }
+  for (i=0;i<nB;i++){ act[i]=bands[i].on && !(bands[i].gain===0 && (bands[i].type==="peaking" || bands[i].type==="lowshelf" || bands[i].type==="highshelf")); cc[i]=act[i]?bandCoeffs(i,fs):null; } /* (vòng tự động 07:08, hướng B): guard gain 0 chỉ 3 họ peaking/shelf, như bandCoeffs. */
   var hasPsy=(typeof PSY!=="undefined" && PSY && !PSY.bypassAll && typeof psychoDbAt==="function");
   var psyCs = hasPsy ? psyCoeffsFast(fs) : null; /* hoist: 1 lan/goi thay vi 2049 lan trong psychoDbAt; vòng tự động 09:54 hướng B: psyCoeffsFast thay psychoCoeffs (xem comment fingerprint phía trên) */
   /* (vong tu dong 04:24, huong B): loc san mang he so dang hoat dong MOT lan truoc vong k (2049 diem) — actCc/psyAct giu nguyen thu tu band/section goc nen day nhan lin giong tung bit; vong trong khong con kiem tra act[i]/PSY_ID va doc cc[i] theo chi so thưa. */
@@ -3117,7 +3119,7 @@ function lrCoeffsFor(store, fs){
   var out=[];
   for (var i=0;i<store.length;i++){
     var b=store[i];
-    if (!b.on || b.gain===0) out.push({ b0:1, b1:0, b2:0, a1:0, a2:0 });
+    if (!b.on || (b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) out.push({ b0:1, b1:0, b2:0, a1:0, a2:0 }); /* (vòng tự động 07:08, hướng B): guard gain 0 chỉ 3 họ peaking/shelf, như bandCoeffs. */
     else out.push(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs));
   }
   return out;
