@@ -1,6 +1,7 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
 /* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
 /* V-P2a accept check 1 lần gọi — vòng tự động 01:04 2026-12-08, nhóm A (v233): trong nmBand, accept check chỉ tính objective(bi,b) lần 2 khi best khác band hiện tại theo giá trị (freq/gain/q); khi bằng nhau tái dùng v1 — objective thuần theo giá trị trial nên bit-identical (NaN thì === sai, vẫn tính đủ 2 lần như cũ). Đính chính SPEC §2.2: SPEC viết `best===b` (tham chiếu) nhưng toBand() luôn trả object mới nên tham chiếu không bao giờ bằng; tỉ lệ 56,0%/28,6%/16,5% trong lab SPEC đo bằng so sánh giá trị và patch dùng đúng điều kiện đó. Lab hidden_files/run_20261208_0103_vp2a/. */
+/* V-P2b skip điểm W=0 trong objectiveS — vòng tự động 01:44 2026-12-08, nhóm A (v234): skip cặp điểm khi cả 2 W đúng 0 kèm guard Number.isFinite + |errDb|/|nmBase|<1e150 + tỉ số log hữu hạn >0 (bẫy 0×NaN=NaN và zero notch trên điểm lưới; xem comment dài trong objectiveS). Hoist _num/_den/_r giữ nguyên từng phép toán nên đường không-skip bit-identical. Lab hidden_files/run_20261208_0142_vp2b/. */
 
 "use strict";
 /* ================================================================
@@ -950,21 +951,27 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     var C1=freqs._cw, S1=freqs._sw, C2=freqs._cw2, S2=freqs._sw2;
     /* (vong tu dong 00:24, huong A - AP DUNG, va code): unroll x2 vong diem cua objectiveS trong aeSolveSingle - moi lan lap xu ly 2 diem chan lien tiep (k2 va k2+2) voi dung thu tu cong s (s+=diem k2 roi s+=diem k2+2, dung toan hang/bieu thuc nhu ban goc), phan du (chi so chan cuoi khi n le) xu ly bang vong rieng cung thu tu; moi so double cua s GIONG TUNG BIT theo cau truc ke ca NaN/Infinity/-0/mang thua; chi giam chi phi dieu khien vong (tang chi so/so sanh/nhanh) tren duong nong cua NM. Khong tham chieu bien ngoai moi (chi b0..a2/C1/S1/C2/S2/nmBase/errDb/W/n da co trong AE_WORKER_SRC) nen parity Worker giu nguyen. Lab Node tren ham that trich verbatim (extract2.py + harness.js + bench.js trong hidden_files/run_20261128_0024_A/lab/, 2 lan bench doc lap): parity 203/203 ca GIONG TUNG BIT (Object.is sau tren bands/total/fixedPoint; gom 10/20 band lanh/am, contBands, anchor/stepScale, null-mid, W=0/NaN/am/thua, err NaN/Infinity/cuc doan, fs 44100/96000/0/NaN/22050/Infinity, n=0/1/2/3/5/9/240/241, freqs NaN/Infinity, nBands 2/3, 30 fuzz, determinism); toc do paired-median xen ke 15 vong tren toan aeSolveSingle: lan 1 cold10-smooth 1,0771x (9/15), cold10-jag 1,0719x (10/15), cold20-smooth 1,0750x (11/15); lan 2 1,0697x (12/15), 1,0393x (13/15), 1,0640x (10/15) - cai thien on dinh moi workload ca 2 lan. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
     var s=0;
+    /* V-P2b (SPEC plain-opt §2.3) — skip cặp điểm W=0 trong objectiveS: khi cả 2 trọng số đúng 0 thì mỗi số hạng đóng góp đúng +0 (0×e², e hữu hạn, e² hữu hạn) nên bỏ qua giữ s giống từng bit (s+=+0 là đồng nhất kể cả s=-0/NaN/±Inf). Guard bắt buộc vì bẫy 0×NaN=NaN: chỉ skip khi (a) W đúng 0 cả 2 điểm, (b) errDb/nmBase hữu hạn và |.|<1e150 cả 2 điểm — khi đó |e|<2e150+|cv|, e²<~4e300 hữu hạn, (c) tỉ số log _r=_num/_den hữu hạn và >0 cả 2 điểm — khi đó cv=log(_r)×4,34 hữu hạn (|cv|≤~3234; _r≤0/±Inf xảy ra khi trial là notch/lowpass có zero đúng trên điểm lưới — Roon trial chạy qua objectiveS nên phải kiểm tra, không giả định). Không đủ 1 điều kiện → tính đủ như cũ. Hoist _num/_den/_r giữ nguyên từng phép toán theo đúng thứ tự nên đường không-skip bit-identical. */
     for (var k2=0;k2+2<n;k2+=4){
+      var k2b = k2+2;
       var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
       var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
-      var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
-      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
-      var k2b = k2+2;
       var nr2 = b0 + b1*C1[k2b] + b2*C2[k2b], ni2 = b1*S1[k2b] + b2*S2[k2b];
       var dr2 = 1 + a1*C1[k2b] + a2*C2[k2b], di2 = a1*S1[k2b] + a2*S2[k2b];
-      var cv2 = Math.log((nr2*nr2+ni2*ni2)/Math.max(1e-30, dr2*dr2+di2*di2))*4.342944819032518;
+      var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
+      var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
+      if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
+      var cv = Math.log(_r)*4.342944819032518;
+      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+      var cv2 = Math.log(_r2)*4.342944819032518;
       var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
     }
     for (var k2r=k2;k2r<n;k2r+=2){
       var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
       var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
-      var cvr = Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir2*dir2))*4.342944819032518;
+      var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
+      if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
+      var cvr = Math.log(_rr)*4.342944819032518;
       var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
     }
     var reg=0;
