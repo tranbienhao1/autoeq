@@ -5127,6 +5127,43 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
   }
   return { bands:pick.bands, total:pick.total, ms:ms, swaps:(pick.swaps||[]) };
 }
+/* V-CF1b (vong tu dong 04:08 08/12/2026, Roon Q2 G1full buoc 3/4): fallback B2CF-strict
+   + gate G1full (SPEC hidden_files/run_20261207_2103_vcf2/SPEC.md §2h, §5; lab probe
+   V-CF2 hidden_files/run_20261208_0212_vcf2lab/; nguoi dung chot G1full 03:14 08/12).
+   aeCfMetrics: M0/M2/M3 tren cung luoi solver 1/24-oct — M0 = RMS khong trong so
+   20 Hz–10 kHz, M2 = RMS co trong so W tren toan luoi 20 Hz–20 kHz
+   (= sqrt(SigmaW.e^2/SigmaW), nhu V-M1), M3 = RMS khong trong so 10–20 kHz.
+   Vong cong don duy nhat nhung moi bo tich luy cong theo dung thu tu tang dan
+   nhu 3 vong rieng cua bench lab (metricsFor) nen tung metric GIONG TUNG BIT
+   voi oracle lab; khong dung aeRms (nhan mang residual, khac chu ky).
+   aeSolveCF2: plain truoc; Roon TAT -> tra plain tung bit (gate khong chay);
+   Roon BAT + nB<=10: chi chay B2 khi M3plain >= 5 dB (gate G1 dong -> plain);
+   Roon BAT + nB>10: luon chay B2 (full B2CF 20/31b, khong gate vi khong co cong
+   aeV3 o duong nay); giu B2 chi khi dM2 < -0,005 dB VA dM0 <= +0,005 dB (strict
+   chot 21:03 07/12), nguoc lai fallback plain tung bit. Tra nguyen ven object
+   plain hoac B2 (cung dang {bands,total,ms[,swaps]} nhu aeSolve/aeSolveB2) nen
+   aeComputeFinish khong doi. Main-thread only — Worker/EQ-max seeded o V-CF1c. */
+function aeCfMetrics(err, total, W, fr){
+  var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
+  for (var i=0;i<err.length;i++){
+    var e = err[i]-total[i], f = fr[i];
+    if (f>=20 && f<=10000){ s0+=e*e; c0++; }
+    var w = W[i]; ss2+=w*e*e; sw2+=w;
+    if (f>=10000 && f<=20000){ s3+=e*e; c3++; }
+  }
+  return { m0: c0?Math.sqrt(s0/c0):0, m2: sw2?Math.sqrt(ss2/sw2):0, m3: c3?Math.sqrt(s3/c3):0 };
+}
+function aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial){
+  var plain = aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands);
+  if (!roonTrial) return plain;
+  var mPl = aeCfMetrics(errDb, plain.total, weights, freqs);
+  var nBeff = (seedBands && seedBands.length) ? seedBands.length : nBands;
+  if (nBeff <= 10 && mPl.m3 < 5) return plain;
+  var b2 = aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, true);
+  var mB2 = aeCfMetrics(errDb, b2.total, weights, freqs);
+  if (mB2.m2 - mPl.m2 < -0.005 && mB2.m0 - mPl.m0 <= 0.005) return b2;
+  return plain;
+}
 /* --- H14 (TASK #21, vong tu dong 2026-11-15, truc A, P1 — H13 dang A da chot "lam ca 3" 19:02 15/11):
    aeSolveSeeded = aeSolve chay tu seedBands (thiet ke lab TASK #17): seed = PEQ 10 band giu nguyen thu tu/type
    + 2 band peaking gain 0, q 1.1 tai 2 vi tri luoi mac dinh xa nhat (log2) so voi 10 tan so hien co (aeBuildSeed12).
@@ -5982,11 +6019,11 @@ function aeComputeFinish(prep, S, res, fs){
 function aeComputeOnce(prep, targetId, adj, nB, preserve, fs){
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
   var S = aeComputeSetup(prep, targetId, adj, preserve);
-  /* V-CF1a (vong tu dong 03:26 08/12/2026, Roon Q2 G1full): Roon BAT -> giai bang
-     aeSolveB2 (trial doi loai trong solve); Roon TAT -> aeSolve goc (bit-identical).
-     Chi ha tang trial — chua gate/fallback (V-CF1b), chua Worker/EQ-max (V-CF1c). */
-  var res = S.roon ? aeSolveB2(AE.freqs, S.err, S.W, nB, undefined, fsv, undefined, true)
-                   : aeSolve(AE.freqs, S.err, S.W, nB, undefined, fsv);
+  /* V-CF1b (vong tu dong 04:08 08/12/2026, Roon Q2 G1full buoc 3/4): Roon BAT ->
+     aeSolveCF2 (plain -> gate G1 o 10 band / full B2CF o 20-31 band -> pick strict
+     +0,005); Roon TAT -> aeSolveCF2 tra plain tung bit (gate khong chay).
+     Thay the goi aeSolveB2 truc tiep cua V-CF1a; chua Worker/EQ-max (V-CF1c). */
+  var res = aeSolveCF2(AE.freqs, S.err, S.W, nB, undefined, fsv, undefined, S.roon);
   return aeComputeFinish(prep, S, res, fsv);
 }
 /* Đường bất đồng bộ cho pipeline chính (2026-10-31): phần Setup/Finish chạy
