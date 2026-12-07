@@ -435,11 +435,19 @@ var QA_TEST_BANDS = [
    mutation test, chạy toàn bộ QA + báo cáo tổng hợp.
    ================================================================ */
 function qaThdN(levelDb, fs){
-  var N = 24000, amp = Math.pow(10, levelDb/20), w = 2*Math.PI*1000/fs, i;
+  /* (vòng tự động 13:31, hướng B): a0 4096 → 32768 mẫu, N 24000 → 96000 —
+     cửa sổ đo cũ [4096, 24000) nhiễm dư âm khởi động của band peaking boost
+     f<100 Hz (tau ≈ Q·A/(π·f₀); band 20 Hz +6 dB Q1,83 còn ~13% biên độ ở
+     mẫu 4096) nên THD+N đọc sai méo steady-state (HD600×jm1 −68,18 dB).
+     Cửa sổ mới bỏ qua 0,68 s đầu, đo 2 s @48 kHz: mọi case hội tụ ~−238 dB
+     (probe hidden_files/run_20261207_1258_thdn_probe/lab/). Không đổi
+     công thức LSQ, không đổi chuỗi qaChain — chỉ đổi cửa sổ đo; số THD+N
+     lịch sử đều tốt lên mạnh sau sửa này. */
+  var N = 96000, amp = Math.pow(10, levelDb/20), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
   for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i);
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
-  var y = out[0], a0 = 4096;
+  var y = out[0], a0 = 32768;
   /* Bình phương tối thiểu: khớp y ≈ A·cos(wn) + B·sin(wn) + C trên cửa sổ đo */
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0;
   for (i = a0; i < N; i++){
@@ -1200,7 +1208,7 @@ function qaRunSuite(){
   var t20 = qaThdN(-20, fs);
   row("THD+N — tone 1 kHz ở −20 dBFS qua toàn chuỗi DSP", "méo do hệ thống thêm vào < −140 dB so với fundamental khi EQ phẳng",
     "THD+N đo được: " + t20.thdnDb.toFixed(1) + " dB · phần dư tuyệt đối: " + t20.residDbfs.toFixed(1) + " dBFS RMS",
-    t20.thdnDb < -140, "EQ phẳng · psycho tắt · crossfeed tắt · limiter BẬT (−1.0 dBTP) · khớp bình phương tối thiểu tại 1 kHz trên 0.5 s tín hiệu đã xử lý bởi bản sao chuỗi DSP");
+    t20.thdnDb < -140, "EQ phẳng · psycho tắt · crossfeed tắt · limiter BẬT (−1.0 dBTP) · khớp bình phương tối thiểu tại 1 kHz trên 2 s tín hiệu đã xử lý bởi bản sao chuỗi DSP (v231: bỏ qua 0,68 s đầu để loại dư âm khởi động band trầm)");
   var t1 = qaThdN(-1, fs);
   row("THD+N — tone 1 kHz ở −1 dBFS (limiter chạm trần)", "méo vẫn < −40 dB khi limiter bắt đầu làm việc tại trần −1.0 dBTP",
     "THD+N đo được: " + t1.thdnDb.toFixed(1) + " dB · phần dư tuyệt đối: " + t1.residDbfs.toFixed(1) + " dBFS RMS",
