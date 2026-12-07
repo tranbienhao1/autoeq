@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 08-qa.js (nguon: khoi script L20089, L20485 cua ban 1 file) */
+/* (vong tu dong 07:53, huong B: thu hep guard gain-0 trong qaCoeffsFor chi con 3 ho peaking/lowshelf/highshelf — band Roon-swapped notch/lowpass/highpass/bandpass/allpass gain 0 nay di qua rbjCoeffs trong chuoi QA ngoai tuyen (qaCascade/qaThdN/qaChain/IR); duong peak/shelf gain 0 + fixture QA giu nguyen bit-identical.) */
 
 "use strict";
 /* ================================================================
@@ -272,7 +273,8 @@ var QA_ID = { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
 function qaCoeffsFor(bandList, fs, opts){
   opts = opts || {};
   var list = bandList.map(function(b){
-    return (!b.on || b.gain === 0) ? QA_ID : rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
+    /* (vòng tự động 07:53, hướng B): thu hẹp guard gain 0 chỉ còn 3 họ peaking/lowshelf/highshelf — cùng quy tắc v228 (js/01 bandCoeffs) và v229 (js/07 geqBandDbAt); notch/lowpass/highpass/bandpass/allpass gain 0 có đáp tuyến thật nên đi qua rbjCoeffs (đã trả identity cho peak/shelf gain 0, tham số không hữu hạn và loại lạ). Trước đây guard blanket nuốt band Roon-swapped gain 0 trong chuỗi QA ngoại tuyến (qaCascade/qaThdN/qaChain/IR), khiến đo THD+N/null/IR sai trong khi solver vẫn tính đúng. Lab: hidden_files/run_20261207_0753_B/lab/. */
+    return (!b.on || (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf"))) ? QA_ID : rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
   });
   if (opts.mutate){ var m = list[5], s = Math.pow(10, 0.5/20); list[5] = { b0: m.b0*s, b1: m.b1*s, b2: m.b2*s, a1: m.a1, a2: m.a2 }; }
   if (opts.psycho && typeof psychoCoeffs === "function") psychoCoeffs(fs).forEach(function(c){ list.push(c); });
