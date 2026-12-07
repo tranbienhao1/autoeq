@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
+/* (vong tu dong 07:42, huong D: thu hep guard gain-0 trong geqBandDbAt + geqFit chi con 3 ho peaking/lowshelf/highshelf — band Roon-swapped notch/lowpass/highpass/bandpass gain 0 nay hien dung tren duong xuat GEQ; gain NaN/null/undefined van bo qua nhu cu; parity bit-identical tren duong doi chung.) */
 /* (vòng tự động 19:12, 31band Phase 2 P2.2 — share v3: shareStateString them field b31 khi bandCount===31 (link 10/20 giu 20 field, ban cu doc duoc; link 31 thanh 21 field); shareParseState chap nhan 20/21 field, bandCount chi nhan 31 khi co b31 di kem; link cu decode bit-identical.) */
 
 "use strict";
@@ -1912,7 +1913,9 @@ var GEQ_SETS = {
          8000, 10000, 12500, 16000, 20000]
 };
 function geqBandDbAt(b, freq, fs){
-  if (!b || b.on === false || !b.gain) return 0;
+  if (!b || b.on === false || (!b.gain && b.gain !== 0)) return 0;
+  /* (vong tu dong 07:42, huong D): chi bo qua gain 0 o 3 ho peaking/lowshelf/highshelf — notch/lowpass/highpass/bandpass/allpass gain 0 co dap ung that (rbjCoeffs tra he so that, chi tra identity cho peak/shelf gain 0 hoac tham so khong huu han); gain NaN/null/undefined van bo qua nhu cu. Quy tac nay giong v228 bandCoeffs/totalDbAt/gridTotalDb (js/01) va aeTotalCurve (js/03). Band Roon-swapped mang gain 0 theo cau tao (aeRoonTypeSwap) nay hien dung tren duong xuat GEQ. */
+  if (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf")) return 0;
   return biquadMagDb(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs), freq, fs);
 }
 function geqTargetDb(bands, freq, fs){
@@ -1993,11 +1996,11 @@ function geqFit(bands, fixedFreqs, fs){
   var grid = aeGridFreqs(), m = fixedFreqs.length, i, j, g;
   var AtA = [], AtY = [];
   for (i = 0; i < m; i++){ AtA.push(new Array(m).fill(0)); AtY.push(0); }
-  /* (vòng tự động 01:54, hướng A - H1): hoist rbjCoeffs ra khỏi vòng lưới — hệ số chỉ phụ thuộc (type,freq,gain,q,fs), không phụ thuộc tần số lưới; điều kiện bỏ qua là đúng biểu thức của geqBandDbAt (!b || b.on===false || !b.gain); thứ tự cộng i=0..n-1 không đổi nên targets giống từng bit. Lab 2 lần chạy: 8/8 cấu hình giống từng bit, nhanh hơn 1,63x-3,12x. */
+  /* (vòng tự động 01:54, hướng A - H1): hoist rbjCoeffs ra khỏi vòng lưới — hệ số chỉ phụ thuộc (type,freq,gain,q,fs), không phụ thuộc tần số lưới; điều kiện bỏ qua là đúng biểu thức của geqBandDbAt (thu hẹp gain-0 chi 3 ho peak/shelf, vong tu dong 07:42 huong D); thứ tự cộng i=0..n-1 không đổi nên targets giống từng bit. Lab 2 lần chạy: 8/8 cấu hình giống từng bit, nhanh hơn 1,63x-3,12x. */
   var co = new Array(bands.length);
   for (i = 0; i < bands.length; i++){
     var _b = bands[i];
-    co[i] = (!_b || _b.on === false || !_b.gain) ? null : rbjCoeffs(_b.type, _b.freq, _b.gain, _b.q, fs);
+    co[i] = (!_b || _b.on === false || (!_b.gain && _b.gain !== 0) || (_b.gain === 0 && (_b.type === "peaking" || _b.type === "lowshelf" || _b.type === "highshelf"))) ? null : rbjCoeffs(_b.type, _b.freq, _b.gain, _b.q, fs);
   }
   var targets = new Array(grid.length).fill(0);
   var _gwFast = fixedFreqs.length >= 2 && grid.length > 0 && fixedFreqs[0] > 0;
