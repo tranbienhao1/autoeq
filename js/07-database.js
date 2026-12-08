@@ -3621,7 +3621,9 @@ function expRoon(){
   var blob = irWavBlob(built.taps, fs, meta);
   var name = expSlug(meta.headphone) + "_roon-convolution_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
-  $("expMsg").textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được) · Trễ " + irLatencyMs("min", N, fs, 0).toFixed(2) + " ms";
+  var dAb = irAbErr(src.bands, src.preamp, fs, N, "min", 0); /* Q3-B2 (v242): Δ IR-vs-PEQ thật, lab Q3-B1; cảnh báo khi max > 0,01 dB (ngưỡng strict Q2-gate, ngang nhiễu đầu vào) */
+  $("expMsg").textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được) · Trễ " + irLatencyMs("min", N, fs, 0).toFixed(2) + " ms" +
+    " · IR≈PEQ Δ RMS " + dAb.rms.toFixed(3) + " dB / max " + dAb.max.toFixed(3) + " dB" + (dAb.max > 0.01 ? " — cảnh báo: sai số >0,01 dB, cân nhắc tăng taps / giảm fs" : "");
 }
 expMetaLine();
 
@@ -3665,6 +3667,52 @@ function p5IrMaxErr(bandList, pre, fs, N, phase, mixA){
     if (Math.abs(magDb - tgt) > maxE) maxE = Math.abs(magDb - tgt);
   });
   return maxE;
+}
+/* Q3-B2 (v242): Δ IR-vs-PEQ thật (RMS + max, dB) trên lưới 1/24-oct
+   20 Hz–20 kHz — đáp tuyến IR từ FFT trực tiếp của taps (nội suy tuyến
+   tính theo dB giữa 2 bin kề) so với PEQ giải tích dbBandDbC + pre +
+   gainDb (chuẩn hoá đỉnh ≤0,99). Lab Q3-B1: P5_GOLDEN 32768 min @48k
+   RMS 0,000003 / max 0,000012 dB; HD600 4096 min @48k max 0,1370 dB,
+   @192k max 1,1847 dB — Δ phân biệt rành mạch combo tốt/xấu, hiển thị
+   trong #expMsg khi xuất IR cho Roon (expRoon). LƯU Ý: KHÔNG dùng
+   p5IrMaxErr làm số hiển thị — p5 là cận trên bi quan do nhiễu sweep
+   ở tần số thấp (sàn ~0,005 dB @48k, tới ~0,14 dB @192k/HD600);
+   p5IrMaxErr giữ nguyên chỉ cho QA cũ. */
+var IRAB_M = 131072;
+function irAbErr(bandList, pre, fs, N, phase, mixA){
+  var built = irBuild(bandList, pre, fs, N, phase, mixA);
+  var taps = built.taps;
+  var hr = new Float64Array(IRAB_M), hi = new Float64Array(IRAB_M);
+  for (var n = 0; n < N; n++) hr[n] = taps[n];
+  fft(hr, hi, false);
+  var magDb = new Float64Array(IRAB_M / 2 + 1);
+  for (var k = 0; k <= IRAB_M / 2; k++) magDb[k] = 10 * Math.log10(hr[k] * hr[k] + hi[k] * hi[k]);
+  var cc = dbBandCoeffs(bandList, fs);
+  var sumSq = 0, sumSq16 = 0, cnt = 0, cnt16 = 0;
+  var max = 0, max16 = 0, fMax = 0, fMax16 = 0;
+  AE.freqs.forEach(function(f){
+    if (f < 20 || f > 20000) return;
+    var x = f * IRAB_M / fs; /* fractional bin */
+    var k0 = Math.floor(x), frac = x - k0;
+    if (k0 < 0) k0 = 0;
+    if (k0 >= IRAB_M / 2) k0 = IRAB_M / 2 - 1;
+    var ir = magDb[k0] * (1 - frac) + magDb[k0 + 1] * frac;
+    var peq = dbBandDbC(cc, f, fs) + pre + built.gainDb;
+    var e = Math.abs(ir - peq);
+    sumSq += e * e; cnt++;
+    if (e > max){ max = e; fMax = f; }
+    if (f <= 16000){
+      sumSq16 += e * e; cnt16++;
+      if (e > max16){ max16 = e; fMax16 = f; }
+    }
+  });
+  return {
+    rms: Math.sqrt(sumSq / cnt),
+    max: max, fMax: +fMax.toFixed(1),
+    rms16: Math.sqrt(sumSq16 / cnt16),
+    max16: max16, fMax16: +fMax16.toFixed(1),
+    gainDb: built.gainDb, n: cnt
+  };
 }
 $("btnP5Verify").addEventListener("click", function(){
   var PASS = '<span class="pass">ĐẠT</span>', FAIL = '<span class="fail">CHƯA ĐẠT</span>';
@@ -3752,8 +3800,11 @@ $("btnP5Verify").addEventListener("click", function(){
     var blob6 = irWavBlob(built6.taps, 48000, meta6);
     var roonOk = built6.taps.length === 4096 && built6.taps.every(function(t){ return isFinite(t); })
       && blob6.type === "audio/wav" && blob6.size > 4096 * 8;
-    var ok6 = camOk && qudOk && roonOk;
-    $("p5V6").textContent = "CamillaDSP: filters/pipeline/Biquad/Peaking/Gain pre-amp -3.50 dB, du 5 band (" + (camOk ? "dung" : "SAI") + ") · Qudelix 12 band -> " + qudFilters + " Filter + canh bao (" + (qudOk ? "dung" : "SAI") + ") · Roon IR: 4096 taps, finite, WAV " + blob6.size + " byte (" + (roonOk ? "dung" : "SAI") + ")";
+    var abGold = irAbErr(gsrc6.bands, gsrc6.preamp, 48000, 32768, "min", 0); /* Q3-B2 (v242): Δ IR-vs-PEQ thật — golden 32768 min phải ≈0; fixture shelf trầm mạnh ở 4096 taps phải vượt ngưỡng 0,01 dB để chắc hàm phát hiện combo xấu (lab Q3-B1/B2: golden RMS 0,000003/max 0,000012 dB; shelf 31 Hz +12 dB 4096 min max 0,0281 dB) */
+    var abHarsh = irAbErr([{ type: "lowshelf", freq: 31, gain: 12, q: 0.707, on: true }, { type: "peaking", freq: 1000, gain: 3, q: 1.41, on: true }], -12.5, 48000, 4096, "min", 0);
+    var abOk = abGold.rms < 0.001 && abGold.max < 0.01 && abHarsh.max > 0.01;
+    var ok6 = camOk && qudOk && roonOk && abOk;
+    $("p5V6").textContent = "CamillaDSP: filters/pipeline/Biquad/Peaking/Gain pre-amp -3.50 dB, du 5 band (" + (camOk ? "dung" : "SAI") + ") · Qudelix 12 band -> " + qudFilters + " Filter + canh bao (" + (qudOk ? "dung" : "SAI") + ") · Roon IR: 4096 taps, finite, WAV " + blob6.size + " byte (" + (roonOk ? "dung" : "SAI") + ") · IR≈PEQ Δ: golden 32768 min RMS " + abGold.rms.toFixed(3) + " / max " + abGold.max.toFixed(3) + " dB (" + ((abGold.rms < 0.001 && abGold.max < 0.01) ? "dung" : "SAI") + ") · shelf trầm 4096 taps max " + abHarsh.max.toFixed(3) + " dB (" + (abHarsh.max > 0.01 ? "dung" : "SAI") + ")";
     $("p5V6Ok").innerHTML = ok6 ? PASS : FAIL;
   } catch (e) { $("p5V6").textContent = "lỗi: " + e.message; $("p5V6Ok").innerHTML = FAIL; }
   /* --- V7: EasyEffects + Pro-Q + URL chia sẻ + QR (v2) --- */
