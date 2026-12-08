@@ -3558,6 +3558,16 @@ function irMixSync(){
   var o = $("irMixOut");
   if (o) o.textContent = p + "%" + (p === 0 ? " (= Minimum Phase)" : (p === 100 ? " (≈ Linear Phase)" : (p === 50 ? " (cân bằng)" : "")));
 }
+/* Q3-C1 (v241): độ trễ khối (bulk delay) của IR, ms — lin: N/2 mẫu, mix:
+   alpha * N/2 mẫu (alpha = irMixPct()/100), min: 0 mẫu. Lab Q3-C đo trọng
+   tâm năng lượng trên P5_GOLDEN: centroid lin = đúng N/2 mẫu mọi N/fs
+   (2048.000 @4096, 32768.000 @65536), mix a=0,5 = N/4 mẫu, min ~0,18 mẫu;
+   công thức (N-1)/2 lệch nửa mẫu (0,0104 ms @48k) nên KHÔNG dùng. */
+function irLatencyMs(phase, N, fs, mixPct){
+  if (phase === "lin") return (N / 2 / fs) * 1000;
+  if (phase === "mix") return (irMixAlpha(mixPct / 100) * N / 2 / fs) * 1000;
+  return 0;
+}
 function expIr(phase){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
@@ -3571,7 +3581,8 @@ function expIr(phase){
   var name = expSlug(meta.headphone) + "_ir-" + (phase === "lin" ? "linear-phase" : (phase === "mix" ? "mixed-phase-a" + mixPct : "minimum-phase")) + "_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
   $("expMsg").textContent = "Đã xuất IR " + meta.phaseLabel + ": " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · 32-bit float stereo)" +
-    (built.gainDb ? " · IR được hạ " + built.gainDb.toFixed(2) + " dB để đỉnh mẫu không vượt 0.99 (đáp tuyến dB dịch tương ứng)." : " · đỉnh mẫu " + built.peak.toFixed(3) + " (không cần chuẩn hoá).");
+    (built.gainDb ? " · IR được hạ " + built.gainDb.toFixed(2) + " dB để đỉnh mẫu không vượt 0.99 (đáp tuyến dB dịch tương ứng)." : " · đỉnh mẫu " + built.peak.toFixed(3) + " (không cần chuẩn hoá).") +
+    " · Trễ " + irLatencyMs(phase, N, fs, mixPct).toFixed(2) + " ms";
 }
 $("expIrMin").addEventListener("click", function(){ expIr("min"); });
 $("expIrLin").addEventListener("click", function(){ expIr("lin"); });
@@ -3610,7 +3621,7 @@ function expRoon(){
   var blob = irWavBlob(built.taps, fs, meta);
   var name = expSlug(meta.headphone) + "_roon-convolution_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
-  $("expMsg").textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được).";
+  $("expMsg").textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được) · Trễ " + irLatencyMs("min", N, fs, 0).toFixed(2) + " ms";
 }
 expMetaLine();
 
