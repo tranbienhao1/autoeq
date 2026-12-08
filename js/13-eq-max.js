@@ -253,6 +253,7 @@
           var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
           var S = aeComputeSetup(prep, targetId, adj, preserve);
           _aeMaxProg(35, "Bản chính xong — đang polish theo band đã chọn…");
+          /* V-CF1c (05:53 08/12/2026): truyen S.roon -> Worker chay CF2 khi Roon BAT. */
           aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res2){
             var out2 = null;
             try { out2 = aeComputeFinish(prep, S, res2, fsv); } catch(e2){}
@@ -303,12 +304,12 @@
                         outV.res.ms = (bestFinal.res.ms||0) + (outV.res.ms||0);
                         _aeMaxProgDone(); cb(outV);
                       } else { _aeMaxProgDone(); cb(bestFinal); }
-                    }, vpBands);
+                    }, vpBands, S.roon);
                   } catch(eV0){ _aeMaxProgDone(); cb(bestFinal); }
-                }, outL.res.bands);
-              }, seedL);
+                }, outL.res.bands, S.roon);
+              }, seedL, S.roon);
             } catch(eL0){ _aeMaxProgDone(); cb(best); }
-          }, out.res.bands);
+          }, out.res.bands, S.roon);
         } catch(e){ _aeMaxProgDone(); cb(out); }
       });
     };

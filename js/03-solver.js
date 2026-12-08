@@ -5142,7 +5142,8 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
    aeV3 o duong nay); giu B2 chi khi dM2 < -0,005 dB VA dM0 <= +0,005 dB (strict
    chot 21:03 07/12), nguoc lai fallback plain tung bit. Tra nguyen ven object
    plain hoac B2 (cung dang {bands,total,ms[,swaps]} nhu aeSolve/aeSolveB2) nen
-   aeComputeFinish khong doi. Main-thread only — Worker/EQ-max seeded o V-CF1c. */
+   aeComputeFinish khong doi. Main-thread only — Worker/EQ-max seeded o V-CF1c.
+   V-CF1c (05:53 08/12): duong seeded (seedBands co) luon gate G1 bat ke nBeff. */
 function aeCfMetrics(err, total, W, fr){
   var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
   for (var i=0;i<err.length;i++){
@@ -5158,7 +5159,11 @@ function aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, r
   if (!roonTrial) return plain;
   var mPl = aeCfMetrics(errDb, plain.total, weights, freqs);
   var nBeff = (seedBands && seedBands.length) ? seedBands.length : nBands;
-  if (nBeff <= 10 && mPl.m3 < 5) return plain;
+  /* V-CF1c (05:53 08/12/2026): duong seeded (EQ-max / best-of 12 / band-locked /
+     VarPro) luon dung gate G1 (M3plain >= 5 dB) bat ke nBeff — theo SPEC V-CF2
+     §5 (EQ-max proxy M3seed 0,7099 -> gate dong, 0 swap); duong khong seeded
+     giu G1full (nBeff<=10 gate G1, 20/31 full B2CF). */
+  if ((seedBands || nBeff <= 10) && mPl.m3 < 5) return plain;
   var b2 = aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, true);
   var mB2 = aeCfMetrics(errDb, b2.total, weights, freqs);
   if (mB2.m2 - mPl.m2 < -0.005 && mB2.m0 - mPl.m0 <= 0.005) return b2;
@@ -5172,6 +5177,16 @@ function aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, r
    6 doi so cu khong doi gi; AE_WORKER_SRC lay aeSolve.toString() nen Worker tu dong bo (cong aeSolveSeeded.toString()). --- */
 function aeSolveSeeded(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
   return aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands);
+}
+/* V-CF1c (vong tu dong 05:53 08/12/2026, Roon Q2 G1full buoc 4/4): aeSolveSeededCF2
+   = aeSolveCF2 cho duong seeded (EQ-max / best-of 12 / band-locked / VarPro):
+   plain seeded truoc (aeSolveSeeded = aeSolve voi seedBands); Roon TAT -> tra
+   plain tung bit (gate khong chay); Roon BAT -> chi chay B2 khi M3plain >= 5 dB
+   (gate G1 cho moi duong seeded, bat ke nBeff — EQ-max proxy M3seed 0,7099 ->
+   gate dong, 0 swap); giu B2 chi khi strict dM2 < -0,005 VA dM0 <= +0,005.
+   moi logic gate/fallback nam trong aeSolveCF2; Worker dong bo o AE_WORKER_SRC. */
+function aeSolveSeededCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial){
+  return aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial);
 }
 function aeBuildSeed12(bands10){
   if (!bands10 || bands10.length !== 10) throw new Error("aeBuildSeed12: pick10 length unexpected: " + (bands10 && bands10.length));
@@ -5203,7 +5218,10 @@ function aeBuildSeed12(bands10){
    đồng bộ để không đổi thời điểm áp kết quả của các luồng tự động —
    aeSolveInWorker là điểm vào bất đồng bộ đã kiểm chứng parity, sẵn
    sàng nối vào nút chạy AutoEQ khi người dùng yêu cầu.
-   ================================================================ */
+   V-CF1c (05:53 08/12/2026, buoc 4/4): them aeSolveSingleB2/aeSolveB2/
+   aeCfMetrics/aeSolveCF2/aeSolveSeededCF2 + var __B2_SINGLE_CALLS (bien dem
+   lab/production ma aeSolveSingleB2 tang) — Worker chay dung duong CF2 khi
+   Roon BAT (gate G1 + fallback strict), plain tung bit khi Roon TAT. */
 var AE_WORKER_SRC = [
   "var AE_FS = 48000;",
   "var AE_FMIN = 20, AE_FMAX = 20000;",
@@ -5212,6 +5230,7 @@ var AE_WORKER_SRC = [
   "var AE_RLS_MODE = 3;",
   "var AE_RC_SCALE = 1;",
   "var AE_SHELF_CAP = 0;",
+  "var __B2_SINGLE_CALLS = 0;",
   rbjCoeffs.toString(),
   biquadMagDb.toString(),
   aeClampBand.toString(),
@@ -5220,14 +5239,23 @@ var AE_WORKER_SRC = [
   aeSolveSingle.toString(),
   aeSolveObjective.toString(),
   aeSolve.toString(),
-  aeSolveSeeded.toString()
+  aeSolveSeeded.toString(),
+  aeSolveSingleB2.toString(),
+  aeSolveB2.toString(),
+  aeCfMetrics.toString(),
+  aeSolveCF2.toString(),
+  aeSolveSeededCF2.toString()
 ].join("\n");
-var AE_WORKER_BOOT = "self.onmessage = function(ev){ var d = ev.data; try { var res = d.seedBands ? aeSolveSeeded(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, d.seedBands) : aeSolve(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs); self.postMessage({ id: d.id, ok: true, res: res }); } catch (e){ self.postMessage({ id: d.id, ok: false, error: (e && e.message) || String(e) }); } };";
+var AE_WORKER_BOOT = "self.onmessage = function(ev){ var d = ev.data; try { var res = d.roonTrial ? (d.seedBands ? aeSolveSeededCF2(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, d.seedBands, true) : aeSolveCF2(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, undefined, true)) : (d.seedBands ? aeSolveSeeded(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, d.seedBands) : aeSolve(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs)); self.postMessage({ id: d.id, ok: true, res: res }); } catch (e){ self.postMessage({ id: d.id, ok: false, error: (e && e.message) || String(e) }); } };";
 var aeWorkerInstance = null, aeWorkerSeq = 0, aeWorkerUrl = null; /* CHAIN TASK #5 (2026-11-13, truc C): URL blob cua worker — thu hoi khi worker bao tin dau tien (script da tai xong). */
-function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands){
+/* V-CF1c (05:53 08/12/2026, buoc 4/4): aeSolveInWorker nhan them roonTrial —
+   Roon BAT -> Worker (va fallback dong bo) chay aeSolveCF2/aeSolveSeededCF2
+   (gate G1 + fallback strict); Roon TAT / khong truyen -> nhanh plain cu
+   tung bit (aeSolve/aeSolveSeeded). */
+function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands, roonTrial){
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS; /* Pha A/C 2026-11-07: fs truyen theo job (tham so, khong dung global) nen khong race giua cac job. */
   function fallback(){
-    var res = seedBands ? aeSolveSeeded(freqs, errDb, weights, nBands, undefined, fsv, seedBands) : aeSolve(freqs, errDb, weights, nBands, undefined, fsv);
+    var res = roonTrial ? (seedBands ? aeSolveSeededCF2(freqs, errDb, weights, nBands, undefined, fsv, seedBands, true) : aeSolveCF2(freqs, errDb, weights, nBands, undefined, fsv, undefined, true)) : (seedBands ? aeSolveSeeded(freqs, errDb, weights, nBands, undefined, fsv, seedBands) : aeSolve(freqs, errDb, weights, nBands, undefined, fsv));
     try { var el = $("aeWorkerInfo"); if (el) el.textContent = "Luồng giải: Đồng bộ (fallback) — Web Worker không khả dụng hoặc đang chạy QA tổng"; } catch (e){}
     cb(res, "sync-fallback");
   }
@@ -5259,7 +5287,7 @@ function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands){
       } else fallback();
     };
     aeWorkerInstance.addEventListener("message", handler);
-    aeWorkerInstance.postMessage({ id: id, freqs: freqs, errDb: errDb, weights: weights, nBands: nBands, fs: fsv, seedBands: seedBands });
+    aeWorkerInstance.postMessage({ id: id, freqs: freqs, errDb: errDb, weights: weights, nBands: nBands, fs: fsv, seedBands: seedBands, roonTrial: !!roonTrial });
   } catch (e){ fallback(); }
 }
 function aeWorkerParityCheck(){
@@ -5571,7 +5599,10 @@ function aeCompute(prep, targetId, adj, nB, preserve, bestOf, fs){
        H16: thang khi RMS-after thap hon (tieu chi chat cu thay bang luat RMS). */
     var seed12 = aeBuildSeed12(out.res.bands);
     var S12 = aeComputeSetup(prep, targetId, adj, preserve);
-    var res12 = aeSolveSeeded(AE.freqs, S12.err, S12.W, 12, undefined, fsv, seed12);
+    /* V-CF1c (05:53 08/12/2026): ung vien 12 seeded cua duong dong bo cung di
+       aeSolveSeededCF2 (nhu duong worker o aeComputeAsync) — Roon TAT tra plain
+       tung bit, Roon BAT gate G1 + fallback strict. */
+    var res12 = aeSolveSeededCF2(AE.freqs, S12.err, S12.W, 12, undefined, fsv, seed12, S12.roon);
     var out12 = aeComputeFinish(prep, S12, res12, fsv);
     o12 = aeSolveObjective(out12.res.bands, out12.res.total, out12.err, out12.weights);
     ms12 = out12.res.ms;
@@ -6038,7 +6069,7 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
   if (!bestOf || nB !== 10){
     aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res){
       cb(aeComputeFinish(prep, S, res, fsv));
-    });
+    }, undefined, S.roon);
     return;
   }
   aeSolveInWorker(AE.freqs, S.err, S.W, 10, fsv, function(res10){
@@ -6069,10 +6100,10 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
             o12 = aeSolveObjective(out12.res.bands, out12.res.total, out12.err, out12.weights);
           } catch (e12b) { out12 = null; o12 = null; }
           finish12(o12, out12);
-        }, seed12);
+        }, seed12, S.roon);
       } catch (e12c) { finish12(null, null); }
-    });
-  });
+    }, undefined, S.roon);
+  }, undefined, S.roon);
 }
 /* Ánh xạ N band kết quả vào các band engine đang hoạt động: lowshelf -> band
    đầu, highshelf -> band cuối, peaking rải đều ở giữa. Solver sinh đủ đúng số
