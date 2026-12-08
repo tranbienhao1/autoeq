@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 08:47, hướng B — ÁP DỤNG, vá code): vòng vá f64 <100 Hz trong wasmBandMagDbArray tra bảng wasmTrigF64(N, fs) đã cache thay vì Math.pow/cos/sin từng điểm (3 dòng); K, công thức biquad, kẹp, log, fallback giữ nguyên. Lab 02:51 B: lệch tối đa 2,7e-12 dB (≪ ngưỡng tự kiểm 0,05 dB), tăng tốc 1,21–1,53× ổn định 6/6 ô × 2 lần chạy trên EQ 31 band thật. */
 
 "use strict";
 /* ================================================================
@@ -525,9 +526,9 @@ function wasmBandMagDbArray(cc, N, fs){
             var _b0 = cc.b0, _b1 = cc.b1, _b2 = cc.b2, _a1 = cc.a1, _a2 = cc.a2;
             var _K = Math.floor(N * (Math.log(5) / Math.log(10)) / 3);
             if (_K > N) _K = N;
+            var _t = wasmTrigF64(N, fs);
             for (var _k = 0; _k <= _K; _k++){
-              var _f = 20 * Math.pow(1000, _k / N);
-              var _w = 2 * Math.PI * _f / fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
+              var _cw = _t.cos[_k], _sw = _t.sin[_k];
               var _cw2 = 2 * _cw * _cw - 1, _sw2 = 2 * _sw * _cw;
               var _nr = _b0 + _b1 * _cw + _b2 * _cw2, _ni = -(_b1 * _sw + _b2 * _sw2);
               var _dr = 1 + _a1 * _cw + _a2 * _cw2, _di = -(_a1 * _sw + _a2 * _sw2);
