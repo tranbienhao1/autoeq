@@ -142,6 +142,15 @@ function rbjCoeffs(type, freq, gainDb, Q, fs, slopeS){
     return { b0:1, b1:0, b2:0, a1:0, a2:0 };
   return oc;
 }
+/* (v244, Radar #648, 18:4x 09/12/2026) — #648 — Hệ số biquad theo fs NỘI BỘ của DSP DAC (không phải fs luồng phát).
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/01-engine.js ngay sau rbjCoeffs. */
+var DAC_INT_FS = { walkplay: 93750, chu2dsp: 48000 }; /* fs nội bộ DSP DAC đo bởi Contour 1.9.5: WalkPlay Micro/Echo-A 93 750 Hz; CHU II DSP (KT Micro) 48 000 Hz */
+function dacBiquadCoeffs(type, freq, gainDb, Q, streamFs, dacId){
+  var ifs = (dacId && DAC_INT_FS[dacId]) || 0;
+  if (!ifs || typeof streamFs !== "number" || !isFinite(streamFs) || streamFs <= 0) return rbjCoeffs(type, freq, gainDb, Q, streamFs);
+  return rbjCoeffs(type, freq, gainDb, Q, ifs);
+}
+
 /* Cache hệ số theo đúng trạng thái band: trong MỘT lần cập nhật, cùng một bộ
    hệ số được đánh giá ở hàng nghìn tần số (quét pre-amp 241 điểm, các lớp đồ
    thị 881 điểm × nhiều lớp, phase/GD 241 × 13) — trước đây mỗi lần đánh giá
