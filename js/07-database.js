@@ -2203,6 +2203,35 @@ function expProfileApoText(pid, bands, preamp){
   return { ok: true, errs: [], text: lines.join("\n") + "\n" };
 }
 
+/* (v246, Radar #650, 18:5x 09/12/2026) — #650 — Bù quirk miền gain theo DAC lúc export (KA15 / AFUL EMBER-01).
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js. */
+var EXP_QUIRKS = {
+  ka15: { id: "ka15", name: "FiiO KA15", preampOffsetDb: 12, shelfMul: 1, autoDropDb: 0, autoDropBoostAboveDb: null },
+  ember01: { id: "ember01", name: "AFUL EMBER-01", preampOffsetDb: 0, shelfMul: 0.5, autoDropDb: 5, autoDropBoostAboveDb: 1 }
+};
+function expQuirkAdjust(pid, bands, preamp){
+  var Q = EXP_QUIRKS[pid];
+  if (!Q) return { bands: bands.slice(), preamp: preamp, notes: ["Không có quirk gain cho thiết bị: " + pid] };
+  var out = [], notes = [], i, b;
+  for (i = 0; i < bands.length; i++){
+    b = bands[i];
+    var nb = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
+    if ((b.type === "lowshelf" || b.type === "highshelf") && Q.shelfMul !== 1) nb.gain = b.gain * Q.shelfMul;
+    out.push(nb);
+  }
+  var pre = preamp;
+  if (Q.preampOffsetDb){ pre += Q.preampOffsetDb; notes.push("Bù " + (Q.preampOffsetDb > 0 ? "+" : "") + Q.preampOffsetDb + " dB preamp (preset USER phát thấp hơn EQ-off " + Q.preampOffsetDb + " dB)"); }
+  if (Q.autoDropDb && Q.autoDropBoostAboveDb !== null && Q.autoDropBoostAboveDb !== undefined){
+    var maxBoost = -Infinity;
+    for (i = 0; i < out.length; i++) if (out[i].on !== false && isFinite(out[i].gain) && out[i].gain > maxBoost) maxBoost = out[i].gain;
+    if (maxBoost > Q.autoDropBoostAboveDb){
+      pre += Q.autoDropDb;
+      notes.push("Bù +" + Q.autoDropDb + " dB preamp (DAC tự hạ " + Q.autoDropDb + " dB khi có band boost > " + Q.autoDropBoostAboveDb + " dB; max boost đã ghi " + maxBoost.toFixed(2) + " dB)");
+    }
+  }
+  return { bands: out, preamp: pre, notes: notes };
+}
+
 function geqText(fit, meta, preamp){
   /* Graphic EQ (Pha C 2026-11-05): guard NaN/Infinity/denormal + kep gain
      [-30, 30] dB chi trong ham nay, guong mau guard APO/Qudelix/Pro-Q/
