@@ -6110,7 +6110,39 @@ function aeComputeAsync(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
    band đã chọn (tới 31) nên khi số band solver bằng số band engine thì ánh xạ
    này là đồng nhất 1:1, còn khi solver ít band hơn engine thì các vị trí không
    được ánh xạ giữ gain 0 (phẳng) nhờ vòng reset ngay dưới đây. */
+/* #647 — Guard đường apply: band khóa/fixed sống sót khi AutoEQ áp dưới ràng buộc
+   fixed-band/graphic (preserve-or-refuse). Code ứng viên lab-test; khi GO sẽ vá
+   nguyên văn vào js/03-solver.js ngay trước aeApplyToEngine. */
+var AE_LOCKED_BANDS = []; /* danh sách band khóa {type,freq,gain,q,fixed:true}; rỗng = không khóa */
+var AE_APPLY_REFUSED = null; /* lý do từ chối lần apply gần nhất; null = không từ chối */
+function aeApplyLockedGuard(resBands, lockedBands){
+  if (!lockedBands || !lockedBands.length) return { bands: resBands, refused: false, reason: "" };
+  var out = resBands.slice(), used = {}, i, j;
+  for (i = 0; i < lockedBands.length; i++){
+    var L = lockedBands[i];
+    if (!L || !isFinite(L.freq) || L.freq <= 0) return { bands: resBands, refused: true, reason: "Band khóa #" + (i + 1) + " không có tần số hợp lệ — giữ nguyên EQ hiện tại." };
+    var best = -1, bestD = 1 / 12;
+    for (j = 0; j < resBands.length; j++){
+      var d = Math.abs(Math.log2(resBands[j].freq / L.freq));
+      if (d <= bestD){ bestD = d; best = j; }
+    }
+    if (best < 0) return { bands: resBands, refused: true, reason: "Band khóa " + L.type + " " + Math.round(L.freq) + " Hz không khớp band solver nào trong ±1/12 octave — giữ nguyên EQ hiện tại." };
+    if (used[best] !== undefined) return { bands: resBands, refused: true, reason: "Hai band khóa cùng khớp 1 band solver " + Math.round(resBands[best].freq) + " Hz — giữ nguyên EQ hiện tại." };
+    used[best] = i;
+    out[best] = { type: L.type, freq: L.freq, gain: L.gain, q: L.q, on: true, fixed: true };
+  }
+  return { bands: out, refused: false, reason: "" };
+}
+
 function aeApplyToEngine(resBands){
+  /* (v243, Radar #647, 18:4x 09/12/2026): guard band khóa — nếu AE_LOCKED_BANDS
+     không rỗng, chạy aeApplyLockedGuard trước mọi thay đổi bands; bị từ chối thì
+     trả null, giữ nguyên EQ hiện tại (preserve-or-refuse, không ghi đè lặng). */
+  if (typeof AE_LOCKED_BANDS !== "undefined" && AE_LOCKED_BANDS && AE_LOCKED_BANDS.length){
+    var _lg = aeApplyLockedGuard(resBands, AE_LOCKED_BANDS);
+    if (_lg.refused){ AE_APPLY_REFUSED = _lg.reason; return null; }
+    resBands = _lg.bands; AE_APPLY_REFUSED = null;
+  }
   /* 31band Phase 3 P3.3 — vòng tự động 18:38 2026-12-06: bỏ nhánh gộp 31→20
      (gộp làm RMS xấu +2,3–2,6 dB, lab probe/#566; v191 đã tránh bằng giải lại,
      P3.2 đã gỡ giải lại). Engine nay đủ 31 slot nên mở engine lên cho vừa kết
@@ -6461,6 +6493,7 @@ $("btnAutoEq").addEventListener("click", function(){
   var fsUsed = (typeof displayFs !== "undefined" && displayFs) ? displayFs : AE_FS; /* Pha A/C 2026-11-07: giai theo rate that cua engine (48000 neu chua chay). */
   function applyOut(out){
   var idx = aeApplyToEngine(out.res.bands);
+  if (idx === null){ var _rr = (typeof AE_APPLY_REFUSED === "string" && AE_APPLY_REFUSED) || "Band khóa không bảo toàn được — giữ nguyên EQ hiện tại."; if (wi) wi.textContent = _rr; btn.disabled = false; return; }
   aeSolvedFs = fsUsed; /* Pha A/C 2026-11-07: ghi lai rate vua giai de initEngine biet co can giai lai. */
   updateAll(true); /* tính lại pre-amp theo luật Giai đoạn 1 + đẩy hệ số xuống worklet */
   AE.tgtG = out.tgtG;
