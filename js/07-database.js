@@ -2153,7 +2153,11 @@ var EXP_PROFILES = {
     types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass", "bandpass", "allpass"],
     gainMin: -24, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
     preMin: -24, preMax: 12, preInt: true, padTo: 10,
-    qComp: { peak: 1.4142135623730951 }, maxCascade: null }
+    qComp: { peak: 1.4142135623730951 }, maxCascade: null },
+  epzTp65: { id: "epzTp65", name: "EPZ TP65 (preamp-locked)", bands: 10,
+    types: ["peaking", "lowshelf", "highshelf"],
+    gainMin: -10, gainMax: 10, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
+    preMin: 0, preMax: 0, preInt: true, padTo: 10, qComp: null, maxCascade: 0 }
 };
 function expProfileValidate(pid, bands, preamp){
   var P = EXP_PROFILES[pid], errs = [];
@@ -2557,6 +2561,89 @@ function expK13ApoText(bands, preamp){
     lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
   });
   return { ok: true, errs: [], text: lines.join("\n") + "\n", written: written };
+}
+
+/* (v251, Radar #655, 20:0x 09/12/2026) — #655 — Export EPZ TP65 (preamp-locked): preamp 0 dB cố định, solver cut-dominant.
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js.
+   Đính chính thiết kế (diag 655/655b/655c): shift BAND sau solve SAI (không
+   bảo toàn shape, không hội tụ do shelf Q cao overshoot); đúng là shift
+   TARGET trước solve (err - max(err)) rồi shift nhỏ cuối để kẹp đỉnh <= 0. */
+function expTp65CascadePeak(bands, fs){
+  var peak = -Infinity;
+  for (var i = 0; i < 2000; i++){
+    var f = 20 * Math.pow(1000, i / 1999);
+    var v = dbBandDb(bands, f, fs);
+    if (v > peak) peak = v;
+  }
+  return peak;
+}
+function expTp65Fit(errDb, freqs, weights, fs){
+  var mx = -Infinity;
+  for (var i = 0; i < errDb.length; i++) if (errDb[i] > mx) mx = errDb[i];
+  var err2 = new Array(errDb.length);
+  for (var j = 0; j < errDb.length; j++) err2[j] = errDb[j] - mx;
+  var r = aeSolve(freqs, err2, weights, 10, false, fs);
+  var bands = r.bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on !== false }; });
+  function clamp10(bs){ return bs.map(function(b){ return { type: b.type, freq: b.freq, gain: Math.max(-10, Math.min(10, b.gain)), q: b.q, on: true }; }); }
+  /* Tinh chỉnh coordinate descent có bounds [−10, +10] theo target đã shift:
+     bù lại phần mất khi kẹp gain (band LS bị kẹp 2 dB làm IE300 mất shape). */
+  function refine(bs){
+    function wrms(bd){
+      var tot = aeTotalCurve(bd, freqs, fs), s2 = 0, sw = 0;
+      for (var i = 0; i < freqs.length; i++){
+        var w = (weights && weights[i] > 0) ? weights[i] : 1;
+        var e = err2[i] - tot[i];
+        s2 += w * e * e; sw += w;
+      }
+      return Math.sqrt(s2 / sw);
+    }
+    var best = wrms(bs), steps = [0.5, 0.25, 0.1];
+    for (var sw2 = 0; sw2 < 3; sw2++){
+      for (var j = 0; j < bs.length; j++){
+        var bg = bs[j].gain, br = best;
+        for (var dg = -1.5; dg <= 1.5001; dg += steps[sw2]){
+          var trial = bs.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+          trial[j].gain = Math.max(-10, Math.min(10, bg + dg));
+          var tr = wrms(trial);
+          if (tr < br){ br = tr; bs[j].gain = trial[j].gain; }
+        }
+        best = br;
+      }
+    }
+    return bs;
+  }
+  /* Kẹp gain về giới hạn thiết bị ±10 dB (solver cho ±12) rồi mới kẹp đỉnh:
+     kẹp gain có thể nâng đỉnh trở lại nên lặp cả hai bước, tối đa 3 vòng. */
+  bands = refine(clamp10(bands));
+  var peak = -Infinity, iters = 0, ok = true;
+  while (iters < 3){
+    bands = clamp10(bands);
+    peak = expTp65CascadePeak(bands, fs);
+    if (peak <= 0) break;
+    var shift = peak + 0.05;
+    bands = bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain - shift, q: b.q, on: true }; });
+    iters++;
+  }
+  bands = clamp10(bands);
+  peak = expTp65CascadePeak(bands, fs);
+  if (peak > 0) ok = false;
+  var notes = [];
+  if (!ok) notes.push("Không kẹp được đỉnh cascade <= 0 dB trong giới hạn gain ±10 dB sau 3 vòng (đỉnh " + peak.toFixed(2) + " dB) — export sẽ bị từ chối");
+  notes.push("Level rớt ~" + mx.toFixed(1) + " dB so với bản preamp tự do — bù bằng volume (bản chất preamp-locked)");
+  return { bands: bands, preamp: 0, peak: peak, shift: mx, iters: iters, ok: ok, notes: notes };
+}
+function expTp65ApoText(bands, preamp){
+  var v = expProfileValidate("epzTp65", bands, preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  var padded = expProfilePad("epzTp65", bands);
+  var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF" };
+  var lines = ["# Web AutoEQ — EPZ TP65 export (preamp-locked, firmware 0.4 owner-tested)",
+    "# Preamp 0 dB co dinh — boost khong co headroom, co the clip; dung cut thay boost",
+    "Preamp: 0.00 dB"];
+  padded.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
 }
 
 function geqText(fit, meta, preamp){
