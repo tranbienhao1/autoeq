@@ -2135,6 +2135,10 @@ var EXP_PROFILES = {
   dawnPro2: { id: "dawnPro2", name: "Moondrop Dawn Pro 2", bands: 8,
     types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass"],
     gainMin: -18, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
+    preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null },
+  boseQcUltra: { id: "boseQcUltra", name: "Bose QC Ultra (QCC5181) — host 10-band", bands: 10,
+    types: ["peaking", "lowshelf", "highshelf"],
+    gainMin: -6, gainMax: 6, qMin: 0.5, qMax: 4, fMin: 20, fMax: 15000,
     preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null }
 };
 function expProfileValidate(pid, bands, preamp){
@@ -2230,6 +2234,160 @@ function expQuirkAdjust(pid, bands, preamp){
     }
   }
   return { bands: out, preamp: pre, notes: notes };
+}
+
+/* (v247, Radar #651, 18:5x 09/12/2026) — #651 — Export 2 lớp Bose QC Ultra / QCC5181 (chip 3 band nguyên dB + host 10-band PEQ).
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js. */
+var BOSE_CHIP_ANCHORS = [
+  { type: "lowshelf", freq: 120, q: 0.7 },
+  { type: "peaking", freq: 1600, q: 1 },
+  { type: "highshelf", freq: 8000, q: 0.7 }
+];
+function expBoseTwoLayer(errDb, freqs, weights, fs){
+  var n = freqs.length, i, j, g;
+  var wSum = 0;
+  for (i = 0; i < n; i++) wSum += (weights && weights[i] > 0) ? weights[i] : 0;
+  if (!(wSum > 0)) wSum = n;
+  /* Tiền tính đáp tuyến neo theo từng gain nguyên -10..10 (3 x 21 x n). */
+  var curves = [];
+  for (var a = 0; a < 3; a++){
+    curves.push([]);
+    for (g = -10; g <= 10; g++){
+      var cc = rbjCoeffs(BOSE_CHIP_ANCHORS[a].type, BOSE_CHIP_ANCHORS[a].freq, g, BOSE_CHIP_ANCHORS[a].q, fs);
+      var row = new Array(n);
+      for (i = 0; i < n; i++) row[i] = biquadMagDb(cc, freqs[i], fs);
+      curves[a].push(row);
+    }
+  }
+  function wrms(c0, c1, c2){
+    var s = 0;
+    for (i = 0; i < n; i++){
+      var w = (weights && weights[i] > 0) ? weights[i] : 1;
+      var e = errDb[i] - (curves[0][c0 + 10][i] + curves[1][c1 + 10][i] + curves[2][c2 + 10][i]);
+      s += w * e * e;
+    }
+    return Math.sqrt(s / wSum);
+  }
+  var best = { g: [0, 0, 0], rms: Infinity };
+  for (var g0 = -10; g0 <= 10; g0++)
+    for (var g1 = -10; g1 <= 10; g1++)
+      for (var g2 = -10; g2 <= 10; g2++){
+        var r = wrms(g0, g1, g2);
+        if (r < best.rms) best = { g: [g0, g1, g2], rms: r };
+      }
+  /* Pass 1b: coordinate descent 0,1 dB từ nghiệm nguyên (tham chiếu liên tục). */
+  var cont = best.g.slice(), contRms = best.rms;
+  function wrmsCont(gs){
+    var s = 0;
+    for (i = 0; i < n; i++){
+      var w = (weights && weights[i] > 0) ? weights[i] : 1;
+      var tot = 0;
+      for (j = 0; j < 3; j++){
+        var cjc = rbjCoeffs(BOSE_CHIP_ANCHORS[j].type, BOSE_CHIP_ANCHORS[j].freq, gs[j], BOSE_CHIP_ANCHORS[j].q, fs);
+        tot += biquadMagDb(cjc, freqs[i], fs);
+      }
+      var e = errDb[i] - tot;
+      s += w * e * e;
+    }
+    return Math.sqrt(s / wSum);
+  }
+  for (var sweep = 0; sweep < 3; sweep++){
+    for (j = 0; j < 3; j++){
+      var bg = cont[j], br = contRms;
+      for (var dg = -1; dg <= 1.0001; dg += 0.1){
+        var trial = cont.slice();
+        trial[j] = Math.max(-10, Math.min(10, bg + dg));
+        var tr = wrmsCont(trial);
+        if (tr < br){ br = tr; cont[j] = trial[j]; }
+      }
+      contRms = br;
+    }
+  }
+  /* Pass 2: host 10 band trên residual sau lớp chip. */
+  var chipTotal = new Array(n);
+  for (i = 0; i < n; i++) chipTotal[i] = curves[0][best.g[0] + 10][i] + curves[1][best.g[1] + 10][i] + curves[2][best.g[2] + 10][i];
+  var resid = new Array(n);
+  for (i = 0; i < n; i++) resid[i] = errDb[i] - chipTotal[i];
+  var solved = aeSolve(freqs, resid, weights, 10, false, fs);
+  var host = solved.bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: true }; });
+  var notes = [];
+  var clamps = 0;
+  for (i = 0; i < host.length; i++){
+    var hb = host[i];
+    if (hb.gain > 6){ hb.gain = 6; clamps++; }
+    if (hb.gain < -6){ hb.gain = -6; clamps++; }
+    if (hb.q > 4){ hb.q = 4; clamps++; }
+    if (hb.q < 0.5){ hb.q = 0.5; clamps++; }
+    if (hb.freq > 15000){ hb.freq = 15000; clamps++; }
+    if (hb.freq < 20){ hb.freq = 20; clamps++; }
+  }
+  if (clamps) notes.push("Kẹp " + clamps + " giá trị host về bounds Bose (±6 dB / Q 0,5–4 / 20–15000 Hz); RMS cuối đo lại sau kẹp");
+  /* Tinh chỉnh có bounds: coordinate descent gain/Q trong bounds Bose trên residual,
+     bù lại phần mất do kẹp (không fit tự do rồi kẹp xong bỏ). */
+  function hostRms(hb){
+    var tot = aeTotalCurve(hb, freqs, fs), s = 0, sw = 0;
+    for (var k = 0; k < n; k++){
+      var w = (weights && weights[k] > 0) ? weights[k] : 1;
+      var e = resid[k] - tot[k];
+      s += w * e * e; sw += w;
+    }
+    return Math.sqrt(s / sw);
+  }
+  var bestHostRms = hostRms(host);
+  for (var sw2 = 0; sw2 < 3; sw2++){
+    for (var hi = 0; hi < host.length; hi++){
+      var steps = [[0.5, 0.2], [0.25, 0.1], [0.1, 0.05]][sw2];
+      var b0 = host[hi];
+      /* gain */
+      var bg = b0.gain, br = bestHostRms;
+      for (var dg = -1; dg <= 1.0001; dg += steps[0]){
+        var trial = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        trial[hi].gain = Math.max(-6, Math.min(6, bg + dg));
+        var tr = hostRms(trial);
+        if (tr < br){ br = tr; b0.gain = trial[hi].gain; }
+      }
+      bestHostRms = br;
+      /* Q */
+      var bq = b0.q; br = bestHostRms;
+      for (var dq = -0.5; dq <= 0.5001; dq += steps[1]){
+        var trial2 = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        trial2[hi].q = Math.max(0.5, Math.min(4, bq + dq));
+        var tr2 = hostRms(trial2);
+        if (tr2 < br){ br = tr2; b0.q = trial2[hi].q; }
+      }
+      bestHostRms = br;
+    }
+  }
+  notes.push("Tinh chỉnh host có bounds (coordinate descent gain/Q, 3 sweep) — RMS host trên residual " + bestHostRms.toFixed(4) + " dB");
+  var hostTotal = aeTotalCurve(host, freqs, fs);
+  var se = 0, mx = 0, cnt = 0;
+  for (i = 0; i < n; i++){
+    if (freqs[i] < 20 || freqs[i] > 15000) continue;
+    var e = errDb[i] - (chipTotal[i] + hostTotal[i]);
+    se += e * e; cnt++;
+    if (Math.abs(e) > mx) mx = Math.abs(e);
+  }
+  var rms = Math.sqrt(se / cnt);
+  var peak = -Infinity;
+  for (i = 0; i < n; i++){
+    var tot = chipTotal[i] + hostTotal[i];
+    if (tot > peak) peak = tot;
+  }
+  var preamp = -(peak + 0.5);
+  if (preamp > 0) preamp = 0;
+  return { chip: best.g.slice(), host: host, preamp: preamp, rms: rms, max: mx, rmsChipInt: best.rms, rmsChipCont: contRms, notes: notes };
+}
+function expBoseApoText(layer){
+  var v = expProfileValidate("boseQcUltra", layer.host, layer.preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
+  var lines = ["# Web AutoEQ — Bose QC Ultra (QCC5181) two-layer export",
+    "# Chip QCC5181 [1.7]: bass " + layer.chip[0] + " dB / mid " + layer.chip[1] + " dB / treble " + layer.chip[2] + " dB (nguyen dB, -10..+10)",
+    "Preamp: " + layer.preamp.toFixed(2) + " dB"];
+  layer.host.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
 }
 
 function geqText(fit, meta, preamp){
