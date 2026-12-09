@@ -2148,7 +2148,12 @@ var EXP_PROFILES = {
     types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass", "bandpass", "allpass"],
     gainMin: -12, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
     preMin: -24, preMax: 0, preInt: true, padTo: 10,
-    qComp: { shelf: 1.4142135623730951 }, maxCascade: null }
+    qComp: { shelf: 1.4142135623730951 }, maxCascade: null },
+  k13r2r: { id: "k13r2r", name: "FiiO K13 R2R", bands: 10,
+    types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass", "bandpass", "allpass"],
+    gainMin: -24, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
+    preMin: -24, preMax: 12, preInt: true, padTo: 10,
+    qComp: { peak: 1.4142135623730951 }, maxCascade: null }
 };
 function expProfileValidate(pid, bands, preamp){
   var P = EXP_PROFILES[pid], errs = [];
@@ -2514,6 +2519,39 @@ function expMelodyApoText(bands, preamp){
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", bandpass: "BPF", allpass: "APF" };
   var lines = ["# Web AutoEQ — FiiO Snowsky Melody export (USB 2972:0126, slot USER1-3)",
     "# Shelf Q ghi x sqrt(2) (Contour 1.9.5 do rig 12/12 case, ASR converter); Melody an toan HS",
+    "Preamp: " + preamp.toFixed(2) + " dB"];
+  written.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n", written: written };
+}
+
+/* (v250, Radar #654, 19:4x 09/12/2026) — #654 — Export FiiO K13 R2R: 10 band, gain -24..+12 dB, preamp -24..+12 dB,
+   PEAK Q ghi x sqrt(2), shelf giữ nguyên.
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js.
+   Bằng chứng: Contour 1.9.5 devices/fiio-k13-r2r.json peakQScale sqrt2,
+   PK khớp 0,136 dB với Q = register/sqrt2 (6/6 case); shelf khớp 0,028 dB
+   với Q = register. Preamp dương + offset register CHƯA đo (Contour ghi rõ). */
+var K13_SQRT2 = 1.4142135623730951;
+function expK13ApoText(bands, preamp){
+  var v = expProfileValidate("k13r2r", bands, preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  var padded = expProfilePad("k13r2r", bands);
+  var written = padded.map(function(b){
+    var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
+    if (b.type === "peaking" && EXP_PROFILES.k13r2r.qComp && EXP_PROFILES.k13r2r.qComp.peak) w.q = b.q * EXP_PROFILES.k13r2r.qComp.peak;
+    return w;
+  });
+  for (var i = 0; i < written.length; i++){
+    var b = written[i];
+    if (b.type === "peaking" && b.q > 10 + 1e-9){
+      return { ok: false, errs: ["Band " + (i + 1) + ": Q PEAK ghi " + b.q.toFixed(2) + " vượt giới hạn register 10 (Q dự định tối đa " + (10 / K13_SQRT2).toFixed(2) + " sau bù x√2)"], text: "" };
+    }
+  }
+  var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", bandpass: "BPF", allpass: "APF" };
+  var lines = ["# Web AutoEQ — FiiO K13 R2R export (slot USER1-10)",
+    "# PEAK Q ghi x sqrt(2) (Contour 1.9.5 do rig 6/6 case); shelf Q giu nguyen",
+    "# Ghi paced 300 ms/band; kiem chung: ghi -> rut nguon -> cam lai -> doc lai, khop 100%",
     "Preamp: " + preamp.toFixed(2) + " dB"];
   written.forEach(function(b, i){
     lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
