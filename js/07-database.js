@@ -2129,6 +2129,80 @@ function geqFit(bands, fixedFreqs, fs){
   return { freqs: fixedFreqs.slice(), gains: gains,
            rms: Math.sqrt(se / grid.length), max: mx, maxFreq: mxF, points: grid.length };
 }
+/* (v245, Radar #649, 18:5x 09/12/2026) — #649 — Export profile theo thiết bị (framework + Moondrop Dawn Pro 2).
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js. */
+var EXP_PROFILES = {
+  dawnPro2: { id: "dawnPro2", name: "Moondrop Dawn Pro 2", bands: 8,
+    types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass"],
+    gainMin: -18, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
+    preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null }
+};
+function expProfileValidate(pid, bands, preamp){
+  var P = EXP_PROFILES[pid], errs = [];
+  if (!P) return { ok: false, errs: ["Thiết bị chưa hỗ trợ: " + pid] };
+  if (!Array.isArray(bands)) return { ok: false, errs: ["bands phải là mảng"] };
+  if (bands.length > P.bands) errs.push("Quá số band: " + bands.length + "/" + P.bands + " band cho phép");
+  for (var i = 0; i < bands.length; i++){
+    var b = bands[i], n = "Band " + (i + 1);
+    if (!b || typeof b !== "object"){ errs.push(n + ": không phải band"); continue; }
+    if (P.types.indexOf(b.type) < 0) errs.push(n + ": loại " + b.type + " không hỗ trợ (" + P.types.join("/") + ")");
+    if (!isFinite(b.freq) || b.freq < P.fMin || b.freq > P.fMax) errs.push(n + ": Fc " + b.freq + " Hz ngoài [" + P.fMin + ", " + P.fMax + "] Hz");
+    if (!isFinite(b.gain) || b.gain < P.gainMin || b.gain > P.gainMax) errs.push(n + ": gain " + b.gain + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "] dB");
+    if (!isFinite(b.q) || b.q < P.qMin || b.q > P.qMax) errs.push(n + ": Q " + b.q + " ngoài [" + P.qMin + ", " + P.qMax + "]");
+  }
+  if (!isFinite(preamp)) errs.push("Preamp không hữu hạn");
+  else {
+    if (P.preMin !== null && P.preMin !== undefined && preamp < P.preMin) errs.push("Preamp " + preamp + " dB dưới mức tối thiểu " + P.preMin + " dB");
+    if (P.preMax !== null && P.preMax !== undefined && preamp > P.preMax) errs.push("Preamp " + preamp + " dB trên mức tối đa " + P.preMax + " dB");
+    if (P.preInt && Math.round(preamp) !== preamp) errs.push("Preamp " + preamp + " dB phải là số nguyên dB");
+  }
+  if (P.maxCascade !== null && P.maxCascade !== undefined){
+    var peak = -Infinity;
+    var grid = (typeof aeGridFreqs === "function") ? aeGridFreqs() : [];
+    for (var g = 0; g < grid.length; g++){
+      var v = dbBandDb(bands, grid[g], 48000);
+      if (v > peak) peak = v;
+    }
+    if (peak > P.maxCascade) errs.push("Đỉnh cascade " + peak.toFixed(2) + " dB vượt giới hạn " + P.maxCascade + " dB — dùng cut thay boost");
+  }
+  return { ok: errs.length === 0, errs: errs };
+}
+function expProfilePad(pid, bands){
+  var P = EXP_PROFILES[pid];
+  if (!P || !P.padTo) return bands.slice();
+  var out = bands.slice();
+  while (out.length < P.padTo) out.push({ type: "peaking", freq: 1000, gain: 0, q: 1, on: true });
+  return out;
+}
+function expProfilePreamp(pid, bands){
+  var P = EXP_PROFILES[pid];
+  var maxPos = -Infinity;
+  for (var i = 0; i < bands.length; i++){
+    if (bands[i].on === false) continue;
+    if (isFinite(bands[i].gain) && bands[i].gain > maxPos) maxPos = bands[i].gain;
+  }
+  if (!isFinite(maxPos)) maxPos = 0;
+  var pre = -(maxPos + 0.5);
+  if (P){
+    if (P.preMin !== null && P.preMin !== undefined && pre < P.preMin) pre = P.preMin;
+    if (P.preMax !== null && P.preMax !== undefined && pre > P.preMax) pre = P.preMax;
+    if (P.preInt) pre = Math.floor(pre);
+  }
+  return pre;
+}
+function expProfileApoText(pid, bands, preamp){
+  var P = EXP_PROFILES[pid];
+  if (!P) return { ok: false, errs: ["Thiết bị chưa hỗ trợ: " + pid], text: "" };
+  var v = expProfileValidate(pid, bands, preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", notch: "NOTCH", bandpass: "BPF" };
+  var lines = ["# Web AutoEQ — " + P.name + " export", "Preamp: " + preamp.toFixed(2) + " dB"];
+  bands.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": " + (b.on === false ? "OFF" : "ON") + " " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+}
+
 function geqText(fit, meta, preamp){
   /* Graphic EQ (Pha C 2026-11-05): guard NaN/Infinity/denormal + kep gain
      [-30, 30] dB chi trong ham nay, guong mau guard APO/Qudelix/Pro-Q/
