@@ -2143,7 +2143,12 @@ var EXP_PROFILES = {
   streamMagic: { id: "streamMagic", name: "Cambridge Audio StreamMagic (CXN 100)", bands: 7,
     types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass"],
     gainMin: -6, gainMax: 3, qMin: 0.64, qMax: 1.49, fMin: 80, fMax: 8000,
-    preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null }
+    preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null },
+  melody: { id: "melody", name: "FiiO Snowsky Melody", bands: 10,
+    types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass", "bandpass", "allpass"],
+    gainMin: -12, gainMax: 12, qMin: 0.1, qMax: 10, fMin: 20, fMax: 20000,
+    preMin: -24, preMax: 0, preInt: true, padTo: 10,
+    qComp: { shelf: 1.4142135623730951 }, maxCascade: null }
 };
 function expProfileValidate(pid, bands, preamp){
   var P = EXP_PROFILES[pid], errs = [];
@@ -2483,6 +2488,37 @@ function expStreamMagicApoText(fit){
     lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
   });
   return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+}
+
+/* (v249, Radar #653, 19:2x 09/12/2026) — #653 — Export FiiO Snowsky Melody: 10 band, shelf Q ghi x sqrt(2).
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js.
+   Hướng bù ĐÃ PHÂN XỬ (SPEC.md): Contour 1.9.5 đo rig Melody 12/12 case khớp
+   0,075 dB với register = Q x sqrt2 + ASR converter APO->FiiO nhân Q shelf
+   với sqrt2. Entry cũ "÷sqrt2" là chiều FiiO->APO, không phải chiều export. */
+var MELODY_SQRT2 = 1.4142135623730951;
+function expMelodyApoText(bands, preamp){
+  var v = expProfileValidate("melody", bands, preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  var padded = expProfilePad("melody", bands);
+  var written = padded.map(function(b){
+    var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
+    if ((b.type === "lowshelf" || b.type === "highshelf") && EXP_PROFILES.melody.qComp && EXP_PROFILES.melody.qComp.shelf) w.q = b.q * EXP_PROFILES.melody.qComp.shelf;
+    return w;
+  });
+  for (var i = 0; i < written.length; i++){
+    var b = written[i];
+    if ((b.type === "lowshelf" || b.type === "highshelf") && b.q > 10 + 1e-9){
+      return { ok: false, errs: ["Band " + (i + 1) + ": Q shelf ghi " + b.q.toFixed(2) + " vượt giới hạn register 10 (Q dự định tối đa " + (10 / MELODY_SQRT2).toFixed(2) + " sau bù x√2)"], text: "" };
+    }
+  }
+  var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", bandpass: "BPF", allpass: "APF" };
+  var lines = ["# Web AutoEQ — FiiO Snowsky Melody export (USB 2972:0126, slot USER1-3)",
+    "# Shelf Q ghi x sqrt(2) (Contour 1.9.5 do rig 12/12 case, ASR converter); Melody an toan HS",
+    "Preamp: " + preamp.toFixed(2) + " dB"];
+  written.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n", written: written };
 }
 
 function geqText(fit, meta, preamp){
