@@ -2139,6 +2139,10 @@ var EXP_PROFILES = {
   boseQcUltra: { id: "boseQcUltra", name: "Bose QC Ultra (QCC5181) — host 10-band", bands: 10,
     types: ["peaking", "lowshelf", "highshelf"],
     gainMin: -6, gainMax: 6, qMin: 0.5, qMax: 4, fMin: 20, fMax: 15000,
+    preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null },
+  streamMagic: { id: "streamMagic", name: "Cambridge Audio StreamMagic (CXN 100)", bands: 7,
+    types: ["peaking", "lowshelf", "highshelf", "lowpass", "highpass"],
+    gainMin: -6, gainMax: 3, qMin: 0.64, qMax: 1.49, fMin: 80, fMax: 8000,
     preMin: null, preMax: 0, preInt: false, padTo: 0, qComp: null, maxCascade: null }
 };
 function expProfileValidate(pid, bands, preamp){
@@ -2385,6 +2389,97 @@ function expBoseApoText(layer){
     "# Chip QCC5181 [1.7]: bass " + layer.chip[0] + " dB / mid " + layer.chip[1] + " dB / treble " + layer.chip[2] + " dB (nguyen dB, -10..+10)",
     "Preamp: " + layer.preamp.toFixed(2) + " dB"];
   layer.host.forEach(function(b, i){
+    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
+  });
+  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+}
+
+/* (v248, Radar #652, 18:5x 09/12/2026) — #652 — Export Cambridge Audio StreamMagic (CXN 100): 7 neo cố định + gain -6..+3 dB.
+   Code ứng viên lab-test; khi GO sẽ vá nguyên văn vào js/07-database.js. */
+var STREAMMAGIC_ANCHORS = [
+  { type: "lowshelf", freq: 80, q: 0.8 },
+  { type: "peaking", freq: 120, q: 1.24 },
+  { type: "peaking", freq: 315, q: 1.24 },
+  { type: "peaking", freq: 800, q: 1.24 },
+  { type: "peaking", freq: 2000, q: 1.24 },
+  { type: "peaking", freq: 5000, q: 1.24 },
+  { type: "highshelf", freq: 8000, q: 0.8 }
+];
+function expStreamMagicFit(errDb, freqs, weights, fs){
+  var n = freqs.length, m = 7, i, j, k;
+  /* Shape: đáp tuyến neo k ở +1 dB (tuyến tính hoá để khởi tạo LS). */
+  var shape = [];
+  for (k = 0; k < m; k++){
+    var cc = rbjCoeffs(STREAMMAGIC_ANCHORS[k].type, STREAMMAGIC_ANCHORS[k].freq, 1, STREAMMAGIC_ANCHORS[k].q, fs);
+    var row = new Array(n);
+    for (i = 0; i < n; i++) row[i] = biquadMagDb(cc, freqs[i], fs);
+    shape.push(row);
+  }
+  var AtA = [], AtY = [];
+  for (j = 0; j < m; j++){ AtA.push(new Array(m).fill(0)); AtY.push(0); }
+  for (i = 0; i < n; i++){
+    var w = (weights && weights[i] > 0) ? weights[i] : 1;
+    for (j = 0; j < m; j++){
+      AtY[j] += w * shape[j][i] * errDb[i];
+      for (k = 0; k < m; k++) AtA[j][k] += w * shape[j][i] * shape[k][i];
+    }
+  }
+  var gains = geqSolveGauss(AtA, AtY) || [0, 0, 0, 0, 0, 0, 0];
+  for (j = 0; j < m; j++) gains[j] = Math.max(-6, Math.min(3, gains[j]));
+  var bands = STREAMMAGIC_ANCHORS.map(function(a, idx){ return { type: a.type, freq: a.freq, gain: gains[idx], q: a.q, on: true }; });
+  function wrms(bd){
+    var tot = aeTotalCurve(bd, freqs, fs), s = 0, sw = 0;
+    for (i = 0; i < n; i++){
+      var w2 = (weights && weights[i] > 0) ? weights[i] : 1;
+      var e = errDb[i] - tot[i];
+      s += w2 * e * e; sw += w2;
+    }
+    return Math.sqrt(s / sw);
+  }
+  /* Coordinate descent gain-only, kẹp trong objective. */
+  var best = wrms(bands);
+  var steps = [0.5, 0.25, 0.1];
+  for (var sw2 = 0; sw2 < 3; sw2++){
+    for (j = 0; j < m; j++){
+      var bg = bands[j].gain, br = best;
+      for (var dg = -1.5; dg <= 1.5001; dg += steps[sw2]){
+        var trial = bands.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        trial[j].gain = Math.max(-6, Math.min(3, bg + dg));
+        var tr = wrms(trial);
+        if (tr < br){ br = tr; bands[j].gain = trial[j].gain; }
+      }
+      best = br;
+    }
+  }
+  var notes = [];
+  var atBound = bands.filter(function(b){ return b.gain <= -6 + 1e-9 || b.gain >= 3 - 1e-9; }).length;
+  if (atBound) notes.push(atBound + " gain chạm bound (-6/+3 dB); boost tối đa +3 dB có thể không đủ cho correction sâu");
+  var total = aeTotalCurve(bands, freqs, fs);
+  var se = 0, mx = 0, cnt = 0;
+  for (i = 0; i < n; i++){
+    if (freqs[i] < 20 || freqs[i] > 15000) continue;
+    var e = errDb[i] - total[i];
+    se += e * e; cnt++;
+    if (Math.abs(e) > mx) mx = Math.abs(e);
+  }
+  var rms = Math.sqrt(se / cnt);
+  var peak = -Infinity;
+  for (i = 0; i < n; i++) if (total[i] > peak) peak = total[i];
+  var preamp = -(peak + 0.5);
+  if (preamp > 0) preamp = 0;
+  return { bands: bands, preamp: preamp, rms: rms, max: mx, notes: notes };
+}
+function expStreamMagicApoText(fit){
+  var v = expProfileValidate("streamMagic", fit.bands, fit.preamp);
+  if (!v.ok) return { ok: false, errs: v.errs, text: "" };
+  /* Mã REW (LS/HS/PK), KHÔNG phải mã APO (LSC/HSC): rew2streammagic 0.4.1 chỉ
+     map LS->LOWSHELF / HS->HIGHSHELF / PK->PEAKING; LSC/HSC bị bỏ qua lặng
+     (lab 652: dry-run chỉ parse 5/7 band khi dùng mã APO). */
+  var T = { peaking: "PK", lowshelf: "LS", highshelf: "HS", lowpass: "LP", highpass: "HP" };
+  var lines = ["# Web AutoEQ — Cambridge Audio StreamMagic (CXN 100) export",
+    "# 7 neo co dinh: LS 80 Hz / PK 120/315/800/2000/5000 Hz / HS 8000 Hz; gain -6..+3 dB",
+    "Preamp: " + fit.preamp.toFixed(2) + " dB"];
+  fit.bands.forEach(function(b, i){
     lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
   });
   return { ok: true, errs: [], text: lines.join("\n") + "\n" };
