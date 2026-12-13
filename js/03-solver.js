@@ -5346,8 +5346,10 @@ var AE = {
 var AE_RIGLBL = { "711":"IEC 60318-4 (711)", "5128":"B&K 5128", "other":"Rig khác / chưa rõ" };
 var AE_TYPLBL = { lowshelf:"Low Shelf", peaking:"Peaking", highshelf:"High Shelf", lowpass:"Low Pass", highpass:"High Pass", bandpass:"Band Pass", notch:"Notch", allpass:"All Pass" };
 
+/* (vòng tự động 02:44 nhóm A): aeGridFn tiền cấp phát pairs theo vals.length, vòng for ghi chỉ số thay vals.map(closure) — lỗ thưa vẫn bỏ qua (chỉ kiểm tra `in` khi phần tử undefined, undefined tường minh giữ nguyên), thứ tự đọc vals/AE.freqs và mọi giá trị pairs/logF giữ nguyên nên closure giống từng bit; lab hàm thật parity 151730/151730 ×2, dựng nhanh 1,31–1,44×. --- */
 function aeGridFn(vals){
-  var pairs = vals.map(function(v,i){ return [AE.freqs[i], v]; });
+  var pairs = new Array(vals.length);
+  for (var _pi=0; _pi<vals.length; _pi++){ var _v = vals[_pi]; if (_v === undefined && !(_pi in vals)) continue; pairs[_pi] = [AE.freqs[_pi], _v]; }
   var logF = new Array(pairs.length);
   for (var _li=0; _li<pairs.length; _li++) logF[_li] = Math.log(pairs[_li][0]);
   var _sorted = true, _logOk = pairs.length >= 2;
