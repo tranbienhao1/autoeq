@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
+/* (vòng tự động 01:24 nhóm D — ÁP DỤNG: dbLevCapN bỏ fill INF toàn hàng O(m*n) mỗi hàng DP, chỉ khởi tạo prev tới K+1 và ghi sentinel cur[jHigh+1]=INF — mọi ô được đọc (prev[j]/prev[j-1]/cur[j-1] trong dải, prev[n] cuối) đều đã ghi trong dải hàng trước hoặc sentinel, nên kết quả giống từng bit bất kể nội dung cũ của mảng nháp dùng chung; parity 3.615.417/3.615.417 cả 2 lần (exhaustive nhị phân len<=7 + tam phân len<=5 cap 0..8 đối chiếu Levenshtein đầy đủ, fuzz 60.000, cap biên 0/âm/100/1e9/Inf/NaN, scratch bị đầu độc), tốc độ paired-median 15 vòng: W1 query5-15/name10-40 1,1491x/1,1661x, W2 10-25/15-45 1,3899x/1,3864x, W3 dài40-60 1,7094x/1,7808x, W4 ngắn trung tính 1,0107x/1,0006x. Lab hidden_files/run_20261214_0124_D/. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 00:59 nhóm D — ÁP DỤNG: expRender nhánh easyeffects bỏ sao chép JSON.parse(JSON.stringify(eeBand(...))) cho band phải, gọi thẳng eeBand(b,f,g,q) lần hai — eeBand thuần, f/g/q đã qua eeClamp hữu hạn nên chuỗi JSON xuất giống từng byte (kể cả -0 của r2: JSON.stringify in "0" cả hai đường); parity 4.029/4.029 (2.000 fuzz + biên) cả 2 lần chạy, export 31 band nhanh 2,04x (289,8->141,0 ms/2.000 lần, thắng 15/15). Lab hidden_files/run_20261214_0059_D/. aeV3 không đổi theo cấu trúc.) */
 /* (vong tu dong 07:42, huong D: thu hep guard gain-0 trong geqBandDbAt + geqFit chi con 3 ho peaking/lowshelf/highshelf — band Roon-swapped notch/lowpass/highpass/bandpass gain 0 nay hien dung tren duong xuat GEQ; gain NaN/null/undefined van bo qua nhu cu; parity bit-identical tren duong doi chung.) */
 /* (vòng tự động 19:12, 31band Phase 2 P2.2 — share v3: shareStateString them field b31 khi bandCount===31 (link 10/20 giu 20 field, ban cu doc duoc; link 31 thanh 21 field); shareParseState chap nhan 20/21 field, bandCount chi nhan 31 khi co b31 di kem; link cu decode bit-identical.) */
@@ -772,10 +773,9 @@ function dbLevCapN(a, b, cap){
   var K = cap, INF = cap + 1;
   var prev = _levPrev, cur = _levCur, i, j;
   if (prev.length < n + 1){ prev.length = n + 1; cur.length = n + 1; }
-  for (j = 0; j <= n; j++) prev[j] = j <= K ? j : INF;
+  for (j = 0; j <= n && j <= K + 1; j++) prev[j] = j <= K ? j : INF;
   for (i = 1; i <= m; i++){
     var jLow = Math.max(0, i - K), jHigh = Math.min(n, i + K);
-    for (j = 0; j <= n; j++) cur[j] = INF;
     cur[jLow === 0 ? 0 : jLow - 1] = jLow === 0 ? (i <= K ? i : INF) : INF;
     for (j = Math.max(1, jLow); j <= jHigh; j++){
       var cost = a[i - 1] === b[j - 1] ? 0 : 1;
@@ -785,6 +785,7 @@ function dbLevCapN(a, b, cap){
       var v = del < ins ? del : ins; if (sub < v) v = sub;
       cur[j] = v;
     }
+    if (jHigh < n) cur[jHigh + 1] = INF;
     var _allInf = true;
     for (var _cj = jLow; _cj <= jHigh; _cj++){ if (cur[_cj] !== INF){ _allInf = false; break; } }
     if (_allInf) return INF;
