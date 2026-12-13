@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
+/* (vòng tự động 00:59 nhóm D — ÁP DỤNG: expRender nhánh easyeffects bỏ sao chép JSON.parse(JSON.stringify(eeBand(...))) cho band phải, gọi thẳng eeBand(b,f,g,q) lần hai — eeBand thuần, f/g/q đã qua eeClamp hữu hạn nên chuỗi JSON xuất giống từng byte (kể cả -0 của r2: JSON.stringify in "0" cả hai đường); parity 4.029/4.029 (2.000 fuzz + biên) cả 2 lần chạy, export 31 band nhanh 2,04x (289,8->141,0 ms/2.000 lần, thắng 15/15). Lab hidden_files/run_20261214_0059_D/. aeV3 không đổi theo cấu trúc.) */
 /* (vong tu dong 07:42, huong D: thu hep guard gain-0 trong geqBandDbAt + geqFit chi con 3 ho peaking/lowshelf/highshelf — band Roon-swapped notch/lowpass/highpass/bandpass gain 0 nay hien dung tren duong xuat GEQ; gain NaN/null/undefined van bo qua nhu cu; parity bit-identical tren duong doi chung.) */
 /* (vòng tự động 19:12, 31band Phase 2 P2.2 — share v3: shareStateString them field b31 khi bandCount===31 (link 10/20 giu 20 field, ban cu doc duoc; link 31 thanh 21 field); shareParseState chap nhan 20/21 field, bandCount chi nhan 31 khi co b31 di kem; link cu decode bit-identical.) */
 
@@ -3035,7 +3036,7 @@ function expRender(kind, src, meta){
       var f = eeClamp(b.freq, 10, 22000), g = eeClamp(b.gain, -30, 30), q = eeClamp(b.q, 0.1, 30);
       if (f === null || g === null || q === null){ eeInvalid++; return; }
       eeLeft["band" + eeN] = eeBand(b, f, g, q);
-      eeRight["band" + eeN] = JSON.parse(JSON.stringify(eeBand(b, f, g, q)));
+      eeRight["band" + eeN] = eeBand(b, f, g, q);
       eeN++;
     });
     var eeOut = { output: { blocklist: [],
