@@ -676,13 +676,15 @@ function gridTotalDb(N, fs){
       var _act = [];
       for (var _ai = 0; _ai < _pcs.length; _ai++) if (_pcs[_ai] !== PSY_ID) _act.push(_pcs[_ai]);
       /* (vòng tự động 21:24, hướng B — ÁP DỤNG, vá code): hoist đọc bảng lượng giác _pt.cw/sw/cw2/sw2 ra trước vòng section trong vòng psycho của gridTotalDb — trước đây mỗi điểm lưới kiểm tra cờ _td tại từng section (7 lần/điểm) mới đọc bảng một lần; nay đọc 4 giá trị MỘT lần/điểm trước vòng section (khi _act rỗng các giá trị không dùng, vòng trong không chạy) — cùng mảng, cùng chỉ số, cùng biểu thức nr/ni/dr/di + log + kẹp giữ nguyên từng toán hạng/thứ tự nên pa/total GIỐNG TỪNG BIT theo cấu trúc. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_2124_B/lab/, bench phẳng single-realm, 5 lần chạy độc lập): parity 420+ kịch bản GIỐNG TỪNG BIT (JSON 5,58 MB của old/new cmp IDENTICAL; gồm N 0/1/7/220/880 × fs 44100/48000/96000/22050/0/NaN/Infinity × 0/10/20 band × psycho mixed/empty/allact/none, null/NaN coeff, đổi fs giữa chừng, cache-hit, fuzz 30); tốc độ đường psycho-recompute (đổi psyKey mỗi lần gọi, 10 band N=880): old 0,150-0,155 ms/lần, new 0,119-0,129 ms/lần — nhanh hơn 1,17-1,30x ổn định cả 5 lần; đường all-hit không đổi (0,006 ms, nhiễu ±0,001). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
+      /* (vòng tự động 05:35, hướng B — ÁP DỤNG, vá code): phẳng hoá hệ số section psycho _act thành 5 mảng số song song _pB0.._pA2 MỘT lần trước vòng lưới trong gridTotalDb — trước đây mỗi điểm k × mỗi section nạp lại _c.b0.._c.a2 qua thuộc tính object; nay vòng trong đọc số thuần theo chỉ số, cùng toán hạng/thứ tự biểu thức nr/ni/dr/di + log + kẹp nên pa/total giống từng bit. Chỉ phẳng hoá khi N>=0 để giữ nguyên hành vi N âm (không đọc hệ số). Lab Node flat single-realm đoạn vòng thật (hidden_files/run_20261214_0535_B/lab/seg_psy.js, 2 process): parity 11424/11424 giống từng bit (0/1/2/5/13/29 section × N 220/240/480/960, coeff NaN/Inf/-0/1e308/subnormal); ABBA paired-median 15 vòng: N960 1,050–1,111×, N240 1,045–1,069×. Biến thể cache A+1/A-1 trong rbjCoeffs cùng lượt bị bác (parity 310304/310304 nhưng 0,995–1,008×, V8 đã CSE). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm C. */
+      var _nAct = _act.length, _pB0 = new Array(_nAct), _pB1 = new Array(_nAct), _pB2 = new Array(_nAct), _pA1 = new Array(_nAct), _pA2 = new Array(_nAct), _fi, _fc;
+      if (N >= 0) for (_fi = 0; _fi < _nAct; _fi++){ _fc = _act[_fi]; _pB0[_fi] = _fc.b0; _pB1[_fi] = _fc.b1; _pB2[_fi] = _fc.b2; _pA1[_fi] = _fc.a1; _pA2[_fi] = _fc.a2; }
       for (k = 0; k <= N; k++){
         var _s = 0, _pi;
         var _cw = _pt.cw[k], _sw = _pt.sw[k], _cw2 = _pt.cw2[k], _sw2 = _pt.sw2[k];
-        for (_pi = 0; _pi < _act.length; _pi++){
-          var _c = _act[_pi];
-          var _nr = _c.b0 + _c.b1*_cw + _c.b2*_cw2, _ni = -(_c.b1*_sw + _c.b2*_sw2);
-          var _dr = 1 + _c.a1*_cw + _c.a2*_cw2, _di = -(_c.a1*_sw + _c.a2*_sw2);
+        for (_pi = 0; _pi < _nAct; _pi++){
+          var _nr = _pB0[_pi] + _pB1[_pi]*_cw + _pB2[_pi]*_cw2, _ni = -(_pB1[_pi]*_sw + _pB2[_pi]*_sw2);
+          var _dr = 1 + _pA1[_pi]*_cw + _pA2[_pi]*_cw2, _di = -(_pA1[_pi]*_sw + _pA2[_pi]*_sw2);
           _s += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
         }
         pa[k] = _s;
