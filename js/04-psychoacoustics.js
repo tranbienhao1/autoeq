@@ -1,3 +1,4 @@
+/* vòng tự động 06:06 nhóm C (2026-12-14) — ÁP DỤNG v292: loudFitError phẳng hoá hệ số cs của section gains[k]!==0 thành 5 mảng số song song _aB0.._aA2 một lần trước vòng 49 điểm, nội tuyến biểu thức loudRespDbT (cùng toán hạng/thứ tự nhân pr, kẹp 1e-18/1e-24, pr===1→0) thay 49 lần gọi hàm + đọc object/gains mỗi điểm. Lab hàm thật flat single-realm: parity 398/398 giống từng bit (Object.is rms/max/maxf + lỗi), ABBA 15 vòng×20000: full 1,612/1,620×, full45 1,565/1,589× thắng 15/15, zero 1,010/1,020×. Biến thể cache Math.abs(e) bác (V8 CSE, ~1,000×). */
 /* Web AutoEQ split module: 04-psychoacoustics.js (nguon: khoi script L9016 cua ban 1 file) */
 /* vòng tự động 02:10 nhóm C — ÁP DỤNG (v261): blindSanitizeCand tiền cấp phát bs = new Array(src.length) + ghi theo chỉ số thay push từng band, bs.length = i sau vòng để giữ đúng độ dài khi getter thu hẹp src giữa vòng — cùng object/kẹp giá trị từng band nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 277/277 (null/rác/sparse/getter shrink-grow, Object.is từng trường); tốc độ ABBA paired-median 15 vòng process sạch shape thật: n=10 1,35–1,37x, n=20 1,79x, n=31 1,87x, n=100 2,14x, snap20 1,60–1,62x, json31 1,75–1,76x, mixed10 1,01–1,04x (bench sau parity fuzz shape lạ cho ~0,97x do megamorphic — không đại diện đường snap/JSON thật). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 01:12 nhóm C — ÁP DỤNG (v256): loudGainsFor dùng thẳng ISO_FREQS thay ISO_FREQS.slice() (grid chỉ đọc length + truyền loudTrigFor, không bao giờ sửa; snapshot fast-path của loudTrigFor tự phát hiện nếu ISO_FREQS bị sửa tại chỗ) và hoist loudTrigFor(ISO_TRIG, grid, fs) ra khỏi vòng Gauss-Newton 12 iteration + nhánh đánh bóng (grid/fs không đổi trong hàm) — trước đây mỗi fit slice 29 phần tử, dựng khóa chuỗi join 29 tần số 1 lần và quét snapshot 29 phần tử tới 12 lần. Lab Node hàm thật trích verbatim, flat single-realm: parity 246/246 GIỐNG TỪNG BIT (108 ca phon×fs gồm kẹp ±15 dB/đánh bóng, bằng nhau, NaN/Infinity, fs 0/NaN, lặp cache-hit; neo psV1 60/80 rms 0,400210176907 max 0,968638624510 không đổi); tốc độ ABBA 31 vòng × 400 fit đổi listen: median 1,0241x/1,0146x/1,0158x, thắng 26/31, 25/31, 26/31 (batch đơn xen kẽ cho kết quả hai đỉnh 0,96x/1,40x do nhiễu VM, ABBA mới ổn định). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -5253,10 +5254,13 @@ function loudFitError(gains, listen, ref, fs){
       { var _sq = e*e; if (isFinite(_sq) && isFinite(se)){ var _ky = _sq - _sec; var _kt = se + _ky; _sec = (_kt - se) - _ky; se = _kt; } else se += _sq; } if (Math.abs(e) > mx){ mx = Math.abs(e); mxf = LOUD_FIT_FREQS[i]; }
     }
   } else {
+    var _aB0 = [], _aB1 = [], _aB2 = [], _aA1 = [], _aA2 = [];
+    for (k=0;k<LOUD_SECS.length;k++) if (gains[k] !== 0){ var _c = cs[k]; _aB0.push(_c.b0); _aB1.push(_c.b1); _aB2.push(_c.b2); _aA1.push(_c.a1); _aA2.push(_c.a2); }
+    var _na = _aB0.length;
     for (i=0;i<49;i++){
       var f = LOUD_FIT_FREQS[i];
       var _fcw = _lt[4*i], _fsw = _lt[4*i+1], _fcw2 = _lt[4*i+2], _fsw2 = _lt[4*i+3];
-      var s = loudRespDbT(cs, gains, _fcw, _fsw, _fcw2, _fsw2);
+      var _pr = 1; for (var _j=0;_j<_na;_j++){ var _nr = _aB0[_j] + _aB1[_j]*_fcw + _aB2[_j]*_fcw2, _ni = -(_aB1[_j]*_fsw + _aB2[_j]*_fsw2); var _dr = 1 + _aA1[_j]*_fcw + _aA2[_j]*_fcw2, _di = -(_aA1[_j]*_fsw + _aA2[_j]*_fsw2); _pr *= Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))); } var s = _pr === 1 ? 0 : 4.3429448190325175*Math.log(_pr);
       var e = s - _comp[i];
       { var _sq = e*e; if (isFinite(_sq) && isFinite(se)){ var _ky = _sq - _sec; var _kt = se + _ky; _sec = (_kt - se) - _ky; se = _kt; } else se += _sq; } if (Math.abs(e) > mx){ mx = Math.abs(e); mxf = f; }
     }
