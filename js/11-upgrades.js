@@ -979,8 +979,9 @@ try{
     wrappedCompute._upWrapped = true; aeCompute = wrappedCompute;
   }
 }catch(e){}
+/* (vòng tự động 04:36 ngày 2026-12-14, nhóm C — ÁP DỤNG v280): upSelfCheck3 LAZY DETAIL — 12 ck() gán điều kiện vào _c, truyền _c ? "" : detail nên đường pass bỏ 8 JSON.stringify + 3 nối chuỗi/String() dựng detail không ai đọc; đường fail tính đúng biểu thức detail cũ nên msgs FAIL giống hệt. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval: parity 10/10 (pass + 8 sabotage fail/exception từng helper), ABBA paired-median 15 vòng x 8000, 2 process: nhanh 3,6224x/3,7182x, thắng 15/15 cả hai. Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 function upSelfCheck3(){
-  var pass = 0, total = 0, msgs = [];
+  var pass = 0, total = 0, msgs = [], _c;
   function ck(name, cond, detail){ total++; if (cond) pass++; else msgs.push(name + " FAIL: " + detail); }
   try{
   /* (vòng tự động 12:26, hướng C — ÁP DỤNG, vá code): cache kết quả các hàm thuần trong upSelfCheck3 — trước đây mỗi cặp điều kiện + chuỗi detail JSON.stringify gọi lại upNormalizeRig/upExtractDate/upTargetRig/upRigCheck/upNormalizeMeasurement với ĐÚNG đối số (21 lần gọi cho 10 giá trị phân biệt, gồm upTargetRig("harmanOE") 4 lần); nay tính MỘT lần vào biến cục bộ rồi dùng lại — các hàm này thuần xác định theo đối số (không đọc/ghi trạng thái ngoài, không mutate đối số) nên giá trị dùng lại giống từng bit với tính lại, kể cả chuỗi JSON.stringify của cùng object; thứ tự đánh giá các ck() và nội dung detail giữ nguyên. Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js + bench.js trong hidden_files/run_20261124_1226_C/, 2 lần bench độc lập): parity 200/200 GIỐNG TỪNG BIT ({pass,total,msgs} 12/12 PASS) + purity fuzz 106/106; tốc độ paired-median xen kẽ 15 vòng: lần 1 median 1,2619x thắng 13/15 (vòng 13-14 nhiễu VM), lần 2 median 1,2617x thắng 15/15 — cải thiện ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
@@ -989,20 +990,20 @@ function upSelfCheck3(){
     var _trOE = upTargetRig("harmanOE"), _trJm = upTargetRig("jm1");
     var _rcA = upRigCheck("5128", "harmanOE"), _rcB = upRigCheck("711", "harmanOE");
     var _nm = upNormalizeMeasurement({ headphone: "HD 600", rig: "GRAS 711", source: "oratory1990 2026-10-28", points: [[1000, 80]] });
-    ck("rig 711 từ RA0045", _nrA.code === "711", JSON.stringify(_nrA));
-    ck("rig 5128", _nrB.code === "5128", JSON.stringify(_nrB));
-    ck("rig không đoán từ Squig", _nrC.code === "other", JSON.stringify(_nrC));
-    ck("ngày ISO", _dA === "2026-10-28", String(_dA));
-    ck("ngày DD/MM/YYYY", _dB === "2026-10-28", String(_dB));
-    ck("target rig harmanOE=711, jm1=5128", _trOE === "711" && _trJm === "5128", _trOE + "/" + _trJm);
-    ck("phát hiện trộn rig", _rcA.status === "mismatch" && _rcA.suggestedTarget === "jm1", JSON.stringify(_rcA));
-    ck("cùng rig OK", _rcB.status === "ok", JSON.stringify(_rcB));
+    _c = _nrA.code === "711"; ck("rig 711 từ RA0045", _c, _c ? "" : JSON.stringify(_nrA));
+    _c = _nrB.code === "5128"; ck("rig 5128", _c, _c ? "" : JSON.stringify(_nrB));
+    _c = _nrC.code === "other"; ck("rig không đoán từ Squig", _c, _c ? "" : JSON.stringify(_nrC));
+    _c = _dA === "2026-10-28"; ck("ngày ISO", _c, _c ? "" : String(_dA));
+    _c = _dB === "2026-10-28"; ck("ngày DD/MM/YYYY", _c, _c ? "" : String(_dB));
+    _c = _trOE === "711" && _trJm === "5128"; ck("target rig harmanOE=711, jm1=5128", _c, _c ? "" : _trOE + "/" + _trJm);
+    _c = _rcA.status === "mismatch" && _rcA.suggestedTarget === "jm1"; ck("phát hiện trộn rig", _c, _c ? "" : JSON.stringify(_rcA));
+    _c = _rcB.status === "ok"; ck("cùng rig OK", _c, _c ? "" : JSON.stringify(_rcB));
     var rep = upSolverReport({ freqs: [100, 1000, 5000], sm: [0, 2, 0], tgt: [0, 0, 0], total: [0, -1, 0],
       weights: [1, 1, 1], bands: [{ freq: 3000, gain: 8, q: 1 }], guard: [{ fLo: 2500, fHi: 3500 }] });
-    ck("báo cáo RMS trước/sau", Math.abs(rep.rmsBefore - Math.sqrt(4 / 3)) < 1e-9 && Math.abs(rep.rmsAfter - Math.sqrt(1 / 3)) < 1e-9, JSON.stringify(rep));
-    ck("báo cáo lỗi lớn nhất", rep.maxBefore.v === 2 && rep.maxAfter.v === 1, JSON.stringify(rep.maxBefore) + "/" + JSON.stringify(rep.maxAfter));
-    ck("phạt boost sâu", rep.deepBoost.length === 1, JSON.stringify(rep.deepBoost));
-    ck("chuẩn hoá measurement", _nm.rig === "711" && _nm.date === "2026-10-28" && _nm.headphone === "HD 600", JSON.stringify(_nm));
+    _c = Math.abs(rep.rmsBefore - Math.sqrt(4 / 3)) < 1e-9 && Math.abs(rep.rmsAfter - Math.sqrt(1 / 3)) < 1e-9; ck("báo cáo RMS trước/sau", _c, _c ? "" : JSON.stringify(rep));
+    _c = rep.maxBefore.v === 2 && rep.maxAfter.v === 1; ck("báo cáo lỗi lớn nhất", _c, _c ? "" : JSON.stringify(rep.maxBefore) + "/" + JSON.stringify(rep.maxAfter));
+    _c = rep.deepBoost.length === 1; ck("phạt boost sâu", _c, _c ? "" : JSON.stringify(rep.deepBoost));
+    _c = _nm.rig === "711" && _nm.date === "2026-10-28" && _nm.headphone === "HD 600"; ck("chuẩn hoá measurement", _c, _c ? "" : JSON.stringify(_nm));
   }catch(e){ msgs.push("exception: " + e.message); }
   return { pass: pass, total: total, msgs: msgs };
 }
