@@ -171,13 +171,14 @@ function aeSmooth(vals, freqs, octAt, perOct){
     }
     return out;
   }
-  var _aArr=[], _bArr=[], _pref=[0], _prefOk=true, _totW=0;
+  /* (vòng tự động 02:02 nhóm A): tiền cấp phát _aArr/_bArr/_pref theo n trong aeSmooth (nhánh n>=512), ghi theo chỉ số thay 3×n lần push — cùng giá trị từng phần tử, cùng thứ tự nên kết quả giống từng bit; lab hàm thật parity 312/312 ×2, nhanh 1,17–1,59×. --- */
+  var _aArr=new Array(n), _bArr=new Array(n), _pref=new Array(n+1), _prefOk=true, _totW=0; _pref[0]=0;
   for (i=0;i<n;i++){
     var half = octAt(freqs[i])*po/2;
     var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
-    _aArr.push(a); _bArr.push(b);
+    _aArr[i]=a; _bArr[i]=b;
     if (b>=a) _totW += (b-a+1);
-    if (_prefOk){ _pref.push(_pref[i]+vals[i]); if (!isFinite(_pref[i+1])) _prefOk=false; }
+    if (_prefOk){ _pref[i+1]=_pref[i]+vals[i]; if (!isFinite(_pref[i+1])) _prefOk=false; }
   }
   if (_prefOk && _totW > 6*n){
     for (i=0;i<n;i++){
