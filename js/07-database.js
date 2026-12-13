@@ -112,11 +112,8 @@ function dbParseMeasurement(text, filename){
       }
     }
     if (toks.length < 2){ if (/[0-9]/.test(first)) bad.push(li + 1); else skipped++; continue; }
-    function num(t){
-      if ((delim === ";" || delim === "\t" || delim === " ") && /^-?\d+,\d+$/.test(t)) t = t.replace(",", ".");
-      return parseFloat(t);
-    }
-    var f = num(toks[0]), v = num(toks[1]);
+    /* (vòng tự động 04:09 nhóm D): inline num() — bỏ closure hàm lồng tạo lại mỗi dòng dữ liệu, biểu thức thập phân châu Âu + parseFloat giữ nguyên từng toán hạng cho toks[0]/toks[1]. */
+    var f = parseFloat(((delim === ";" || delim === "\t" || delim === " ") && /^-?\d+,\d+$/.test(toks[0])) ? toks[0].replace(",", ".") : toks[0]), v = parseFloat(((delim === ";" || delim === "\t" || delim === " ") && /^-?\d+,\d+$/.test(toks[1])) ? toks[1].replace(",", ".") : toks[1]);
     if (isFinite(f) && isFinite(v)){
       if (f >= 10 && f <= 24000 && v > -100 && v < 200){ pts.push([f, v]); continue; }
       bad.push(li + 1); continue;
