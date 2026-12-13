@@ -287,10 +287,12 @@ function dbEncodeV(vals){
       _dbEncTab[_ci] = _cs.length < 2 ? "0" + _cs : _cs;
     }
   }
-  for (i = 0; i < vals.length; i++){
+  /* (vòng tự động 05:45 nhóm D): cache _tab=_dbEncTab và _n=vals.length một lần trước vòng mã hoá, kiểm tra dải bằng !(code>=0 && code<=1295) thay isFinite+2 so sánh — code=Math.round(...) nên chỉ NaN là không hữu hạn và NaN làm cả hai so sánh false, ±Infinity rơi ngoài [0,1295] như cũ, nên throw/cuỗi mã hoá giống từng bit. */
+  var _tab = _dbEncTab, _n = vals.length;
+  for (i = 0; i < _n; i++){
     code = Math.round(vals[i]*10 + 600);
-    if (!isFinite(code) || code < 0 || code > 1295) throw new Error("dbEncodeV: giá trị ngoài dải codec [-60, 69,5] dB tại điểm " + i + ": " + vals[i]);
-    s += _dbEncTab[code];
+    if (!(code >= 0 && code <= 1295)) throw new Error("dbEncodeV: giá trị ngoài dải codec [-60, 69,5] dB tại điểm " + i + ": " + vals[i]);
+    s += _tab[code];
   }
   return s;
 }
