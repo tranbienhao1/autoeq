@@ -129,10 +129,12 @@ function dbParseMeasurement(text, filename){
   if (bad.length) throw new Error("Dòng dữ liệu không đọc được ở dòng: " + bad.slice(0, 8).join(", ") + (bad.length > 8 ? "…" : "") + " — file đo phải có 2 cột đầu là tần số (Hz) và SPL (dB).");
   if (pts.length < 8) throw new Error("Chỉ tìm thấy " + pts.length + " điểm đo hợp lệ (cần tối thiểu 8) — không nhận diện được dữ liệu đo trong file này.");
   pts.sort(function(a, b){ return a[0] - b[0]; });
-  var ded = [];
+  /* (vòng tự động 05:27 nhóm D): cache phần tử ded cuối (_dedLast) + tần số điểm hiện tại (_pf) trong vòng dedupe của dbParseMeasurement — trước đây mỗi điểm đọc ded.length và ded[ded.length-1] tới 3 lần cùng pts[i][0] 2 lần; nay _dedLast luôn là phần tử cuối của ded (null khi ded rỗng, cập nhật đúng khi push) nên điều kiện gộp <1e-9 Hz, biểu thức trung bình có trọng số và thứ tự push giữ nguyên từng toán hạng, kết quả giống từng bit. */
+  var ded = [], _dedLast = null;
   for (var i = 0; i < pts.length; i++){
-    if (ded.length && Math.abs(ded[ded.length - 1][0] - pts[i][0]) < 1e-9){ var d = ded[ded.length - 1]; d[1] = (d[1] * d[2] + pts[i][1]) / (d[2] + 1); d[2]++; }
-    else ded.push([pts[i][0], pts[i][1], 1]);
+    var _pf = pts[i][0];
+    if (_dedLast && Math.abs(_dedLast[0] - _pf) < 1e-9){ _dedLast[1] = (_dedLast[1] * _dedLast[2] + pts[i][1]) / (_dedLast[2] + 1); _dedLast[2]++; }
+    else { _dedLast = [_pf, pts[i][1], 1]; ded.push(_dedLast); }
   }
   var format = sawStar ? "rew" : (headerKind || ((filename || "").toLowerCase().slice(-4) === ".txt" ? "rew" : "generic"));
   var head = headText.join(" ");
