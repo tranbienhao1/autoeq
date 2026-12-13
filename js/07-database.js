@@ -215,12 +215,14 @@ function dbDecodeV(s){
     for (var _d = 0; _d < 10; _d++) _dbDecTab[48 + _d] = _d;
     for (var _l = 0; _l < 26; _l++) _dbDecTab[97 + _l] = 10 + _l;
   }
-  for (var i = 0; i + 1 < s.length; i += 2){
+  /* (vòng tự động 04:39 nhóm D): cache _tab=_dbDecTab và độ dài chuỗi _n một lần trước vòng giải mã — chuỗi bất biến nên _n không đổi trong vòng, non-string (_n=-1) vẫn đọc s.length mỗi vòng như cũ; mọi giá trị giải mã giữ nguyên từng bit. */
+  var _tab = _dbDecTab, _n = _isStr ? s.length : -1;
+  for (var i = 0; i + 1 < (_n >= 0 ? _n : s.length); i += 2){
     var _code;
     if (_isStr){
       var _c1 = s.charCodeAt(i), _c2 = s.charCodeAt(i + 1);
-      var _d1 = _c1 < 128 ? _dbDecTab[_c1] : -1;
-      var _d2 = _c2 < 128 ? _dbDecTab[_c2] : -1;
+      var _d1 = _c1 < 128 ? _tab[_c1] : -1;
+      var _d2 = _c2 < 128 ? _tab[_c2] : -1;
       _code = (_d1 >= 0 && _d2 >= 0) ? (_d1 * 36 + _d2 - 600) / 10 : (parseInt(s.substr(i, 2), 36) - 600) / 10;
     } else {
       _code = (parseInt(s.substr(i, 2), 36) - 600) / 10;
