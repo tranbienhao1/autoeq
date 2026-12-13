@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
+/* vòng tự động 03:41 nhóm C — ÁP DỤNG (v274): upSelfCheck2 lazy detail — 8 ck() trước đây tính JSON.stringify/flags.join/"at1k="+at1k cho detail ở mọi lần gọi dù ck chỉ dùng detail khi FAIL; nay gán điều kiện vào _c rồi truyền _c ? "" : detail nên đường pass bỏ 6 JSON.stringify + 1 join + 1 nối chuỗi, đường fail tính đúng biểu thức detail cũ nên msgs giống từng ký tự. Lab Node hàm thật trích verbatim (helpers + upSelfCheck2), flat single-realm không vm/eval: parity pass-path 50/50 ({pass:8,total:8,msgs:[]} khớp) + fail-path 7/7 (sabotage từng helper: bal/flags, pers/persEq, at1k, knots, abx null, prof, exception — msgs FAIL giống hệt); tốc độ ABBA paired-median 15 vòng × 60000 lần, 3 process: nhanh 2,7769× / 2,9039× / 2,7432× (thắng 15/15 cả 3, acc khớp). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:24 nhóm C — ÁP DỤNG (v270): upSelfCheck5 bỏ .forEach/.map(closure) còn lại — vòng neo 1 kHz 7 phon thành for chỉ số, _xPh tiền cấp phát new Array(5) + ghi chỉ số thay .map, vòng khứ hồi 29×5 thành for lồng (mảng [10,20,40,60,80] dựng 1 lần thay 29 lần + 145 closure) — cùng thứ tự duyệt/toán hạng nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 251/251 (50 lần lặp + 200 ca nhiễu ISO_TF/ISO_AF, JSON {pass,total,msgs} khớp; nhánh loudGainsFor/loudFitError vắng trong lab nên cả hai bản cùng đi nhánh thiếu hàm — tỉ lệ thật trong app bị pha loãng bởi đoạn đó nhưng hướng cải thiện giữ nguyên); tốc độ ABBA paired-median 15 vòng × 3000 lần, 2 process: nhanh 1,0692× (thắng 15/15) và 1,0539× (14/15), acc khớp. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:01 nhóm C — ÁP DỤNG (v267): upSelfCheck4 tiền cấp phát _gf/_gr = new Array(61) + ghi chỉ số thay push trong rmsErr, vòng for thay forEach(closure) ở kiểm tra allpass phẳng và lưới Jury 8 họ × 5 fc × 2 q (mảng _juryFcs/_juryQs dựng 1 lần thay vì 8+40 lần) — cùng thứ tự duyệt/giá trị nên kết quả giống từng bit (pass 11/11, msgs rỗng cả hai bản). Lab Node hàm thật trích verbatim, flat single-realm, ABBA 41 vòng × 1000 lần, 2 lần độc lập: nhanh 1,0501× (thắng 41/41) và 1,0512× (33/41); riêng tiền cấp phát _gf/_gr chỉ ~1,01× không ổn định nên gộp cùng vòng for mới qua cổng. Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* (vòng tự động 01:02 nhóm A — ÁP DỤNG: harmanIe13EvalGrid bỏ freqs.map closure, trích hệ số 5 section ra 5 Float64Array phẳng rồi vòng for chỉ số (giữ ngữ nghĩa lỗ thưa của map bằng kiểm tra i in freqs); biểu thức nr/ni/dr/di, thứ tự cộng s/base giữ nguyên nên giống từng bit; parity 378/378 cấu hình, grid481 nhanh 1,064x/1,066x thắng 14-15/15, grid49 1,047x/1,053x thắng 15/15. Lab hidden_files/run_20261214_0102_A/. aeV3 không đổi theo cấu trúc.) */
@@ -558,30 +559,30 @@ UP.pure2 = { audioFreqs: UP_AUDIO_FREQS, audiogramBalance: upAudiogramBalance,
   personalFromRatings: upPersonalFromRatings, personalKnots: upPersonalKnots,
   parseAbxScore: upParseAbxScore };
 function upSelfCheck2(){
-  var pass = 0, total = 0, msgs = [];
+  var pass = 0, total = 0, msgs = [], _c;
   function ck(name, cond, detail){ total++; if (cond) pass++; else msgs.push(name + " FAIL: " + detail); }
   try{
     var bal = upAudiogramBalance([20, 20, 20, 20, 20, 20], [10, 10, 10, 10, 10, 10]);
-    ck("cân bằng L/R", Math.abs(bal.offL - 2.5) < 1e-9 && Math.abs(bal.offR + 2.5) < 1e-9 && Math.abs(bal.diff - 10) < 1e-9, JSON.stringify(bal));
-    ck("cờ chênh lệch lớn", bal.flags.length > 0, bal.flags.join(" | "));
+    _c = Math.abs(bal.offL - 2.5) < 1e-9 && Math.abs(bal.offR + 2.5) < 1e-9 && Math.abs(bal.diff - 10) < 1e-9; ck("cân bằng L/R", _c, _c ? "" : JSON.stringify(bal));
+    _c = bal.flags.length > 0; ck("cờ chênh lệch lớn", _c, _c ? "" : bal.flags.join(" | "));
     var pers = upPersonalFromRatings([
       { name: "A", rating: 5, profile: { bass: 2, treble: 1, ear: 0 } },
       { name: "B", rating: 1, profile: { bass: -2, treble: -1, ear: 0 } }
     ]);
-    ck("target cá nhân có trọng số", Math.abs(pers.deltas.bass - 1.3333333) < 1e-6 && Math.abs(pers.deltas.treble - 0.6666667) < 1e-6, JSON.stringify(pers.deltas));
+    _c = Math.abs(pers.deltas.bass - 1.3333333) < 1e-6 && Math.abs(pers.deltas.treble - 0.6666667) < 1e-6; ck("target cá nhân có trọng số", _c, _c ? "" : JSON.stringify(pers.deltas));
     var persEq = upPersonalFromRatings([
       { name: "A", rating: 3, profile: { bass: 2, treble: 1, ear: 0 } },
       { name: "B", rating: 3, profile: { bass: -2, treble: -1, ear: 0 } }
     ]);
-    ck("chấm bằng nhau thì lệch = 0", Math.abs(persEq.deltas.bass) < 1e-9 && Math.abs(persEq.deltas.treble) < 1e-9, JSON.stringify(persEq.deltas));
+    _c = Math.abs(persEq.deltas.bass) < 1e-9 && Math.abs(persEq.deltas.treble) < 1e-9; ck("chấm bằng nhau thì lệch = 0", _c, _c ? "" : JSON.stringify(persEq.deltas));
     var knots = upPersonalKnots([[20, 5], [100, 4], [1000, 0], [3000, 8], [10000, 4]], { bass: 2, treble: 1, ear: 1 });
     var at1k = up2Interp(knots, 1000);
-    ck("target cá nhân chuẩn hoá @1kHz", Math.abs(at1k) < 1e-9, "at1k=" + at1k);
-    ck("bass tăng, treble tăng", knots[0][1] > 5 && knots[4][1] > 4, JSON.stringify(knots));
+    _c = Math.abs(at1k) < 1e-9; ck("target cá nhân chuẩn hoá @1kHz", _c, _c ? "" : "at1k=" + at1k);
+    _c = knots[0][1] > 5 && knots[4][1] > 4; ck("bass tăng, treble tăng", _c, _c ? "" : JSON.stringify(knots));
     var abx = upParseAbxScore("Điểm X: 12 lượt thử · đúng 9 · 75%");
-    ck("đọc điểm ABX", abx && abx.n === 12 && abx.ok === 9 && abx.pct === 75, JSON.stringify(abx));
+    _c = abx && abx.n === 12 && abx.ok === 9 && abx.pct === 75; ck("đọc điểm ABX", _c, _c ? "" : JSON.stringify(abx));
     var prof = upBandProfileGain([{ freq: 100, type: "peaking", gain: 3, q: 1, on: true }, { freq: 3000, type: "peaking", gain: -1, q: 1, on: true }, { freq: 8000, type: "peaking", gain: 2, q: 1, on: true }]);
-    ck("hồ sơ band", prof.bass === 3 && prof.ear === -1 && prof.treble === 2, JSON.stringify(prof));
+    _c = prof.bass === 3 && prof.ear === -1 && prof.treble === 2; ck("hồ sơ band", _c, _c ? "" : JSON.stringify(prof));
   }catch(e){ msgs.push("exception: " + e.message); }
   return { pass: pass, total: total, msgs: msgs };
 }
