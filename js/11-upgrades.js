@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
+/* (vòng tự động 01:02 nhóm A — ÁP DỤNG: harmanIe13EvalGrid bỏ freqs.map closure, trích hệ số 5 section ra 5 Float64Array phẳng rồi vòng for chỉ số (giữ ngữ nghĩa lỗ thưa của map bằng kiểm tra i in freqs); biểu thức nr/ni/dr/di, thứ tự cộng s/base giữ nguyên nên giống từng bit; parity 378/378 cấu hình, grid481 nhanh 1,064x/1,066x thắng 14-15/15, grid49 1,047x/1,053x thắng 15/15. Lab hidden_files/run_20261214_0102_A/. aeV3 không đổi theo cấu trúc.) */
 /* (v219, vòng tự động 02:09, nhóm C): rig map jm1Delta711Tilt: "711" trong upTargetRig. */
 
 /* ================================================================
@@ -1530,18 +1531,24 @@ function harmanIe13EvalGrid(p, freqs, fs){
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
     base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518;
   }
-  return freqs.map(function(f){
+  var _nc = cc.length;
+  var _b0 = new Float64Array(_nc), _b1 = new Float64Array(_nc), _b2 = new Float64Array(_nc), _a1 = new Float64Array(_nc), _a2 = new Float64Array(_nc);
+  for (i = 0; i < _nc; i++){ var _cc = cc[i]; _b0[i] = _cc.b0; _b1[i] = _cc.b1; _b2[i] = _cc.b2; _a1[i] = _cc.a1; _a2[i] = _cc.a2; }
+  var out = new Array(freqs.length);
+  for (i = 0; i < freqs.length; i++){
+    if (!(i in freqs)) continue;
+    var f = freqs[i];
     var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
     var _cw2 = 2*_cw*_cw - 1, _sw2 = 2*_sw*_cw;
     var s = 0;
-    for (var j = 0; j < cc.length; j++){
-      var _c = cc[j];
-      var _nr = _c.b0 + _c.b1*_cw + _c.b2*_cw2, _ni = -(_c.b1*_sw + _c.b2*_sw2);
-      var _dr = 1 + _c.a1*_cw + _c.a2*_cw2, _di = -(_c.a1*_sw + _c.a2*_sw2);
+    for (var j = 0; j < _nc; j++){
+      var _nr = _b0[j] + _b1[j]*_cw + _b2[j]*_cw2, _ni = -(_b1[j]*_sw + _b2[j]*_sw2);
+      var _dr = 1 + _a1[j]*_cw + _a2[j]*_cw2, _di = -(_a1[j]*_sw + _a2[j]*_sw2);
       s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
     }
-    return s - base;
-  });
+    out[i] = s - base;
+  }
+  return out;
 }
 function h13Fs(){ return (typeof displayFs !== "undefined" && displayFs > 0) ? displayFs : 48000; }
 var H13_TRIG_WM = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
