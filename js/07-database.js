@@ -1780,13 +1780,18 @@ function hwValidate(bandList, P){
   });
   return v;
 }
+/* (vòng tự động 03:27 nhóm D — ÁP DỤNG v271): hwErrAndWeights bỏ 2 .map(closure) trên lưới AE.freqs 240 điểm + nulls.forEach(closure) — tiền cấp phát err/W new Array(_nf) + 2 vòng for ghi chỉ số (giữ đúng thứ tự gọi tf trước, aeWeight sau như 2 map gốc), nulls vòng for snapshot độ dài; lỗ thưa AE.freqs/nulls bỏ qua như map/forEach (chỉ kiểm tra `in` khi undefined), undefined tường minh vẫn ném như cũ, freqs/nulls không có map/forEach vẫn ném TypeError cùng thông điệp. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval, stub tf/aeWeight nhẹ hơn bản thật nên hệ số là cận trên: parity 333/333 giống từng bit x2 process (adj/nulls biên, sm ngắn/rỗng, freqs thưa/undefined/rỗng/non-array, nulls thưa/non-array/null, fuzz 300); ABBA paired-median 15 vòng x20000 x2: không null 1,3972x/1,3976x, 2 null 1,3557x/1,3578x, thắng 15/15 mọi ô, acc khớp. aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm A. */
 function hwErrAndWeights(prep, targetId, adj){
   var tf = aeTargetCurve(targetId, adj.tilt, adj.bass, adj.ear);
-  var err = AE.freqs.map(function(f, i){ return tf(f) - prep.sm[i]; });
-  var W = AE.freqs.map(function(f){ return aeWeight(f); });
-  prep.nulls.forEach(function(nl){
+  if (typeof AE.freqs.map !== "function") throw new TypeError("AE.freqs.map is not a function");
+  var _nf = AE.freqs.length, err = new Array(_nf), W = new Array(_nf);
+  for (var _ei = 0; _ei < _nf; _ei++){ var _ef = AE.freqs[_ei]; if (_ef === undefined && !(_ei in AE.freqs)) continue; err[_ei] = tf(_ef) - prep.sm[_ei]; }
+  for (var _wi = 0; _wi < _nf; _wi++){ var _wf = AE.freqs[_wi]; if (_wf === undefined && !(_wi in AE.freqs)) continue; W[_wi] = aeWeight(_wf); }
+  if (typeof prep.nulls.forEach !== "function") throw new TypeError("prep.nulls.forEach is not a function");
+  var _nn = prep.nulls.length;
+  for (var _ni = 0; _ni < _nn; _ni++){ var nl = prep.nulls[_ni]; if (nl === undefined && !(_ni in prep.nulls)) continue;
     for (var i = 0; i < AE.freqs.length; i++) if (AE.freqs[i] >= nl.fLo && AE.freqs[i] <= nl.fHi) W[i] = 0;
-  });
+  }
   return { err: err, W: W };
 }
 function hwRenderSpec(){
