@@ -610,13 +610,18 @@ function gridTotalDb(N, fs){
        khối AutoEQ) — khi đó psycho chưa tồn tại và đóng góp đúng bằng 0,
        giống hệt totalDbAt bảo vệ bằng typeof PSY. Khi PSY nạp xong, psyKey
        chuyển null → chữ ký thật và mảng psycho được tính lại ngay. */
-    c = GRID_TOT[N] = { fs: fs, keys: [], arrs: [], zero: [], psyZero: true, psyKey: undefined, psyArr: new Float64Array(N + 1), total: null, dirty: true };
+    c = GRID_TOT[N] = { fs: fs, keys: [], fp: [], arrs: [], zero: [], psyZero: true, psyKey: undefined, psyArr: new Float64Array(N + 1), total: null, dirty: true };
   }
   var i, k, b, key;
   var _fbCw = null, _fbSw = null, _fbCw2 = null, _fbSw2 = null;
+  /* (vong tu dong 04:29, huong B - AP DUNG, va code): fingerprint tung band cho gridTotalDb - truoc day moi lan goi (moi frame drawGraph/computeAutoPre) deu dung khoa chuoi on|type|freq|gain|q cho tung band chi de so sanh voi c.keys[i]; nay luu snapshot 5 truong c.fp[i] va so sanh === tung truong (cung mau psyCoeffsFast 08:24): khop tuyet doi thi khoa chuoi chac chan khong doi nen bo qua dung khoa va tai tinh, lech bat ky truong nao thi dung khoa + cap nhat snapshot nhu cu roi moi so sanh c.keys[i] nhu cu. NaN tu truot fingerprint (=== false) nen van dung khoa chuoi "NaN" va khong tai tinh nhu cu; -0===0 va khoa chuoi deu "0" nen nhat quan. Thu tu xu ly band, dieu kien tai tinh, c.arrs/c.zero/c.dirty va moi double cua total giu nguyen. Lab Node ham that trich verbatim flat single-realm (hidden_files/run_20261214_0429_B/lab/run_flat4.js, 2 process): parity 41/41 scenario giong tung bit (cold/warm, drag 30, toggle/gain0, NaN, -0, doi type/fs/N/so band, null-band nem dung TypeError, cuc doan, fuzz 30; so lan goi bandCoeffs va c.keys/dirty khop); ABBA paired-median 15 vong x2: warm 20 band N240 58,98x/29,84x, warm 31 band 41,30x/31,35x, warm 10 band N880 29,79x/23,55x, drag 1 band 1,481x/1,461x - thang 15/15 moi o. Ba ung vien B khac cung luot bi bac: CSE rbjCoeffs (parity 2730400/2730400 nhung 0,99-1,00x), hoist grid.dw/raw[k] qaPhaseGdData (parity 51/51, drag 1,005x, all-hit khong on dinh), hoist _nAct/_nPsy buildFirTaps (parity 186/186 nhung 0,98-1,02x). Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom C. */
+  if (!c.fp) c.fp = [];
   for (i = 0; i < bands.length; i++){
     b = bands[i];
+    var _fp = c.fp[i];
+    if (_fp && _fp.on === b.on && _fp.type === b.type && _fp.freq === b.freq && _fp.gain === b.gain && _fp.q === b.q) continue;
     key = (b.on ? 1 : 0) + "|" + b.type + "|" + b.freq + "|" + b.gain + "|" + b.q;
+    c.fp[i] = { on: b.on, type: b.type, freq: b.freq, gain: b.gain, q: b.q };
     if (c.keys[i] !== key){
       c.keys[i] = key;
       /* Pha C 2026-11-07: reset arr = null moi vong lap — truoc day `var arr`
