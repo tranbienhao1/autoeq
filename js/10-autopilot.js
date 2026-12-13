@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 10-autopilot.js (nguon: khoi script L22624 cua ban 1 file) */
+/* (vòng tự động 06:24 2026-12-14, nhóm B — ÁP DỤNG v295): qaGdMaxLowOnly hoist hệ số _hb0.._ha2 (+ mảng grid.low* ở nhánh 1-miss) ra biến cục bộ trước vòng tính pha 57 điểm, cả nhánh single-miss lẫn multi-miss — bỏ ~10 lần tra thuộc tính object mỗi điểm lưới (V8 không hoist qua atan2); biểu thức atan2 giữ nguyên từng toán hạng/thứ tự nên gdMaxLow + QA_PHASE_LOW giống từng bit. Lab hidden_files/run_20261214_0624_B/: parity 220/220, multi-miss 20b 1,66–1,72x / 10b 1,47–1,56x thắng 15/15 (ABBA paired-median 15 vòng x3 process), drag 1-miss 1,05–1,10x, warm-hit control ~1,01–1,02x nhiễu. */
 
 /* --- Chặng 4 (Smart Auto-Pilot v2): khối tự chứa, chỉ gắn class / di chuyển nút, không xoá thẻ hay id nào. --- */
 function autoPickTarget(entry){
@@ -102,7 +103,9 @@ function qaGdMaxLowOnly(){
         }
         grid.lowCw = _lcw; grid.lowSw = _lsw; grid.lowCw2 = _lcw2; grid.lowSw2 = _lsw2;
       }
-      for (k = 0; k <= K1; k++) _pa0[k] = Math.atan2(-(_ccm0.b1*grid.lowSw[k] + _ccm0.b2*grid.lowSw2[k]), _ccm0.b0 + _ccm0.b1*grid.lowCw[k] + _ccm0.b2*grid.lowCw2[k]) - Math.atan2(-(_ccm0.a1*grid.lowSw[k] + _ccm0.a2*grid.lowSw2[k]), 1 + _ccm0.a1*grid.lowCw[k] + _ccm0.a2*grid.lowCw2[k]);
+      var _hb0 = _ccm0.b0, _hb1 = _ccm0.b1, _hb2 = _ccm0.b2, _ha1 = _ccm0.a1, _ha2 = _ccm0.a2;
+      var _hcw = grid.lowCw, _hsw = grid.lowSw, _hcw2 = grid.lowCw2, _hsw2 = grid.lowSw2;
+      for (k = 0; k <= K1; k++) _pa0[k] = Math.atan2(-(_hb1*_hsw[k] + _hb2*_hsw2[k]), _hb0 + _hb1*_hcw[k] + _hb2*_hcw2[k]) - Math.atan2(-(_ha1*_hsw[k] + _ha2*_hsw2[k]), 1 + _ha1*_hcw[k] + _ha2*_hcw2[k]);
       if (typeof QA_PHASE_LOW !== "undefined"){
         if (QA_PHASE_LOW_N > 400){ QA_PHASE_LOW = {}; QA_PHASE_LOW_N = 0; }
         if (QA_PHASE_LOW[missKeys[0]] === undefined) QA_PHASE_LOW_N++;
@@ -124,8 +127,9 @@ function qaGdMaxLowOnly(){
       for (var mi = 0; mi < missIdx.length; mi++){
         var ccm = coeffs[missIdx[mi]];
         var pa = new Float64Array(K1 + 1);
+        var _hb0 = ccm.b0, _hb1 = ccm.b1, _hb2 = ccm.b2, _ha1 = ccm.a1, _ha2 = ccm.a2;
         for (k = 0; k <= K1; k++){
-          pa[k] = Math.atan2(-(ccm.b1*swA[k] + ccm.b2*sw2A[k]), ccm.b0 + ccm.b1*cwA[k] + ccm.b2*cw2A[k]) - Math.atan2(-(ccm.a1*swA[k] + ccm.a2*sw2A[k]), 1 + ccm.a1*cwA[k] + ccm.a2*cw2A[k]);
+          pa[k] = Math.atan2(-(_hb1*swA[k] + _hb2*sw2A[k]), _hb0 + _hb1*cwA[k] + _hb2*cw2A[k]) - Math.atan2(-(_ha1*swA[k] + _ha2*sw2A[k]), 1 + _ha1*cwA[k] + _ha2*cw2A[k]);
         }
         if (typeof QA_PHASE_LOW !== "undefined"){
           if (QA_PHASE_LOW_N > 400){ QA_PHASE_LOW = {}; QA_PHASE_LOW_N = 0; }
