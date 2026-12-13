@@ -1205,18 +1205,18 @@ function upSelfCheck4(){
     ck("đủ 8 họ lọc", types.every(function(ty){ var c = rbjCoeffs(ty, 1000, 3, 1, FS); return c && isFinite(c.b0 + c.a2); }));
     var cn = rbjCoeffs("notch", 1000, 0, 4, FS);
     var _cnMag = biquadMagDb(cn, 1000, FS); /* (vòng tự động 14:54, hướng C — ÁP DỤNG, vá code): cache kết quả biquadMagDb(cn,1000,FS) trong upSelfCheck4 — trước đây giá trị này được tính 2 lần (một lần trong điều kiện ck "notch triệt sâu tại fc" và một lần nữa trong chuỗi detail .toFixed(1)); nay tính MỘT lần vào _cnMag rồi dùng lại cho cả điều kiện lẫn detail — biquadMagDb thuần xác định theo (c, freq, fs) (chỉ đọc trường hệ số, không đọc/ghi trạng thái, không mutate đối số) nên giá trị dùng lại giống từng bit với tính lại, toFixed trên cùng double cho cùng chuỗi, thứ tự đánh giá các ck() và nội dung detail giữ nguyên. Tương tự áp cho clp@4000 và chp@250 ở dưới. Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js trong hidden_files/run_20261125_1454_C/lab/, 4 lần bench độc lập): parity 50/50 lần chạy GIỐNG TỪNG BIT (Object.is sâu {pass,total,msgs}, 11/11 PASS), số lần gọi biquadMagDb trong upSelfCheck4 137 -> 134 (bỏ 3 lần gọi trùng: cn@1000, clp@4000, chp@250); tốc độ paired-median xen kẽ 15 vòng trên upSelfCheck4 đầy đủ: lần 1 1,0167x thắng 11/15, lần 2 1,0146x thắng 12/15, lần 3 1,0293x/1,0210x, lần 4 1,0377x/0,9839x (VM nhiễu) — median cải thiện ổn định, không hồi quy có hệ thống. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
-    ck("notch triệt sâu tại fc", _cnMag <= -100, _cnMag.toFixed(1) + " dB");
+    var _c = (_cnMag <= -100); ck("notch triệt sâu tại fc", _c, _c ? "" : _cnMag.toFixed(1) + " dB");
     ck("notch trong suốt ngoài dải", Math.abs(biquadMagDb(cn, 100, FS)) < 0.05 && Math.abs(biquadMagDb(cn, 10000, FS)) < 0.05);
     var ca = rbjCoeffs("allpass", 1000, 0, 2, FS), mx = 0;
     var _apF = [50, 500, 1000, 5000, 15000]; for (var _api = 0; _api < _apF.length; _api++){ mx = Math.max(mx, Math.abs(biquadMagDb(ca, _apF[_api], FS))); }
-    ck("allpass phẳng tuyệt đối", mx < 1e-11, "max " + mx.toExponential(1) + " dB");
+    _c = (mx < 1e-11); ck("allpass phẳng tuyệt đối", _c, _c ? "" : "max " + mx.toExponential(1) + " dB");
     ck("allpass pha -180 độ tại fc", Math.abs(upBiquadPhaseRad(ca, 1000, FS) + Math.PI) < 1e-9);
     var clp = rbjCoeffs("lowpass", 1000, 0, 0.7071, FS), chp = rbjCoeffs("highpass", 1000, 0, 0.7071, FS);
     var _clpMag = biquadMagDb(clp, 4000, FS), _chpMag = biquadMagDb(chp, 250, FS);
-    ck("lowpass -3.01 dB tại fc, ~-24 dB tại 4 kHz", Math.abs(biquadMagDb(clp, 1000, FS) + 3.01) < 0.05 && Math.abs(_clpMag + 24) < 0.6,
-       _clpMag.toFixed(2) + " dB");
-    ck("highpass -3.01 dB tại fc, ~-24 dB tại 250 Hz", Math.abs(biquadMagDb(chp, 1000, FS) + 3.01) < 0.05 && Math.abs(_chpMag + 24) < 0.6,
-       _chpMag.toFixed(2) + " dB");
+    _c = (Math.abs(biquadMagDb(clp, 1000, FS) + 3.01) < 0.05 && Math.abs(_clpMag + 24) < 0.6); ck("lowpass -3.01 dB tại fc, ~-24 dB tại 4 kHz", _c,
+       _c ? "" : _clpMag.toFixed(2) + " dB");
+    _c = (Math.abs(biquadMagDb(chp, 1000, FS) + 3.01) < 0.05 && Math.abs(_chpMag + 24) < 0.6); ck("highpass -3.01 dB tại fc, ~-24 dB tại 250 Hz", _c,
+       _c ? "" : _chpMag.toFixed(2) + " dB");
     /* (vòng tự động 11:24, hướng C — ÁP DỤNG, vá code): tiền tính lưới tần số + giá trị tham chiếu analog MỘT lần theo (f0,g,q) trong rmsErr của upSelfCheck4 — trước đây mỗi lần gọi đều tính lại 61 tần số f=14000*pow(20000/14000, i/60) và 61 lần upAnalogPeakingMagDb(f0,g,q,f) dù hai lần gọi trong upSelfCheck4 dùng cùng (14000,8,1.5); nay cache _rmsRefCache khóa theo === từng thành phần (NaN luôn miss nên tính lại như gốc), biểu thức tính f và giá trị analog giữ nguyên từng toán hạng nên mọi e và phép tích lũy s GIỐNG TỪNG BIT theo cấu trúc; chữ ký rmsErr(c,f0,g,q) không đổi. Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js + bench2.js trong hidden_files/run_20261124_1124_C/, 3 lần bench độc lập): parity upSelfCheck4 5/5 GIỐNG TỪNG BIT + fuzz rmsErr 718/718 GIỐNG TỪNG BIT (Object.is; gồm biên NaN/Infinity/-0/1e308/subnormal, 300 fuzz ngẫu nhiên, gọi lặp để kích hoạt đường cache hit); tốc độ paired-median xen kẽ 15 vòng: lần 1 1,0485x thắng 10/15, lần 2 1,0583x thắng 13/15, lần 3 1,0543x thắng 12/15 — cải thiện ổn định ~5% cả 3 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
     var _rmsRefCache = [];
     function rmsErr(c, f0, g, q){
@@ -1237,7 +1237,7 @@ function upSelfCheck4(){
     }
     var eStd = rmsErr(rbjCoeffs("peaking", 14000, 8, 1.5, FS), 14000, 8, 1.5);
     var eDec = rmsErr(upDecrampedPeakingCoeffs(14000, 8, 1.5, FS), 14000, 8, 1.5);
-    ck("decramped giảm sai số sườn trên >= 40%", eDec <= 0.6 * eStd, "RBJ " + eStd.toFixed(3) + " -> decramped " + eDec.toFixed(3) + " dB RMS");
+    _c = (eDec <= 0.6 * eStd); ck("decramped giảm sai số sườn trên >= 40%", _c, _c ? "" : "RBJ " + eStd.toFixed(3) + " -> decramped " + eDec.toFixed(3) + " dB RMS");
     var bad = 0;
     /* (vòng tự động 10:24, hướng C — ÁP DỤNG, vá code): lưới Jury trong upSelfCheck4 tính rbjCoeffs 160 lần (8 họ × 5 tần số × 2 gain × 2 Q) dù 5 họ lowpass/highpass/bandpass/notch/allpass không dùng gainDb trong rbjCoeffs (các nhánh đó chỉ phụ thuộc freq/Q/fs) nên cặp gain ±12 dB cho cùng hệ số từng bit — 50/160 lần gọi là trùng lặp. Nay dò gain-free bằng phép thử trực tiếp (so sánh hệ số tại gain -12/+12 cho từng họ, chỉ bật khi khớp tuyệt đối từng trường — nếu rbjCoeffs đổi để dùng gain thì tự rơi về đường gốc) rồi tính hệ số MỘT lần cho mỗi (họ, tần số, Q) và kiểm tra Jury 2 lần (mỗi gain một lần như cũ, thứ tự đếm bad không đổi) cho các họ gain-free; họ peaking/lowshelf/highshelf giữ nguyên 2 lần tính. upIsBiquadStable thuần đọc nên dùng lại object hệ số không đổi kết quả. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261125_1024_C/lab/, 2 lần bench độc lập): parity upSelfCheck4 11/11 PASS giống từng bit cả 2 lần (Object.is sâu {pass,total,msgs}), bad Jury 0==0, kiểm chứng gain-independence trên toàn lưới 5 họ × 5 tần số × 2 Q: 0 vi phạm; tốc độ paired-median xen kẽ 15 vòng: upSelfCheck4 đầy đủ lần 1 1,1285x thắng 13/15, lần 2 1,1325x thắng 14/15; đoạn Jury riêng lần 1 1,4160x, lần 2 1,4165x thắng 15/15 cả 2 lần — cải thiện ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
     /* (vòng tự động 12:54, hướng C — ÁP DỤNG, vá code): lưới Jury trong upSelfCheck4 kiểm tra Jury 2 lần trên cùng object hệ số _c cho các họ gain-free (mô phỏng cặp gain ±12 dB) — upIsBiquadStable thuần đọc nên lần gọi thứ hai trên cùng _c luôn trả cùng kết quả; nay gọi MỘT lần và cộng bad += 2 khi không ổn định (tương đương hai lần bad++), bỏ 50/160 lần gọi upIsBiquadStable thừa mỗi lần tự kiểm. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261125_1254_C/lab/, 2 lần bench độc lập, đo qua require để V8 tối ưu đúng): parity upSelfCheck4 11/11 PASS GIỐNG TỪNG BIT cả 2 lần (Object.is sâu {pass,total,msgs}), bad Jury 0==0, kiểm chứng logic bad+=2 tương đương hai lần bad++ trên cả nhánh ổn định/không ổn định (mock) và đếm số lần gọi ổn định 160→110; tốc độ paired-median xen kẽ 15 vòng: đoạn Jury riêng lần 1 1,0297x thắng 15/15, lần 2 1,0297x thắng 15/15 (đo lại 1,0776x/15-15 ở lần đo đầu qua eval bị V8 làm chậm rbjCoeffs 10x nên chỉ dùng làm đối chứng); upSelfCheck4 đầy đủ lần 1 1,0086x thắng 13/15, lần 2 1,0114x thắng 14/15 — cải thiện ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
@@ -1260,13 +1260,14 @@ function upSelfCheck4(){
         }
       } }
     }
-    ck("Jury: lưới cực đoan 8 họ lọc đều ổn định", bad === 0, bad + " bộ mất ổn định");
+    _c = (bad === 0); ck("Jury: lưới cực đoan 8 họ lọc đều ổn định", _c, _c ? "" : bad + " bộ mất ổn định");
     ck("Jury: cực ngoài vòng tròn bị bắt", upIsBiquadStable({ b0: 1, b1: 0, b2: 0, a1: -2.1, a2: 1.05 }) === false);
     ck("decramped identity khi gain = 0", (function(){ var c = upDecrampedPeakingCoeffs(14000, 0, 1.5, FS); return c.b0 === 1 && c.b1 === 0 && c.a2 === 0; })());
   } catch (e) { msgs.push("exception: " + e.message); }
   return { pass: pass, total: total, msgs: msgs };
 }
 UP.selfCheck4 = upSelfCheck4;
+/* (vòng tự động 05:43 ngày 2026-12-14, nhóm C — ÁP DỤNG v288): upSelfCheck4 LAZY DETAIL — 6 ck() có detail gán điều kiện vào _c, truyền _c ? "" : detail nên đường pass bỏ 5 toFixed + 1 toExponential + nối chuỗi detail không ai đọc; đường fail tính đúng biểu thức detail cũ nên msgs FAIL giống hệt. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval: parity 12/12 (pass 11/11 + 10 sabotage fail/exception từng helper + pass lại), ABBA paired-median 15 vòng x 2000, 3 process: nhanh 1,0418x/1,0311x/1,0286x, thắng 14/15, 13/15, 13/15. Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 
 if (typeof document !== "undefined"){
   try {
