@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
+/* vòng tự động 06:15 2026-12-14, nhóm A (v294): harmanIe13EvalAt inline harmanIe13Sections — clamp một lần rồi gọi rbjCoeffs trực tiếp 5 section theo đúng thứ tự, bỏ cấp phát 1 mảng + 5 object mỗi lần gọi; biểu thức/thứ tự cộng s/b giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0615_A/: parity 3308/3308, ABBA paired-median 15 vòng ×2 process nhanh grid241 1,0438/1,0090×, pool64 1,1319/1,0336×, 1kHz 1,2621/1,0331×. Ứng viên bác cùng lượt: contBands.map→for (0,89–0,92×), aeClampBand lazy/cache (0,87–0,99×), aeRms unroll (0,95–1,02×). */
 /* vòng tự động 04:05 nhóm C — ÁP DỤNG (v276): upSelfCheck1 lazy detail + tiền cấp phát lưới — 7 ck() trước đây tính 4 JSON.stringify + warnings.join + 2 nối chuỗi detail ở mọi lần gọi dù ck chỉ dùng detail khi FAIL; nay gán điều kiện vào _c rồi truyền _c ? "" : detail nên đường pass bỏ các biểu thức đó, đường fail tính đúng biểu thức cũ nên msgs giống từng ký tự; gf/gv/gv2 tiền cấp phát new Array(97) + ghi chỉ số thay 291 push. Lab Node hàm thật trích verbatim (helpers up* + upSelfCheck1), flat single-realm không vm/eval: parity pass 50/50 + fail-path 7/7 (sabotage từng helper + exception, msgs FAIL giống hệt) = 57/57; tốc độ ABBA paired-median 15 vòng × 3000 lần, 2 process: nhanh 1,0937× / 1,0785× (thắng 14/15 cả hai, acc khớp). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:41 nhóm C — ÁP DỤNG (v274): upSelfCheck2 lazy detail — 8 ck() trước đây tính JSON.stringify/flags.join/"at1k="+at1k cho detail ở mọi lần gọi dù ck chỉ dùng detail khi FAIL; nay gán điều kiện vào _c rồi truyền _c ? "" : detail nên đường pass bỏ 6 JSON.stringify + 1 join + 1 nối chuỗi, đường fail tính đúng biểu thức detail cũ nên msgs giống từng ký tự. Lab Node hàm thật trích verbatim (helpers + upSelfCheck2), flat single-realm không vm/eval: parity pass-path 50/50 ({pass:8,total:8,msgs:[]} khớp) + fail-path 7/7 (sabotage từng helper: bal/flags, pers/persEq, at1k, knots, abx null, prof, exception — msgs FAIL giống hệt); tốc độ ABBA paired-median 15 vòng × 60000 lần, 3 process: nhanh 2,7769× / 2,9039× / 2,7432× (thắng 15/15 cả 3, acc khớp). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:24 nhóm C — ÁP DỤNG (v270): upSelfCheck5 bỏ .forEach/.map(closure) còn lại — vòng neo 1 kHz 7 phon thành for chỉ số, _xPh tiền cấp phát new Array(5) + ghi chỉ số thay .map, vòng khứ hồi 29×5 thành for lồng (mảng [10,20,40,60,80] dựng 1 lần thay 29 lần + 145 closure) — cùng thứ tự duyệt/toán hạng nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 251/251 (50 lần lặp + 200 ca nhiễu ISO_TF/ISO_AF, JSON {pass,total,msgs} khớp; nhánh loudGainsFor/loudFitError vắng trong lab nên cả hai bản cùng đi nhánh thiếu hàm — tỉ lệ thật trong app bị pha loãng bởi đoạn đó nhưng hướng cải thiện giữ nguyên); tốc độ ABBA paired-median 15 vòng × 3000 lần, 2 process: nhanh 1,0692× (thắng 15/15) và 1,0539× (14/15), acc khớp. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
@@ -1510,20 +1511,47 @@ function harmanIe13EvalAt(p, f, fs){
   fs = fs || 48000;
   /* (vong tu dong 14:24, huong B - H17): hoist rbjCoeffs - he so chi phu thuoc (type,freq,gain,q,fs) cua 5 section nen tinh MOT lan roi dung lai cho ca f va 1000 Hz thay vi goi h13RawAt 2 lan (10 lan rbjCoeffs + 2 lan dung lai harmanIe13Sections); thu tu cong i=0..4 khong doi cho ca tong s va tong b nen giong tung bit. h13RawAt giu nguyen. */
   /* (vong tu dong 05:54, huong A): hoist luong giac cua biquadMagDb ra khoi vong section - cos/sin/cos2/sin2 chi phu thuoc (f, fs) va (1000, fs) nen tinh MOT lan cho moi tan so roi dung lai cho ca 5 section, thay vi 10 lan biquadMagDb tinh lai moi lan; bieu thuc nr/ni/dr/di va 10*log10(max(...)) giu nguyen nhu biquadMagDb, thu tu cong s/b i=0..4 khong doi nen giong tung bit. Lab Node 2 lan chay: 1127/1127 cau hinh giong tung bit (7 bo tham so x 23 tan so x 7 fs, gom bien NaN/Infinity/0/fs la/param null/rong); EvalAt don 0,0347 ms -> 0,0301 ms (1,151x-1,154x, thang 14-15/15 vong), vong RMS 22 diem 0,7550 ms -> 0,6465 ms (1,162x-1,168x, thang 15/15 vong). Lượt kế: nhóm B. */
-  var secs = harmanIe13Sections(p), s = 0, b = 0;
+  /* (vong tu dong 06:15, huong A): inline harmanIe13Sections vao harmanIe13EvalAt - clamp MOT lan (cung h13ClampParams(p) nhu harmanIe13Sections) roi goi rbjCoeffs truc tiep voi (type hang so, _q.f _q.g _q.q) cho 5 section theo dung thu tu i=0..4, bo cap phat 1 mang + 5 object moi lan goi; bieu thuc nr/ni/dr/di, kep max va thu tu cong s/b giu nguyen tung toan hang nen giong tung bit. harmanIe13Sections giu nguyen cho h13RawAt/EvalGrid. */
+  var _q = h13ClampParams(p), s = 0, b = 0;
   var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
   var _cw2 = 2*_cw*_cw - 1, _sw2 = 2*_sw*_cw;
   var _wB = 2*Math.PI*1000/fs, _cwB = Math.cos(_wB), _swB = Math.sin(_wB);
   var _cw2B = 2*_cwB*_cwB - 1, _sw2B = 2*_swB*_cwB;
-  for (var i = 0; i < secs.length; i++){
-    var cc = rbjCoeffs(secs[i].type, secs[i].freq, secs[i].gain, secs[i].q, fs);
+  { var cc = rbjCoeffs("lowshelf", _q.f1_bassHz, _q.g1_bassDb, _q.q1_bassQ, fs);
     var _nr = cc.b0 + cc.b1*_cw + cc.b2*_cw2, _ni = -(cc.b1*_sw + cc.b2*_sw2);
     var _dr = 1 + cc.a1*_cw + cc.a2*_cw2, _di = -(cc.a1*_sw + cc.a2*_sw2);
     s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
     var _nrB = cc.b0 + cc.b1*_cwB + cc.b2*_cw2B, _niB = -(cc.b1*_swB + cc.b2*_sw2B);
     var _drB = 1 + cc.a1*_cwB + cc.a2*_cw2B, _diB = -(cc.a1*_swB + cc.a2*_sw2B);
-    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518;
-  }
+    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var cc = rbjCoeffs("peaking", _q.f2_lowMidHz, _q.g2_lowMidDb, _q.q2_lowMidQ, fs);
+    var _nr = cc.b0 + cc.b1*_cw + cc.b2*_cw2, _ni = -(cc.b1*_sw + cc.b2*_sw2);
+    var _dr = 1 + cc.a1*_cw + cc.a2*_cw2, _di = -(cc.a1*_sw + cc.a2*_sw2);
+    s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+    var _nrB = cc.b0 + cc.b1*_cwB + cc.b2*_cw2B, _niB = -(cc.b1*_swB + cc.b2*_sw2B);
+    var _drB = 1 + cc.a1*_cwB + cc.a2*_cw2B, _diB = -(cc.a1*_swB + cc.a2*_sw2B);
+    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var cc = rbjCoeffs("peaking", _q.f3_earGainHz, _q.g3_earGainDb, _q.q3_earGainQ, fs);
+    var _nr = cc.b0 + cc.b1*_cw + cc.b2*_cw2, _ni = -(cc.b1*_sw + cc.b2*_sw2);
+    var _dr = 1 + cc.a1*_cw + cc.a2*_cw2, _di = -(cc.a1*_sw + cc.a2*_sw2);
+    s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+    var _nrB = cc.b0 + cc.b1*_cwB + cc.b2*_cw2B, _niB = -(cc.b1*_swB + cc.b2*_sw2B);
+    var _drB = 1 + cc.a1*_cwB + cc.a2*_cw2B, _diB = -(cc.a1*_swB + cc.a2*_sw2B);
+    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var cc = rbjCoeffs("peaking", _q.f4_couplerHz, _q.g4_couplerDb, _q.q4_couplerQ, fs);
+    var _nr = cc.b0 + cc.b1*_cw + cc.b2*_cw2, _ni = -(cc.b1*_sw + cc.b2*_sw2);
+    var _dr = 1 + cc.a1*_cw + cc.a2*_cw2, _di = -(cc.a1*_sw + cc.a2*_sw2);
+    s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+    var _nrB = cc.b0 + cc.b1*_cwB + cc.b2*_cw2B, _niB = -(cc.b1*_swB + cc.b2*_sw2B);
+    var _drB = 1 + cc.a1*_cwB + cc.a2*_cw2B, _diB = -(cc.a1*_swB + cc.a2*_sw2B);
+    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var cc = rbjCoeffs("highshelf", 11000.0, _q.g5_airShelfDb, 0.707, fs);
+    var _nr = cc.b0 + cc.b1*_cw + cc.b2*_cw2, _ni = -(cc.b1*_sw + cc.b2*_sw2);
+    var _dr = 1 + cc.a1*_cw + cc.a2*_cw2, _di = -(cc.a1*_sw + cc.a2*_sw2);
+    s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+    var _nrB = cc.b0 + cc.b1*_cwB + cc.b2*_cw2B, _niB = -(cc.b1*_swB + cc.b2*_sw2B);
+    var _drB = 1 + cc.a1*_cwB + cc.a2*_cw2B, _diB = -(cc.a1*_swB + cc.a2*_sw2B);
+    b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
   return s - b;
 }
 function harmanIe13EvalGrid(p, freqs, fs){
