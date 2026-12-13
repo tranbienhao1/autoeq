@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 04-psychoacoustics.js (nguon: khoi script L9016 cua ban 1 file) */
+/* vòng tự động 02:10 nhóm C — ÁP DỤNG (v261): blindSanitizeCand tiền cấp phát bs = new Array(src.length) + ghi theo chỉ số thay push từng band, bs.length = i sau vòng để giữ đúng độ dài khi getter thu hẹp src giữa vòng — cùng object/kẹp giá trị từng band nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 277/277 (null/rác/sparse/getter shrink-grow, Object.is từng trường); tốc độ ABBA paired-median 15 vòng process sạch shape thật: n=10 1,35–1,37x, n=20 1,79x, n=31 1,87x, n=100 2,14x, snap20 1,60–1,62x, json31 1,75–1,76x, mixed10 1,01–1,04x (bench sau parity fuzz shape lạ cho ~0,97x do megamorphic — không đại diện đường snap/JSON thật). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 01:12 nhóm C — ÁP DỤNG (v256): loudGainsFor dùng thẳng ISO_FREQS thay ISO_FREQS.slice() (grid chỉ đọc length + truyền loudTrigFor, không bao giờ sửa; snapshot fast-path của loudTrigFor tự phát hiện nếu ISO_FREQS bị sửa tại chỗ) và hoist loudTrigFor(ISO_TRIG, grid, fs) ra khỏi vòng Gauss-Newton 12 iteration + nhánh đánh bóng (grid/fs không đổi trong hàm) — trước đây mỗi fit slice 29 phần tử, dựng khóa chuỗi join 29 tần số 1 lần và quét snapshot 29 phần tử tới 12 lần. Lab Node hàm thật trích verbatim, flat single-realm: parity 246/246 GIỐNG TỪNG BIT (108 ca phon×fs gồm kẹp ±15 dB/đánh bóng, bằng nhau, NaN/Infinity, fs 0/NaN, lặp cache-hit; neo psV1 60/80 rms 0,400210176907 max 0,968638624510 không đổi); tốc độ ABBA 31 vòng × 400 fit đổi listen: median 1,0241x/1,0146x/1,0158x, thắng 26/31, 25/31, 26/31 (batch đơn xen kẽ cho kết quả hai đỉnh 0,96x/1,40x do nhiễu VM, ABBA mới ổn định). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 
 "use strict";
@@ -5705,15 +5706,16 @@ function blindShuffleIdx(n, rng){
 }
 function blindSanitizeCand(c){
   c = c || {};
-  var bs = [];
   var src = Array.isArray(c.bands) ? c.bands : [];
+  var bs = new Array(src.length);
   for (var i = 0; i < src.length; i++){
     var b = src[i] || {};
-    bs.push({ freq: isFinite(b.freq) ? Math.max(20, Math.min(20000, b.freq)) : 1000,
+    bs[i] = { freq: isFinite(b.freq) ? Math.max(20, Math.min(20000, b.freq)) : 1000,
       type: (b.type === "lowshelf" || b.type === "highshelf") ? b.type : "peaking",
       gain: isFinite(b.gain) ? Math.max(-12, Math.min(12, b.gain)) : 0,
-      q: isFinite(b.q) ? Math.max(0.1, Math.min(10, b.q)) : 1, on: b.on !== false });
+      q: isFinite(b.q) ? Math.max(0.1, Math.min(10, b.q)) : 1, on: b.on !== false };
   }
+  bs.length = i;
   return { name: (typeof c.name === "string" && c.name) ? c.name : "Cấu hình", count: (c.count === 20) ? 20 : 10, bands: bs };
 }
 function blindSanitizeRating(r){
