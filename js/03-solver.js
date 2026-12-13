@@ -1,3 +1,4 @@
+/* vòng tự động 05:55 2026-12-14, nhóm A (v290): aeComputeFinish bỏ err.map(closure) — tiền cấp phát errAfterArr + vòng for ghi chỉ số, lỗ thưa err bỏ qua như .map, cùng toán hạng nên giống từng bit. Lab hidden_files/run_20261214_0555_A/: parity 600/600, ABBA paired-median 15 vòng x3 process nhanh 1,6356/1,5414/1,6002x (toàn hàm, stub aeRms/aeTotalCurve). */
 /* vòng tự động 05:30 2026-12-14, nhóm A (v286): aeSmooth bỏ c++ trong vòng trong (đếm cửa sổ bằng b-a+1, guard b>=a giữ ca cửa sổ rỗng/NaN cho s/0 như cũ; nhánh fallback cache _a2/_b2) — thứ tự cộng s giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0530_A/: parity 767/767, ABBA paired-median 15 vòng x2 process nhanh 1,00–1,13x. */
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
 /* vòng tự động 04:55 2026-12-14, nhóm A (v282): aePreserveMeasure hợp nhất 2 vòng quét tilt/bass thành 1 vòng — thứ tự cộng từng accumulator giữ nguyên, _hasCurve giữ hành vi curve null, giống từng bit. Lab hidden_files/run_20261214_0455_A/: parity 523/523, nhanh g240-cache-w 1,2373/1,2671x, g240-cache-now 1,3778/1,3685x, g240-fallback 1,2002/1,3664x, g481-fallback 1,3084/1,2250x (ABBA paired-median 15 vòng x2 process). */
@@ -6049,7 +6050,9 @@ function aeComputeFinish(prep, S, res, fs){
     if (Math.abs(b.gain) >= gMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): gain chạm giới hạn "+(b.freq>AE_LIMITS.trebleHz ? "±8 dB trên 6 kHz" : "toàn cục ±12 dB")+" — correction bị giới hạn tại đây.");
     if (b.q >= qMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): Q chạm giới hạn "+qMax+(b.freq>AE_LIMITS.trebleHz ? " trên 6 kHz" : "")+" — correction bị giới hạn tại đây.");
   });
-  var errAfterArr = err.map(function(e,i){ return e-res.total[i]; });
+  /* (vòng tự động 05:55, nhóm A): tiền cấp phát errAfterArr + vòng for ghi chỉ số thay err.map(closure); lỗ thưa err bỏ qua như .map (chỉ kiểm tra `in` khi undefined), độ dài chốt một lần, cùng toán hạng e-res.total[i] nên giống từng bit. */
+  var errAfterArr = new Array(err.length);
+  for (var _ei=0, _en=err.length; _ei<_en; _ei++){ var _e=err[_ei]; if (_e===undefined && !(_ei in err)) continue; errAfterArr[_ei]=_e-res.total[_ei]; }
   var viol = 0;
   res.bands.forEach(function(b){
     if (Math.abs(b.gain)>AE_LIMITS.gainMax+0.001) viol++;
