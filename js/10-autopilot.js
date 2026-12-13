@@ -71,7 +71,7 @@ function qaGdMaxLowOnly(){
       if (_gsame){ QA6.gdMaxLow = QA_GD_MAX_LAST.value; return; }
     }
     var K1 = kMax + 1, k, i;
-    var bandPh = new Array(coeffs.length), missIdx = [], missKeys = [];
+    var bandPh = new Array(coeffs.length), missIdx = null, missKeys = null; /* (vong tu dong 05:58, huong B): missIdx/missKeys cap phat luoi o miss dau tien — duong all-hit (guard/drag steady-state) khong cap phat 2 mang rong moi lan goi */
     for (i = 0; i < coeffs.length; i++){
       var cc = coeffs[i];
       var pKey;
@@ -86,9 +86,9 @@ function qaGdMaxLowOnly(){
       if (pArr){ bandPh[i] = pArr; continue; }
       var lowPart = (typeof QA_PHASE_LOW !== "undefined") ? QA_PHASE_LOW[pKey] : null;
       if (lowPart && lowPart.length === K1 + 1){ bandPh[i] = lowPart; continue; }
-      missIdx.push(i); missKeys.push(pKey);
+      if (!missIdx){ missIdx = []; missKeys = []; } missIdx.push(i); missKeys.push(pKey);
     }
-    if (missIdx.length === 1){
+    if (missIdx && missIdx.length === 1){
     /* (vòng tự động 11:28, hướng B — ÁP DỤNG, vá code): đường 1 band trượt cache trong qaGdMaxLowOnly tính trực tiếp qua qaBiquadPhaseRad thay vì dựng 4 mảng lượng giác Float64Array(57) — qaBiquadPhaseRad dùng đúng biểu thức atan2(-(b1*sw+b2*sw2), b0+b1*cw+b2*cw2) - atan2(-(a1*sw+a2*sw2), 1+a1*cw+a2*cw2) với w=2*Math.PI*f/fs như đường lượng giác nên kết quả giống từng bit; nhiều band trượt vẫn dùng đường lượng giác dùng chung như cũ. Đây là đường nóng của vòng guard (autoGuardLowGroupDelay gọi qaGdMaxLowOnly lặp lại, mỗi vòng thường đổi 1 band Q thấp). Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js trong hidden_files/run_20261123_1127/, 2 lần chạy độc lập): parity 8/8 kịch bản GIỐNG TỪNG BIT cả 2 lần (Object.is trên gdMaxLow + mọi phần tử QA_PHASE_LOW; gồm cold/hit/1-miss/2-miss/5-miss, identity, NaN/±Inf/0/subnormal/-0, chuỗi guard 30 bước đổi 1 band, rỗng); tốc độ single-miss paired-median xen kẽ 15 vòng: lần 1 1,1468×/1,0500× (thắng 14/15, 15/15), lần 2 1,0789×/1,0449× (thắng 9/15, 15/15); multi-miss(3) trung tính-nhanh 1,02–1,09× (đường không đổi). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm C. */
       var _mi0 = missIdx[0], _ccm0 = coeffs[_mi0];
       var _pa0 = new Float64Array(K1 + 1);
@@ -109,7 +109,7 @@ function qaGdMaxLowOnly(){
         QA_PHASE_LOW[missKeys[0]] = _pa0;
       }
       bandPh[_mi0] = _pa0;
-    } else if (missIdx.length){
+    } else if (missIdx && missIdx.length){
       /* (vòng tự động 12:01, hướng B): bảng lượng giác phần thấp cache trên grid — xây MỘT lần (cùng biểu thức gốc) rồi dùng chung cho mọi lần miss sau, thay vì cấp phát 4 mảng + tính lại 2×(K1+1) lần cos/sin mỗi lần gọi; giá trị lưu trữ là đúng double của biểu thức gốc nên pha từng band giống từng bit. */
       if (!grid.lowCw || grid.lowCw.length !== K1 + 1){
         var _lcw = new Float64Array(K1 + 1), _lsw = new Float64Array(K1 + 1), _lcw2 = new Float64Array(K1 + 1), _lsw2 = new Float64Array(K1 + 1);
@@ -135,24 +135,29 @@ function qaGdMaxLowOnly(){
         bandPh[missIdx[mi]] = pa;
       }
     }
-    var raw = new Array(K1 + 1), phU = new Array(K1 + 1), off = 0, s;
-    for (k = 0; k <= K1; k++) raw[k] = 0;
-    for (i = 0; i < coeffs.length; i++){
-      var _bp = bandPh[i];
-      for (k = 0; k <= K1; k++) raw[k] += _bp[k];
-    }
+    /* (vong tu dong 05:58, huong B - AP DUNG v291, va code): qaGdMaxLowOnly bo vong dien 0 raw (bandPh[0] sao chep +0, giu -0->+0/NaN nhu 0+_bp0[k]; khong coeff thi dien 0 nhu cu) va bo cap phat phU — vong unwrap/gd chi can phU[k], phU[k-2] (k=1 dung phU[0]) nen giu _phPrev/_phPrev2 cuon, _prevRaw cache raw[k-1]; bieu thuc gd giu nguyen tung toan hang nen gdMaxLow GIONG TUNG BIT. Lab Node ham that trich verbatim flat single-realm (hidden_files/run_20261214_0558_B/lab/run_flat2.js + run_edge.js): parity 250/250 + bien kMax 31/31 (n=0/1/2/10/20/31 x fs 8000..96000/0/NaN/Inf, FIR, coeff cuc doan/null/dup, prefill 405, drag 30 buoc, fuzz 200; Object.is gdMaxLow + snapshot QA_PHASE_LOW/cache); ABBA paired-median 15 vong x16000, 3 process, drag pool: n10 1,083/1,069/1,084x, n20 1,033/1,033/1,039x, n31 1,025/1,036/1,033x, acc khop. Ban chi bo vong dien 0 cung luot yeu hon (0,998-1,037x) nen gop 3 giam cap phat cung duong nong. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom C. */
+    var raw = new Array(K1 + 1), off = 0, s;
+    if (coeffs.length){
+      var _bp0 = bandPh[0];
+      for (k = 0; k <= K1; k++) raw[k] = _bp0[k] + 0;
+      for (i = 1; i < coeffs.length; i++){
+        var _bp = bandPh[i];
+        for (k = 0; k <= K1; k++) raw[k] += _bp[k];
+      }
+    } else for (k = 0; k <= K1; k++) raw[k] = 0;
     /* (vòng tự động 02:24, hướng B — ÁP DỤNG, vá code): chuyển vị vòng cộng pha trong qaGdMaxLowOnly — trước đây mỗi điểm lưới k cộng dồn qua mọi band (đọc bandPh[i][k] nhảy giữa các mảng cho mọi k); nay khởi tạo raw[k]=0 rồi vòng ngoài duyệt band, vòng trong duyệt lưới cộng raw[k] += bandPh[i][k] tuần tự trong từng mảng pha — thứ tự cộng theo band 0..n-1 cho mỗi k giữ nguyên (0 + band0 + band1 ... đúng như s=0; s+=bandPh[0][k]; s+=bandPh[1][k]...) nên mọi double của raw/phU/gdMaxLow GIỐNG TỪNG BIT theo cấu trúc, kể cả coeffs rỗng (raw toàn 0), bandPh thiếu/NaN/Infinity (thứ tự cộng không đổi, ném đúng TypeError). Cùng mẫu vá qaPhaseGdData 19:06 (chuyển vị vòng cộng pha) áp sang hàm chưa từng chuyển vị này; khác hướng đã bác: hoist t.cos/t.sin trong wasmJsArray (22:54) — lượt này không đổi lượng giác/cache, chỉ đổi thứ tự duyệt vòng cộng đã có. Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js + bench.js trong hidden_files/run_20261124_0224_B/, 3 lần bench độc lập): parity 16/16 kịch bản GIỐNG TỪNG BIT (Object.is trên gdMaxLow + QA_PHASE_LOW khóa/giá trị + invariant QA_PHASE_LOW_N; gồm cold 10/20 band multi-miss, warm all-hit, single-miss, lowPart-hit, prefill 390/400/401, FIR, cực đoan NaN/±Infinity/-0/1e308/subnormal, fs 0/44100/96000, null coeff, chuỗi guard 30 bước, fuzz 40 bộ); tốc độ paired-median xen kẽ 15 vòng: W1 warm-hit 20 band lần 1 1,2054x thắng 14/15, lần 2 1,0578x thắng 13/15, lần 3 1,2059x thắng 15/15; W2 warm-hit 10 band 1,1640x/1,1857x/1,1391x thắng 13/14/12; W3 single-miss trung tính 1,0024x/1,0372x/1,0631x thắng 8/9/10 (không hồi quy) — cải thiện ổn định trên đường steady-state (lowPart-hit của vòng guard) cả 3 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm C. Lab: hidden_files/run_20261124_0224_B/. */
     /* (vòng tự động 10:37, hướng B — ÁP DỤNG, vá code): gộp vòng unwrap pha + vòng tính group-delay trong qaGdMaxLowOnly — khi phU[k] vừa tính xong, gd[k-1] đã đủ dữ liệu (a=max(0,k-2), b=k vì k<=K1<240) nên tính ngay trong cùng vòng lặp, bỏ vòng gd riêng (56 lần Math.max/Math.min + đọc lại phU ngoài thứ tự) và cập nhật QA6.gdMaxLow theo đúng thứ tự j tăng dần; biểu thức gd giữ nguyên từng toán hạng/thứ tự (-(phU[k]-phU[_ga])/grid.dw[_gj]/fs*1000) nên mọi double của phU/gdMaxLow GIỐNG TỪNG BIT theo cấu trúc, kể cả biên k=1 (gd[0] dùng phU[1]-phU[0]), NaN/±Infinity/-0 (biểu thức không đổi). Cùng mẫu vá qaPhaseGdData 06:47 áp sang hàm chưa từng gộp này; khác hướng đã bác: hoist t.cos/t.sin trong wasmJsArray (22:54) — lượt này không đổi lượng giác/cache, chỉ đổi cách duyệt vòng unwrap/gd đã có. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261127_1037_B/lab/, 2 lần bench độc lập): parity 44/44 kịch bản GIỐNG TỪNG BIT cả 2 lần (Object.is trên gdMaxLow + QA_PHASE_LOW khóa/giá trị + QA_PHASE_LOW_N + grid.kMax; gồm cold 0/1/3/10/20 band × fs 44100/48000/96000/22050/0/NaN/Infinity/âm, FIR, cực đoan NaN/±Infinity/-0/subnormal/1e308, null/undefined/thiếu trường coeff, chuỗi guard 30 bước, fuzz 20 bộ, overflow 401, fs sweep); tốc độ paired-median xen kẽ 15 vòng: W1 warm-hit 20b lần 1 1,2421x thắng 15/15, lần 2 1,3049x thắng 15/15 (đảo thứ tự tạo context 1,2303x); W2 warm-hit 10b 1,3281x thắng 15/15; W3 single-miss 20b 1,2967x thắng 15/15; W4 cold multi-miss 20b 1,2603x thắng 15/15; control old-vs-old 1,0093x/0,9935x, new-vs-new 0,9799x (nhiễu VM ~1-2%) — cải thiện ổn định trên mọi workload. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
     QA6.gdMaxLow = null;
-    phU[0] = raw[0];
+    var _phPrev = raw[0], _phPrev2 = 0, _prevRaw = raw[0];
     for (k = 1; k <= K1; k++){
-      var d = raw[k] - raw[k-1];
+      var _rk = raw[k];
+      var d = _rk - _prevRaw;
       if (d > Math.PI) off -= 2*Math.PI; else if (d < -Math.PI) off += 2*Math.PI;
-      phU[k] = raw[k] + off;
+      var _phK = _rk + off;
       var _gj = k - 1;
-      var _ga = (_gj - 1 < 0) ? 0 : _gj - 1;
-      var gdVal = -(phU[k] - phU[_ga])/grid.dw[_gj]/fs*1000;
+      var gdVal = -(_phK - (k === 1 ? _phPrev : _phPrev2))/grid.dw[_gj]/fs*1000;
       if (freqs[_gj] <= 100 && (QA6.gdMaxLow === null || gdVal > QA6.gdMaxLow)) QA6.gdMaxLow = gdVal;
+      _phPrev2 = _phPrev; _phPrev = _phK; _prevRaw = _rk;
     }
     QA_GD_MAX_LAST = { fir: false, fs: fs, coeffs: coeffs, value: QA6.gdMaxLow };
   } catch (e) {}
