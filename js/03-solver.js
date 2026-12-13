@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
+/* vòng tự động 03:31 2026-12-14, nhóm A (v272): aeGridFreqs tiền cấp phát out=new Array(n) + ghi chỉ số thay push khi dựng lưới (đường trượt cache; guard n>0&&isFinite giữ nguyên ca n<=0/NaN trả [], n=Infinity vòng lặp như cũ); cùng biểu thức từng điểm nên lưới giống từng bit, cache-hit slice không đổi. Lab hidden_files/run_20261214_0331_A/: parity 48/48, miss-path nhanh 1,1390–1,1499x (n240), 1,1125–1,1279x (n481), 1,0821–1,0870x (n121). Ứng viên bác cùng lượt: bỏ đếm c aeSmooth (0,97–1,01x đường chính), aug map/concat→for (0,48–0,99x), ded.map→for aeParseMeasurement (0,91–0,93x). */
 /* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
 /* V-P2a accept check 1 lần gọi — vòng tự động 01:04 2026-12-08, nhóm A (v233): trong nmBand, accept check chỉ tính objective(bi,b) lần 2 khi best khác band hiện tại theo giá trị (freq/gain/q); khi bằng nhau tái dùng v1 — objective thuần theo giá trị trial nên bit-identical (NaN thì === sai, vẫn tính đủ 2 lần như cũ). Đính chính SPEC §2.2: SPEC viết `best===b` (tham chiếu) nhưng toBand() luôn trả object mới nên tham chiếu không bao giờ bằng; tỉ lệ 56,0%/28,6%/16,5% trong lab SPEC đo bằng so sánh giá trị và patch dùng đúng điều kiện đó. Lab hidden_files/run_20261208_0103_vp2a/. */
 /* V-P2b skip điểm W=0 trong objectiveS — vòng tự động 01:44 2026-12-08, nhóm A (v234): skip cặp điểm khi cả 2 W đúng 0 kèm guard Number.isFinite + |errDb|/|nmBase|<1e150 + tỉ số log hữu hạn >0 (bẫy 0×NaN=NaN và zero notch trên điểm lưới; xem comment dài trong objectiveS). Hoist _num/_den/_r giữ nguyên từng phép toán nên đường không-skip bit-identical. Lab hidden_files/run_20261208_0142_vp2b/. */
@@ -151,8 +152,8 @@ function aeInterp(pts, f){ /* pts: [[f,dB]...] đã sắp xếp; nội suy tuy�
 var _aeGridFreqsCache = null;
 function aeGridFreqs(){
   if (_aeGridFreqsCache && Object.is(_aeGridFreqsCache.fmin, AE_FMIN) && Object.is(_aeGridFreqsCache.fmax, AE_FMAX) && Object.is(_aeGridFreqsCache.perOct, AE_PER_OCT)) return _aeGridFreqsCache.out.slice();
-  var n = Math.round(Math.log2(AE_FMAX/AE_FMIN)*AE_PER_OCT)+1, out=[];
-  for (var i=0;i<n;i++) out.push(AE_FMIN*Math.pow(2, i/AE_PER_OCT));
+  var n = Math.round(Math.log2(AE_FMAX/AE_FMIN)*AE_PER_OCT)+1, out=(n>0 && isFinite(n)) ? new Array(n) : [];
+  for (var i=0;i<n;i++) out[i]=AE_FMIN*Math.pow(2, i/AE_PER_OCT);
   _aeGridFreqsCache = { fmin: AE_FMIN, fmax: AE_FMAX, perOct: AE_PER_OCT, out: out };
   return out.slice();
 }
