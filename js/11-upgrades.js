@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
+/* vòng tự động 03:01 nhóm C — ÁP DỤNG (v267): upSelfCheck4 tiền cấp phát _gf/_gr = new Array(61) + ghi chỉ số thay push trong rmsErr, vòng for thay forEach(closure) ở kiểm tra allpass phẳng và lưới Jury 8 họ × 5 fc × 2 q (mảng _juryFcs/_juryQs dựng 1 lần thay vì 8+40 lần) — cùng thứ tự duyệt/giá trị nên kết quả giống từng bit (pass 11/11, msgs rỗng cả hai bản). Lab Node hàm thật trích verbatim, flat single-realm, ABBA 41 vòng × 1000 lần, 2 lần độc lập: nhanh 1,0501× (thắng 41/41) và 1,0512× (33/41); riêng tiền cấp phát _gf/_gr chỉ ~1,01× không ổn định nên gộp cùng vòng for mới qua cổng. Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* (vòng tự động 01:02 nhóm A — ÁP DỤNG: harmanIe13EvalGrid bỏ freqs.map closure, trích hệ số 5 section ra 5 Float64Array phẳng rồi vòng for chỉ số (giữ ngữ nghĩa lỗ thưa của map bằng kiểm tra i in freqs); biểu thức nr/ni/dr/di, thứ tự cộng s/base giữ nguyên nên giống từng bit; parity 378/378 cấu hình, grid481 nhanh 1,064x/1,066x thắng 14-15/15, grid49 1,047x/1,053x thắng 15/15. Lab hidden_files/run_20261214_0102_A/. aeV3 không đổi theo cấu trúc.) */
 /* (v219, vòng tự động 02:09, nhóm C): rig map jm1Delta711Tilt: "711" trong upTargetRig. */
 
@@ -1203,7 +1204,7 @@ function upSelfCheck4(){
     ck("notch triệt sâu tại fc", _cnMag <= -100, _cnMag.toFixed(1) + " dB");
     ck("notch trong suốt ngoài dải", Math.abs(biquadMagDb(cn, 100, FS)) < 0.05 && Math.abs(biquadMagDb(cn, 10000, FS)) < 0.05);
     var ca = rbjCoeffs("allpass", 1000, 0, 2, FS), mx = 0;
-    [50, 500, 1000, 5000, 15000].forEach(function(f){ mx = Math.max(mx, Math.abs(biquadMagDb(ca, f, FS))); });
+    var _apF = [50, 500, 1000, 5000, 15000]; for (var _api = 0; _api < _apF.length; _api++){ mx = Math.max(mx, Math.abs(biquadMagDb(ca, _apF[_api], FS))); }
     ck("allpass phẳng tuyệt đối", mx < 1e-11, "max " + mx.toExponential(1) + " dB");
     ck("allpass pha -180 độ tại fc", Math.abs(upBiquadPhaseRad(ca, 1000, FS) + Math.PI) < 1e-9);
     var clp = rbjCoeffs("lowpass", 1000, 0, 0.7071, FS), chp = rbjCoeffs("highpass", 1000, 0, 0.7071, FS);
@@ -1221,8 +1222,8 @@ function upSelfCheck4(){
         if (_ce.f0 === f0 && _ce.g === g && _ce.q === q){ _hit = _ce; break; }
       }
       if (!_hit){
-        var _gf = [], _gr = [];
-        for (var _gi = 0; _gi <= 60; _gi++){ var _f = 14000 * Math.pow(20000 / 14000, _gi / 60); _gf.push(_f); _gr.push(upAnalogPeakingMagDb(f0, g, q, _f)); }
+        var _gf = new Array(61), _gr = new Array(61);
+        for (var _gi = 0; _gi <= 60; _gi++){ var _f = 14000 * Math.pow(20000 / 14000, _gi / 60); _gf[_gi] = _f; _gr[_gi] = upAnalogPeakingMagDb(f0, g, q, _f); }
         _hit = { f0: f0, g: g, q: q, gf: _gf, gr: _gr };
         _rmsRefCache.push(_hit);
       }
@@ -1242,9 +1243,10 @@ function upSelfCheck4(){
       _juryGainFree[_ty] = (_a.b0 === _b.b0 && _a.b1 === _b.b1 && _a.b2 === _b.b2 && _a.a1 === _b.a1 && _a.a2 === _b.a2);
       _juryProbeA[_ty] = _a;
     }); /* (vòng tự động 20:54, hướng C — ÁP DỤNG, vá code): tái dùng hệ số dò gain-free trong lưới Jury của upSelfCheck4 — bước dò gain-free trước đây tính rbjCoeffs(ty,1000,±12,q=1) cho 5 họ rồi bỏ _a đi, trong khi lưới Jury lại tính lại rbjCoeffs(ty,1000,-12,q=0.5) cho đúng 5 họ gain-free đó; nay dò tại q=0.5 (đúng q của lưới tại fc=1000) và lưu _a vào _juryProbeA để vòng Jury dùng lại khi fc===1000 && q===0.5, bỏ 5/133 lần gọi rbjCoeffs mỗi lần tự kiểm. rbjCoeffs thuần xác định theo đối số nên object dùng lại có đúng trường/giá trị từng bit với object tính lại, upIsBiquadStable chỉ đọc nên bad và thứ tự đếm không đổi; phép dò gain-free tại q=0.5 cho cùng kết quả với q=1 cho cả 5 họ (đã kiểm chứng trong lab) vì các họ này không dùng gainDb ở bất kỳ q nào. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261125_2054_C/lab/, 3 lần bench độc lập): parity upSelfCheck4 5/5 GIỐNG TỪNG BIT (Object.is sâu {pass,total,msgs} 11/11 PASS), số lần gọi rbjCoeffs 133->128; tốc độ paired-median xen kẽ 15 vòng trên upSelfCheck4 đầy đủ: lần 1 1,0055x thắng 10/15, lần 2 1,0223x thắng 13/15, lần 3 1,0275x thắng 15/15 — median dương cả 3 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
-    types.forEach(function(ty){
+    var _juryFcs = [20, 100, 1000, 16000, 20000], _juryQs = [0.5, 10];
+    for (var _jti = 0; _jti < types.length; _jti++){ var ty = types[_jti];
       var _gf = _juryGainFree[ty];
-      [20, 100, 1000, 16000, 20000].forEach(function(fc){ [0.5, 10].forEach(function(q){
+      for (var _jfi = 0; _jfi < _juryFcs.length; _jfi++){ var fc = _juryFcs[_jfi]; for (var _jqi = 0; _jqi < _juryQs.length; _jqi++){ var q = _juryQs[_jqi];
         if (_gf){
           var _c = (fc === 1000 && q === 0.5) ? _juryProbeA[ty] : rbjCoeffs(ty, fc, -12, q, FS);
           if (!upIsBiquadStable(_c)) bad += 2;
@@ -1252,8 +1254,8 @@ function upSelfCheck4(){
           if (!upIsBiquadStable(rbjCoeffs(ty, fc, -12, q, FS))) bad++;
           if (!upIsBiquadStable(rbjCoeffs(ty, fc, 12, q, FS))) bad++;
         }
-      }); });
-    });
+      } }
+    }
     ck("Jury: lưới cực đoan 8 họ lọc đều ổn định", bad === 0, bad + " bộ mất ổn định");
     ck("Jury: cực ngoài vòng tròn bị bắt", upIsBiquadStable({ b0: 1, b1: 0, b2: 0, a1: -2.1, a2: 1.05 }) === false);
     ck("decramped identity khi gain = 0", (function(){ var c = upDecrampedPeakingCoeffs(14000, 0, 1.5, FS); return c.b0 === 1 && c.b1 === 0 && c.a2 === 0; })());
