@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
+/* vòng tự động 04:55 2026-12-14, nhóm A (v282): aePreserveMeasure hợp nhất 2 vòng quét tilt/bass thành 1 vòng — thứ tự cộng từng accumulator giữ nguyên, _hasCurve giữ hành vi curve null, giống từng bit. Lab hidden_files/run_20261214_0455_A/: parity 523/523, nhanh g240-cache-w 1,2373/1,2671x, g240-cache-now 1,3778/1,3685x, g240-fallback 1,2002/1,3664x, g481-fallback 1,3084/1,2250x (ABBA paired-median 15 vòng x2 process). */
 /* vòng tự động 04:24 2026-12-14, nhóm A (v278): aePrepare bỏ 2 .map(closure) (ptsN theo pts.length, rawG theo AE.freqs.length) — tiền cấp phát + vòng for ghi chỉ số, lỗ thưa AE.freqs bỏ qua như .map, aeInterp đúng thứ tự nên giống từng bit. Lab hidden_files/run_20261214_0424_A/: parity 268/268, nhanh pts481 1,1505/1,0261x, pts121 1,0959/1,0667x, pts30 1,0776/1,1007x, twelfth 1,0711/1,0687x (ABBA paired-median 15 vòng x2 process). */
 /* vòng tự động 03:31 2026-12-14, nhóm A (v272): aeGridFreqs tiền cấp phát out=new Array(n) + ghi chỉ số thay push khi dựng lưới (đường trượt cache; guard n>0&&isFinite giữ nguyên ca n<=0/NaN trả [], n=Infinity vòng lặp như cũ); cùng biểu thức từng điểm nên lưới giống từng bit, cache-hit slice không đổi. Lab hidden_files/run_20261214_0331_A/: parity 48/48, miss-path nhanh 1,1390–1,1499x (n240), 1,1125–1,1279x (n481), 1,0821–1,0870x (n121). Ứng viên bác cùng lượt: bỏ đếm c aeSmooth (0,97–1,01x đường chính), aug map/concat→for (0,48–0,99x), ded.map→for aeParseMeasurement (0,91–0,93x). */
 /* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
@@ -5548,25 +5549,31 @@ function aePreserveFit(freqs, errDb, weights){
    tilt = độ dốc LS có chặn trên 500 Hz–8 kHz, bass = mức trung bình trên
    50–150 Hz, cùng trọng số weights (vùng null đã loại). */
 function aePreserveMeasure(freqs, curve, weights){
+  /* (vòng tự động 04:55 nhóm A): hợp nhất hai vòng quét rời nhau (tilt 500 Hz–8 kHz, bass 50–150 Hz) thành một vòng duy nhất như aePreserveFit — thứ tự cộng của từng accumulator giữ nguyên tuyệt đối nên tilt/bass giống từng bit; _hasCurve giữ nguyên hành vi curve null/undefined (chỉ ném ở dải tilt như cũ, dải bass không đọc curve khi curve null). Lab hidden_files/run_20261214_0455_A/: parity 523/523, nhanh 1,20–1,38x (ABBA paired-median 15 vòng x2 process). */
   var _pg = _aePreserveGrid(freqs);
   var sw=0, sx=0, sy=0, sxx=0, sxy=0, i, w, x, e;
+  var bw=0, bs=0, _hasCurve = curve != null;
   for (i=0;i<freqs.length;i++){
-    if (freqs[i]<500 || freqs[i]>8000) continue;
-    e = curve[i]; if (!isFinite(e)) continue;
-    w = weights ? weights[i] : 1; if (!(w>0) || !isFinite(w)) continue;
-    x = _pg ? _pg.xs[i] : Math.log2(freqs[i]/1000);
-    sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e;
+    var _f = freqs[i];
+    if (!(_f<500 || _f>8000)){
+      e = curve[i]; if (isFinite(e)){
+        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+          x = _pg ? _pg.xs[i] : Math.log2(_f/1000);
+          sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e;
+        }
+      }
+    }
+    if (_hasCurve && !(_f<50 || _f>150)){
+      e = curve[i]; if (isFinite(e)){
+        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+          bw += w; bs += w*e;
+        }
+      }
+    }
   }
   var denT = sw*sxx - sx*sx;
   if (!(sw>0) || !isFinite(denT) || Math.abs(denT) < 1e-12) return { tilt:0, bass:0 };
   var tilt = (sw*sxy - sx*sy)/denT;
-  var bw=0, bs=0;
-  for (i=0;i<freqs.length;i++){
-    if (freqs[i]<50 || freqs[i]>150) continue;
-    e = curve[i]; if (!isFinite(e)) continue;
-    w = weights ? weights[i] : 1; if (!(w>0) || !isFinite(w)) continue;
-    bw += w; bs += w*e;
-  }
   if (!(bw>0)) return { tilt:0, bass:0 };
   return { tilt:tilt, bass:bs/bw };
 }
