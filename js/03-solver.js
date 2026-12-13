@@ -1,3 +1,4 @@
+/* vòng tự động 05:30 2026-12-14, nhóm A (v286): aeSmooth bỏ c++ trong vòng trong (đếm cửa sổ bằng b-a+1, guard b>=a giữ ca cửa sổ rỗng/NaN cho s/0 như cũ; nhánh fallback cache _a2/_b2) — thứ tự cộng s giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0530_A/: parity 767/767, ABBA paired-median 15 vòng x2 process nhanh 1,00–1,13x. */
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
 /* vòng tự động 04:55 2026-12-14, nhóm A (v282): aePreserveMeasure hợp nhất 2 vòng quét tilt/bass thành 1 vòng — thứ tự cộng từng accumulator giữ nguyên, _hasCurve giữ hành vi curve null, giống từng bit. Lab hidden_files/run_20261214_0455_A/: parity 523/523, nhanh g240-cache-w 1,2373/1,2671x, g240-cache-now 1,3778/1,3685x, g240-fallback 1,2002/1,3664x, g481-fallback 1,3084/1,2250x (ABBA paired-median 15 vòng x2 process). */
 /* vòng tự động 04:24 2026-12-14, nhóm A (v278): aePrepare bỏ 2 .map(closure) (ptsN theo pts.length, rawG theo AE.freqs.length) — tiền cấp phát + vòng for ghi chỉ số, lỗ thưa AE.freqs bỏ qua như .map, aeInterp đúng thứ tự nên giống từng bit. Lab hidden_files/run_20261214_0424_A/: parity 268/268, nhanh pts481 1,1505/1,0261x, pts121 1,0959/1,0667x, pts30 1,0776/1,1007x, twelfth 1,0711/1,0687x (ABBA paired-median 15 vòng x2 process). */
@@ -167,10 +168,10 @@ function aeSmooth(vals, freqs, octAt, perOct){
   var n=vals.length, out=new Array(n), i, j;
   if (n < 512){
     for (i=0;i<n;i++){
-      var half = octAt(freqs[i])*po/2, s=0, c=0;
+      var half = octAt(freqs[i])*po/2, s=0;
       var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
-      for (j=a;j<=b;j++){ s+=vals[j]; c++; }
-      out[i]=s/c;
+      for (j=a;j<=b;j++){ s+=vals[j]; }
+      out[i]=s/(b-a+1>0 ? b-a+1 : 0);
     }
     return out;
   }
@@ -191,9 +192,9 @@ function aeSmooth(vals, freqs, octAt, perOct){
     return out;
   }
   for (i=0;i<n;i++){
-    var s=0, c=0;
-    for (j=_aArr[i];j<=_bArr[i];j++){ s+=vals[j]; c++; }
-    out[i]=s/c;
+    var s=0, _a2=_aArr[i], _b2=_bArr[i];
+    for (j=_a2;j<=_b2;j++){ s+=vals[j]; }
+    out[i]=s/(_b2>=_a2 ? _b2-_a2+1 : 0);
   }
   return out;
 }
