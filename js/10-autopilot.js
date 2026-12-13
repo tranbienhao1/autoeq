@@ -172,11 +172,12 @@ function autoGuardLowGroupDelay(fs){
         if (bands[ci].on && bands[ci].freq <= 120 && Math.abs(bands[ci].gain) > 0.5) cand.push(ci);
       }
     }
+    /* (vòng tự động 02:30, hướng B — ÁP DỤNG, vá code): vòng cập nhật q của autoGuardLowGroupDelay giữ tham chiếu band _bd + hoist cand.length, bỏ Math.max(0.5, ...) thừa — điều kiện q > 0.65 kéo theo Math.round(q*82)/100 >= 0.53 > 0.5 (q=Infinity cho Infinity) nên Math.max không bao giờ đổi kết quả; q NaN không vào nhánh. Cùng toán hạng/thứ tự cập nhật, cờ touched và số lần gọi qaGdMaxLowOnly giữ nguyên nên giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm (hidden_files/run_20261214_0230_B/lab/run_flat3.js, 2 lần chạy): parity 84/84 (rỗng/1/31 band, q NaN/Infinity/âm/biên 0.65, gd null/NaN/5/biên, mode fir, số lần gọi qaGdMaxLowOnly khớp), tốc độ paired-median xen kẽ 15 vòng x 20000 lần guard 31 band: 1,1677x thắng 15/15 và 1,1625x thắng 14/15. Hai ứng viên B khác cùng lượt bị bác: hoist frac/idx tăng dần trong vòng taps buildFirTaps (parity 541/541 nhưng toàn hàm ~1,00x ở L=1023) và fill(0)+unroll x4 vòng cộng raw qaPhaseGdData (bench nhiễu, không ổn định). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại trên VM; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
     var touched = false;
-    for (var cj = 0; cj < cand.length; cj++){
-      var bi = cand[cj];
-      if (bands[bi].q > 0.65){
-        bands[bi].q = Math.max(0.5, Math.round(bands[bi].q * 82) / 100);
+    for (var cj = 0, _nc = cand.length; cj < _nc; cj++){
+      var _bd = bands[cand[cj]];
+      if (_bd.q > 0.65){
+        _bd.q = Math.round(_bd.q * 82) / 100;
         touched = true;
       }
     }
