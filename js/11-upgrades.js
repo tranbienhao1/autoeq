@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
+/* vòng tự động 04:05 nhóm C — ÁP DỤNG (v276): upSelfCheck1 lazy detail + tiền cấp phát lưới — 7 ck() trước đây tính 4 JSON.stringify + warnings.join + 2 nối chuỗi detail ở mọi lần gọi dù ck chỉ dùng detail khi FAIL; nay gán điều kiện vào _c rồi truyền _c ? "" : detail nên đường pass bỏ các biểu thức đó, đường fail tính đúng biểu thức cũ nên msgs giống từng ký tự; gf/gv/gv2 tiền cấp phát new Array(97) + ghi chỉ số thay 291 push. Lab Node hàm thật trích verbatim (helpers up* + upSelfCheck1), flat single-realm không vm/eval: parity pass 50/50 + fail-path 7/7 (sabotage từng helper + exception, msgs FAIL giống hệt) = 57/57; tốc độ ABBA paired-median 15 vòng × 3000 lần, 2 process: nhanh 1,0937× / 1,0785× (thắng 14/15 cả hai, acc khớp). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:41 nhóm C — ÁP DỤNG (v274): upSelfCheck2 lazy detail — 8 ck() trước đây tính JSON.stringify/flags.join/"at1k="+at1k cho detail ở mọi lần gọi dù ck chỉ dùng detail khi FAIL; nay gán điều kiện vào _c rồi truyền _c ? "" : detail nên đường pass bỏ 6 JSON.stringify + 1 join + 1 nối chuỗi, đường fail tính đúng biểu thức detail cũ nên msgs giống từng ký tự. Lab Node hàm thật trích verbatim (helpers + upSelfCheck2), flat single-realm không vm/eval: parity pass-path 50/50 ({pass:8,total:8,msgs:[]} khớp) + fail-path 7/7 (sabotage từng helper: bal/flags, pers/persEq, at1k, knots, abx null, prof, exception — msgs FAIL giống hệt); tốc độ ABBA paired-median 15 vòng × 60000 lần, 3 process: nhanh 2,7769× / 2,9039× / 2,7432× (thắng 15/15 cả 3, acc khớp). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:24 nhóm C — ÁP DỤNG (v270): upSelfCheck5 bỏ .forEach/.map(closure) còn lại — vòng neo 1 kHz 7 phon thành for chỉ số, _xPh tiền cấp phát new Array(5) + ghi chỉ số thay .map, vòng khứ hồi 29×5 thành for lồng (mảng [10,20,40,60,80] dựng 1 lần thay 29 lần + 145 closure) — cùng thứ tự duyệt/toán hạng nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 251/251 (50 lần lặp + 200 ca nhiễu ISO_TF/ISO_AF, JSON {pass,total,msgs} khớp; nhánh loudGainsFor/loudFitError vắng trong lab nên cả hai bản cùng đi nhánh thiếu hàm — tỉ lệ thật trong app bị pha loãng bởi đoạn đó nhưng hướng cải thiện giữ nguyên); tốc độ ABBA paired-median 15 vòng × 3000 lần, 2 process: nhanh 1,0692× (thắng 15/15) và 1,0539× (14/15), acc khớp. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 03:01 nhóm C — ÁP DỤNG (v267): upSelfCheck4 tiền cấp phát _gf/_gr = new Array(61) + ghi chỉ số thay push trong rmsErr, vòng for thay forEach(closure) ở kiểm tra allpass phẳng và lưới Jury 8 họ × 5 fc × 2 q (mảng _juryFcs/_juryQs dựng 1 lần thay vì 8+40 lần) — cùng thứ tự duyệt/giá trị nên kết quả giống từng bit (pass 11/11, msgs rỗng cả hai bản). Lab Node hàm thật trích verbatim, flat single-realm, ABBA 41 vòng × 1000 lần, 2 lần độc lập: nhanh 1,0501× (thắng 41/41) và 1,0512× (33/41); riêng tiền cấp phát _gf/_gr chỉ ~1,01× không ổn định nên gộp cùng vòng for mới qua cổng. Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -294,30 +295,30 @@ try{
   }
 }catch(e){}
 function upSelfCheck1(){
-  var pass = 0, total = 0, msgs = [];
+  var pass = 0, total = 0, msgs = [], _c;
   function ck(name, cond, detail){ total++; if (cond) pass++; else msgs.push(name + " FAIL: " + detail); }
   try{
     var corr = upApplyMicCal([[1000, 80], [3000, 80]], [[1000, 0], [3000, 2]]);
-    ck("bù mic", Math.abs(corr[1][1] - 78) < 1e-9, JSON.stringify(corr));
+    _c = Math.abs(corr[1][1] - 78) < 1e-9; ck("bù mic", _c, _c ? "" : JSON.stringify(corr));
     var avg = upAverageRuns([[[1000, 80], [2000, 82]], [[1000, 82], [2000, 82]]]);
-    ck("trung bình đo lặp (năng lượng)", Math.abs(avg.points[0][1] - 81.1148) < 1e-3 && Math.abs(avg.maxSpread - 2) < 1e-9, JSON.stringify(avg.points));
+    _c = Math.abs(avg.points[0][1] - 81.1148) < 1e-3 && Math.abs(avg.maxSpread - 2) < 1e-9; ck("trung bình đo lặp (năng lượng)", _c, _c ? "" : JSON.stringify(avg.points));
     var avgBad = upAverageRuns([[[1000, 80]], [[1000, 84]]]);
-    ck("cảnh báo lệch lớn", avgBad.warnings.length > 0 && avgBad.maxSpread === 4, avgBad.warnings.join(" | "));
+    _c = avgBad.warnings.length > 0 && avgBad.maxSpread === 4; ck("cảnh báo lệch lớn", _c, _c ? "" : avgBad.warnings.join(" | "));
     var flat = upErbSmooth([5, 5, 5, 5, 5], [100, 200, 400, 800, 1600]);
-    ck("ERB giữ đường phẳng", flat.every(function(v){ return Math.abs(v - 5) < 1e-9; }), JSON.stringify(flat));
+    _c = flat.every(function(v){ return Math.abs(v - 5) < 1e-9; }); ck("ERB giữ đường phẳng", _c, _c ? "" : JSON.stringify(flat));
     /* Lưới test phải dày như lưới solver thật (1/24 oct): trên lưới thưa 1 oct
        thì cửa sổ ERB (~0,2 oct) không chứa điểm lân cận nào nên không làm mượt được. */
-    var gf = [], gv = [], gv2 = [];
-    for (var gi = 0; gi <= 96; gi++){ var gfq = 100 * Math.pow(2, gi / 24); gf.push(gfq); gv.push(0); gv2.push(0); }
+    var gf = new Array(97), gv = new Array(97), gv2 = new Array(97);
+    for (var gi = 0; gi <= 96; gi++){ gf[gi] = 100 * Math.pow(2, gi / 24); gv[gi] = 0; gv2[gi] = 0; }
     var gi400 = 0, _best400 = Math.abs(Math.log(gf[0] / 400));
     for (var gj = 0; gj < gf.length; gj++){ var _cur400 = Math.abs(Math.log(gf[gj] / 400)); if (_cur400 < _best400){ _best400 = _cur400; gi400 = gj; } } /* (vòng tự động 12:06, hướng C — ÁP DỤNG, vá code): cache giá trị tốt nhất _best400 trong vòng tìm gi400 của upSelfCheck1 — Math.abs(Math.log(gf[gi400]/400)) chỉ đổi khi gi400 đổi nên tính MỘT lần rồi cập nhật khi gi400 đổi, thay vì tính lại mỗi vòng lặp; Math.log thuần xác định theo input double nên _best400 đúng giá trị tính lại từng bit, phép so sánh < và thứ tự duyệt giữ nguyên nên gi400 giống từng bit (kể cả lưới rỗng: gf[0]=undefined cho NaN, vòng không chạy, gi400=0 như gốc). Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js + bench.js trong hidden_files/run_20261124_1206_C/, 2 lần bench độc lập): parity 528/528 GIỐNG TỪNG BIT cả 2 lần (Object.is trên gi400 + upSelfCheck1 {pass,total,msgs} 7/7 PASS; gồm lưới thật 97 điểm, lưới đảo, ±epsilon, trùng/không sắp, rỗng/1 phần tử, NaN/±Infinity/-0/subnormal/1e308, 500 fuzz); tốc độ paired-median xen kẽ 15 vòng: upSelfCheck1 đầy đủ lần 1 1,0846x thắng 14/15, lần 2 1,0838x thắng 14/15; vòng gi400 riêng lần 1 1,5735x, lần 2 1,5952x thắng 15/15 cả 2 lần — cải thiện ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
     gv[gi400] = 20; gv2[gi400] = -15;
     var spike = upErbSmooth(gv, gf);
-    ck("ERB làm mượt đỉnh nhọn", spike[gi400] < 20 && spike[gi400] > 0, "spike@" + Math.round(gf[gi400]) + "=" + spike[gi400].toFixed(2));
+    _c = spike[gi400] < 20 && spike[gi400] > 0; ck("ERB làm mượt đỉnh nhọn", _c, _c ? "" : "spike@" + Math.round(gf[gi400]) + "=" + spike[gi400].toFixed(2));
     var guard = upGuardIntervals(gv2, gf);
-    ck("guard phát hiện lõm sâu", guard.length >= 1, JSON.stringify(guard));
+    _c = guard.length >= 1; ck("guard phát hiện lõm sâu", _c, _c ? "" : JSON.stringify(guard));
     var cal = upParseMicCal("20 0.0\n100 0.5\n1000 0.0\n10000 -1.0\n20000 -2.0\n50 0.2\n500 0.1\n2000 0.3\n4000 -0.5\n8000 -0.8\n");
-    ck("parse file cal REW", cal.points.length === 10 && cal.points[0][0] === 20, "n=" + cal.points.length);
+    _c = cal.points.length === 10 && cal.points[0][0] === 20; ck("parse file cal REW", _c, _c ? "" : "n=" + cal.points.length);
   }catch(e){ msgs.push("exception: " + e.message); }
   return { pass: pass, total: total, msgs: msgs };
 }
