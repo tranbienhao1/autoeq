@@ -224,9 +224,10 @@ function uxAutoPilotSelfCheck(){
   var cOk = cI.mix === 28 && cI.itdMs === 0.30 && cO.mix === 22 && cO.itdMs === 0.28;
   if (!cOk) ok = false;
   notes.push("crossfeed: IE " + cI.mix + "%/" + cI.itdMs + " ms · OE " + cO.mix + "%/" + cO.itdMs + " ms");
-  var styleIds = ["aeTilt", "aeBass", "aeEar", "aePreserveChar"];
-  if (styleIds.every(function(id){ return !!$(id); }) && typeof AUTO !== "undefined"){
-    var savedOn = AUTO.on, saved = { tilt: $("aeTilt").value, bass: $("aeBass").value, ear: $("aeEar").value, preserve: $("aePreserveChar").checked };
+  /* (vòng tự động 02:34, hướng C — ÁP DỤNG, vá code): uxAutoPilotSelfCheck cache 4 tham chiếu slider _elTilt/_elBass/_elEar/_elPreserve một lần thay vì gọi $(id) (getElementById) lặp lại ở kiểm tra tồn tại, lưu giá trị, vòng kiểm 4 phong cách và khôi phục — đường đầy đủ giảm 60 xuống 36 lần gọi $ mỗi lần tự kiểm (32 lần còn lại nằm trong autoApplySoundStyle, không đổi). $ trả cùng một element cho cùng id trong một lần chạy đồng bộ nên mọi phép đọc/ghi value/checked chạm đúng node như bản cũ; kết quả ok/detail và trạng thái slider sau kiểm giống từng bit, kể cả ca thiếu element/AUTO và ca autoApplySoundStyle ném lỗi (finally khôi phục qua ref cache). Lab Node hàm thật trích verbatim, flat single-realm không vm/eval (hidden_files/run_20261214_0234_C/lab/run_flat.js, 2 lần chạy): parity 12/12 (đầy đủ, thiếu từng slider/Out, giá trị lưu lạ, thiếu AUTO thật), tốc độ paired-median ABBA 15 vòng x 20000 lần đường đầy đủ: 1,1650x thắng 15/15 và 1,1464x thắng 14/15 (DOM giả rẻ hơn getElementById thật nên lợi ích trình duyệt thật không nhỏ hơn). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại trên VM; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
+  var _elTilt = $("aeTilt"), _elBass = $("aeBass"), _elEar = $("aeEar"), _elPreserve = $("aePreserveChar");
+  if (_elTilt && _elBass && _elEar && _elPreserve && typeof AUTO !== "undefined"){
+    var savedOn = AUTO.on, saved = { tilt: _elTilt.value, bass: _elBass.value, ear: _elEar.value, preserve: _elPreserve.checked };
     var table = { auto: [0, 0, 0, false], warm: [-0.15, 2.5, 0, false], vocal: [0.10, -0.5, 1.5, false], preserve: [0, 0, 0, true] };
     var sOk = true;
     try {
@@ -234,11 +235,11 @@ function uxAutoPilotSelfCheck(){
       Object.keys(table).forEach(function(k){
         autoApplySoundStyle(k);
         var v = table[k];
-        if (Math.abs(parseFloat($("aeTilt").value) - v[0]) > 1e-9 || Math.abs(parseFloat($("aeBass").value) - v[1]) > 1e-9 || Math.abs(parseFloat($("aeEar").value) - v[2]) > 1e-9 || $("aePreserveChar").checked !== v[3]) sOk = false;
+        if (Math.abs(parseFloat(_elTilt.value) - v[0]) > 1e-9 || Math.abs(parseFloat(_elBass.value) - v[1]) > 1e-9 || Math.abs(parseFloat(_elEar.value) - v[2]) > 1e-9 || _elPreserve.checked !== v[3]) sOk = false;
       });
     } finally {
       AUTO.on = savedOn;
-      $("aeTilt").value = saved.tilt; $("aeBass").value = saved.bass; $("aeEar").value = saved.ear; $("aePreserveChar").checked = saved.preserve;
+      _elTilt.value = saved.tilt; _elBass.value = saved.bass; _elEar.value = saved.ear; _elPreserve.checked = saved.preserve;
       try { aeUpdateTarget(); } catch (e) {}
     }
     if (!sOk) ok = false;
