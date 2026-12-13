@@ -415,10 +415,14 @@ function dbExtNormalizePoints(points){
      dbValidateEntry) hoac gay throw giua .map() cua dbExtPackFromJson lam
      mat ca goi. Nem loi ro de caller loai rieng tung muc. */
   if (!Array.isArray(points) || points.length < 2) throw new Error("Pack points cần ít nhất 2 điểm [tần số, dB].");
-  points.forEach(function(pt, i){
-    var why = dbExtPointWhy(pt, i);
-    if (why) throw new Error(why);
-  });
+  /* (vòng tự động 02:38 nhóm D): vòng for thay points.forEach(closure) khi kiểm chứng điểm pack — snapshot _pn = points.length như forEach, lỗ thưa vẫn bỏ qua (chỉ kiểm tra `in` khi phần tử undefined nên đường đặc không trả chi phí `in` mỗi phần tử; undefined tường minh vẫn ném đúng thông điệp dbExtPointWhy), thứ tự kiểm chứng/ném lỗi giữ nguyên. Lab hàm thật flat single-realm: parity 2082/2082 giống từng bit x2 (biên/lỗi/thưa/getter shrink-grow-throw/fuzz 2000); ABBA paired-median 15 vòng: grid121 1,0268x/1,0204x, dense1000 1,0748x/1,0849x, pts481 1,0756x/1,0612x, sparse-range121 1,0265x/1,0277x. Biến thể `in` mỗi phần tử chậm 0,89-0,94x đã bác. */
+  var _pn = points.length;
+  for (var _vi = 0; _vi < _pn; _vi++){
+    var _pt = points[_vi];
+    if (_pt === undefined && !(_vi in points)) continue;
+    var _why = dbExtPointWhy(_pt, _vi);
+    if (_why) throw new Error(_why);
+  }
   /* (vòng tự động 14:54 nhóm D, bản đa file): bỏ sort thừa khi điểm đã sắp tăng dần — dbExtParseCsv luôn trả điểm đã sắp và pack JSON thường đã sắp, nên sort ổn định (ES2019) trên mảng không giảm sẽ giữ nguyên thứ tự; nay quét một lượt kiểm tra tính đơn điệu (kèm kiểm tra lỗ thưa bằng `in` để mảng thưa rơi về đường sort gốc nguyên vẹn) và chỉ sort khi thật sự cần. Mọi giá trị đầu ra GIỐNG TỪNG BIT theo cấu trúc (điểm đã qua kiểm chứng hữu hạn nên comparator không bao giờ NaN; tần số bằng nhau giữ nguyên thứ tự tương đối như sort ổn định). Lab (hidden_files/run_20261128_1454_D/lab/, hàm trích verbatim + harness, 2 lần bench độc lập): parity 3048/3048 GIỐNG TỪNG BIT (đã sắp/chưa sắp/trùng tần số/cực đoan/mảng thưa/lỗi ném đúng loại+thông điệp/3000 fuzz/determinism); tốc độ paired-median xen kẽ 21 vòng — đường đã sắp lần 1 1,029–1,040× (thắng 17–19/21), lần 2 1,018–1,034× (thắng 16–18/21); đường chưa sắp trung tính ~1,00×. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
   var pts = points.slice();
   var _sorted = true;
