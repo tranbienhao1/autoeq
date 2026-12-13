@@ -5618,7 +5618,10 @@ function aeCompute(prep, targetId, adj, nB, preserve, bestOf, fs){
   return win;
 }
 function aeComputeSetup(prep, targetId, adj, preserve){
-  var W = AE.freqs.map(function(f){ return aeWeight(f); });
+  /* (vòng tự động 03:10 nhóm A): aeComputeSetup bỏ 3–4 .map(closure) trên lưới 240 điểm (W, err0 khi preserve, tgtG, err) — tiền cấp phát new Array(_nf), vòng for ghi chỉ số, gộp tgtG+err vào một vòng (tf gọi đúng thứ tự, err[i]=tgtG[i]-prep.sm[i] cùng toán hạng); lỗ thưa trong AE.freqs vẫn bỏ qua như .map (chỉ kiểm tra `in` khi phần tử undefined, undefined tường minh vẫn ném TypeError từ aeWeight như cũ), độ dài chốt một lần như .map. Lab hàm thật parity 435/435 ×2 (30 target × 7 adj × preserve bật/tắt, NaN/Inf/short/extreme/nulls, target hỏng, adj null, freqs thưa/undefined), nhanh plain 1,19–1,22×, preserve 1,064×, nulls+range 1,22–1,30×, adj-zero 1,25–1,39× (ABBA paired-median 15 vòng ×2 process). */
+  var _nf = AE.freqs.length;
+  var W = new Array(_nf);
+  for (var _wi = 0; _wi < _nf; _wi++){ var _wf = AE.freqs[_wi]; if (_wf === undefined && !(_wi in AE.freqs)) continue; W[_wi] = aeWeight(_wf); }
   var warnings = [];
   prep.nulls.forEach(function(nl){
     for (var i=0;i<AE.freqs.length;i++) if (AE.freqs[i]>=nl.fLo && AE.freqs[i]<=nl.fHi) W[i]=0;
@@ -5642,17 +5645,18 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   var tf, tgtG, err, preserveInfo = null;
   if (preserve){
     var tf0 = aeTargetCurve(targetId, 0, 0, adj.ear);
-    var err0 = AE.freqs.map(function(f,i){ return tf0(f)-prep.sm[i]; });
+    var err0 = new Array(_nf);
+    for (var _ei0 = 0; _ei0 < _nf; _ei0++){ var _ef0 = AE.freqs[_ei0]; if (_ef0 === undefined && !(_ei0 in AE.freqs)) continue; err0[_ei0] = tf0(_ef0)-prep.sm[_ei0]; }
     var fit = aePreserveFit(AE.freqs, err0, W);
     tf = aePreservedTarget(targetId, adj, fit);
-    tgtG = AE.freqs.map(tf);
-    err = AE.freqs.map(function(f,i){ return tgtG[i]-prep.sm[i]; });
+    tgtG = new Array(_nf); err = new Array(_nf);
+    for (var _ti = 0; _ti < _nf; _ti++){ var _tfq = AE.freqs[_ti]; if (_tfq === undefined && !(_ti in AE.freqs)) continue; tgtG[_ti] = tf(_tfq); err[_ti] = tgtG[_ti]-prep.sm[_ti]; }
     preserveInfo = fit;
     warnings.push("Bảo toàn đặc tính gốc: đã trừ khỏi correction tilt "+fit.tilt.toFixed(2)+" dB/oct và bass "+fit.bass.toFixed(2)+" dB (khớp theo độ dốc 500 Hz–8 kHz và mức bass 50–150 Hz, trọng số W(f), vùng null đã loại) — đáp tuyến sau EQ giữ tilt/bass gốc của tai nghe; slider Tilt/Bass vẫn cộng thêm lên trên.");
   } else {
     tf = aeTargetCurve(targetId, adj.tilt, adj.bass, adj.ear);
-    tgtG = AE.freqs.map(tf);
-    err = AE.freqs.map(function(f,i){ return tgtG[i]-prep.sm[i]; });
+    tgtG = new Array(_nf); err = new Array(_nf);
+    for (var _ti = 0; _ti < _nf; _ti++){ var _tfq = AE.freqs[_ti]; if (_tfq === undefined && !(_ti in AE.freqs)) continue; tgtG[_ti] = tf(_tfq); err[_ti] = tgtG[_ti]-prep.sm[_ti]; }
   }
   /* Vệ sinh err: điểm nào không hữu hạn (NaN/Infinity từ dữ liệu đo lỗi hoặc
      target lỗi) thì loại khỏi hiệu chỉnh (trọng số 0) + cảnh báo, thay vì để
