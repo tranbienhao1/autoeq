@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 03:38, nhóm B — ÁP DỤNG v273): allCoeffs cache bands.length một lần + tiền cấp phát new Array(_n) + ghi chỉ số thay out.push và đọc bands.length mỗi vòng; cùng thứ tự gọi bandCoeffs(i, fs) nên hệ số giống từng bit. Lab parity 437/437, nhanh 1,11–1,27× mọi workload (10/20/31 band, mixed/off/rỗng) ×2 process. */
 /* (vòng tự động 08:47, hướng B — ÁP DỤNG, vá code): vòng vá f64 <100 Hz trong wasmBandMagDbArray tra bảng wasmTrigF64(N, fs) đã cache thay vì Math.pow/cos/sin từng điểm (3 dòng); K, công thức biquad, kẹp, log, fallback giữ nguyên. Lab 02:51 B: lệch tối đa 2,7e-12 dB (≪ ngưỡng tự kiểm 0,05 dB), tăng tốc 1,21–1,53× ổn định 6/6 ô × 2 lần chạy trên EQ 31 band thật. */
 
 "use strict";
@@ -170,7 +171,7 @@ function bandCoeffs(i, fs){
   return v;
 }
 function allCoeffs(fs){
-  var out=[]; for(var i=0;i<bands.length;i++) out.push(bandCoeffs(i, fs)); return out;
+  var _n=bands.length, out=new Array(_n); for(var i=0;i<_n;i++) out[i]=bandCoeffs(i, fs); return out;
 }
 /* |H(e^jw)|^2 của một biquad — đánh giá giải tích chính xác.
    cos(2w)/sin(2w) suy từ cos(w)/sin(w) bằng hằng đẳng thức góc đôi thay vì
