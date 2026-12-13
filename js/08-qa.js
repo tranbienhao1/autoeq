@@ -241,13 +241,19 @@ function qaDrawPhaseGd(){
     $("qaPhaseRead").textContent = "pha tại 1 kHz: " + qaWrapDeg(ph1).toFixed(1) + "°" + (mode === "fir" ? " (wrapped) · trễ FIR hằng số " + ((firLen - 1)/2) + " mẫu" : "");
     $("qaGdRead").textContent = "tối đa dưới 100 Hz: " + (QA6.gdMaxLow === null ? "—" : QA6.gdMaxLow.toFixed(2) + " ms") + " · tại 1 kHz: " + (QA6.gdAt1k === null ? "—" : QA6.gdAt1k.toFixed(2) + " ms") + (mode === "fir" ? " · hằng số ở mọi tần số (pha tuyến tính)" : "");
     var phVals, pMin, pMax, pTicks;
+    /* (vòng tự động 01:07, hướng B — ÁP DỤNG, vá code): qaDrawPhaseGd bỏ phU.map closure + concat + Math.min/max.apply — mỗi lần vẽ (mọi drawGraph) bản cũ cấp phát mảng phVals qua map, hai mảng concat([0]) và hai lần apply 242 đối số chỉ để lấy min/max kèm 0; nay MỘT vòng for chỉ số dựng phVals và cập nhật pMin/pMax bằng Math.min/Math.max từng phần tử khởi tạo 0 (đúng phần tử 0 của concat) nên ngữ nghĩa NaN/±0/±Infinity giữ nguyên từng bit (Math.min/max lan truyền NaN và giữ -0 như apply), biểu thức r*180/Math.PI và qaWrapDeg giữ nguyên từng toán hạng; nhánh wrapped cũng thay map bằng vòng for. phU từ qaPhaseGdData luôn đặc 241 phần tử. Lab Node single-realm (hidden_files/run_20261214_0107_B/lab/lab5.js, 2 lần chạy): parity 418/418 giống từng bit cả 2 lần (200 fuzz 241 điểm + rỗng/0/-0/NaN/±Infinity/1e308/FIR-like, Object.is trên phVals/pMin/pMax); tốc độ paired-median 15 vòng: unwrapped 9,99x/9,98x thắng 15/15, wrapped 1,89x/1,89x thắng 15/15, unwrapped FIR-like 8,29x/8,28x thắng 15/15. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
     if (QA6.unwrapped){
-      phVals = d.phU.map(function(r){ return r*180/Math.PI; });
-      pMin = Math.min.apply(null, phVals.concat([0])); pMax = Math.max.apply(null, phVals.concat([0]));
+      phVals = new Array(d.phU.length); pMin = 0; pMax = 0;
+      for (var _pi = 0; _pi < d.phU.length; _pi++){
+        var _pv = d.phU[_pi]*180/Math.PI;
+        phVals[_pi] = _pv;
+        pMin = Math.min(pMin, _pv); pMax = Math.max(pMax, _pv);
+      }
       var span = Math.max(90, pMax - pMin); pMin -= span*0.06; pMax += span*0.06;
       pTicks = [pMax - (pMax - pMin)*0.25, (pMax + pMin)/2, pMin + (pMax - pMin)*0.25];
     } else {
-      phVals = d.phU.map(function(r){ return qaWrapDeg(r*180/Math.PI); });
+      phVals = new Array(d.phU.length);
+      for (var _pi = 0; _pi < d.phU.length; _pi++) phVals[_pi] = qaWrapDeg(d.phU[_pi]*180/Math.PI);
       pMin = -180; pMax = 180; pTicks = [180, 90, 0, -90, -180];
     }
     qaDrawSmall($("qaPhaseCv"), d.freqs, phVals, { yMin: pMin, yMax: pMax, yTicks: pTicks, zero: 0,
