@@ -59,8 +59,9 @@ function qaPhaseGdData(fs){
     /* (vòng tự động 16:29, hướng B — ÁP DỤNG, vá code): dùng chung mảng lưới tần số QA_GD_FREQS cho mọi fs — freqs[k]=20*Math.pow(1000,k/N) với N=240 cố định không phụ thuộc fs nên dựng MỘT lần rồi tái dùng tham chiếu cho mọi grid mới, thay vì tính lại 241 lần Math.pow mỗi khi tạo grid cho fs mới (đổi sample rate / quét fs trong QA); dw vẫn tính lại theo fs bằng đúng biểu thức gốc nên dw/phU/gdMs giống từng bit theo cấu trúc (cùng giá trị double, không code nào sửa grid.freqs — chỉ đọc). Lab Node trên hàm thật trích verbatim (hidden_files/run_20261127_1629_B/lab/, 2 lần bench độc lập): parity 651/651 kiểm tra GIỐNG TỪNG BIT cả 2 lần (Object.is trên freqs/phU/gdMs + fir; gồm cold 10/20 band × fs sweep, all-off 30 fs + grid reset, drag 30 bước, FIR toggling, fs 0/NaN/Infinity/âm, warm-repeat, mixed on/off, prefill cache, fuzz 40, rỗng, null-coeff ném đúng TypeError; kiểm tra riêng: giá trị freqs hai bản bằng nhau từng phần tử, bản mới chia sẻ đúng 1 tham chiếu mảng cho mọi fs và QA_GD_FREQS trỏ đúng mảng đó); tốc độ paired-median xen kẽ 15 vòng: W1 fs-sweep all-off (đường dựng grid) lần 1 1,2536x thắng 14/15, lần 2 1,2628x thắng 14/15; W2 warm-repeat (memoize hit, đường không đổi) trung tính 0,9897x/0,9940x; W3 drag single-miss (grid đã có, đường không đổi) trung tính 1,0015x/0,9856x — không hồi quy đường nóng. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
     var freqs0 = QA_GD_FREQS;
     if (!freqs0){
-      freqs0 = [];
-      for (k = 0; k <= N; k++) freqs0.push(20*Math.pow(1000, k/N));
+      /* (vòng tự động 03:56, hướng B — ÁP DỤNG, vá code): tiền cấp phát freqs0 = new Array(N+1) + ghi chỉ số thay [] + push trong qaPhaseGdData — cùng biểu thức 20*Math.pow(1000,k/N) từng điểm nên lưới QA_GD_FREQS giống từng bit; lab Node flat single-realm: parity 7/7, dựng lưới N=240 nhanh 1,186–1,206x (ABBA paired-median 15 vòng x2 process). Ứng viên hoist t.cos/t.sin trong wasmJsArray cùng lượt bị bác (parity 475/475 nhưng 0,988–1,007x không ổn định). */
+      freqs0 = new Array(N + 1);
+      for (k = 0; k <= N; k++) freqs0[k] = 20*Math.pow(1000, k/N);
       QA_GD_FREQS = freqs0;
     }
     var dw0 = new Float64Array(N + 1);
