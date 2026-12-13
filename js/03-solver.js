@@ -1,3 +1,4 @@
+/* vòng tự động 06:43 2026-12-14, nhóm A (v297): aeTotalCurve bỏ bandList.forEach(closure) — vòng for theo chỉ số, bỏ lỗ thưa bằng kiểm tra _bi in bandList như forEach, cache _n=freqs.length cho mọi vòng/cache lượng giác; biểu thức biquad/log10 và thứ tự cộng tot giữ nguyên từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới (parity Worker giữ nguyên). Lab hidden_files/run_20261214_0638_A/: parity 906/906 x2 process, ABBA paired-median 15 vòng min-of-3 nhanh 1,088–1,131x. */
 /* vòng tự động 05:55 2026-12-14, nhóm A (v290): aeComputeFinish bỏ err.map(closure) — tiền cấp phát errAfterArr + vòng for ghi chỉ số, lỗ thưa err bỏ qua như .map, cùng toán hạng nên giống từng bit. Lab hidden_files/run_20261214_0555_A/: parity 600/600, ABBA paired-median 15 vòng x3 process nhanh 1,6356/1,5414/1,6002x (toàn hàm, stub aeRms/aeTotalCurve). */
 /* vòng tự động 05:30 2026-12-14, nhóm A (v286): aeSmooth bỏ c++ trong vòng trong (đếm cửa sổ bằng b-a+1, guard b>=a giữ ca cửa sổ rỗng/NaN cho s/0 như cũ; nhánh fallback cache _a2/_b2) — thứ tự cộng s giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0530_A/: parity 767/767, ABBA paired-median 15 vòng x2 process nhanh 1,00–1,13x. */
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
@@ -409,7 +410,7 @@ function aeBandCurve(b, freqs, fs){
   return out;
 }
 function aeTotalCurve(bandList, freqs, fs){
-  var tot=new Array(freqs.length).fill(0);
+  var _n=freqs.length, tot=new Array(_n).fill(0);
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
   /* (vòng tự động 11:54, hướng A): bỏ qua band gain 0 ở 3 họ identity trong aeTotalCurve — rbjCoeffs trả identity {1,0,0,0,0} cho gain 0 (sau kẹp) ở peaking/lowshelf/highshelf nên đường cong đúng +0 từng điểm khi cache lượng giác hữu hạn; nay quét trước tìm band ứng viên, nếu có thì dựng cache đúng điều kiện gốc rồi kiểm tra 4 mảng trig hữu hạn, khi đạt mới bỏ qua các band đó (giữ nguyên thứ tự cộng của các band còn lại từ fill(0)); mọi trường hợp khác (cache lạnh/lệch fs/độ dài, trig chứa NaN/Infinity, band ngoài 3 họ, gain khác 0, mảng thưa, bandList không phải mảng) rơi về vòng gốc nguyên vẹn. Không tham chiếu biến ngoài mới (chỉ rbjCoeffs/AE_FS đã có trong AE_WORKER_SRC) nên parity Worker giữ nguyên. */
   var _anyZero = false;
@@ -422,9 +423,9 @@ function aeTotalCurve(bandList, freqs, fs){
   }
   var _rFin = !_anyZero;
   if (_anyZero){
-    if (!freqs._cw || freqs._cw.length !== freqs.length || freqs._cwFs !== fsv){
-      var cw0 = new Float64Array(freqs.length), sw0 = new Float64Array(freqs.length), cw20 = new Float64Array(freqs.length), sw20 = new Float64Array(freqs.length);
-      for (var j0 = 0; j0 < freqs.length; j0++){
+    if (!freqs._cw || freqs._cw.length !== _n || freqs._cwFs !== fsv){
+      var cw0 = new Float64Array(_n), sw0 = new Float64Array(_n), cw20 = new Float64Array(_n), sw20 = new Float64Array(_n);
+      for (var j0 = 0; j0 < _n; j0++){
         var w0 = 2 * Math.PI * freqs[j0] / fsv, cc0 = Math.cos(w0), ss0 = Math.sin(w0);
         cw0[j0] = cc0; sw0[j0] = ss0; cw20[j0] = 2 * cc0 * cc0 - 1; sw20[j0] = 2 * ss0 * cc0;
       }
@@ -432,16 +433,19 @@ function aeTotalCurve(bandList, freqs, fs){
     }
     var _C1 = freqs._cw, _S1 = freqs._sw, _C2 = freqs._cw2, _S2 = freqs._sw2;
     _rFin = !!_C1 && !!_S1 && !!_C2 && !!_S2;
-    for (var _fi2 = 0; _rFin && _fi2 < freqs.length; _fi2++){
+    for (var _fi2 = 0; _rFin && _fi2 < _n; _fi2++){
       if (!isFinite(_C1[_fi2]) || !isFinite(_S1[_fi2]) || !isFinite(_C2[_fi2]) || !isFinite(_S2[_fi2])){ _rFin = false; break; }
     }
   }
-  bandList.forEach(function(b){
-    if (_rFin && b && b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf")) return;
+  var _bl = bandList.length;
+  for (var _bi = 0; _bi < _bl; _bi++){
+    if (!(_bi in bandList)) continue;
+    var b = bandList[_bi];
+    if (_rFin && b && b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf")) continue;
     var c = rbjCoeffs(b.type, b.freq, b.gain, b.q, fsv);
-    if (!freqs._cw || freqs._cw.length !== freqs.length || freqs._cwFs !== fsv){
-      var cw = new Float64Array(freqs.length), sw = new Float64Array(freqs.length), cw2 = new Float64Array(freqs.length), sw2 = new Float64Array(freqs.length);
-      for (var j = 0; j < freqs.length; j++){
+    if (!freqs._cw || freqs._cw.length !== _n || freqs._cwFs !== fsv){
+      var cw = new Float64Array(_n), sw = new Float64Array(_n), cw2 = new Float64Array(_n), sw2 = new Float64Array(_n);
+      for (var j = 0; j < _n; j++){
         var w = 2 * Math.PI * freqs[j] / fsv, cc = Math.cos(w), ss = Math.sin(w);
         cw[j] = cc; sw[j] = ss; cw2[j] = 2 * cc * cc - 1; sw2[j] = 2 * ss * cc;
       }
@@ -449,12 +453,12 @@ function aeTotalCurve(bandList, freqs, fs){
     }
     var b0=c.b0, b1=c.b1, b2=c.b2, a1=c.a1, a2=c.a2;
     var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
-    for (var i=0;i<freqs.length;i++){
+    for (var i=0;i<_n;i++){
       var nr = b0 + b1*C1[i] + b2*C2[i], ni = b1*S1[i] + b2*S2[i];
       var dr = 1 + a1*C1[i] + a2*C2[i], di = a1*S1[i] + a2*S2[i];
       tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
     }
-  });
+  }
   return tot;
 }
 function aeRms(errArr, freqs, wf){ /* RMS 20 Hz–10 kHz */
