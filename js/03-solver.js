@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 03-solver.js (nguon: khoi script L5378 cua ban 1 file) */
+/* vòng tự động 04:24 2026-12-14, nhóm A (v278): aePrepare bỏ 2 .map(closure) (ptsN theo pts.length, rawG theo AE.freqs.length) — tiền cấp phát + vòng for ghi chỉ số, lỗ thưa AE.freqs bỏ qua như .map, aeInterp đúng thứ tự nên giống từng bit. Lab hidden_files/run_20261214_0424_A/: parity 268/268, nhanh pts481 1,1505/1,0261x, pts121 1,0959/1,0667x, pts30 1,0776/1,1007x, twelfth 1,0711/1,0687x (ABBA paired-median 15 vòng x2 process). */
 /* vòng tự động 03:31 2026-12-14, nhóm A (v272): aeGridFreqs tiền cấp phát out=new Array(n) + ghi chỉ số thay push khi dựng lưới (đường trượt cache; guard n>0&&isFinite giữ nguyên ca n<=0/NaN trả [], n=Infinity vòng lặp như cũ); cùng biểu thức từng điểm nên lưới giống từng bit, cache-hit slice không đổi. Lab hidden_files/run_20261214_0331_A/: parity 48/48, miss-path nhanh 1,1390–1,1499x (n240), 1,1125–1,1279x (n481), 1,0821–1,0870x (n121). Ứng viên bác cùng lượt: bỏ đếm c aeSmooth (0,97–1,01x đường chính), aug map/concat→for (0,48–0,99x), ded.map→for aeParseMeasurement (0,91–0,93x). */
 /* V-P1 z-chain cap — vòng tự động 22:06 2026-12-07, nhóm A (v232): c10z2–c10z6 nmPasses 20/40/80/160/320 -> 4 (stepScale 1/1024 giữ nguyên, c10y nm=4 giữ nguyên). Lab hidden_files/run_20261207_2201_vp1/: A/H bit-identical, C +0,0004 dB; wide set 30 ô max|dRMS| 0,001884, mean 0,000090; VM warm median A 384/365->275/241 ms, C 364/375->200/185 ms, H ~không đổi. aeV3 đo lại trên Chrome sau upload. */
 /* V-P2a accept check 1 lần gọi — vòng tự động 01:04 2026-12-08, nhóm A (v233): trong nmBand, accept check chỉ tính objective(bi,b) lần 2 khi best khác band hiện tại theo giá trị (freq/gain/q); khi bằng nhau tái dùng v1 — objective thuần theo giá trị trial nên bit-identical (NaN thì === sai, vẫn tính đủ 2 lần như cũ). Đính chính SPEC §2.2: SPEC viết `best===b` (tham chiếu) nhưng toBand() luôn trả object mới nên tham chiếu không bao giờ bằng; tỉ lệ 56,0%/28,6%/16,5% trong lab SPEC đo bằng so sánh giá trị và patch dùng đúng điều kiện đó. Lab hidden_files/run_20261208_0103_vp2a/. */
@@ -5458,8 +5459,11 @@ function aePrepare(pts, smoothMode){
       throw new TypeError("aePrepare: tần số phải tăng nghiêm ngặt tại chỉ số " + _pi + " (pts chưa sắp hoặc trùng tần số)");
   }
   var norm = aeInterp(pts, 1000);
-  var ptsN = pts.map(function(p){ return [p[0], p[1]-norm]; });
-  var rawG = AE.freqs.map(function(f){ return aeInterp(ptsN, f); });
+  /* (vòng tự động 04:24 nhóm A): tiền cấp phát ptsN/rawG + vòng for ghi chỉ số thay 2 .map(closure); lỗ thưa AE.freqs vẫn bỏ qua như .map (chỉ kiểm tra `in` khi undefined), độ dài chốt một lần, aeInterp gọi đúng thứ tự/toán hạng nên giống từng bit. */
+  var _npn = pts.length, ptsN = new Array(_npn);
+  for (var _ni = 0; _ni < _npn; _ni++){ var _np = pts[_ni]; ptsN[_ni] = [_np[0], _np[1]-norm]; }
+  var _fr = AE.freqs, _nfr = _fr.length, rawG = new Array(_nfr);
+  for (var _ri = 0; _ri < _nfr; _ri++){ var _rf = _fr[_ri]; if (_rf === undefined && !(_ri in _fr)) continue; rawG[_ri] = aeInterp(ptsN, _rf); }
   var sm = aeSmooth(rawG, AE.freqs, AE_SMOOTH_MODES[smoothMode] || AE_SMOOTH_MODES.psycho);
   /* (vòng tự động 04:54 nhóm A): gác tràn — đầu vào hữu hạn cực đoan (vd dB ~1e308) vượt qua gác NaN/Inf và gác thứ tự nhưng tràn trong phép trừ chuẩn hoá hoặc tổng cửa sổ của aeSmooth, trả sm Infinity/NaN im lặng cho solver (đo lab: plateau 1e308 -> 154/241 điểm sm không hữu hạn; norm-overflow/alternating -> 240/241 NaN). Nay ném TypeError rõ ràng; đường hợp lệ giữ nguyên từng bit (chỉ thêm vòng kiểm tra, không đổi phép tính). */
   for (var _si = 0; _si < sm.length; _si++)
