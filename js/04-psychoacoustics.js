@@ -376,15 +376,21 @@ var LOUD_FIT_CC = { key:"", v:null };
 var ISO_TRIG = { key: 0, v: null };
 var LOUD_FIT_TRIG = { key: 0, v: null };
 /* vòng tự động 22:59 nhóm C: khóa cache theo cả nội dung lưới tần số (fs + độ dài + join chính xác từng phần tử), không chỉ fs — trước đây lưới khác cùng fs trả bảng lượng giác stale của lưới cũ (lệch tới 1,97 ở lab). Đường production (cùng giá trị lưới, mảng mới mỗi lần gọi) vẫn cache-hit trả đúng object cũ từng bit; chi phí khóa ~3,3 µs/lần gọi (<1% một lần loudFitError). */
+/* vòng tự động 00:54 nhóm C — ÁP DỤNG (v252): đường nhanh snapshot cho loudTrigFor — trước đây mọi lần gọi đều dựng khóa chuỗi fs|len|freqs.join(',') (49 tần số ở loudFitError, 29 ở loudGainsFor gọi tới 12 lần/fit cùng một mảng grid) dù cache-hit; nay nếu cùng tham chiếu mảng + Object.is(fs) + snapshot từng phần tử Object.is khớp thì trả cache.v ngay, mọi ca khác (mảng khác, sửa tại chỗ, đổi fs kể cả -0/NaN, đổi độ dài) rơi về khóa chuỗi cũ từng ký tự và cập nhật snapshot — không stale, giữ nguyên bản vá khóa-nội-dung 22:59. Lab Node hàm thật trích verbatim, flat single-realm, 2 lần chạy: parity 710/710 GIỐNG TỪNG BIT (chuỗi loudTrigFor 33 bước gồm sửa tại chỗ/-0/NaN/chuỗi-số/độ dài/fs 0/-0/NaN; loudFitError 324 ca x2; loudGainsFor 12 ca x2; neo psV1 60/80 rms 0,400210176907 max 0,968638624510 không đổi); tốc độ paired-median xen kẽ 15 vòng: loudFitError đổi gains 1,3488x/1,3443x (15/15 cả 2 lần), loudGainsFor đổi listen 1,0345x/1,0235x, loudTrigFor trực tiếp 49 điểm 9,7662x/10,2010x, đối chứng cache-hit kết quả ~1,04-1,06x (không chạm đường vá, nhiễu). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 function loudTrigFor(cache, freqs, fs){
+  if (cache.v && cache._f === freqs && Object.is(cache._fs, fs) && cache._snap && cache._snap.length === freqs.length){
+    var _same = true, _j;
+    for (_j=0;_j<freqs.length;_j++) if (!Object.is(cache._snap[_j], freqs[_j])){ _same = false; break; }
+    if (_same) return cache.v;
+  }
   var sig = fs + '|' + freqs.length + '|' + freqs.join(',');
-  if (cache.key === sig && cache.v) return cache.v;
+  if (cache.key === sig && cache.v){ cache._f = freqs; cache._fs = fs; cache._snap = freqs.slice(); return cache.v; }
   var v = new Float64Array(freqs.length*4), i;
   for (i=0;i<freqs.length;i++){
     var w = 2*Math.PI*freqs[i]/fs, cw = Math.cos(w), sw = Math.sin(w);
     v[4*i] = cw; v[4*i+1] = sw; v[4*i+2] = 2*cw*cw - 1; v[4*i+3] = 2*sw*cw;
   }
-  cache.key = sig; cache.v = v;
+  cache.key = sig; cache.v = v; cache._f = freqs; cache._fs = fs; cache._snap = freqs.slice();
   return v;
 }
 function loudRespDb(gains, f, fs){
