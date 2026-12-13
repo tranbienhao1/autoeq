@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 04-psychoacoustics.js (nguon: khoi script L9016 cua ban 1 file) */
+/* vòng tự động 01:12 nhóm C — ÁP DỤNG (v256): loudGainsFor dùng thẳng ISO_FREQS thay ISO_FREQS.slice() (grid chỉ đọc length + truyền loudTrigFor, không bao giờ sửa; snapshot fast-path của loudTrigFor tự phát hiện nếu ISO_FREQS bị sửa tại chỗ) và hoist loudTrigFor(ISO_TRIG, grid, fs) ra khỏi vòng Gauss-Newton 12 iteration + nhánh đánh bóng (grid/fs không đổi trong hàm) — trước đây mỗi fit slice 29 phần tử, dựng khóa chuỗi join 29 tần số 1 lần và quét snapshot 29 phần tử tới 12 lần. Lab Node hàm thật trích verbatim, flat single-realm: parity 246/246 GIỐNG TỪNG BIT (108 ca phon×fs gồm kẹp ±15 dB/đánh bóng, bằng nhau, NaN/Infinity, fs 0/NaN, lặp cache-hit; neo psV1 60/80 rms 0,400210176907 max 0,968638624510 không đổi); tốc độ ABBA 31 vòng × 400 fit đổi listen: median 1,0241x/1,0146x/1,0158x, thắng 26/31, 25/31, 26/31 (batch đơn xen kẽ cho kết quả hai đỉnh 0,96x/1,40x do nhiễu VM, ABBA mới ổn định). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 
 "use strict";
 /* ================================================================
@@ -1298,7 +1299,7 @@ function loudGainsFor(listen, ref, fs){
   if (LOUD_FIT_CC.key === key && LOUD_FIT_CC.v) return LOUD_FIT_CC.v.slice();
   var n = LOUD_SECS.length, g = [], i, k;
   for (i=0;i<n;i++) g.push(0);
-  var grid = ISO_FREQS.slice(), target = [];
+  var grid = ISO_FREQS, target = [];
   var _Lc = Math.max(0, Math.min(90, listen)), _Rc = Math.max(0, Math.min(90, ref));
   var _Lp = Math.max(0, Math.min(90, isFinite(_Lc) ? _Lc : 80)), _Rp = Math.max(0, Math.min(90, isFinite(_Rc) ? _Rc : 80)); /* (vòng tự động 02:54, hướng C — ÁP DỤNG, vá code): chuẩn hoá phon không hữu hạn về 80 trong loudGainsFor như isoSpl/isoCompDb/loudFitError — trước đây listen/ref = NaN/undefined/chuỗi rác cho _Lc/_Rc = NaN, target toàn NaN, maxT = 0 nên trả [0,0,0,0,0,0] dù isoCompDb(NaN,60,f) tương đương (80,60); nay mọi đầu vào hữu hạn cho _Lp===_Lc và _Rp===_Rc nên kết quả giống từng bit, chỉ các ca không hữu hạn nay trả đúng gains fallback 80 phon. */
   var _Xl = Math.pow(10, 0.03*_Lp), _Xr = Math.pow(10, 0.03*_Rp);
@@ -1309,6 +1310,7 @@ function loudGainsFor(listen, ref, fs){
     var _res = new Float64Array(grid.length), _J = new Float64Array(grid.length*n);
     var _ccBase = [null,null,null,null,null,null], _lccK = [null,null,null,null,null,null];
     var _A = new Float64Array(n*n), _b = new Float64Array(n), _M = new Float64Array(n*(n+1));
+    var _lt = loudTrigFor(ISO_TRIG, grid, fs);
     for (var it=0; it<12; it++){
       for (k=0;k<n;k++) _ccBase[k] = g[k] !== 0 ? rbjCoeffs(LOUD_SECS[k].type, LOUD_SECS[k].freq, g[k], LOUD_SECS[k].q, fs) : null;
       /* Hoist he so RBJ lech + mang gains lech ra khoi vong luoi (vong tu dong 19:00, huong C):
@@ -1321,7 +1323,6 @@ function loudGainsFor(listen, ref, fs){
         var _lg2 = g[k] + 0.05;
         _lccK[k] = _lg2 !== 0 ? rbjCoeffs(LOUD_SECS[k].type, LOUD_SECS[k].freq, _lg2, LOUD_SECS[k].q, fs) : null;
       }
-      var _lt = loudTrigFor(ISO_TRIG, grid, fs);
       for (i=0;i<grid.length;i++){
         var _lcw = _lt[4*i], _lsw = _lt[4*i+1], _lcw2 = _lt[4*i+2], _lsw2 = _lt[4*i+3];
         var _prB = loudRespPrT(_ccBase, g, _lcw, _lsw, _lcw2, _lsw2, _ckA);
@@ -1372,7 +1373,7 @@ function loudGainsFor(listen, ref, fs){
       for (k=0;k<n;k++) if (g[k] === 15 || g[k] === -15){ _pPinned = true; break; }
       if (_pPinned){
         var _pSteps = [2,1,0.5,0.25,0.1,0.05];
-        var _pLt = loudTrigFor(ISO_TRIG, grid, fs);
+        var _pLt = _lt;
         var _pSe = function(gg){
           var _cc = [null,null,null,null,null,null], _k2;
           for (_k2=0;_k2<n;_k2++) _cc[_k2] = gg[_k2] !== 0 ? rbjCoeffs(LOUD_SECS[_k2].type, LOUD_SECS[_k2].freq, gg[_k2], LOUD_SECS[_k2].q, fs) : null;
