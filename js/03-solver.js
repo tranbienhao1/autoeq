@@ -1,3 +1,4 @@
+/* vong tu dong 23:44 2026-12-14 nhom A (v415): aePreserve* x Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) ca 4 diem (_aePreserveGrid + fallback aePreserveFit x2 + aePreserveMeasure) - lab flat single-realm x2 process: parity 500.012 ca (luoi 481 + bien 0/-0/am/NaN/+-Inf/1e308/subnormal + fuzz 400.000) 353.522 giong tung bit, lech toi da 3,55e-15, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,065/1,033x thang 14/15 va 10/15. Ung vien bac cung luot: fromBand log2->log ~1,02-1,07x thang khong on, bell pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (aePreserve* ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:34 2026-12-14 nhom A (v411): aePreservedTarget raw() 2 diem Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) - lab flat single-realm x2 process: parity 405.916 ca (luoi 481x12 fit/adj + bien + fuzz 400.000) 316.136 giong tung bit, lech toi da 4,55e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,157/1,153x thang 14/15 va 15/15. Khac huong hoist log2/shelf da bac (V8 CSE). aeV3 khong doi theo cau truc (aePreservedTarget ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:18 2026-12-14 nhom A (v407): aeBassShelfShape Math.log2(f/180)/0.9 -> Math.log(f/180)*1.6029944898766262 (1/(0.9*ln2)) - lab flat single-realm x2 process: parity 400.492 ca (luoi 481 + bien + fuzz 400.000) 360.805 giong tung bit, lech toi da 2,22e-16, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,082/1,070x thang 13/15 va 11/15. aeV3 khong doi theo cau truc (aeBassShelfShape ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:06 2026-12-14 nhom A (v403): aeBuildSeed12 luoi seed 200*Math.pow(40,i/9)->200*Math.exp(i*ln40/9) va khoang cach Math.log2->Math.log*(1/ln2) - lab flat single-realm x3 process: parity 100.000 ca (thuc te/bien/rong 75.000/75.000 chon extra giong, luoi 10 diem 5 giong tung bit lech tuong doi toi da 5,68e-16, 0 mismatch phi huu han; ca tie dung luoi co the doi lua chon trong cac diem cach deu nhau toi ulp), bench ABBA 15 vong toan ham median 1,152/1,148/1,155x. aeV3 khong doi theo cau truc (aeBuildSeed12 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -5777,7 +5778,7 @@ function _aePreserveGrid(freqs){
   if (typeof AE === "undefined" || !AE || freqs !== AE.freqs) return null;
   if (_aePreserveGridCache && _aePreserveGridCache.freqs === freqs) return _aePreserveGridCache;
   var _xs = new Array(freqs.length), _shs = new Array(freqs.length);
-  for (var _pi = 0; _pi < freqs.length; _pi++){ _xs[_pi] = Math.log2(freqs[_pi]/1000); _shs[_pi] = aeBassShelfShape(freqs[_pi]); }
+  for (var _pi = 0; _pi < freqs.length; _pi++){ _xs[_pi] = Math.log(freqs[_pi]/1000)*1.4426950408889634; _shs[_pi] = aeBassShelfShape(freqs[_pi]); }
   _aePreserveGridCache = { freqs:freqs, xs:_xs, shs:_shs };
   return _aePreserveGridCache;
 }
@@ -5799,7 +5800,7 @@ function aePreserveFit(freqs, errDb, weights){
     if (!(_f<500 || _f>8000)){
       e = errDb[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log2(_f/1000); sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
+          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e; ss += w*sh; sxs += w*x*sh;
         }
       }
@@ -5807,7 +5808,7 @@ function aePreserveFit(freqs, errDb, weights){
     if (!(_f<50 || _f>150)){
       e = errDb[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log2(_f/1000); sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
+          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
           bw += w; be += w*e; bx += w*x; bs += w*sh;
         }
       }
@@ -5839,7 +5840,7 @@ function aePreserveMeasure(freqs, curve, weights){
     if (!(_f<500 || _f>8000)){
       e = curve[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log2(_f/1000);
+          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634;
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e;
         }
       }
