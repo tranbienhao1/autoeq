@@ -1,3 +1,4 @@
+/* (vòng tự động 00:40 2026-12-15, nhóm B — ÁP DỤNG v432): WORKLET_SRC nhúng dyn lvl + grDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10). Lab flat single-realm x2 process (hidden_files/run_20261215_0040_B/lab/lab.js): parity 500.012 ca (40.234 giống từng bit, lệch tối đa 9,09e-13 dB, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/âm + fuzz 500.000); bench ABBA 15 vòng segment 31 band dyn + grDb median 1,443x/1,467x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (worklet ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 00:28 2026-12-15, nhóm B — ÁP DỤNG v428): rbjW nhúng trong WORKLET_SRC (đường Blob fallback) A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40), đồng bộ js/worklet.js v424. Lab flat single-realm x2 process (hidden_files/run_20261215_0028_B/lab/lab.js): parity 1.000.720 hệ số (200.000 cấu hình peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000 + biên), 714.125 giống từng bit, lệch tương đối tối đa 4,59e-13, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn hàm median 1,072x/1,065x thắng 14/15 và 15/15. aeV3 không đổi theo cấu trúc (rbjW ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 23:50 2026-12-14, nhóm B — ÁP DỤNG v416): specBandDb vòng bin Math.pow(10,freqData[i]/10) -> Math.exp(freqData[i]*0.23025850929940458) (ln10/10, cùng hằng số specPowLut v408). Lab flat single-realm x2 process (hidden_files/run_20261214_2350_B/lab/lab.js): parity 800.013 ca 67.997 giống từng bit, lệch tương đối tối đa 1,36e-14, hạ nguồn 10log10(sum/n) lệch tối đa 2,84e-14 dB, 0 mismatch phi hữu hạn; bench ABBA 15 vòng 1024 bin median 1,636x/1,317x thắng 15/15 và 14/15. aeV3 không đổi theo cấu trúc (specBandDb ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
@@ -1453,7 +1454,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
       this.dynEnv[b] += (blkLvl - this.dynEnv[b])*coef;
       if (!isFinite(this.dynEnv[b]) || this.dynEnv[b] < 0) this.dynEnv[b] = 0;
       if (this.dynEnv[b] < 1e-12) this.dynEnv[b] = 0; /* triet denormal */
-      var lvl = 20*Math.log10(Math.max(1e-6, this.dynEnv[b]));
+      var lvl = 8.685889638065035*Math.log(Math.max(1e-6, this.dynEnv[b]));
       var off = this.dynCurveW(lvl, cfg);
       this.dynOff[b] = off; this.dynLvl[b] = lvl;
       if (cfg.gL !== undefined && cfg.gR !== undefined){
@@ -1810,7 +1811,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
     if (pkIn>this.peakIn)this.peakIn=pkIn;
     if (pkOut>this.peakOut)this.peakOut=pkOut;
     if (tpBlk>this.tp)this.tp=tpBlk;
-    this.grDb = 20*Math.log10(Math.max(1e-6,this.gr));
+    this.grDb = 8.685889638065035*Math.log(Math.max(1e-6,this.gr));
     this.frame++;
     if (this.frame%24===0){
       this.port.postMessage({ type:"meter",
