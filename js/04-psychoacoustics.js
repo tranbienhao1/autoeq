@@ -1,3 +1,4 @@
+/* vòng tự động 00:31 nhóm C (2026-12-15) — ÁP DỤNG v429: earProbeFreqAt Math.pow(EAR_FHI/EAR_FLO, ph) -> Math.exp(ph*0.54654370636806993) (ln(9500/5500)); lab flat single-realm x2 process: parity 402.016 ca, 380.739 giống từng bit, lệch tương đối tối đa 3,18e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng median 1,864x/1,601x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 22:31 nhóm C (2026-12-14) — ÁP DỤNG v393: isoSplIdx/isoSplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) và isoPhonIdx (100/3)*log10(Bf) -> 14.476482730108394*log(Bf) (hệ số log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v389 isoCompDb; khác dạng nhân thêm 0,4342 riêng từng bác 12:48); lab flat single-realm hàm thật verbatim x2 process: parity 661.654 ca lệch tối đa 3,64e-12 (ở X=1e308, trị ~9906 dB), 0 mismatch phi hữu hạn, neo 1 kHz 60 phon lệch 1,42e-14 dB; bench ABBA 15 vòng median isoSplIdx 1,146-1,152x, isoPhonIdx 1,175-1,179x, isoSplIdxX 1,226-1,233x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 21:54 nhóm C (2026-12-14) — ÁP DỤNG v389: isoCompDb 8 điểm (10/ISO_AF[..])*log10(_Af) -> (4.3429448190325175/ISO_AF[..])*log(_Af) (10*log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v344 splAt); lab flat single-realm hàm thật verbatim: parity 418.870 ca lệch tối đa 5,68e-14 dB, 0 mismatch phi hữu hạn, neo 60/80@50Hz 8,120781691913209 dB; bench ABBA chunked median 1,144x/1,118x thắng 12/15,11/15 (bench nguyên khối median 1,125/1,041/1,121/1,005x, VM nhiễu). aeV3 không đổi theo cấu trúc (isoCompDb ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 19:40 nhóm C (2026-12-14) — ÁP DỤNG v380: isoSpl 3 điểm (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v344 splAt); lab flat single-realm hàm thật verbatim: parity 351.447 ca lệch tối đa 7,11e-14 dB, 0 mismatch phi hữu hạn, ABBA 15 vòng x3 process median 1,203/1,200/1,204x. Ứng viên bác cùng lượt: splAt pow(10,0.03p)->exp chỉ 0,99-1,03x nhiễu. aeV3 không đổi theo cấu trúc (isoSpl ngoài đường aeSolve <=10 band; gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
@@ -5714,7 +5715,7 @@ var earRes = { sweep: null, noise: null };
 function earProbeFreqAt(ph){
   if (!isFinite(ph)) ph = 0;
   ph = Math.max(0, Math.min(1, ph));
-  return EAR_FLO * Math.pow(EAR_FHI/EAR_FLO, ph);
+  return EAR_FLO * Math.exp(ph * 0.54654370636806993); /* ln(EAR_FHI/EAR_FLO)=ln(9500/5500) */
 }
 function earResCompare(fSweep, fNoise){
   if (!isFinite(fSweep) || !isFinite(fNoise) || fSweep <= 0 || fNoise <= 0) return null;
