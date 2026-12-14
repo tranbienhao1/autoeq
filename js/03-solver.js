@@ -1,3 +1,4 @@
+/* vong tu dong 23:34 2026-12-14 nhom A (v411): aePreservedTarget raw() 2 diem Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) - lab flat single-realm x2 process: parity 405.916 ca (luoi 481x12 fit/adj + bien + fuzz 400.000) 316.136 giong tung bit, lech toi da 4,55e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,157/1,153x thang 14/15 va 15/15. Khac huong hoist log2/shelf da bac (V8 CSE). aeV3 khong doi theo cau truc (aePreservedTarget ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:18 2026-12-14 nhom A (v407): aeBassShelfShape Math.log2(f/180)/0.9 -> Math.log(f/180)*1.6029944898766262 (1/(0.9*ln2)) - lab flat single-realm x2 process: parity 400.492 ca (luoi 481 + bien + fuzz 400.000) 360.805 giong tung bit, lech toi da 2,22e-16, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,082/1,070x thang 13/15 va 11/15. aeV3 khong doi theo cau truc (aeBassShelfShape ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:06 2026-12-14 nhom A (v403): aeBuildSeed12 luoi seed 200*Math.pow(40,i/9)->200*Math.exp(i*ln40/9) va khoang cach Math.log2->Math.log*(1/ln2) - lab flat single-realm x3 process: parity 100.000 ca (thuc te/bien/rong 75.000/75.000 chon extra giong, luoi 10 diem 5 giong tung bit lech tuong doi toi da 5,68e-16, 0 mismatch phi huu han; ca tie dung luoi co the doi lua chon trong cac diem cach deu nhau toi ulp), bench ABBA 15 vong toan ham median 1,152/1,148/1,155x. aeV3 khong doi theo cau truc (aeBuildSeed12 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:54 2026-12-14 nhom A (v399): aeTargetCurve adj + cac nhanh chuyen biet log2(f/1000|180|3000)->log(f/...)*1.4426950408889634 (1/ln2), 12 diem (tilt x4, shelf x4, bell x4) - lab flat single-realm bieu thuc that x2 process: parity 408.775 ca lech toi da 2,27e-13 dB, 0 mismatch phi huu han, bench ABBA 15 vong adj day du luoi 481 diem median 1,039/1,041x thang 13/15 ca hai. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -5861,8 +5862,8 @@ function aePreserveMeasure(freqs, curve, weights){
 function aePreservedTarget(targetId, adj, fit){
   var base = aeTargetCurve(targetId, 0, 0, adj.ear);
   function raw(f){
-    return base(f) - fit.tilt*Math.log2(f/1000) - fit.bass*aeBassShelfShape(f)
-      + adj.tilt*Math.log2(f/1000) + adj.bass*aeBassShelfShape(f);
+    return base(f) - fit.tilt*(Math.log(f/1000)*1.4426950408889634) - fit.bass*aeBassShelfShape(f)
+      + adj.tilt*(Math.log(f/1000)*1.4426950408889634) + adj.bass*aeBassShelfShape(f);
   }
   var at1k = raw(1000);
   return function(f){ return raw(f) - at1k; };
