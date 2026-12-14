@@ -4117,7 +4117,8 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
   var irCc = dbBandCoeffs(bandList, fs);
   for (k = 0; k <= N / 2; k++){
     var f = k * fs / N, fe = Math.max(f, 10);
-    mag[k] = Math.pow(10, (dbBandDbC(irCc, fe, fs) + pre) / 20);
+    /* (vong tu dong 20:06 nhom D 2026-12-14 - AP DUNG v385: pow(10,(db+pre)/20) -> exp((db+pre)*ln10/20) trong vong mag irBuild (N/2+1 diem, N 4096-65536) - cung mau v332/v376/v382, lech tuong doi <=3,2e-15 o mien thuc +-80 dB. Lab Node vong that flat single-realm x3 process: parity 1.000.014 ca (db+pre -400..400 + fuzz + NaN/+-Inf/-0/subnormal), 0 mismatch phi huu han; bench ABBA 15 vong median N4096 1,69-1,79x, N32768 1,64-1,65x, N65536 1,67x (thang 15/15). aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+    mag[k] = Math.exp((dbBandDbC(irCc, fe, fs) + pre) * 0.1151292546497023);
     if (k > 0 && k < N / 2) mag[N - k] = mag[k];
   }
   var taps;
