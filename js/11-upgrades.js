@@ -1,3 +1,4 @@
+/* vòng tự động 23:39 nhóm C (2026-12-14) — ÁP DỤNG v413: lưới knots 25 điểm harmanIe13RegisterTarget 20*Math.pow(1000,i/24) -> 20*Math.exp(i*0.28782313662425568) (ln1000/24); parity 25 điểm 7 giống từng bit, lệch tương đối tối đa 1,21e-15 (1,82e-11 Hz), knots làm tròn 0,1 Hz giống 25/25, fuzz 200.000 lệch tối đa 2,53e-15, 0 mismatch phi hữu hạn, bench ABBA x2 process median 1,369x/1,358x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 23:27 nhóm C (2026-12-14) — ÁP DỤNG v409: iso2003SplIdx/iso2003SplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v384 iso2003Spl/v393 isoSplIdx); parity 835264 ca lệch tối đa 3,64e-12 dB, 0 mismatch phi hữu hạn, bench ABBA x2 process median Idx 1,135-1,151x / X 1,237-1,257x. aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 23:12 nhóm C (2026-12-14) — ÁP DỤNG v405: lưới test ERB 97 điểm trong upSelfCheck1 100*Math.pow(2,gi/24) -> 100*Math.exp(gi*0.028881132523331052) (ln2/24); parity 97 điểm 53 giống từng bit, lệch tương đối tối đa 4,79e-16, gi400=48 không đổi (400 Hz đúng), fuzz 200.000 lệch tối đa 1,97e-15, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lưới median 1,610x/1,607x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (upSelfCheck1 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 23:00 nhóm C (2026-12-14) — ÁP DỤNG v401: adj trong upPersonalKnots 3×log2(f/f0)/w -> log(f/f0)/(w·ln2) gộp hệ số (1,6029944898766262 cho w=0,9; 2,6230818925253883 cho w=0,55) + pow(_e,2)->_e·_e (js/11-upgrades.js); parity 62.102 ca lệch tối đa 3,55e-15 dB, 0 mismatch phi hữu hạn; bench ABBA median 1,124/1,106/1,091×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -1988,7 +1989,7 @@ function h13NmPolish(p0, targetPts){
 function harmanIe13RegisterTarget(p, srcName){
   var knots = [];
   for (var i = 0; i <= 24; i++){
-    var f = 20 * Math.pow(1000, i / 24);
+    var f = 20 * Math.exp(i * 0.28782313662425568);
     knots.push([Math.round(f * 10) / 10, Math.round(harmanIe13EvalAt(p, f, h13Fs()) * 100) / 100]);
   }
   AE_TARGETS.harmanIE13 = { name: srcName ? ("Mô hình 13 tham số khớp " + srcName + " (Khối 6)") : "Harman In-Ear 2019 v2 — mô hình 13 tham số (Khối 6)", note: "Target sinh từ mô hình tham số hoá 13 tham số của Nâng cấp Khối 6" + (srcName ? (" khớp đường cong đích: " + srcName) : "") + ", chuẩn hoá 0 dB tại 1 kHz", knots: knots };
