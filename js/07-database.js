@@ -1463,6 +1463,7 @@ function hwSolve(freqs, errDb, W, P){
     for (var _bi0 = 0; _bi0 < m; _bi0++){ var _b0 = bands[_bi0]; if (_b0 && _b0.gain === 0 && (_b0.type === "peaking" || _b0.type === "lowshelf" || _b0.type === "highshelf")){ _anyZero = true; break; } }
     var _rFin = !_anyZero || !!C1;
     for (var _fi2 = 0; _anyZero && _rFin && _fi2 < n; _fi2++){ if (!isFinite(C1[_fi2]) || !isFinite(S1[_fi2]) || !isFinite(C2[_fi2]) || !isFinite(S2[_fi2])){ _rFin = false; break; } }
+    /* (vong tu dong 10:07 nhom A - AP DUNG v327): doi 10*Math.log10(x) sang Math.log(x)*4.342944819032518 (10/ln10) o 3 diem trong vong Jm cua lsGainStep/hwSolve (cvp nhanh zero + cvp/cvb nhanh thuong) - cung hang so da dung o biquadMagDb/geqFit/harmanIe13, bieu thuc kep max(1e-30,...) va thu tu tinh giu nguyen, lech muc ulp. Lab Node vong Jm that + rbjCoeffs that, flat single-realm, 2 process: parity fuzz 600 cau hinh (3 loai filter, gain +-18, Q 0,3-11,3, fs 44100-96000, luoi 241/481) 216.600 diem, 103.527 giong tung bit, lech toi da 1,42e-14 dB, 0 NaN hai phia; bench ABBA 15 vong: m10/20/31 nhanh 1,423-1,442x thang 15/15 moi muc ca 2 process. aeV3 khong doi theo cau truc (hwSolve khong nam tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. --- */
     var Jm = new Array(m);
     for (var bi = 0; bi < m; bi++){
       var b = bands[bi];
@@ -1474,17 +1475,17 @@ function hwSolve(freqs, errDb, W, P){
         for (var k = 0; k < n; k++){
           var nrp = cp.b0 + cp.b1*C1[k] + cp.b2*C2[k], nip = cp.b1*S1[k] + cp.b2*S2[k];
           var drp = 1 + cp.a1*C1[k] + cp.a2*C2[k], dip = cp.a1*S1[k] + cp.a2*S2[k];
-          var cvp = 10*Math.log10((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip));
+          var cvp = Math.log((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip))*4.342944819032518;
           row[k] = cvp;
         }
       } else {
         for (var k = 0; k < n; k++){
           var nrp = cp.b0 + cp.b1*C1[k] + cp.b2*C2[k], nip = cp.b1*S1[k] + cp.b2*S2[k];
           var drp = 1 + cp.a1*C1[k] + cp.a2*C2[k], dip = cp.a1*S1[k] + cp.a2*S2[k];
-          var cvp = 10*Math.log10((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip));
+          var cvp = Math.log((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip))*4.342944819032518;
           var nrb = cb.b0 + cb.b1*C1[k] + cb.b2*C2[k], nib = cb.b1*S1[k] + cb.b2*S2[k];
           var drb = 1 + cb.a1*C1[k] + cb.a2*C2[k], dib = cb.a1*S1[k] + cb.a2*S2[k];
-          var cvb = 10*Math.log10((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
+          var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
           row[k] = cvp - cvb;
         }
       }
