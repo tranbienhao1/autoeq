@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 08:46, nhóm B — ÁP DỤNG v312): buildFirTaps re.fill(1) khi không band/psycho hoạt động (lin=1 mọi bin), bỏ vòng 2049 bin; parity giống từng bit, flat 10/31 band nhanh 1,087–1,169× (4 process), control gain+psycho ~1,00×. */
 /* (vòng tự động 07:45, nhóm B — ÁP DỤNG v305): totalDbAt hoist _bd=bands[i] + _nB=bands.length và inline đường cache-hit BAND_CC (so === fs/type/freq/gain/q như bandCoeffs, miss rơi về bandCoeffs(i,fs) nguyên vẹn); parity 1216/1216 giống từng bit, nhanh 1,021–1,072× (10/20/31 band + psycho + all-off, 3 process). */
 /* (vòng tự động 06:58, nhóm B — ÁP DỤNG v298): wasmComputeArray cache trig-in-memory WASM_TRIG_MEM, bỏ copy f32.set cos/sin khi cùng (N,fs); parity 514/514 giống từng bit, nhanh 1,011–1,026× (20 band N=240/880/960, 3 process). */
 /* (vòng tự động 03:38, nhóm B — ÁP DỤNG v273): allCoeffs cache bands.length một lần + tiền cấp phát new Array(_n) + ghi chỉ số thay out.push và đọc bands.length mỗi vòng; cùng thứ tự gọi bandCoeffs(i, fs) nên hệ số giống từng bit. Lab parity 437/437, nhanh 1,11–1,27× mọi workload (10/20/31 band, mixed/off/rỗng) ×2 process. */
@@ -1005,7 +1006,9 @@ function buildFirTaps(fs, L){
   var _dw = 2*Math.PI/N, _cdw = Math.cos(_dw), _sdw = Math.sin(_dw);
   var _rcw = 0, _rsw = 0, _recBad = false; /* (vòng tự động 15:54, hướng B — ÁP DỤNG, vá code): sửa lệch pha truy hồi lượng giác ở fs<40960 — khi fs/4096<10 (fs<40960) điểm k=1 rơi vào nhánh else (fq=10) đặt _rcw/_rsw theo cos/sin(2π·10/fs) thay vì cos/sin(2π/N), khiến mọi k≥2 dùng truy hồi bị lệch pha hằng δw=2π(10/fs−1/N) (đáp tuyến FIR dịch ~10−fs/4096 Hz; đo oracle parity lệch tới 5,9e-3 tại fs=22050). Cờ _recBad khóa truy hồi khi k=1 đã rơi vào else → dùng cos/sin trực tiếp mọi k (đúng hợp đồng). Đường fs≥40960 (gồm mặc định 48000) không bao giờ đặt cờ nên GIỐNG TỪNG BIT. Lab single-realm (hidden_files/run_20261205_1554_B/lab/): oracle parity 108/108 lưới + fuzz 200 trước vá 12 fail toàn fs<40960, sau vá PASS toàn bộ; bit-identity old/new 100% tại fs≥40960. */
   var _fCap = fs*0.499;
-  for(k=0;k<=N/2;k++){
+  /* (vòng tự động 08:46, nhóm B — ÁP DỤNG v312): không band hoạt động và không section psycho hoạt động thì lin=1 tại mọi bin nên re[k]=sqrt(1)=1 và gương re[N-k]=1, tức toàn bộ re là 1 — re.fill(1) thay vòng 2049 bin (truy hồi lượng giác + gương), fft/cửa sổ Hann giữ nguyên nên taps giống từng bit; có band/psycho hoạt động thì vòng bin gốc nguyên vẹn. */
+  if (_nAct===0 && (!hasPsy || psyAct.length===0)){ re.fill(1); }
+  else for(k=0;k<=N/2;k++){
     var _fRaw = k*fs/N;
     f = (_fRaw <= _fCap || _fRaw !== _fRaw) ? _fRaw : _fCap;
     var fq=(f<10)?10:f;
