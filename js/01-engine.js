@@ -855,7 +855,25 @@ function fft(re, im, invert){
       uR=re[_a4]; uI=im[_a4]; _rb4=re[_b4]; _ib4=im[_b4];
       vR=_rb4*_w4R-_ib4*_w4I; vI=_rb4*_w4I+_ib4*_w4R;
       re[_a4]=uR+vR; im[_a4]=uI+vI; re[_b4]=uR-vR; im[_b4]=uI-vI; } }
-  for(len=8; len<=n; len<<=1){
+  /* (vong tu dong 19:36 2026-12-14, nhom B - AP DUNG v379): giai doan len=8 cua fft() tach rieng nhu len=2/4 (v360/v375) - 4 twiddle k=0..3 tinh MOT lan bang dung bieu thuc truy hoi goc (w1 tu (1,0), w2 tu w1, w3 tu w2) nen vR/vI giong tung bit ke ca -0/NaN/+-Inf va n khong luy thua 2 (cung chi so a/b, cung thu tu); bo vong k/cap nhat twiddle cua giai doan nay, vong tong quat bat dau len=16. Lab flat single-realm ham that verbatim (hidden_files/run_20261214_1936_B/lab/): parity 287024/287024 Object.is x2 process (n 0..8192 gom khong luy thua 2, cuc doan, mang thuong + Float64Array, fwd+inv); toan ham ABBA 15 vong x2 process median n256 inv 1,019/1,002x, n1024 inv 1,026/1,020x, n4096 inv 1,013/1,010x fwd 1,010/1,005x, n8192 inv 1,025/1,005x (thang 8-13/15, bench gom ca copy mang). aeV3 khong doi theo cau truc. */
+  if(n>=8){ var _ang8=2*Math.PI/8*(invert?1:-1), _wl8R=Math.cos(_ang8), _wl8I=Math.sin(_ang8);
+    var _w1R=1*_wl8R-0*_wl8I, _w1I=1*_wl8I+0*_wl8R;
+    var _w2R=_w1R*_wl8R-_w1I*_wl8I, _w2I=_w1R*_wl8I+_w1I*_wl8R;
+    var _w3R=_w2R*_wl8R-_w2I*_wl8I, _w3I=_w2R*_wl8I+_w2I*_wl8R;
+    for(i=0;i<n;i+=8){ var _a8=i, _b8=i+4, _rb8, _ib8;
+      uR=re[_a8]; uI=im[_a8]; _rb8=re[_b8]; _ib8=im[_b8];
+      vR=_rb8-_ib8*0; vI=_rb8*0+_ib8;
+      re[_a8]=uR+vR; im[_a8]=uI+vI; re[_b8]=uR-vR; im[_b8]=uI-vI; _a8++; _b8++;
+      uR=re[_a8]; uI=im[_a8]; _rb8=re[_b8]; _ib8=im[_b8];
+      vR=_rb8*_w1R-_ib8*_w1I; vI=_rb8*_w1I+_ib8*_w1R;
+      re[_a8]=uR+vR; im[_a8]=uI+vI; re[_b8]=uR-vR; im[_b8]=uI-vI; _a8++; _b8++;
+      uR=re[_a8]; uI=im[_a8]; _rb8=re[_b8]; _ib8=im[_b8];
+      vR=_rb8*_w2R-_ib8*_w2I; vI=_rb8*_w2I+_ib8*_w2R;
+      re[_a8]=uR+vR; im[_a8]=uI+vI; re[_b8]=uR-vR; im[_b8]=uI-vI; _a8++; _b8++;
+      uR=re[_a8]; uI=im[_a8]; _rb8=re[_b8]; _ib8=im[_b8];
+      vR=_rb8*_w3R-_ib8*_w3I; vI=_rb8*_w3I+_ib8*_w3R;
+      re[_a8]=uR+vR; im[_a8]=uI+vI; re[_b8]=uR-vR; im[_b8]=uI-vI; } }
+  for(len=16; len<=n; len<<=1){
     ang = 2*Math.PI/len*(invert?1:-1);
     wlenR=Math.cos(ang); wlenI=Math.sin(ang);
     /* (vòng tự động 16:54, hướng B — ÁP DỤNG, vá code): vòng bướm fft() — hoist halfLen=len/2 ra khỏi vòng k, chỉ số a tăng dần thay cho i+k (cùng dãy chỉ số nguyên chính xác), và đọc re[b]/im[b] MỘT lần vào _rb/_ib thay vì 2 lần mỗi điểm; cùng toán hạng/thứ tự phép tính nên GIỐNG TỪNG BIT theo cấu trúc. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_1654_B/, 2 lần bench độc lập): parity 343/343 GIỐNG TỪNG BIT; bench paired-median 15 vòng: n4096 inv mag 1,1005x/1,1050x thắng 13-15/15, n4096 inv rand 1,1271x/1,1118x thắng 15/15, n8192 inv 1,1386x/1,0874x thắng 13-15/15 — cải thiện ổn định mọi workload. Không chạm solver/WASM/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
