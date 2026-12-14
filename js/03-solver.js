@@ -1,3 +1,4 @@
+/* (vong tu dong 16:28 nhom A 2026-12-14 - AP DUNG v359: hoist he so _cb/_cp/_ct va luong giac _rC1/_rS1/_rC2/_rS2 ra bien cuc bo trong 6 vong RLS aeSolveSingle+B2 (zero/else/tot), bieu thuc giu nguyen tung toan hang nen giong tung bit; lab vong co lap parity 143663/143663, nhanh median 1,219-1,241x n240/481 ca 2 process thang 29-30/31. aeV3 khong doi theo cau truc.) */
 /* (vòng tự động 15:35 nhóm A, 2026-12-14): rút gọn đại số nr/ni/dr/di trong 2 vòng objectiveS (aeSolveSingle + aeSolveSingleB2) — nr=(b0-b2)+c1*(b1+2b2*c1), ni=s1*(b1+2b2*c1), tương tự mẫu, nối tiếp v331 (objective); guard hệ số không hữu hạn rơi về vòng gốc nguyên vẹn, điều kiện skip W=0 giữ nguyên. Lab flat single-realm 2 process: fuzz 12.800 cấu hình lệch s tối đa 9,73e-8, biên fallback 6/6 giống từng bit; bench ABBA median 1,14-1,22x (n=241/481, W thường/có 0). --- */
 /* (vòng tự động 10:41 2026-12-14, nhóm A — ÁP DỤNG v331): rút gọn đại số nr/ni/dr/di trong vòng objective NM của aeSolveSingle + aeSolveSingleB2 (dạng v323); chi tiết tại vòng objective. */
 /* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): aeBandCurve + aeTotalCurve rút gọn đại số nr/ni/dr/di, guard hệ số không hữu hạn về vòng gốc; chi tiết tại aeBandCurve. */
@@ -660,20 +661,25 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       var _zero = _anyZero && _rFin && _b.gain === 0 && (_b.type === "peaking" || _b.type === "lowshelf" || _b.type === "highshelf");
       var _crow = new Array(n), _jrow = new Array(n);
       if (_zero){
+        var _p0 = _cp.b0, _p1 = _cp.b1, _p2 = _cp.b2, _q1 = _cp.a1, _q2 = _cp.a2;
         for (var _kk = 0; _kk < n; _kk++){
-          var _nrp = _cp.b0 + _cp.b1*_rC1[_kk] + _cp.b2*_rC2[_kk], _nip = _cp.b1*_rS1[_kk] + _cp.b2*_rS2[_kk];
-          var _drp = 1 + _cp.a1*_rC1[_kk] + _cp.a2*_rC2[_kk], _dip = _cp.a1*_rS1[_kk] + _cp.a2*_rS2[_kk];
+          var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
+          var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
+          var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
           var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = 0;
           _jrow[_kk] = _cvp;
         }
       } else {
+        var _b0 = _cb.b0, _b1 = _cb.b1, _b2 = _cb.b2, _a1 = _cb.a1, _a2 = _cb.a2;
+        var _p0 = _cp.b0, _p1 = _cp.b1, _p2 = _cp.b2, _q1 = _cp.a1, _q2 = _cp.a2;
         for (var _kk = 0; _kk < n; _kk++){
-          var _nr = _cb.b0 + _cb.b1*_rC1[_kk] + _cb.b2*_rC2[_kk], _ni = _cb.b1*_rS1[_kk] + _cb.b2*_rS2[_kk];
-          var _dr = 1 + _cb.a1*_rC1[_kk] + _cb.a2*_rC2[_kk], _di = _cb.a1*_rS1[_kk] + _cb.a2*_rS2[_kk];
+          var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
+          var _nr = _b0 + _b1*_c1 + _b2*_c2, _ni = _b1*_s1 + _b2*_s2;
+          var _dr = 1 + _a1*_c1 + _a2*_c2, _di = _a1*_s1 + _a2*_s2;
           var _cv = 10*Math.log10((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
-          var _nrp = _cp.b0 + _cp.b1*_rC1[_kk] + _cp.b2*_rC2[_kk], _nip = _cp.b1*_rS1[_kk] + _cp.b2*_rS2[_kk];
-          var _drp = 1 + _cp.a1*_rC1[_kk] + _cp.a2*_rC2[_kk], _dip = _cp.a1*_rS1[_kk] + _cp.a2*_rS2[_kk];
+          var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
+          var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
           var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = _cv;
           _jrow[_kk] = _cvp - _cv;
@@ -743,9 +749,11 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       for (var _ti = 0; _ti < m; _ti++){
         var _bt = bands[_ti];
         var _ct = rbjCoeffs(_bt.type, _bt.freq, _bt.gain, _bt.q, fsv);
+        var _t0 = _ct.b0, _t1 = _ct.b1, _t2 = _ct.b2, _u1 = _ct.a1, _u2 = _ct.a2;
         for (var _tk = 0; _tk < n; _tk++){
-          var _tnr = _ct.b0 + _ct.b1*_rC1[_tk] + _ct.b2*_rC2[_tk], _tni = _ct.b1*_rS1[_tk] + _ct.b2*_rS2[_tk];
-          var _tdr = 1 + _ct.a1*_rC1[_tk] + _ct.a2*_rC2[_tk], _tdi = _ct.a1*_rS1[_tk] + _ct.a2*_rS2[_tk];
+          var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
+          var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
+          var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
           tot[_tk] += 10*Math.log10((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
         }
       }
@@ -1355,20 +1363,25 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       var _zero = _anyZero && _rFin && _b.gain === 0 && (_b.type === "peaking" || _b.type === "lowshelf" || _b.type === "highshelf");
       var _crow = new Array(n), _jrow = new Array(n);
       if (_zero){
+        var _p0 = _cp.b0, _p1 = _cp.b1, _p2 = _cp.b2, _q1 = _cp.a1, _q2 = _cp.a2;
         for (var _kk = 0; _kk < n; _kk++){
-          var _nrp = _cp.b0 + _cp.b1*_rC1[_kk] + _cp.b2*_rC2[_kk], _nip = _cp.b1*_rS1[_kk] + _cp.b2*_rS2[_kk];
-          var _drp = 1 + _cp.a1*_rC1[_kk] + _cp.a2*_rC2[_kk], _dip = _cp.a1*_rS1[_kk] + _cp.a2*_rS2[_kk];
+          var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
+          var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
+          var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
           var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = 0;
           _jrow[_kk] = _cvp;
         }
       } else {
+        var _b0 = _cb.b0, _b1 = _cb.b1, _b2 = _cb.b2, _a1 = _cb.a1, _a2 = _cb.a2;
+        var _p0 = _cp.b0, _p1 = _cp.b1, _p2 = _cp.b2, _q1 = _cp.a1, _q2 = _cp.a2;
         for (var _kk = 0; _kk < n; _kk++){
-          var _nr = _cb.b0 + _cb.b1*_rC1[_kk] + _cb.b2*_rC2[_kk], _ni = _cb.b1*_rS1[_kk] + _cb.b2*_rS2[_kk];
-          var _dr = 1 + _cb.a1*_rC1[_kk] + _cb.a2*_rC2[_kk], _di = _cb.a1*_rS1[_kk] + _cb.a2*_rS2[_kk];
+          var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
+          var _nr = _b0 + _b1*_c1 + _b2*_c2, _ni = _b1*_s1 + _b2*_s2;
+          var _dr = 1 + _a1*_c1 + _a2*_c2, _di = _a1*_s1 + _a2*_s2;
           var _cv = 10*Math.log10((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
-          var _nrp = _cp.b0 + _cp.b1*_rC1[_kk] + _cp.b2*_rC2[_kk], _nip = _cp.b1*_rS1[_kk] + _cp.b2*_rS2[_kk];
-          var _drp = 1 + _cp.a1*_rC1[_kk] + _cp.a2*_rC2[_kk], _dip = _cp.a1*_rS1[_kk] + _cp.a2*_rS2[_kk];
+          var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
+          var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
           var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = _cv;
           _jrow[_kk] = _cvp - _cv;
@@ -1438,9 +1451,11 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       for (var _ti = 0; _ti < m; _ti++){
         var _bt = bands[_ti];
         var _ct = rbjCoeffs(_bt.type, _bt.freq, _bt.gain, _bt.q, fsv);
+        var _t0 = _ct.b0, _t1 = _ct.b1, _t2 = _ct.b2, _u1 = _ct.a1, _u2 = _ct.a2;
         for (var _tk = 0; _tk < n; _tk++){
-          var _tnr = _ct.b0 + _ct.b1*_rC1[_tk] + _ct.b2*_rC2[_tk], _tni = _ct.b1*_rS1[_tk] + _ct.b2*_rS2[_tk];
-          var _tdr = 1 + _ct.a1*_rC1[_tk] + _ct.a2*_rC2[_tk], _tdi = _ct.a1*_rS1[_tk] + _ct.a2*_rS2[_tk];
+          var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
+          var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
+          var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
           tot[_tk] += 10*Math.log10((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
         }
       }
