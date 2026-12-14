@@ -1,3 +1,4 @@
+/* (vong tu dong 05:29 2026-12-15, nhom B - AP DUNG v480): 3 vong sinh sine THD+N (qaThdN N=96000, qaThdNWorklet/qaThdNMirror N=24000) amp*Math.sin(w*i) moi mau -> quay truy hoi (s,c) buoc w, neo lai sin/cos(w*i) goc moi 1024 mau, guard 0<w<=1 (fs>=6283, phu moi fs audio; ngoai guard vong goc nguyen ven tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0524_B/lab/lab.js): parity 7.970.050 mau (fs 8k-384k + fuzz + bien NaN/Inf/amp 1e308/subnormal) 2.833.610 giong tung bit, lech mien san xuat toi da 1,45e-11 (fs 8k, amp 1; fs 48k amp 0,1 lech 1,72e-13), 0 mismatch phi huu han; bench ABBA 15 vong tong 3 vong sinh median 1,415x/1,574x thang 15/15 ca hai. Ung vien loai cung luot: qaBiquadPhaseRad rut gon dai so (khong caller that). aeV3 khong doi theo cau truc (QA THD+N ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 03:44 2026-12-15, nhóm B — ÁP DỤNG v464): 6 điểm biến Math.pow(10,db/20) còn lại trong js/08-qa.js (qaChain pre, qaThdN/qaThdNWorklet/qaThdNMirror amp, qaNullIirWithLimiter preampLin/invGain) -> Math.exp(db*0.11512925464970229) (ln10/20); hằng số pow(10,-20/20) v.v. giữ nguyên (V8 fold). Lab flat single-realm x2 process (hidden_files/run_20261215_0341_B/lab/lab.js): parity 500.075 ca (123.836 giống từng bit, lệch tương đối tối đa 6,02e-14 ở miền cực đoan ±4000 dB, lệch tối đa 5,23e-13 dB, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/null/undefined/chuỗi/true/mảng, ngữ nghĩa (o.preampDb||0) giữ nguyên); bench ABBA 15 vòng segment 6 biểu thức lưới 481 median 1,652x/1,652x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (QA suite ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vong tu dong 03:15 2026-12-15, nhom B - AP DUNG v460): qaRunSuite dung ESS sweep 2s (Ns=2*fs mau) exp+sin moi mau -> e=exp(tt/T*K) nhan tang luong _ee*=_se (step exp(K/Ns)), neo lai bang exp goc moi 1024 mau, he so pha _sc hoist. Lab flat single-realm x2 process (hidden_files/run_20261215_0313_B/lab/lab.js): parity 42.701.360 mau (fs 0/0.5/1/8k-384k/le/fuzz 200 fs + NaN/Inf nem dung), 202.525 giong tung bit, lech mau toi da 1,03e-9, RMS lech 2,3e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong dung sweep median fs44100 2,523/2,654x, fs48000 2,507/2,656x, fs96000 2,513/2,702x. aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 02:15 2026-12-15, nhom B - AP DUNG v452): qaThdN + qaThdNFit cache cos/sin vong LSQ 1 vao Float64Array, vong du dung lai thay tinh lai Math.cos/sin(w*i) - cung double luu tru nen thdnDb/residDbfs bit-identical. Lab flat single-realm x2 process (hidden_files/run_20261215_0215_B/lab/lab2.js): parity 30/30 (fs 8k-192k, N 24000/96000, a0 0/4224/32768 + rong/nguoc/NaN/Inf/w NaN); bench ABBA 15 vong toan ham median N=96000/a0=32768 1,488x/1,347x thang 14-15/15, N=24000/a0=4224 1,603x/1,704x thang 14/15. Ung vien bac cung luot: wasmTrig/wasmTrigF64 pow->exp (trig64 0,844-0,868x) va buildFirTaps Math.max->ternary giu NaN (0,781-0,815x). aeV3 khong doi theo cau truc (QA THD+N ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -493,7 +494,7 @@ function qaThdN(levelDb, fs){
      lịch sử đều tốt lên mạnh sau sửa này. */
   var N = 96000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
-  for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i);
+  if (w > 0 && w <= 1){ var _cwS = Math.cos(w), _swS = Math.sin(w), _cS = 1, _sS = 0; for (i = 0; i < N; i++){ if (i % 1024 === 0){ _sS = Math.sin(w*i); _cS = Math.cos(w*i); } x[i] = amp*_sS; var _nS = _sS*_cwS + _cS*_swS; _cS = _cS*_cwS - _sS*_swS; _sS = _nS; } } else for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i); /* vong tu dong 05:29 nhom B: sine truy hoi neo 1024 mau, guard 0<w<=1 */
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
   var y = out[0], a0 = 32768;
   /* Bình phương tối thiểu: khớp y ≈ A·cos(wn) + B·sin(wn) + C trên cửa sổ đo */
@@ -660,7 +661,7 @@ function qaNullIirWithLimiter(fs){
 function qaThdNWorklet(levelDb, fs){
   var N = 24000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
-  for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i);
+  if (w > 0 && w <= 1){ var _cwS = Math.cos(w), _swS = Math.sin(w), _cS = 1, _sS = 0; for (i = 0; i < N; i++){ if (i % 1024 === 0){ _sS = Math.sin(w*i); _cS = Math.cos(w*i); } x[i] = amp*_sS; var _nS = _sS*_cwS + _cS*_swS; _cS = _cS*_cwS - _sS*_swS; _sS = _nS; } } else for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i); /* vong tu dong 05:29 nhom B: sine truy hoi neo 1024 mau, guard 0<w<=1 */
   var proc = qaWorkletProc(fs);
   proc.port.onmessage({ data: { type: "coeffs", coeffs: qaCoeffsFor(qaFlatBands(), fs, {}) } });
   proc.port.onmessage({ data: { type: "config", mode: "iir", bypass: false, limiterOn: true, preampLin: 1, slotLin: 1 } });
@@ -674,7 +675,7 @@ function qaThdNWorklet(levelDb, fs){
 function qaThdNMirror(levelDb, fs){
   var N = 24000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
-  for (i = 0; i < N; i++) x[i] = qaQ32(amp*Math.sin(w*i));
+  if (w > 0 && w <= 1){ var _cwS = Math.cos(w), _swS = Math.sin(w), _cS = 1, _sS = 0; for (i = 0; i < N; i++){ if (i % 1024 === 0){ _sS = Math.sin(w*i); _cS = Math.cos(w*i); } x[i] = qaQ32(amp*_sS); var _nS = _sS*_cwS + _cS*_swS; _cS = _cS*_cwS - _sS*_swS; _sS = _nS; } } else for (i = 0; i < N; i++) x[i] = qaQ32(amp*Math.sin(w*i)); /* vong tu dong 05:29 nhom B: sine truy hoi neo 1024 mau, guard 0<w<=1 */
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
   var y = new Float64Array(N);
   for (i = 0; i < N; i++) y[i] = qaQ32(out[0][i]);
