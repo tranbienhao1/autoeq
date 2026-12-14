@@ -1,3 +1,4 @@
+/* vong tu dong 01:09 nhom C (2026-12-15) - AP DUNG v441: scSliderFromFreq Math.log10->Math.log (1000/(3*ln10)=144.76482730108398) + scFreqFromSlider Math.pow(10,3*v/1000)->Math.exp(v*0.006907755278982137) (3*ln10/1000), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 2.000.036 ca, slider lech tron toi da 1 buoc o 304 ca bien .5, freq lech tuong doi toi da 4,71e-15, roundtrip 0..1000 sai so 0, 0 mismatch phi huu han; bench ABBA 15 vong median slider 1,748x/1,754x thang 15/15, freq 1,159x/1,162x thang 14-15/15. aeV3 khong doi theo cau truc (slider sidechain ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:57 nhom C (2026-12-15) - AP DUNG v437: loudGainsFor + loudFitError _Xl/_Xr Math.pow(10,0.03*phon) -> Math.exp(phon*0.06907755278982138) (0.03*ln10), js/04-psychoacoustics.js; parity 459.016 ca lech toi da 2,84e-14 dB tren luoi ISO, bench cap median 1,186x/1,198x thang 15/15 ca hai process, flat single-realm. aeV3 khong doi theo cau truc (468/482 ms ngay 2026-11-11). */
 /* vòng tự động 00:31 nhóm C (2026-12-15) — ÁP DỤNG v429: earProbeFreqAt Math.pow(EAR_FHI/EAR_FLO, ph) -> Math.exp(ph*0.54654370636806993) (ln(9500/5500)); lab flat single-realm x2 process: parity 402.016 ca, 380.739 giống từng bit, lệch tương đối tối đa 3,18e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng median 1,864x/1,601x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 22:31 nhóm C (2026-12-14) — ÁP DỤNG v393: isoSplIdx/isoSplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) và isoPhonIdx (100/3)*log10(Bf) -> 14.476482730108394*log(Bf) (hệ số log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v389 isoCompDb; khác dạng nhân thêm 0,4342 riêng từng bác 12:48); lab flat single-realm hàm thật verbatim x2 process: parity 661.654 ca lệch tối đa 3,64e-12 (ở X=1e308, trị ~9906 dB), 0 mismatch phi hữu hạn, neo 1 kHz 60 phon lệch 1,42e-14 dB; bench ABBA 15 vòng median isoSplIdx 1,146-1,152x, isoPhonIdx 1,175-1,179x, isoSplIdxX 1,226-1,233x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
@@ -6045,8 +6046,8 @@ dynSlider("psAtk", "psAtkOut", "attack", function(v){ return v+" ms"; });
 dynSlider("psRel", "psRelOut", "release", function(v){ return v+" ms"; });
 dynSlider("psRange", "psRangeOut", "range", function(v){ return fmtDb(v,1)+" dB"; });
 /* Sidechain slider: thang log 20 Hz-20 kHz (3 decade) qua slider 0-1000. */
-function scSliderFromFreq(f){ return Math.round(1000*(Math.log10(Math.max(20, Math.min(20000, f))/20)/3)); }
-function scFreqFromSlider(v){ return 20*Math.pow(10, 3*v/1000); }
+function scSliderFromFreq(f){ return Math.round(144.76482730108398*Math.log(Math.max(20, Math.min(20000, f))/20)); }
+function scFreqFromSlider(v){ return 20*Math.exp(v*0.006907755278982137); }
 $("psScFreq").addEventListener("input", function(){
   var d = dynCfgFor(selBand); d.scFreq = scFreqFromSlider(parseFloat(this.value));
   refreshDynPanel(); pushConfig();
