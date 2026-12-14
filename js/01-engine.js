@@ -721,7 +721,17 @@ function gridTotalDb(N, fs){
           }
           /* (vòng tự động 00:24, hướng B — ÁP DỤNG, vá code): hoist 5 hệ số cc ra biến cục bộ MỘT lần trước vòng lưới fallback trong gridTotalDb — trước đây mỗi điểm lưới đọc lại cc.b0..cc.a2 qua thuộc tính object (cùng lớp vá qaCascade 18:24); nay đọc đúng MỘT lần/band rồi vòng trong dùng số thuần _cb0.._ca2. Cùng toán hạng/thứ tự biểu thức nr/ni/dr/di + phép log + kẹp nên mảng đáp tuyến từng band GIỐNG TỪNG BIT theo cấu trúc; thứ tự xử lý band, thời điểm dựng bảng lượng giác và gán c.arrs[i]/c.dirty giữ nguyên (vòng này chỉ chạy khi cc truthy phía trên; hệ số đọc một lần trước vòng k, không có tác dụng phụ quan sát được với object hệ số thuần từ rbjCoeffs). Lab Node trên hàm thật trích verbatim (hidden_files/run_20261126_0024_B/lab/, 2 lần bench độc lập): parity 52/52 kịch bản GIỐNG TỪNG BIT (Object.is trên total + snapshot cache; gồm 0/1/10/20 band × N -5/-1/0/1/7/220/240/880/960 × fs 44100/48000/96000/22050/0/NaN/Infinity/âm, band tắt/gain 0, coeff null/undefined/thiếu trường/NaN/Infinity/-0/subnormal/1e308, band null/undefined ném đúng TypeError, fuzz 30); tốc độ paired-median xen kẽ 15 vòng trên gridTotalDb fallback (WASM tắt, 20 band N=880): lần 1 2,0622x thắng 15/15, lần 2 2,0851x thắng 15/15 — cải thiện ổn định. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
           var _cb0 = cc.b0, _cb1 = cc.b1, _cb2 = cc.b2, _ca1 = cc.a1, _ca2 = cc.a2;
-          for (k = 0; k <= N; k++){
+          /* vong tu dong 04:38 2026-12-15 nhom B (v472): rut gon dai so vong fallback gridTotalDb - nr=(b0-b2)+cw*(b1+2b2*cw), ni=-(sw*(b1+2b2*cw)), tuong tu mau; bo doc _fbCw2/_fbSw2 va 4 phep nhan/band-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven. Lab flat single-realm x2 process rbjCoeffs that: parity 923520 diem (8 ho x 4 fs) lech toi da 5,13e-7 dB, 0 mismatch phi huu han; edge 2169/2169 giong tung bit; bench ABBA 15 vong median N880x20 1,053/1,053x, N240x20 1,042/1,053x, N880x10 1,057/1,057x thang 13-15/15. aeV3 khong doi theo cau truc (fallback gridTotalDb ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+          var _bm2 = _cb0 - _cb2, _2b2 = 2*_cb2, _1ma2 = 1 - _ca2, _2a2 = 2*_ca2;
+          if (isFinite(_cb0 + _cb1 + _cb2 + _ca1 + _ca2) && isFinite(_bm2 + _2b2 + _1ma2 + _2a2)){
+            for (k = 0; k <= N; k++){
+              var _cw = _fbCw[k], _sw = _fbSw[k];
+              var _tb = _cb1 + _2b2*_cw, _ta = _ca1 + _2a2*_cw;
+              var _nr = _bm2 + _cw*_tb, _ni = -(_sw*_tb);
+              var _dr = _1ma2 + _cw*_ta, _di = -(_sw*_ta);
+              arr[k] = 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
+            }
+          } else for (k = 0; k <= N; k++){
             var _cw = _fbCw[k], _sw = _fbSw[k], _cw2 = _fbCw2[k], _sw2 = _fbSw2[k];
             var _nr = _cb0 + _cb1*_cw + _cb2*_cw2, _ni = -(_cb1*_sw + _cb2*_sw2);
             var _dr = 1 + _ca1*_cw + _ca2*_cw2, _di = -(_ca1*_sw + _ca2*_sw2);
