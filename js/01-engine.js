@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 22:58 2026-12-14, nhóm B — ÁP DỤNG v400): tần số fixture wasmSelfCheck/wasmBenchmark 31*Math.pow(2,i/3) -> 31*Math.exp(i*ln2/3). Lab flat single-realm x2 process (hidden_files/run_20261214_2258_B/lab/lab.js): parity 400.037 ca (20 fixture thật 7 giống từng bit, lệch tương đối tối đa 5,46e-16; biên + fuzz 400.000 lệch tối đa 4,27e-15), 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng 20 freq median 1,470/1,509x thắng 12/15 và 14/15. aeV3 không đổi theo cấu trúc (fixture tự kiểm ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 21:24, nhóm B — ÁP DỤNG v388): dựng GRID_FREQ_CACHE trong gridTotalDb (cả 2 chỗ fallback + psycho) 20*Math.pow(1000,k/N) -> 20*Math.exp(k*ln1000/N), hệ số tính một lần; N=0 giữ NaN (0*Inf). Lab flat single-realm x2 process: parity 14.801 điểm (N 0..10000) 4.621 giống từng bit, lệch tương đối tối đa 1,62e-15, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng cache lạnh median N240 1,429/1,413x, N880 1,489/1,503x, N960 1,483/1,536x. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). */
 /* (vòng tự động 19:57, nhóm B — ÁP DỤNG v383): fft() tách giai đoạn len=16 (8 twiddle truy hồi gốc, giống từng bit), parity 200.396/200.396, paired median 1,013–1,032x n256–32768. Chi tiết tại fft(). */
 /* (vòng tự động 17:40, nhóm B — ÁP DỤNG v368): wasmDspJsCascade trích hệ số ra Float64Array phẳng (guard typeof number, fallback vòng gốc), parity 148.114/148.114 giống từng bit, bench median 2,37–3,81× thắng 15/15 (2 process). Chi tiết tại wasmDspJsCascade(). */
@@ -560,7 +561,7 @@ function wasmSelfCheck(){
   try {
     var fixtures = [rbjCoeffs("peaking", 1000, 6, 1.41, fs)];
     var i;
-    for (i = 0; i < 20; i++) fixtures.push(rbjCoeffs("peaking", 31 * Math.pow(2, i / 3), (i % 7) - 3, 1.2, fs));
+    for (i = 0; i < 20; i++) fixtures.push(rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs));
     var maxDev = 0, k, wa, ja;
     for (i = 0; i < fixtures.length; i++){
       wa = wasmComputeArray(fixtures[i], 220, fs); ja = wasmJsArray(fixtures[i], 220, fs);
@@ -622,7 +623,7 @@ function wasmBenchmark(){
   try {
     var fs = (typeof displayFs !== "undefined" && displayFs) ? displayFs : 48000;
     var coeffs = [], i;
-    for (i = 0; i < 20; i++) coeffs.push(rbjCoeffs("peaking", 31 * Math.pow(2, i / 3), (i % 7) - 3, 1.2, fs));
+    for (i = 0; i < 20; i++) coeffs.push(rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs));
     var reps = 100, r, k, t0, tJs, tW, ja, wa, maxDev = 0;
     ja = null; wa = null;
     t0 = performance.now();
