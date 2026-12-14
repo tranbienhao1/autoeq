@@ -1,3 +1,4 @@
+/* (vòng tự động 06:37 2026-12-15, nhóm B — ÁP DỤNG v492): testSignal wasmDspSelfCheck 3 sine (100/1000/5000 Hz) x4096 mẫu -> quay truy hồi 3 cặp (s,c) neo lại sin/cos gốc mỗi 1024 mẫu khi fs hữu hạn >=1000, ngoài guard giữ vòng gốc từng bit. Lab flat single-realm x2 process (hidden_files/run_20261215_0633_B/lab/lab.js): parity 238 ca/886.788 mẫu (14 fs sản xuất 1k-384k + fuzz 200 fs + N biên + fs biên NaN/±Inf/0/âm/subnormal/null/chuỗi) lệch tối đa 2,53e-12, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn testSignal median fs44100 1,532/1,575x, fs48000 1,508/1,563x, fs96000 1,575/1,615x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (wasmDspSelfCheck ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 06:05 2026-12-15, nhóm B — ÁP DỤNG v488): vòng resp1k wasmDspSelfCheck 4096x(cos+sin) -> quay truy hồi bước -2π*1000/fs khi fs hữu hạn >=1000, ngoài guard giữ vòng gốc từng bit. Lab flat single-realm x2 process (hidden_files/run_20261215_0603_B/lab/lab.js): parity 1.080 ca (27 fs gồm biên NaN/±Inf/0/âm/subnormal/null/chuỗi + h NaN/Inf) 681 giống từng bit, lệch tối đa 1,30e-11 dB (ngưỡng resp1k ±0,001 dB), 0 mismatch phi hữu hạn; bench ABBA 15 vòng segment 4096 median 25,0x/18,4x thắng 15/15 cả hai (máy nhiễu, tỉ lệ bảo thủ >12x). aeV3 không đổi theo cấu trúc (wasmDspSelfCheck ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 04:10 2026-12-15, nhóm B — ÁP DỤNG v468): micSweepFreq f0*Math.pow(f1/f0,t/dur) -> f0*Math.exp((t/dur)*Math.log(f1/f0)), guard e=t/dur không >0 trả f0 (pow(x,0)=1 kể cả ratio tràn Inf/underflow), endpoint t>=dur trả f1 exact khi ratio hữu hạn (giữ self-check ===20000; ratio tràn Inf giữ exp->Inf như cũ). Lab flat single-realm x2 process (hidden_files/run_20261215_0407_B/lab/lab.js): parity 540.323 ca (biên 20^4 tổ hợp + lưới sweep + fuzz 400.000) 315.528 giống từng bit, lệch tương đối tối đa 6,23e-14 ở miền cực đoan (lưới sweep thật 20-20000 Hz lệch tối đa 1,46e-11 Hz, tương đối 8,73e-16), 0 mismatch phi hữu hạn, 5/5 exact self-check; bench ABBA 15 vòng segment 481 điểm sweep median 1,116x/1,111x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (micSweepFreq ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 02:44 2026-12-15, nhóm B — ÁP DỤNG v456): pushConfig preampLin 2 điểm Math.pow(10,±appliedPreDb()/20) -> Math.exp(±appliedPreDb()*0.11512925464970229) (ln10/20). Lab flat single-realm x2 process (hidden_files/run_20261215_0241_B/lab/lab.js): parity 450.028 ca (208.951 giống từng bit, lệch tương đối tối đa 8,61e-14 ở miền cực đoan ±4000 dB, lệch tối đa 9,09e-13 dB, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/null/undefined/chuỗi/true, solo bật/tắt); bench ABBA 15 vòng segment lưới 481 giá trị preamp median 1,693x/1,719x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (pushConfig ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -435,10 +436,25 @@ function wasmDspSelfCheck(fs){
     function testSignal(N){
       var x = new Float64Array(N), s = 13579, i, v;
       x[0] = 1;
-      for (i = 0; i < N; i++){
-        v = 0.3 * Math.sin(2 * Math.PI * 100 * i / fs) + 0.2 * Math.sin(2 * Math.PI * 1000 * i / fs) + 0.1 * Math.sin(2 * Math.PI * 5000 * i / fs);
-        s = (s * 1103515245 + 12345) % 2147483648; v += 0.05 * (s / 2147483648 * 2 - 1);
-        x[i] += v;
+      if (isFinite(fs) && fs >= 1000){
+        var _w1 = 2 * Math.PI * 100 / fs, _w2 = 2 * Math.PI * 1000 / fs, _w3 = 2 * Math.PI * 5000 / fs;
+        var _cd1 = Math.cos(_w1), _sd1 = Math.sin(_w1), _cd2 = Math.cos(_w2), _sd2 = Math.sin(_w2), _cd3 = Math.cos(_w3), _sd3 = Math.sin(_w3);
+        var _s1 = 0, _c1 = 1, _s2 = 0, _c2 = 1, _s3 = 0, _c3 = 1, _nc;
+        for (i = 0; i < N; i++){
+          if (i > 0 && (i & 1023) === 0){ _s1 = Math.sin(_w1 * i); _c1 = Math.cos(_w1 * i); _s2 = Math.sin(_w2 * i); _c2 = Math.cos(_w2 * i); _s3 = Math.sin(_w3 * i); _c3 = Math.cos(_w3 * i); }
+          v = 0.3 * _s1 + 0.2 * _s2 + 0.1 * _s3;
+          s = (s * 1103515245 + 12345) % 2147483648; v += 0.05 * (s / 2147483648 * 2 - 1);
+          x[i] += v;
+          _nc = _c1 * _cd1 - _s1 * _sd1; _s1 = _s1 * _cd1 + _c1 * _sd1; _c1 = _nc;
+          _nc = _c2 * _cd2 - _s2 * _sd2; _s2 = _s2 * _cd2 + _c2 * _sd2; _c2 = _nc;
+          _nc = _c3 * _cd3 - _s3 * _sd3; _s3 = _s3 * _cd3 + _c3 * _sd3; _c3 = _nc;
+        }
+      } else {
+        for (i = 0; i < N; i++){
+          v = 0.3 * Math.sin(2 * Math.PI * 100 * i / fs) + 0.2 * Math.sin(2 * Math.PI * 1000 * i / fs) + 0.1 * Math.sin(2 * Math.PI * 5000 * i / fs);
+          s = (s * 1103515245 + 12345) % 2147483648; v += 0.05 * (s / 2147483648 * 2 - 1);
+          x[i] += v;
+        }
       }
       return x;
     }
