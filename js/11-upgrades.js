@@ -1,3 +1,4 @@
+/* vòng tự động 00:05 nhóm C (2026-12-15) — ÁP DỤNG v421: upAnalogPeakingMagDb Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) và 10*Math.log10(mag2) -> 4.3429448190325175*Math.log(mag2) (10/ln10); parity 223.058 ca (38.897 giống từng bit, lệch tối đa 7,11e-15 dB, 0 mismatch phi hữu hạn, cực đoan 15/15), bench ABBA 15 vòng ×2 process median 1,209x/1,308x thắng 13-14/15. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 23:39 nhóm C (2026-12-14) — ÁP DỤNG v413: lưới knots 25 điểm harmanIe13RegisterTarget 20*Math.pow(1000,i/24) -> 20*Math.exp(i*0.28782313662425568) (ln1000/24); parity 25 điểm 7 giống từng bit, lệch tương đối tối đa 1,21e-15 (1,82e-11 Hz), knots làm tròn 0,1 Hz giống 25/25, fuzz 200.000 lệch tối đa 2,53e-15, 0 mismatch phi hữu hạn, bench ABBA x2 process median 1,369x/1,358x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 23:27 nhóm C (2026-12-14) — ÁP DỤNG v409: iso2003SplIdx/iso2003SplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v384 iso2003Spl/v393 isoSplIdx); parity 835264 ca lệch tối đa 3,64e-12 dB, 0 mismatch phi hữu hạn, bench ABBA x2 process median Idx 1,135-1,151x / X 1,237-1,257x. aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 23:12 nhóm C (2026-12-14) — ÁP DỤNG v405: lưới test ERB 97 điểm trong upSelfCheck1 100*Math.pow(2,gi/24) -> 100*Math.exp(gi*0.028881132523331052) (ln2/24); parity 97 điểm 53 giống từng bit, lệch tương đối tối đa 4,79e-16, gi400=48 không đổi (400 Hz đúng), fuzz 200.000 lệch tối đa 1,97e-15, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lưới median 1,610x/1,607x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (upSelfCheck1 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
@@ -1159,10 +1160,10 @@ function upBiquadPhaseRad(c, f, fs){
 }
 function upAnalogPeakingMagDb(f0, gainDb, Q, f){
   if (!(f > 0) || !(f0 > 0)) return 0;
-  var A = Math.pow(10, gainDb / 40);
+  var A = Math.exp(gainDb * 0.05756462732485115); /* vòng tự động 00:05 nhóm C v421: pow(10,gainDb/40)->exp(gainDb*ln10/40) */
   var x = (f / f0 - f0 / f) * Q;
   var mag2 = (x * x + A * A) / (x * x + 1 / (A * A));
-  return 10 * Math.log10(mag2);
+  return 4.3429448190325175 * Math.log(mag2); /* vòng tự động 00:05 nhóm C v421: 10*log10(mag2)->(10/ln10)*log(mag2) */
 }
 function upDecrampedPeakingCoeffs(freq, gainDb, Q, fs){
   var ID = { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
