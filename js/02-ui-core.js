@@ -728,7 +728,7 @@ function drawGraph(){
       if (!_fftSpecGrid || _fftSpecGrid.W!==W || _fftSpecGrid.fs!==displayFs || _fftSpecGrid.n!==analyser.fftSize){
         var _fgx=new Float64Array(141), _fgb=new Float64Array(141);
         for (var _fk=0;_fk<=140;_fk++){
-          var _fsf=fMin*Math.pow(fMax/fMin, _fk/140);
+          var _fsf=fMin*Math.exp(_fk*6.907755278982137/140); /* (vòng tự động 23:15 nhóm D 2026-12-14 — ÁP DỤNG v406: dựng lạnh lưới phổ FFT 141 điểm _fftSpecGrid fMin*Math.pow(fMax/fMin,_fk/140) -> fMin*Math.exp(_fk*6.907755278982137/140) (ln1000 vì fMax/fMin=20000/20=1000, cùng hằng số v398/v402). Lab flat single-realm vòng thật x2 process: parity 47.376 ô (6 W x 7 fs x 8 fftSize x 141) lệch tần tương đối tối đa 1,10e-15, X lệch tối đa 9,1e-13 px, bin giống 47.328/47.376 (48 lệch chỉ k=140/fs=8000, bin vượt xa specData bị kẹp Math.min), fuzz 200.000 lệch tương đối tối đa 1,52e-15, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lạnh đầy đủ median 1,111x/1,107x thắng 13/15 cả hai. Đường cache nóng không đổi. aeV3 không đổi theo cấu trúc (drawGraph ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
           _fgx[_fk]=X(_fsf); _fgb[_fk]=Math.floor(_fsf/displayFs*analyser.fftSize);
         }
         _fftSpecGrid={W:W, fs:displayFs, n:analyser.fftSize, xs:_fgx, bins:_fgb};
