@@ -1,3 +1,4 @@
+/* (vòng tự động 08:01 nhóm D (2026-12-14) — ÁP DỤNG v307: dbMakeKnots hoist _n=DB_GRID.length một lần thay tra ở cấp phát + mỗi vòng 121 điểm (5.000 mục lúc nạp kho + mỗi mục import); biểu thức [rg[i],vals[i]] giữ nguyên. Lab hàm thật flat single-realm, process riêng old/new luân phiên 5 cặp, median 9 vòng ×200.000 lần gọi: old 129,90–185,19 ms (median 144,67) → new 127,99–129,12 ms (median 128,17), ~1,13× theo median, acc khớp tuyệt đối; parity 516/516 giống từng bit (fuzz 500 + biên/thưa/NaN/-0/non-array/getter ném lỗi/preset rg lệch độ dài). Ứng viên cùng lượt đã bác: hoist vals.length dbValidateVals ~1,00×, tiền cấp phát dbBandCoeffs chậm hơn (88–93→96–97 ms). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:35 nhóm D (2026-12-14) — ÁP DỤNG v303: dbScoreBase bỏ String(name||"") khi name đã là chuỗi khác rỗng (khóa cache _nk giống từng bit: chuỗi khác rỗng giữ nguyên, còn lại đi đúng biểu thức cũ) + hoist _qt=_qe.qtoks/_nt=_ce.toks thành biến cục bộ trước vòng token (pha 1 dbRenderResults gọi dbScoreBase cho ~5.000 tên mỗi lần gõ tìm kiếm); thứ tự cộng điểm +30/+18/+8 và mọi biểu thức giữ nguyên. Lab hàm thật flat single-realm: parity 180532/180532 giống từng bit ×3 process (5.000 tên thật × 16 truy vấn lạnh/ấm + biên non-string/BigInt/toString ném lỗi + fuzz 20.000), ABBA paired-median 15 vòng min-of-5 quét 5.000 tên: W1 1,011–1,018×, W2 1,006–1,012×, W3 1,009–1,016×, W4 1,008–1,012×, thắng 9–15/15. Biến thể tokStr indexOf đệm đã bác trong lab (0,78–0,86×). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:08 nhóm D (2026-12-14) — ÁP DỤNG v300: dbLevCap8/dbLevCapN gộp 3 kẹp INF từng nhánh thành 1 kẹp sau min (mọi ô prev/cur đã ghi đều <= INF nên del/ins/sub <= INF+1, min rồi kẹp cho đúng giá trị cũ) + hoist _ai=a[i-1] khỏi vòng j; nhanh 1,086–1,168× ABBA paired-median 15 vòng ×3 process thắng 12–15/15, parity 1994330/1994330 giống từng bit. Biến thể gộp quét _allInf vào min hàng đã bác trong lab: chậm 0,86–0,99×.) */
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
@@ -344,8 +345,10 @@ function dbMakeKnots(vals){
     for (var _gi = 0; _gi < DB_GRID.length; _gi++) rg[_gi] = Math.round(DB_GRID[_gi] * 10) / 10;
     _dbGridRounded = rg;
   }
-  var out = new Array(DB_GRID.length);
-  for (var i = 0; i < DB_GRID.length; i++) out[i] = [rg[i], vals[i]];
+  /* (vòng tự động 08:01 nhóm D): hoist _n=DB_GRID.length một lần — trước đây tra DB_GRID.length ở cấp phát + mỗi vòng trong 121 vòng/mục (5.000 mục lúc nạp kho); rg/vals/biểu thức [rg[i],vals[i]] giữ nguyên nên knots giống từng bit. */
+  var _n = DB_GRID.length;
+  var out = new Array(_n);
+  for (var i = 0; i < _n; i++) out[i] = [rg[i], vals[i]];
   return out;
 }
 function dbExtEntryToPhoneVals(e, vals){
