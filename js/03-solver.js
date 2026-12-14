@@ -1,3 +1,4 @@
+/* vong tu dong 06:01 2026-12-15 nhom A (v487): closure aeGridFn hoist _nP/_p0/_pL/_logF0 + _invSpan=_nM1/_logSpan tien tinh 1 lan (guard isFinite(_invSpan), khong thi fallback bieu thuc chia goc) thay doc pairs.length/pairs[0]/pairs[last]/logF[0] va phep chia moi lan goi; _plo=pairs[lo] dung 1 lan. pairs la mang noi bo khong lo ra ngoai nen cache dau/cuoi giong tung bit; uoc luong lo co the lech +-1 do _invSpan lam tron nhung 2 vong while hieu chinh ve cung lo. Lab flat single-realm x2 process, ham that trich verbatim: parity 27.641 ca (luoi 2..958, unsorted/dup/single/empty, bien NaN/+-Inf/1e308/subnormal/chuoi/null/undefined, span sieu nho, fuzz 3.000 bo) 0 mismatch, maxDev 0; bench ABBA 15 vong median n481 1,053/1,055x, n241 1,065/1,090x, n49 1,076/1,080x. aeV3 khong doi theo cau truc (aeGridFn dung rawFn/smFn ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:07 2026-12-15 nhom A (v467): rut gon dai so nr/ni/dr/di trong vong curves+Jm RLS aeSolveSingle + aeSolveSingleB2 (ca nhanh gain 0 lan nhanh thuong, 2 ban sao), cung dang v323 aeBandCurve/v331 objective - C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau so; bo doc C2/S2 va cv/cvp trung dang bieu thuc aeBandCurve; he so khong huu han roi ve vong goc nguyen ven. Lab flat single-realm x2 process (rbjCoeffs that trich tu js/01): parity 6.337.694 ca (fuzz 3000 bo band 9 loai filter + bien gain 0/-0/NaN/Inf/1e308, fs 0/am/NaN/Inf, trig NaN/Inf) 3.019.665 giong tung bit, lech toi da 3,97e-7 dB o mien cuc doan, 0 mismatch phi huu han; bench ABBA 15 vong khoi curves+Jm median mixed 1,057-1,087x, zero 1,087-1,112x (m10/20/31, n241/481). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:39 2026-12-15 nhom A (v463): aeBuildSeed12 chia se Math.log - tien tinh _logB[j]=Math.log(bands10[j].freq) 1 lan + _lg=Math.log(g) moi diem luoi, khoang cach (_lg-_logB[j])*1.4426950408889634 thay Math.log(g/freq)*... (100 log -> 20 log); guard freq trong [1,1e6] moi dung duong chia se, ngoai mien fallback bieu thuc cu nguyen ven - lab flat single-realm x2 process: parity 22.028 ca (fuzz 20.000 bo 10 band + near-tie 2.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/chuoi/null/undefined/true/mang) seed 12 band giong het 22.028/22.028, 0 mismatch; bench ABBA 15 vong toan ham median 1,801x/1,805x thang 15/15 ca hai. aeV3 khong doi theo cau truc (aeBuildSeed12 chi chay khi dung seed 12 best-of, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:10 2026-12-15 nhom A (v459): aeTargetCurve adj + 3 nhanh 2-term chia se 1 Math.log(f) tru hang ln1000/ln180/ln3000 thay 3 (hoac 2) Math.log(f/const) moi diem, guard f>=1e-6 (duoi do fallback cong thuc cu nguyen ven, tranh subnormal f/const mat chinh xac) - lab flat single-realm x2 process: parity 720.108 ca (fuzz log-uniform 1..40000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true, 6 bo tilt/bass/ear) 372.712 giong tung bit, lech toi da 1,95e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median adj full 1,599x/1,583x thang 14-15/15, 2-term 1,13-1,20x. aeV3 khong doi theo cau truc (aeTargetCurve dung duong target truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -5701,22 +5702,23 @@ function aeGridFn(vals){
   }
   var _logSpan = _logOk ? (logF[pairs.length-1] - logF[0]) : 0;
   var _nM1 = pairs.length - 1;
+  var _nP = pairs.length, _p0 = pairs[0], _pL = pairs[_nP-1], _logF0 = logF[0], _invSpan = _logOk ? (_nM1 / _logSpan) : 0, _useInv = _logOk && isFinite(_invSpan);
   return function(f){
-    if (f <= pairs[0][0]) return pairs[0][1];
-    if (f >= pairs[pairs.length-1][0]) return pairs[pairs.length-1][1];
+    if (f <= _p0[0]) return _p0[1];
+    if (f >= _pL[0]) return _pL[1];
     var lo, hi, lf = Math.log(f);
     if (_sorted && _logOk && isFinite(lf)){
-      lo = Math.floor((lf - logF[0]) * _nM1 / _logSpan);
+      lo = _useInv ? Math.floor((lf - _logF0) * _invSpan) : Math.floor((lf - logF[0]) * _nM1 / _logSpan);
       if (lo < 0) lo = 0; else if (lo > _nM1 - 1) lo = _nM1 - 1;
-      while (lo + 1 < pairs.length && pairs[lo+1][0] <= f) lo++;
+      while (lo + 1 < _nP && pairs[lo+1][0] <= f) lo++;
       while (lo > 0 && pairs[lo][0] > f) lo--;
       hi = lo + 1;
     } else {
-      lo=0; hi=pairs.length-1;
+      lo=0; hi=_nP-1;
       while (hi-lo>1){ var m=(lo+hi)>>1; if (pairs[m][0]<=f) lo=m; else hi=m; }
     }
     var t=(lf-logF[lo])/(logF[hi]-logF[lo]);
-    return pairs[lo][1] + t*(pairs[hi][1]-pairs[lo][1]);
+    var _plo = pairs[lo]; return _plo[1] + t*(pairs[hi][1]-_plo[1]);
   };
 }
 /* (vòng tự động 17:45, hướng D — ÁP DỤNG, vá code): tiền tính lưới tần số 1/48-octave của aeSamplePoints — trước đây cả hai nhánh của aeSamplePoints đều tính lại 20*Math.pow(2, k/48) cho mọi k=0..480 mỗi lần gọi (479 lần trước điểm dừng f>20000), và nhánh nhanh còn tính thêm Math.log(f) mỗi điểm; nay lưới tần số và log của nó tính MỘT lần lúc nạp trang vào _aeSampFreqs/_aeSampLogF rồi dùng lại — cùng biểu thức, cùng số double nên f và Math.log(f) giống hệt từng bit theo cấu trúc; vòng lặp và điểm dừng f>20000 giữ nguyên. */
