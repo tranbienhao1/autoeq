@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 06:58, nhóm B — ÁP DỤNG v298): wasmComputeArray cache trig-in-memory WASM_TRIG_MEM, bỏ copy f32.set cos/sin khi cùng (N,fs); parity 514/514 giống từng bit, nhanh 1,011–1,026× (20 band N=240/880/960, 3 process). */
 /* (vòng tự động 03:38, nhóm B — ÁP DỤNG v273): allCoeffs cache bands.length một lần + tiền cấp phát new Array(_n) + ghi chỉ số thay out.push và đọc bands.length mỗi vòng; cùng thứ tự gọi bandCoeffs(i, fs) nên hệ số giống từng bit. Lab parity 437/437, nhanh 1,11–1,27× mọi workload (10/20/31 band, mixed/off/rỗng) ×2 process. */
 /* (vòng tự động 08:47, hướng B — ÁP DỤNG, vá code): vòng vá f64 <100 Hz trong wasmBandMagDbArray tra bảng wasmTrigF64(N, fs) đã cache thay vì Math.pow/cos/sin từng điểm (3 dòng); K, công thức biquad, kẹp, log, fallback giữ nguyên. Lab 02:51 B: lệch tối đa 2,7e-12 dB (≪ ngưỡng tự kiểm 0,05 dB), tăng tốc 1,21–1,53× ổn định 6/6 ô × 2 lần chạy trên EQ 31 band thật. */
 
@@ -442,18 +443,23 @@ function wasmTrig(N, fs){
   WASM.trig[key] = t;
   return t;
 }
+/* (vòng tự động 06:58, nhóm B — ÁP DỤNG v298): wasmComputeArray cache bảng lượng giác đã nạp trong WASM memory (WASM_TRIG_MEM khóa theo tham chiếu bảng wasmTrig + WASM.mem) — trước đây mỗi lần gọi đều f32.set copy lại cos/sin (884+884 float ở N=880) dù cùng (N,fs) cho 20 band liên tiếp; nay chỉ copy khi bảng/mem đổi, đồng thời bỏ closure align16 và cache t.padded vào _pad. Bảng WASM.trig bất biến trong app và kernel resp_simd không sửa vùng cos/sin (parity lặp 514/514 giống từng bit gồm đổi instance/grow/alternating/fuzz), nhanh 1,011–1,026× workload 20 band N=240/880/960 ×3 process. */
+var WASM_TRIG_MEM = null;
 function wasmComputeArray(cc, N, fs){
   if (!WASM.instance || !WASM.mem) return null;
   var t = wasmTrig(N, fs);
-  function align16(x){ return (x + 15) & ~15; }
-  var cosp = 256, sinp = align16(cosp + t.padded * 4), outp = align16(sinp + t.padded * 4);
-  var need = outp + t.padded * 4;
+  var _pad = t.padded;
+  var cosp = 256, sinp = (cosp + _pad * 4 + 15) & ~15, outp = (sinp + _pad * 4 + 15) & ~15;
+  var need = outp + _pad * 4;
   if (WASM.mem.buffer.byteLength < need) WASM.mem.grow(Math.ceil((need - WASM.mem.buffer.byteLength) / 65536));
   var f32 = new Float32Array(WASM.mem.buffer);
   f32[0] = cc.b0; f32[1] = cc.b1; f32[2] = cc.b2; f32[3] = cc.a1; f32[4] = cc.a2;
-  f32.set(t.cos, cosp / 4); f32.set(t.sin, sinp / 4);
-  WASM.instance.exports.resp_simd(0, cosp, sinp, outp, t.padded / 4);
-  var o = new Float32Array(WASM.mem.buffer, outp, t.padded);
+  if (!WASM_TRIG_MEM || WASM_TRIG_MEM.t !== t || WASM_TRIG_MEM.mem !== WASM.mem){
+    f32.set(t.cos, cosp / 4); f32.set(t.sin, sinp / 4);
+    WASM_TRIG_MEM = { t: t, mem: WASM.mem };
+  }
+  WASM.instance.exports.resp_simd(0, cosp, sinp, outp, _pad / 4);
+  var o = new Float32Array(WASM.mem.buffer, outp, _pad);
   var a = new Float64Array(N + 1), k;
   /* (vòng tự động 11:05, hướng B — ÁP DỤNG, vá code): 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, cùng hằng số J8-log đã áp ở loudRespDbT) — Math.log nhanh hơn Math.log10 trên V8; biểu thức kẹp max(1e-9, o[k]) giữ nguyên, sai số tối đa ~1,4e-14 dB trên mảng Float32 (xem lab), xa dưới ngưỡng tự kiểm WASM 0,05 dB. */
   for (k = 0; k <= N; k++) a[k] = 8.685889638065035 * Math.log(Math.max(1e-9, o[k]));
