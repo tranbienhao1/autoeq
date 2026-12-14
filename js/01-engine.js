@@ -845,7 +845,17 @@ function fft(re, im, invert){
   if(n>=2){ for(i=0;i<n;i+=2){ uR=re[i]; uI=im[i]; var _rb0=re[i+1], _ib0=im[i+1];
     vR=_rb0-_ib0*0; vI=_rb0*0+_ib0;
     re[i]=uR+vR; im[i]=uI+vI; re[i+1]=uR-vR; im[i+1]=uI-vI; } }
-  for(len=4; len<=n; len<<=1){
+  /* (vong tu dong 19:14 2026-12-14, nhom B - AP DUNG v375): giai doan len=4 cua fft() tach rieng nhu len=2 (v360) - twiddle k=0 la (1,0), k=1 la dung (cos,sin)(+-pi/2) ma truy hoi goc tinh sau k=0 (tR=1*wlenR-0*wlenI, wI=1*wlenI+0*wlenR) nen vR/vI giong tung bit ke ca -0/NaN/+-Inf va n khong luy thua 2 (cung chi so a/b); bo vong k/cap nhat twiddle cua giai doan nay, vong tong quat bat dau len=8. Lab flat single-realm (hidden_files/run_20261214_1914_B/lab/): parity segment 170760/170760 Object.is, segment nhanh 1,40-1,43x; toan ham xem nhat ky ngay. */
+  if(n>=4){ var _ang4=2*Math.PI/4*(invert?1:-1), _w4R=Math.cos(_ang4), _w4I=Math.sin(_ang4);
+    for(i=0;i<n;i+=4){ var _a4=i, _b4=i+2;
+      uR=re[_a4]; uI=im[_a4]; var _rb4=re[_b4], _ib4=im[_b4];
+      vR=_rb4-_ib4*0; vI=_rb4*0+_ib4;
+      re[_a4]=uR+vR; im[_a4]=uI+vI; re[_b4]=uR-vR; im[_b4]=uI-vI;
+      _a4++; _b4++;
+      uR=re[_a4]; uI=im[_a4]; _rb4=re[_b4]; _ib4=im[_b4];
+      vR=_rb4*_w4R-_ib4*_w4I; vI=_rb4*_w4I+_ib4*_w4R;
+      re[_a4]=uR+vR; im[_a4]=uI+vI; re[_b4]=uR-vR; im[_b4]=uI-vI; } }
+  for(len=8; len<=n; len<<=1){
     ang = 2*Math.PI/len*(invert?1:-1);
     wlenR=Math.cos(ang); wlenI=Math.sin(ang);
     /* (vòng tự động 16:54, hướng B — ÁP DỤNG, vá code): vòng bướm fft() — hoist halfLen=len/2 ra khỏi vòng k, chỉ số a tăng dần thay cho i+k (cùng dãy chỉ số nguyên chính xác), và đọc re[b]/im[b] MỘT lần vào _rb/_ib thay vì 2 lần mỗi điểm; cùng toán hạng/thứ tự phép tính nên GIỐNG TỪNG BIT theo cấu trúc. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_1654_B/, 2 lần bench độc lập): parity 343/343 GIỐNG TỪNG BIT; bench paired-median 15 vòng: n4096 inv mag 1,1005x/1,1050x thắng 13-15/15, n4096 inv rand 1,1271x/1,1118x thắng 15/15, n8192 inv 1,1386x/1,0874x thắng 13-15/15 — cải thiện ổn định mọi workload. Không chạm solver/WASM/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
