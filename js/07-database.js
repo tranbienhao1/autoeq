@@ -4008,7 +4008,8 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
     for (i = 0; i < N; i++) lr[i] = Math.log(Math.max(mag[i], 1e-12));
     fft(lr, li, true);                       /* cepstrum thực */
     for (i = 1; i < N / 2; i++) lr[i] *= 2;  /* lifter: giữ nửa nhân quả, nhân đôi */
-    for (i = N / 2 + 1; i < N; i++) lr[i] = 0;
+    /* (vong tu dong 15:54 nhom D 2026-12-14 - AP DUNG v355: vong xoa nua sau lifter cepstrum irBuild doi thanh lr.fill(0, N/2+1) khi N chan (N san xuat 4096-65536) - fill ghi dung +0 nhu vong cu nen lr giong tung bit, i dat = N nhu sau vong cu; N le giu nguyen vong cu (i phan so, lr[i]=0 la thuoc tinh phu). Lab Node vong that flat single-realm x2 process: parity N=0,1,2,3,5,1023,4096,8192,32768,65536 giong tung bit 111.626/111.626 (NaN/-0 trong lr); bench ABBA 15 vong median N4096 3,06-3,32x, N32768 6,34-8,57x, N65536 6,31-6,40x. Bac cung luot: unroll x4 vong exp/cos/sin pha toi thieu 0,981/1,018x khong on dinh. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+    if (N % 2 === 0){ lr.fill(0, N / 2 + 1); i = N; } else for (i = N / 2 + 1; i < N; i++) lr[i] = 0;
     li = new Float64Array(N);
     fft(lr, li, false);                      /* -> log-phổ phức của hệ pha tối thiểu */
     if (phase === "mix"){
