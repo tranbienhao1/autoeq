@@ -4040,7 +4040,8 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
       taps = hr;
     }
   }
-  var pk = 0; for (i = 0; i < N; i++) pk = Math.max(pk, Math.abs(taps[i]));
+  /* (vong tu dong 15:12 nhom D 2026-12-14 - AP DUNG v349: vong pk cuoi irBuild doi Math.max(pk,abs) thanh so sanh truc tiep _a>pk||_a!==_a - nhanh median 6,19-6,30x (N=32768, ABBA 15 vong x2 process), pk giong tung bit 3000/3000 ca fuzz gom NaN/+-Inf/-0/1e30 (NaN van lan truyen nhu Math.max, -0 qua abs thanh +0). Cung luot bac mag pow(10,x/20)->exp: chi 0,98-1,03x khong on dinh. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+  var pk = 0; for (i = 0; i < N; i++){ var _pa = Math.abs(taps[i]); if (_pa > pk || _pa !== _pa) pk = _pa; }
   var gainDb = 0;
   if (pk > 0.99){ var s = 0.99 / pk; for (i = 0; i < N; i++) taps[i] *= s; gainDb = 20 * Math.log10(s); }
   return { taps: taps, peak: pk, gainDb: gainDb };
