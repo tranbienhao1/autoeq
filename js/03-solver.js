@@ -1,3 +1,4 @@
+/* vong tu dong 06:30 2026-12-15 nhom A (v491): aeComputeSetup vong null prep.nulls.forEach(closure) -> vong for hoist _fLo/_fHi/_nf + _nfq, vong range hoist _nf/_rgf; thu tu ghi W[i]=0 va warnings giu nguyen, lo thua nulls bo qua nhu forEach (undefined tuong minh van nem nhu cu) nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim (aeWeight that, aeTargetCurve/preserve stub xac dinh): parity 2.132 ca, 1.527.003 truong, 0 mismatch (nulls 0/1/3/NaN/dao/Infinity/sparse/null/undefined/chuoi, range hop le/dao/full, gainCap/cutOnly/deadband/gainRound/roon, preserve bat/tat, fuzz 2.000); bench ABBA 15 vong toan ham median nulls1 1,146/1,150x, nulls3 1,269/1,274x, nulls3+range 1,262/1,283x thang 14-15/15. Ung vien bac cung luot: curves.forEach tot aeSolveSingle (m20 0,914x nhieu GC) va rut gon dai so harmanIe13EvalAt (0,986-0,997x). aeV3 khong doi theo cau truc (aeComputeSetup dung W/err truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:01 2026-12-15 nhom A (v487): closure aeGridFn hoist _nP/_p0/_pL/_logF0 + _invSpan=_nM1/_logSpan tien tinh 1 lan (guard isFinite(_invSpan), khong thi fallback bieu thuc chia goc) thay doc pairs.length/pairs[0]/pairs[last]/logF[0] va phep chia moi lan goi; _plo=pairs[lo] dung 1 lan. pairs la mang noi bo khong lo ra ngoai nen cache dau/cuoi giong tung bit; uoc luong lo co the lech +-1 do _invSpan lam tron nhung 2 vong while hieu chinh ve cung lo. Lab flat single-realm x2 process, ham that trich verbatim: parity 27.641 ca (luoi 2..958, unsorted/dup/single/empty, bien NaN/+-Inf/1e308/subnormal/chuoi/null/undefined, span sieu nho, fuzz 3.000 bo) 0 mismatch, maxDev 0; bench ABBA 15 vong median n481 1,053/1,055x, n241 1,065/1,090x, n49 1,076/1,080x. aeV3 khong doi theo cau truc (aeGridFn dung rawFn/smFn ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:07 2026-12-15 nhom A (v467): rut gon dai so nr/ni/dr/di trong vong curves+Jm RLS aeSolveSingle + aeSolveSingleB2 (ca nhanh gain 0 lan nhanh thuong, 2 ban sao), cung dang v323 aeBandCurve/v331 objective - C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau so; bo doc C2/S2 va cv/cvp trung dang bieu thuc aeBandCurve; he so khong huu han roi ve vong goc nguyen ven. Lab flat single-realm x2 process (rbjCoeffs that trich tu js/01): parity 6.337.694 ca (fuzz 3000 bo band 9 loai filter + bien gain 0/-0/NaN/Inf/1e308, fs 0/am/NaN/Inf, trig NaN/Inf) 3.019.665 giong tung bit, lech toi da 3,97e-7 dB o mien cuc doan, 0 mismatch phi huu han; bench ABBA 15 vong khoi curves+Jm median mixed 1,057-1,087x, zero 1,087-1,112x (m10/20/31, n241/481). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:39 2026-12-15 nhom A (v463): aeBuildSeed12 chia se Math.log - tien tinh _logB[j]=Math.log(bands10[j].freq) 1 lan + _lg=Math.log(g) moi diem luoi, khoang cach (_lg-_logB[j])*1.4426950408889634 thay Math.log(g/freq)*... (100 log -> 20 log); guard freq trong [1,1e6] moi dung duong chia se, ngoai mien fallback bieu thuc cu nguyen ven - lab flat single-realm x2 process: parity 22.028 ca (fuzz 20.000 bo 10 band + near-tie 2.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/chuoi/null/undefined/true/mang) seed 12 band giong het 22.028/22.028, 0 mismatch; bench ABBA 15 vong toan ham median 1,801x/1,805x thang 15/15 ca hai. aeV3 khong doi theo cau truc (aeBuildSeed12 chi chay khi dung seed 12 best-of, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -5997,10 +5998,11 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   var W = new Array(_nf);
   for (var _wi = 0; _wi < _nf; _wi++){ var _wf = AE.freqs[_wi]; if (_wf === undefined && !(_wi in AE.freqs)) continue; W[_wi] = aeWeight(_wf); }
   var warnings = [];
-  prep.nulls.forEach(function(nl){
-    for (var i=0;i<AE.freqs.length;i++) if (AE.freqs[i]>=nl.fLo && AE.freqs[i]<=nl.fHi) W[i]=0;
+  for (var _nli=0;_nli<prep.nulls.length;_nli++){ var nl=prep.nulls[_nli]; if (nl===undefined && !(_nli in prep.nulls)) continue;
+    var _fLo=nl.fLo, _fHi=nl.fHi;
+    for (var i=0;i<_nf;i++){ var _nfq=AE.freqs[i]; if (_nfq>=_fLo && _nfq<=_fHi) W[i]=0; }
     warnings.push("Null hẹp tại ~"+Math.round(nl.fc)+" Hz: sâu "+nl.depth.toFixed(1)+" dB, rộng "+nl.widthOct.toFixed(3)+" oct (< 1/12 oct) — xác định là null triệt pha do coupler/ống tai, ĐÃ LOẠI khỏi vùng hiệu chỉnh (không boost).");
-  });
+  }
   /* Giới hạn dải tần sửa (adj.range = {lo, hi} do aeAdj() gắn từ UI khi bật):
      ngoài dải đặt trọng số 0 — cùng cơ chế vùng null — nên solver không sửa
      ngoài dải; band trung tâm ngoài dải bị vô hiệu hoá tiếp ở aeComputeFinish. */
@@ -6009,7 +6011,7 @@ function aeComputeSetup(prep, targetId, adj, preserve){
     var rgLo = Math.max(20, Math.min(20000, +adj.range.lo || 20));
     var rgHi = Math.max(20, Math.min(20000, +adj.range.hi || 20000));
     if (rgLo < rgHi && (rgLo > 20 || rgHi < 20000)){
-      for (var rgi=0;rgi<AE.freqs.length;rgi++) if (AE.freqs[rgi]<rgLo || AE.freqs[rgi]>rgHi) W[rgi]=0;
+      for (var rgi=0;rgi<_nf;rgi++){ var _rgf=AE.freqs[rgi]; if (_rgf<rgLo || _rgf>rgHi) W[rgi]=0; }
       rangeInfo = { lo:rgLo, hi:rgHi };
       warnings.push("Giới hạn dải tần sửa đang BẬT: chỉ hiệu chỉnh "+Math.round(rgLo)+"–"+Math.round(rgHi)+" Hz; ngoài dải này đáp tuyến giữ nguyên như gốc.");
     } else if (rgLo >= rgHi){
