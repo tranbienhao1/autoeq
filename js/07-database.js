@@ -1,3 +1,4 @@
+/* (vòng tự động 17:31 nhóm D (2026-12-14) — ÁP DỤNG v366: qrPenalty bỏ mảng cột — trước đây mỗi cột dựng col=[]+push 2 lần (runScore rồi finderLike) cộng 1 vòng đếm dark riêng (3 vòng size^2 phụ); nay 1 vòng cột duy nhất chạy state machine run-length + rolling bits finderLike inline trên M[y][x] và đếm dark trong cùng vòng, điểm finder cột tích vào _fs chỉ cộng khi cột toàn 0/1, cột có phần tử lạ dựng col và gọi finderLike gốc (đúng fallback slice+join) nên pen nguyên giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm x2 process: parity 5.520/5.520 (size 1..69, p=0,1/0,5/0,9, checker/toàn 0/toàn 1, 2.000 ma trận phần tử lạ), ABBA 15 vòng median size25 1,335/1,343x, size41 1,319/1,334x, size57 1,361/1,350x. Ứng viên bác cùng lượt: gộp _allInf vào vòng trong dbLevCap8/dbLevCapN 0,977x (quét cũ thoát sớm), gộp 2 vòng cột qrPenalty giữ mảng col 1,01-1,07x không ổn định. aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
 /* (vong tu dong 17:02 nhom A 2026-12-14 - AP DUNG v363: rut gon dai so + unroll x2 vong diem objective/objectiveS cua hwSolve; chi tiet tai vong objective.) */
 /* (vòng tự động 16:54 nhóm D (2026-12-14) — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit (mask 2047, mẫu 10111010000=1488 / 00001011101=93) thay arr.slice(t,t+11).join("") mỗi cửa sổ — qrEncode chấm qrPenalty cho 8 mặt nạ, mỗi lần 2*size hàng/cột; phần tử không phải 0/1 (chuỗi "1", null, NaN...) phá vòng nhanh và rơi về đúng vòng slice+join cũ nên kết quả giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm: parity 3.521/3.521 (size 1..69 ngẫu nhiên/có cấu trúc finder + 500 ma trận phần tử lạ + mẫu chuỗi), ABBA 15 vòng median size25 10,9-11,5x, size41 8,1-8,5x, size57 8,8x, thắng 15/15 mọi cỡ. Ứng viên cùng lượt đã bác: unroll x4 dbDecodeV ~1,00x, unroll x4 dbEncodeV không ổn định (ABBA 0,94/1,12x, grouped concat chậm hơn khi đo sạch). aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
 /* (vòng tự động 11:01 nhóm A (2026-12-14) — ÁP DỤNG v335: rút gọn đại số nr/ni/dr/di vòng targets geqFit (dạng v323/v331), guard hệ số không hữu hạn rơi về vòng gốc; lệch targets tối đa 2,8e-9 dB/72.300 điểm, biên fallback giống từng bit 5/5, nhanh median 1,05–1,29× theo 10/20/31 band (VM nhiễu, 2 process). Ứng viên cùng lượt đã bác: A pow→exp inline objective NM chỉ 1,0035–1,0045× thắng 9/15. aeV3 không đổi theo cấu trúc.) */
@@ -3852,11 +3853,6 @@ function qrPenalty(M){
     return s;
   }
   for (y = 0; y < size; y++) pen += runScore(M[y]);
-  for (x = 0; x < size; x++){
-    col = [];
-    for (y = 0; y < size; y++) col.push(M[y][x]);
-    pen += runScore(col);
-  }
   for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++)
     if (M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) pen += 3;
   /* (vòng tự động 16:54 nhóm D 2026-12-14 — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit thay slice+join mỗi cửa sổ; phần tử không phải 0/1 rơi về đúng vòng cũ. Chi tiết ở đầu file.) */
@@ -3878,11 +3874,26 @@ function qrPenalty(M){
   }
   for (y = 0; y < size; y++) pen += finderLike(M[y]);
   for (x = 0; x < size; x++){
-    col = [];
-    for (y = 0; y < size; y++) col.push(M[y][x]);
-    pen += finderLike(col);
+    var _cur = M[0][x], _len = 1, _bits = 0, _bad = false, _fs = 0, _v0 = _cur;
+    if (_v0 === 1) dark++;
+    if (_v0 === 0 || _v0 === 1) _bits = _v0; else _bad = true;
+    for (y = 1; y < size; y++){
+      var _v = M[y][x];
+      if (_v === 1) dark++;
+      if (_v === _cur) _len++;
+      else { if (_len >= 5) pen += 3 + (_len - 5); _cur = _v; _len = 1; }
+      if (!_bad){
+        if (_v !== 0 && _v !== 1) _bad = true;
+        else { _bits = ((_bits << 1) | _v) & 2047; if (y >= 10 && (_bits === 1488 || _bits === 93)) _fs += 40; }
+      }
+    }
+    if (_len >= 5) pen += 3 + (_len - 5);
+    if (_bad){
+      col = [];
+      for (y = 0; y < size; y++) col.push(M[y][x]);
+      pen += finderLike(col);
+    } else pen += _fs;
   }
-  for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (M[y][x] === 1) dark++;
   k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
   if (k < 0) k = 0;
   pen += k * 10;
