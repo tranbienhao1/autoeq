@@ -1,3 +1,4 @@
+/* vong tu dong 05:58 2026-12-15 nhom D (v486): cache hang band hostRms expBoseTwoLayer (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:13 2026-12-15 nhom D (v478): expBoseTwoLayer wrmsCont hoist rbjCoeffs 3 neo Bose khoi vong diem (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:48 2026-12-15 nhom D (v474): irBuild vong lr cepstrum guong nua pho (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:58 2026-12-15 nhom D (v466): irBuild pha toi thieu guong lien hop nua pho (js/07-database.js) - chi tiet tai diem va. */
@@ -2543,14 +2544,28 @@ function expBoseTwoLayer(errDb, freqs, weights, fs){
   if (clamps) notes.push("Kẹp " + clamps + " giá trị host về bounds Bose (±6 dB / Q 0,5–4 / 20–15000 Hz); RMS cuối đo lại sau kẹp");
   /* Tinh chỉnh có bounds: coordinate descent gain/Q trong bounds Bose trên residual,
      bù lại phần mất do kẹp (không fit tự do rồi kẹp xong bỏ). */
+  /* (vong tu dong 05:58 nhom D 2026-12-15 - AP DUNG v486: cache hang band hostRms expBoseTwoLayer - coordinate descent chi doi gain/Q 1/10 band host moi trial nhung truoc day aeTotalCurve tinh lai ca 10 band (~330 luot goi); nay cache hang dap tuyen theo vi tri + (type,freq,gain,q) so sanh ===, chi band doi moi tinh lai qua aeTotalCurve([b]), tong tot=0 roi += tung hang dung thu tu cong cu, trong so _hW/_hSw hoist tinh 1 lan (weights khong doi trong descent, thu tu cong giu nguyen) nen giong tung bit; gain/freq NaN khong bao gio khop cache (=== false) nen luon tinh lai nhu cu. Chi tiet lab trong nhat ky ngay. aeV3 khong doi theo cau truc (expBoseTwoLayer ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+  var _hW = new Array(n), _hSw = 0;
+  for (var _hk = 0; _hk < n; _hk++){ _hW[_hk] = (weights && weights[_hk] > 0) ? weights[_hk] : 1; _hSw += _hW[_hk]; }
+  var _hCache = [];
   function hostRms(hb){
-    var tot = aeTotalCurve(hb, freqs, fs), s = 0, sw = 0;
-    for (var k = 0; k < n; k++){
-      var w = (weights && weights[k] > 0) ? weights[k] : 1;
-      var e = resid[k] - tot[k];
-      s += w * e * e; sw += w;
+    var rows = new Array(hb.length);
+    for (var bi = 0; bi < hb.length; bi++){
+      var b = hb[bi], ent = _hCache[bi];
+      if (!ent || ent.type !== b.type || ent.freq !== b.freq || ent.gain !== b.gain || ent.q !== b.q){
+        ent = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, row: aeTotalCurve([b], freqs, fs) };
+        _hCache[bi] = ent;
+      }
+      rows[bi] = ent.row;
     }
-    return Math.sqrt(s / sw);
+    var s = 0;
+    for (var k = 0; k < n; k++){
+      var tot = 0;
+      for (var bj = 0; bj < rows.length; bj++) tot += rows[bj][k];
+      var e = resid[k] - tot;
+      s += _hW[k] * e * e;
+    }
+    return Math.sqrt(s / _hSw);
   }
   var bestHostRms = hostRms(host);
   for (var sw2 = 0; sw2 < 3; sw2++){
