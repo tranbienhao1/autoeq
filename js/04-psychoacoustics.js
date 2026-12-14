@@ -1,3 +1,4 @@
+/* vòng tự động 19:40 nhóm C (2026-12-14) — ÁP DỤNG v380: isoSpl 3 điểm (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v344 splAt); lab flat single-realm hàm thật verbatim: parity 351.447 ca lệch tối đa 7,11e-14 dB, 0 mismatch phi hữu hạn, ABBA 15 vòng x3 process median 1,203/1,200/1,204x. Ứng viên bác cùng lượt: splAt pow(10,0.03p)->exp chỉ 0,99-1,03x nhiễu. aeV3 không đổi theo cấu trúc (isoSpl ngoài đường aeSolve <=10 band; gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:45 nhóm C (2026-12-14) — ÁP DỤNG v369: sofaF16 rút gọn đại số (1024+mant)*SOFA_F16_POW2[exp-1] thay sign*(1+mant/1024)*SOFA_F16_POW2[exp+9], dấu áp bằng phủ định (giữ -0/±Inf, NaN nguyên); cả hai vế chính xác tuyệt đối (số nguyên <=2047 nhân lũy thừa 2) nên giống từng bit; lab Node hàm thật trích verbatim flat single-realm 2 process: parity 65551/65551 Object.is (toàn bộ 65536 mẫu float16 + đầu vào lạ), bench ABBA 15 vòng median all65536 1,333-1,385x, rand262144 1,153-1,176x, normal262144 1,181x, thắng 13-15/15. aeV3 không đổi theo cấu trúc (sofaF16 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:24 nhóm C (2026-12-14) — ÁP DỤNG v365: hrtfConvolve out.fill(0) thay vòng điền 0 + unroll x4 vòng trong (đuôi lẻ giữ nguyên, thứ tự cộng i ngoài/j trong từng phần tử giữ nguyên nên giống từng bit); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 808/808 Object.is (typed/array, NaN/±Inf/-0/subnormal/chuỗi/null/mảng, rỗng/null), bench ABBA 15 vòng median 4096x256 1,291-1,430x, 1024x512 1,551-1,553x, 48000x64 1,156-1,216x, thắng 11-15/15. aeV3 không đổi theo cấu trúc (hrtfConvolve ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 16:43 nhóm C (2026-12-14) — ÁP DỤNG v361: hrtfPeakScale unroll x4 + bỏ isFinite (NaN>pk false, +Inf loại bởi v!==Infinity) giống từng bit; parity 4000/4000, bench median 1,235–1,735× (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -149,18 +150,18 @@ function isoSpl(phon, f){
   if (ft === 0){
     var _Af0 = ISO_POW_A[fi]*_Xm + ISO_POW_B[fi];
     if (!(_Af0 > 0) || !isFinite(_Af0)) _Af0 = 1e-12;
-    return (10/ISO_AF[fi])*Math.log10(_Af0) - ISO_LU[fi];
+    return (4.3429448190325175/ISO_AF[fi])*Math.log(_Af0) - ISO_LU[fi];
   }
   if (ft === 1){
     var _Af1 = ISO_POW_A[fi+1]*_Xm + ISO_POW_B[fi+1];
     if (!(_Af1 > 0) || !isFinite(_Af1)) _Af1 = 1e-12;
-    return (10/ISO_AF[fi+1])*Math.log10(_Af1) - ISO_LU[fi+1];
+    return (4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af1) - ISO_LU[fi+1];
   }
   var _Af0 = ISO_POW_A[fi]*_Xm + ISO_POW_B[fi];
   if (!(_Af0 > 0) || !isFinite(_Af0)) _Af0 = 1e-12;
   var _Af1 = ISO_POW_A[fi+1]*_Xm + ISO_POW_B[fi+1];
   if (!(_Af1 > 0) || !isFinite(_Af1)) _Af1 = 1e-12;
-  return ((10/ISO_AF[fi])*Math.log10(_Af0) - ISO_LU[fi])*(1-ft) + ((10/ISO_AF[fi+1])*Math.log10(_Af1) - ISO_LU[fi+1])*ft;
+  return ((4.3429448190325175/ISO_AF[fi])*Math.log(_Af0) - ISO_LU[fi])*(1-ft) + ((4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af1) - ISO_LU[fi+1])*ft;
 }
 /* --- Mở rộng 2026-11-09 (vòng tự động 17:20, hướng C): isoPhonFromSpl
    thành nghịch đảo CHÍNH XÁC của isoSpl(., f) bằng chia đôi trên phon
