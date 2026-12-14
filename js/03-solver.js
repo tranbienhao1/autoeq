@@ -1,3 +1,4 @@
+/* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): aeBandCurve + aeTotalCurve rút gọn đại số nr/ni/dr/di, guard hệ số không hữu hạn về vòng gốc; chi tiết tại aeBandCurve. */
 /* vòng tự động 09:03 2026-12-14, nhóm A (v315): aeTargetCurve chọn biến thể adj lúc dựng closure theo mẫu hệ số +0 (tilt/bassDb/earDb) — đường một phần 0 bỏ log2/tanh/exp của hạng tử 0, hạng tử còn lại giữ nguyên biểu thức và thứ tự cộng với 0 tường minh; f ngoài guard (f>0 hữu hạn, f/3000>0) rơi về adj gốc; -0 không vào đường nhanh. Lab hidden_files/run_20261214_0903_A/: parity 136602/136602 giống từng bit, ABBA ear-only 1,22x, tilt-only 1,64x, bass-only 1,12x, tilt+bass 1,05x, zero 1,07-1,08x; full 3 hệ số khác 0 chậm ~0,96-0,98x (mặc định UI 0/0/0, preserve ear-only). */
 /* vòng tự động 08:24 2026-12-14, nhóm A (v308): aeCfMetrics tính _ee=e*e một lần cho s0/s3 (trước đây e*e tính lại ở mỗi nhánh dải tần; ss2 giữ nguyên biểu thức w*e*e từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới — parity Worker giữ nguyên). Lab hidden_files/run_20261214_0824_A/: parity 529/529, ABBA paired-median 15 vòng nhanh ~1,02-1,03x. */
 /* vòng tự động 06:43 2026-12-14, nhóm A (v297): aeTotalCurve bỏ bandList.forEach(closure) — vòng for theo chỉ số, bỏ lỗ thưa bằng kiểm tra _bi in bandList như forEach, cache _n=freqs.length cho mọi vòng/cache lượng giác; biểu thức biquad/log10 và thứ tự cộng tot giữ nguyên từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới (parity Worker giữ nguyên). Lab hidden_files/run_20261214_0638_A/: parity 906/906 x2 process, ABBA paired-median 15 vòng min-of-3 nhanh 1,088–1,131x. */
@@ -435,10 +436,21 @@ function aeBandCurve(b, freqs, fs){
   }
   var b0 = c.b0, b1 = c.b1, b2 = c.b2, a1 = c.a1, a2 = c.a2;
   var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
-  for (var i = 0; i < n; i++){
-    var nr = b0 + b1 * C1[i] + b2 * C2[i], ni = b1 * S1[i] + b2 * S2[i];
-    var dr = 1  + a1 * C1[i] + a2 * C2[i], di = a1 * S1[i] + a2 * S2[i];
-    out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+  /* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): rút gọn đại số nr/ni/dr/di đồng thời ở aeBandCurve + aeTotalCurve (nr=(b0-b2)+C1*(b1+2*b2*C1), ni=S1*(b1+2*b2*C1), tương tự mẫu số; C2=2*C1^2-1, S2=2*S1*C1 trong cache) — bỏ đọc C2/S2 và 4 phép nhân mỗi điểm; cùng biểu thức ở cả hai hàm nên bất biến total = tổng curves theo thứ tự band giữ nguyên từng bit; hệ số/đại lượng rút gọn không hữu hạn rơi về vòng gốc nguyên vẹn. */ 
+  var _b0m2 = b0 - b2, _2b2 = 2 * b2, _1ma2 = 1 - a2, _2a2 = 2 * a2;
+  if (isFinite(b0 + b1 + b2 + a1 + a2) && isFinite(_b0m2 + _2b2 + _1ma2 + _2a2)){
+    for (var i = 0; i < n; i++){
+      var _c1 = C1[i], _tb = b1 + _2b2 * _c1, _ta = a1 + _2a2 * _c1;
+      var nr = _b0m2 + _c1 * _tb, ni = S1[i] * _tb;
+      var dr = _1ma2 + _c1 * _ta, di = S1[i] * _ta;
+      out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+    }
+  } else {
+    for (var i = 0; i < n; i++){
+      var nr = b0 + b1 * C1[i] + b2 * C2[i], ni = b1 * S1[i] + b2 * S2[i];
+      var dr = 1  + a1 * C1[i] + a2 * C2[i], di = a1 * S1[i] + a2 * S2[i];
+      out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+    }
   }
   return out;
 }
@@ -486,10 +498,20 @@ function aeTotalCurve(bandList, freqs, fs){
     }
     var b0=c.b0, b1=c.b1, b2=c.b2, a1=c.a1, a2=c.a2;
     var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
-    for (var i=0;i<_n;i++){
-      var nr = b0 + b1*C1[i] + b2*C2[i], ni = b1*S1[i] + b2*S2[i];
-      var dr = 1 + a1*C1[i] + a2*C2[i], di = a1*S1[i] + a2*S2[i];
-      tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+    var _b0m2 = b0 - b2, _2b2 = 2 * b2, _1ma2 = 1 - a2, _2a2 = 2 * a2;
+    if (isFinite(b0 + b1 + b2 + a1 + a2) && isFinite(_b0m2 + _2b2 + _1ma2 + _2a2)){
+      for (var i=0;i<_n;i++){
+        var _c1 = C1[i], _tb = b1 + _2b2 * _c1, _ta = a1 + _2a2 * _c1;
+        var nr = _b0m2 + _c1 * _tb, ni = S1[i] * _tb;
+        var dr = _1ma2 + _c1 * _ta, di = S1[i] * _ta;
+        tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+      }
+    } else {
+      for (var i=0;i<_n;i++){
+        var nr = b0 + b1*C1[i] + b2*C2[i], ni = b1*S1[i] + b2*S2[i];
+        var dr = 1 + a1*C1[i] + a2*C2[i], di = a1*S1[i] + a2*S2[i];
+        tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+      }
     }
   }
   return tot;
