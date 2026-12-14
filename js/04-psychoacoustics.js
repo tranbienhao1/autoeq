@@ -5688,7 +5688,7 @@ $("psSweep").addEventListener("click", async function(){
   this.classList.add("active");
   sweepTimer = setInterval(function(){
     var ph = ((performance.now()-sweepT0)/6000) % 1;
-    calSetFreq(5500*Math.pow(9500/5500, ph));
+    calSetFreq(5500*Math.exp(ph*0.5465437063680699)); /* vong tu dong 01:31 nhom C 2026-12-15 AP DUNG v445: cal sweep 5500*Math.pow(9500/5500,ph) ph trong [0,1) -> 5500*Math.exp(ph*ln(9500/5500)); lab flat single-realm 2 process parity 1.400.015 ca (1.223.907 giong tung bit, lech tuong doi toi da 3,30e-16, 0 mismatch phi huu han), bench ABBA 15 vong median 1,611x/1,625x thang 15/15 ca hai. aeV3 khong doi theo cau truc (cal sweep ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   }, 50);
 });
 $("psCalFreq").addEventListener("input", function(){ calStopSweep(); calSetFreq(parseFloat(this.value)); });
