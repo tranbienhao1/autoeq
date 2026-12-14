@@ -1,3 +1,4 @@
+/* vong tu dong 05:30 nhom C (2026-12-15) - AP DUNG v481: kernel downsample hrtfResample sin(pi*u)+cos(pi*d/hw) moi tap -> quay truy hoi buoc pi/ratio + pi/hw (8 trig/kernel thay 2/tap; guard |u|<0,25 tinh sin truc tiep tranh khuch dai sai so truy hoi khi u~0, vd frac~2,8e-14 o 48k->44,1k i=147), js/04-psychoacoustics.js; lab flat single-realm x3 process: parity 78712 mau lech toi da 2,93e-14 mien san xuat, 0 mismatch phi huu han; bench ABBA 15 vong toan ham (6 bo downsample) median 1,347x/1,181x/1,212x thang 13/15 ca ba (VM nhieu song song). aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 05:08 nhom C (2026-12-15) - AP DUNG v477: cua so Blackman upsample hrtfResample cos(pi*(m-frac)/64) bang quay truy hoi buoc pi/64 (129 Math.cos/kernel -> 4 cos/sin/kernel), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 307794 mau lech toi da 6,66e-16 (mien |x|<=2), 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,328x/1,368x thang 15/15 ca hai. aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 04:43 nhom C (2026-12-15) - AP DUNG v473: sinc nhanh upsample hrtfResample sin(pi*(m-frac))=-(-1)^m*sin(pi*frac), js/04-psychoacoustics.js; lab flat single-realm: parity 12814 mau lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong median 1,201x/1,166x. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 02:57 nhom C (2026-12-15) - AP DUNG v457: luoi LOUD_FIT_FREQS 49 diem 20*Math.pow(12500/20,i/48) -> 20*Math.exp(i*0.13411982603617503) (ln625/48), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 49 diem 20 giong tung bit, lech tuong doi toi da 6,98e-16 (7,28e-12 Hz), FI lech 3/49 chi tai nut dung 100/500/2500 Hz (FT 1->~0, noi suy lech <=3,84e-13), fuzz 800.000 lech toi da 4,03e-15, 0 mismatch phi huu han; bench ABBA 15 vong dung luoi median 1,457x/1,443x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (luoi tinh 1 lan luc nap, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -7212,13 +7213,22 @@ function hrtfResample(x, from, to){
       var _kern = _kernCache[_frac];
       if (!_kern){
         _kern = new Array(2 * _hwi + 1);
+        var _sinStep = Math.sin(Math.PI / ratio), _cosStep = Math.cos(Math.PI / ratio), _sSinc = Math.sin(Math.PI * (-_hwi - _frac) / ratio), _cSinc = Math.cos(Math.PI * (-_hwi - _frac) / ratio);
+        var _winStepS = Math.sin(Math.PI / _hw), _winStepC = Math.cos(Math.PI / _hw), _cwt = Math.cos(Math.PI * (-_hwi - _frac) / _hw), _swt = Math.sin(Math.PI * (-_hwi - _frac) / _hw);
         for (var _m = -_hwi; _m <= _hwi; _m++){
           var _d = _m - _frac, _u = 2 * _fc * _d;
-          if (Math.abs(_d) > _hw){ _kern[_m + _hwi] = 0; continue; }
-          var _sinc = _u === 0 ? 1 : Math.sin(Math.PI * _u) / (Math.PI * _u);
-          var _t = _d / _hw;
-          var _cwt = Math.cos(Math.PI * _t), _win = 0.34 + 0.5 * _cwt + 0.16 * _cwt * _cwt;
-          _kern[_m + _hwi] = 2 * _fc * _sinc * _win;
+          if (Math.abs(_d) > _hw){ _kern[_m + _hwi] = 0; }
+          else {
+            var _sinc = _u === 0 ? 1 : (Math.abs(_u) < 0.25 ? Math.sin(Math.PI * _u) : _sSinc) / (Math.PI * _u);
+            var _win = 0.34 + 0.5 * _cwt + 0.16 * _cwt * _cwt;
+            _kern[_m + _hwi] = 2 * _fc * _sinc * _win;
+          }
+          var _ns = _sSinc * _cosStep + _cSinc * _sinStep;
+          _cSinc = _cSinc * _cosStep - _sSinc * _sinStep;
+          _sSinc = _ns;
+          var _ncw = _cwt * _winStepC - _swt * _winStepS;
+          _swt = _swt * _winStepC + _cwt * _winStepS;
+          _cwt = _ncw;
         }
         _kernCache[_frac] = _kern;
       }
