@@ -1,3 +1,4 @@
+/* vong tu dong 20:07 2026-12-14 nhom A (v386): Math.pow(2,x)->Math.exp(x*ln2) ca 5 diem trial Roon __toTrial/evalTrial/evalPass/evalNotch - lab flat single-realm: parity 400.016 ca lech tuong doi mien thuc (log2 freq/Q) toi da 1,4e-15, bien x=1024 Inf vs 1,79e308 deu bi kep freq/Q ve gioi han nhu nhau, bench ABBA 15 vong x3 process median 1,425/1,433/1,442x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-14 nhom A (v382): _A=Math.pow(10,_tg/40)->Math.exp(_tg*ln10/40) ca 4 diem objective/objectiveS aeSolveSingle+aeSolveSingleB2 - lab flat single-realm: parity 600001 ca gain -30..30 lech tuong doi toi da 7,05e-16, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA median nhanh 1,19-1,32x x2 process; ung vien bac cung luot: bell aeTargetCurve pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-14 nhom A (v378): toBand (ca 2 ban aeSolveSingle/aeSolveSingleB2) Math.pow(2,x)->Math.exp(x*ln2) cho freq va q - lab flat single-realm: parity 200.000 ca lech tuong doi toi da 1,29e-15, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA 15 vong x3 process median 1,357/1,380/1,376x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 16:28 nhom A 2026-12-14 - AP DUNG v359: hoist he so _cb/_cp/_ct va luong giac _rC1/_rS1/_rC2/_rS2 ra bien cuc bo trong 6 vong RLS aeSolveSingle+B2 (zero/else/tot), bieu thuc giu nguyen tung toan hang nen giong tung bit; lab vong co lap parity 143663/143663, nhanh median 1,219-1,241x n240/481 ca 2 process thang 29-30/31. aeV3 khong doi theo cau truc.) */
@@ -1990,7 +1991,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   if (roonTrial){
     var __TRIAL_MAXIT = 60;
     function __toTrial(type, v){
-      var t = { type:type, freq:Math.pow(2, v[0]), gain:v[1], q:Math.pow(2, v[2]) };
+      var t = { type:type, freq:Math.exp(v[0]*0.6931471805599453), gain:v[1], q:Math.exp(v[2]*0.6931471805599453) };
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
       var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
@@ -6036,7 +6037,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       return { type: shelfType, freq: b.freq, gain: g, q: q };
     }
     function evalTrial(x){
-      var tb = clampTrial(x[0], Math.pow(2, x[1]));
+      var tb = clampTrial(x[0], Math.exp(x[1]*0.6931471805599453));
       var nc = aeBandCurve(tb, AE.freqs, fsv);
       var tt = new Array(n);
       for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
@@ -6096,7 +6097,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
         return { type: passType, freq: fc, gain: 0, q: 0.707 };
       }
       function evalPass(x){
-        var tb = clampPass(Math.pow(2, x));
+        var tb = clampPass(Math.exp(x*0.6931471805599453));
         var nc = aeBandCurve(tb, AE.freqs, fsv);
         var tt = new Array(n);
         for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
@@ -6142,7 +6143,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
         return { type: "notch", freq: fc, gain: 0, q: q };
       }
       function evalNotch(x){
-        var tb = clampNotch(Math.pow(2, x[0]), Math.pow(2, x[1]));
+        var tb = clampNotch(Math.exp(x[0]*0.6931471805599453), Math.exp(x[1]*0.6931471805599453));
         var nc = aeBandCurve(tb, AE.freqs, fsv);
         var tt = new Array(n);
         for (var i = 0; i < n; i++) tt[i] = tot[i] - oldCurve[i] + nc[i];
