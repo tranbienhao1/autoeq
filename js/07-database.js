@@ -1,3 +1,4 @@
+/* (vòng tự động 09:24 nhóm D (2026-12-14) — ÁP DỤNG v318: _dbTokClean đường nhanh token số trong dbParseMeasurement (js/07-database.js): REW 1,18x / semi 1,20x / tab 1,34x / AutoEQ 1,06x / Squig ngoặc 0,98x, parity fuzz 3000/3000 giống từng bit. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:59 nhóm D (2026-12-14) — ÁP DỤNG v314: dbNormStr đường ASCII một lượt (hạ A-Z + gộp [^a-z0-9]+ + trim) thay chuỗi toLowerCase+normalize NFD+3 regex, ký tự >= 128 rơi về đúng chuỗi cũ; parity 85.053/85.053 giống từng bit x2, ABBA 5.020 tên thật 1,536-1,590x, truy vấn 1,802-1,812x. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:01 nhóm D (2026-12-14) — ÁP DỤNG v307: dbMakeKnots hoist _n=DB_GRID.length một lần thay tra ở cấp phát + mỗi vòng 121 điểm (5.000 mục lúc nạp kho + mỗi mục import); biểu thức [rg[i],vals[i]] giữ nguyên. Lab hàm thật flat single-realm, process riêng old/new luân phiên 5 cặp, median 9 vòng ×200.000 lần gọi: old 129,90–185,19 ms (median 144,67) → new 127,99–129,12 ms (median 128,17), ~1,13× theo median, acc khớp tuyệt đối; parity 516/516 giống từng bit (fuzz 500 + biên/thưa/NaN/-0/non-array/getter ném lỗi/preset rg lệch độ dài). Ứng viên cùng lượt đã bác: hoist vals.length dbValidateVals ~1,00×, tiền cấp phát dbBandCoeffs chậm hơn (88–93→96–97 ms). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:35 nhóm D (2026-12-14) — ÁP DỤNG v303: dbScoreBase bỏ String(name||"") khi name đã là chuỗi khác rỗng (khóa cache _nk giống từng bit: chuỗi khác rỗng giữ nguyên, còn lại đi đúng biểu thức cũ) + hoist _qt=_qe.qtoks/_nt=_ce.toks thành biến cục bộ trước vòng token (pha 1 dbRenderResults gọi dbScoreBase cho ~5.000 tên mỗi lần gõ tìm kiếm); thứ tự cộng điểm +30/+18/+8 và mọi biểu thức giữ nguyên. Lab hàm thật flat single-realm: parity 180532/180532 giống từng bit ×3 process (5.000 tên thật × 16 truy vấn lạnh/ấm + biên non-string/BigInt/toString ném lỗi + fuzz 20.000), ABBA paired-median 15 vòng min-of-5 quét 5.000 tên: W1 1,011–1,018×, W2 1,006–1,012×, W3 1,009–1,016×, W4 1,008–1,012×, thắng 9–15/15. Biến thể tokStr indexOf đệm đã bác trong lab (0,78–0,86×). aeV3 không đổi theo cấu trúc.) */
@@ -90,6 +91,15 @@ var DB_FMTATTR = {
   autoeq:"Định dạng CSV kiểu AutoEQ (Frequency, Raw) — file do người dùng cung cấp, attribution thuộc về người đo.",
   generic:"File đo 2 cột freq/SPL do người dùng cung cấp, attribution thuộc về người đo."
 };
+/* (vòng tự động 09:24 nhóm D (2026-12-14) — ÁP DỤNG v318: _dbTokClean đường nhanh token số cho dbParseMeasurement — token bắt đầu bằng [0-9.+-] và kết thúc bằng [0-9.] thì replace(/^"+|"+$/g,"") và trim() đều là đồng nhất (hai đầu không phải ngoặc kép/khoảng trắng) nên trả nguyên token, bỏ regex+trim mỗi token của mỗi dòng đo; mọi token khác (ngoặc kép Squig.link, khoảng trắng/NBSP ở đầu-cuối, chữ) đi đúng biểu thức cũ. Lab hàm thật flat single-realm, process riêng old/new luân phiên 5 cặp, median best-of-9: REW space 1,18x, chấm phẩy thập phân châu Âu 1,20x, tab 1,34x, AutoEQ comma 1,06x, file lớn 5000 dòng 1,08x, Squig.link ngoặc kép 0,98x (trong nhiễu, fallback); parity 16/16 biên + fuzz 3000/3000 giống từng bit x2. Ứng viên bác cùng lượt: dbIdbRestorePhones forEach->for 0,84-0,94x, dbScore bỏ String() ~1,00x, dbExtPackFromJson forEach->for không ổn định. aeV3 không đổi theo cấu trúc.) */
+function _dbTokClean(_tok){
+  var _tl = _tok.length;
+  if (_tl){
+    var _c0 = _tok.charCodeAt(0), _c1 = _tok.charCodeAt(_tl - 1);
+    if (((_c1 >= 48 && _c1 <= 57) || _c1 === 46) && ((_c0 >= 48 && _c0 <= 57) || _c0 === 46 || _c0 === 45 || _c0 === 43)) return _tok;
+  }
+  return _tok.replace(/^"+|"+$/g, "").trim();
+}
 function dbParseMeasurement(text, filename){
   var lines = String(text == null ? "" : text).split(/\r?\n/);
   var pts = [], bad = [], skipped = 0;
@@ -112,14 +122,14 @@ function dbParseMeasurement(text, filename){
     if (delim === " "){
       var _parts = raw.split(/\s+/);
       for (var _pi = 0; _pi < _parts.length && toks.length < 2; _pi++){
-        var _tok = _parts[_pi].replace(/^"+|"+$/g, "").trim();
+        var _tok = _dbTokClean(_parts[_pi]);
         if (_tok.length > 0) toks.push(_tok);
       }
     } else {
       var _start = 0;
       for (var _ci = 0; _ci <= raw.length && toks.length < 2; _ci++){
         if (_ci === raw.length || raw.charAt(_ci) === delim){
-          var _tok2 = raw.slice(_start, _ci).replace(/^"+|"+$/g, "").trim();
+          var _tok2 = _dbTokClean(raw.slice(_start, _ci));
           if (_tok2.length > 0) toks.push(_tok2);
           _start = _ci + 1;
         }
