@@ -1,3 +1,4 @@
+/* (vòng tự động 01:06 2026-12-15, nhóm B — ÁP DỤNG v440): 14 biểu thức chỉ số QA trong js/08-qa.js 10*Math.log10(x) -> 4.342944819032518*Math.log(x) (10/ln10, 11 điểm) và 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, 3 điểm: outPeakDb/minGrDb/tpDb); kẹp max(1e-300/1e-12/1e-9,·) giữ nguyên. Lab flat single-realm x2 process (hidden_files/run_20261215_0106_B/lab/lab.js): parity 824.040 ca (311.203 giống từng bit, lệch tối đa 1,82e-12 dB ở cực trị 1e308, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/null/undefined/chuỗi + fuzz 400.000); bench ABBA 15 vòng segment lưới 481 (10log+20log) median 1,503x/1,508x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (chỉ số QA ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 00:01 2026-12-15, nhóm B — ÁP DỤNG v420): qaFirTapsFor re[k]=Math.pow(10,db/20) -> Math.exp(db*0.11512925464970229) (ln10/20). Lab flat single-realm x2 process (hidden_files/run_20261215_0001_B/lab/lab3.js): parity 402.072 ca (105.005 giống từng bit, lệch tương đối tối đa 5,92e-15, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal + fuzz 400.000); bench ABBA 15 vòng vòng 2049 điểm median 1,655x/1,627x thắng 15/15 cả hai. Ứng viên bác cùng lượt: makeSweepBuffer gộp pow/exp (js/01-engine.js) median 1,002x/1,024-1,043x, sin chiếm ưu thế + V8 CSE. aeV3 không đổi theo cấu trúc (qaFirTapsFor ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* Web AutoEQ split module: 08-qa.js (nguon: khoi script L20089, L20485 cua ban 1 file) */
 /* (vòng tự động 23:36 2026-12-14, nhóm B — ÁP DỤNG v412): qaDrawSmall X(f) Math.log10(f/20)/Math.log10(1000) -> Math.log(f/20)*0.14476482730108392 (1/(3*ln10); log10(1000)=3). Lab flat single-realm x2 process (hidden_files/run_20261214_2336_B/lab/lab.js): parity 401.006 ca (127.722 giống từng bit, lệch tối đa 1,46e-11 px, 0 mismatch phi hữu hạn gồm 0/-0/âm/NaN/±Inf/1e308/subnormal + fuzz 400.000); bench ABBA 15 vòng lưới 241 median 1,476x/1,555x thắng 15/15 và 12/15. */
@@ -455,7 +456,7 @@ function qaRmsDbfs(x, a, b){
   var s = 0, n = 0;
   for (var i = a; i < b && i < x.length; i++){ s += x[i]*x[i]; n++; }
   if (!n || s === 0) return -Infinity;
-  return 10*Math.log10(s/n);
+  return 4.342944819032518*Math.log(s/n);
 }
 function qaFlatBands(){ return FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: 0, q: DEFQ[i], on: true }; }); }
 function qaCurBands(){ return bands.map(function(b){ return { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on }; }); }
@@ -513,7 +514,7 @@ function qaThdN(levelDb, fs){
   }
   resP /= cnt;
   var fundP = (sol[0]*sol[0] + sol[1]*sol[1])/2;
-  return { thdnDb: 10*Math.log10(Math.max(resP, 1e-300)/fundP), residDbfs: 10*Math.log10(Math.max(resP, 1e-300)) };
+  return { thdnDb: 4.342944819032518*Math.log(Math.max(resP, 1e-300)/fundP), residDbfs: 4.342944819032518*Math.log(Math.max(resP, 1e-300)) };
 }
 function qaFirTapsFor(bandList, fs, L){
   var Nf = 4096, re = new Float64Array(Nf), im = new Float64Array(Nf), k, f;
@@ -539,7 +540,7 @@ function qaNullIir(fs){
   var y2 = qaCascade(y, y, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0, i;
   for (i = 200; i < 16000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
-  return 10*Math.log10(Math.max(s/n, 1e-300));
+  return 4.342944819032518*Math.log(Math.max(s/n, 1e-300));
 }
 function qaNullFir(fs){
   var L = 1023, h = qaFirTapsFor(QA_TEST_BANDS, fs, L);
@@ -567,7 +568,7 @@ function qaNullFir(fs){
   fft(zr, zi, true);
   var s = 0, n = 0, totDelay = 2*D;
   for (i = 1400; i < 8000; i++){ var d = zr[i] - x[i - totDelay]; s += d*d; n++; }
-  return { rmsDbfs: 10*Math.log10(Math.max(s/n, 1e-300)), dMeas: D };
+  return { rmsDbfs: 4.342944819032518*Math.log(Math.max(s/n, 1e-300)), dMeas: D };
 }
 /* ================================================================
    Chặng 1 (lộ trình 4 chặng 2026-10-26): QA trên worklet thật,
@@ -619,7 +620,7 @@ function qaThdNFit(y, w, a0, N){
   for (i = a0; i < N; i++){ var fit = sol[0]*Math.cos(w*i) + sol[1]*Math.sin(w*i) + sol[2]; var r = y[i] - fit; resP += r*r; }
   resP /= cnt;
   var fundP = (sol[0]*sol[0] + sol[1]*sol[1])/2;
-  return { thdnDb: 10*Math.log10(Math.max(resP, 1e-300)/fundP), residDbfs: 10*Math.log10(Math.max(resP, 1e-300)) };
+  return { thdnDb: 4.342944819032518*Math.log(Math.max(resP, 1e-300)/fundP), residDbfs: 4.342944819032518*Math.log(Math.max(resP, 1e-300)) };
 }
 /* Bước 1.1 — Null Test có limiter: nhiễu nhỏ qua worklet thật với
    pre-amp tự động -(maxPos+1) dB và limiter BẬT; bù trễ LA=128 và bù
@@ -644,9 +645,9 @@ function qaNullIirWithLimiter(fs){
   var y2 = qaCascade(yShift, yShift, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0;
   for (i = 1000; i < 15000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
-  var residDb = 10*Math.log10(Math.max(s/n, 1e-300));
+  var residDb = 4.342944819032518*Math.log(Math.max(s/n, 1e-300));
   var pk = 0; for (i = 0; i < y.length; i++) if (Math.abs(y[i]) > pk) pk = Math.abs(y[i]);
-  return { residDb: residDb, minGr: minGr, preampDb: preampDb, outPeakDb: 20*Math.log10(Math.max(1e-12, pk)) };
+  return { residDb: residDb, minGr: minGr, preampDb: preampDb, outPeakDb: 8.685889638065035*Math.log(Math.max(1e-12, pk)) };
 }
 /* Bước 1.2a — THD+N trên worklet thật: sine 1 kHz qua processor thật
    (EQ phẳng, limiter BẬT), 32 block warm-up 0, khớp từ mẫu 4096+128. */
@@ -691,7 +692,7 @@ function qaNullIirWorklet(fs){
   var y2full = qaRunWorklet(proc2, y, 128);
   var s = 0, n = 0, i;
   for (i = 1000; i < 15000; i++){ var d = y2full[i + 256] - x[i]; s += d*d; n++; }
-  return 10*Math.log10(Math.max(s/n, 1e-300));
+  return 4.342944819032518*Math.log(Math.max(s/n, 1e-300));
 }
 /* Gương Float32 của null IIR: cùng cửa sổ 1000..15000, lượng tử hoá
    đầu vào và đầu ra chặng xuôi về Float32 tại biên worklet. */
@@ -706,7 +707,7 @@ function qaNullIirMirror(fs){
   var y2 = qaCascade(yq, yq, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0;
   for (i = 1000; i < 15000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
-  return 10*Math.log10(Math.max(s/n, 1e-300));
+  return 4.342944819032518*Math.log(Math.max(s/n, 1e-300));
 }
 /* Bước 1.2c — Null FIR với chặng xuôi qua worklet thật (mode fir, taps
    QA_TEST_BANDS) và chặng nghịch đảo bằng giải chập FFT ngoại tuyến
@@ -742,7 +743,7 @@ function qaNullFirWorklet(fs){
   fft(zr, zi, true);
   var s = 0, n = 0, totDelay = 2*D;
   for (i = 1400; i < 8000; i++){ var d = zr[i] - x[i - totDelay]; s += d*d; n++; }
-  return { rmsDbfs: 10*Math.log10(Math.max(s/n, 1e-300)), dMeas: D };
+  return { rmsDbfs: 4.342944819032518*Math.log(Math.max(s/n, 1e-300)), dMeas: D };
 }
 /* Bước 1.2 — Gom đối chiếu worklet thật vs bản sao ngoại tuyến. */
 function qaWorkletParity(fs){
@@ -1406,7 +1407,7 @@ function qaRunSuite(){
           if (pr.gr < minGr) minGr = pr.gr;
           for (nn = 0; nn < 128 && oi < out.length; nn++, oi++) out[oi] = outL[nn];
         }
-        return { out: out, minGrDb: 20*Math.log10(Math.max(1e-9, minGr)) };
+        return { out: out, minGrDb: 8.685889638065035*Math.log(Math.max(1e-9, minGr)) };
       }
       /* Bo do TP x16 doc lap: noi suy sinc truc tiep, cua so Blackman +-16 mau. */
       function tp16(y){
@@ -1446,7 +1447,7 @@ function qaRunSuite(){
       for (q = 0; q < 4096; q++) nanSig[1024 + q] = pat[q % pat.length];
       var rNaN = runLim(nanSig), nanBad = false;
       for (q = 0; q < rNaN.out.length; q++) if (!isFinite(rNaN.out[q])) { nanBad = true; break; }
-      function tpDb(x){ return 20*Math.log10(Math.max(1e-12, x)); }
+      function tpDb(x){ return 8.685889638065035*Math.log(Math.max(1e-12, x)); }
       var ok = tpS <= lim && tpN <= lim && pkS <= lim && pkN <= lim &&
         rS.minGrDb < -0.5 && rN.minGrDb < -0.5 && maxDiff <= 1e-6 && !nanBad;
       row("Limiter — Brickwall True-Peak ×16, lookahead 128 mẫu (worklet thật)",
