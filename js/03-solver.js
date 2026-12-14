@@ -1,3 +1,4 @@
+/* vong tu dong 22:37 2026-12-14 nhom A (v395): seed peaking aeSolveSingle+aeSolveSingleB2 200*Math.pow(8000/200,i/(nP-1))->200*Math.exp(i*ln40/(nP-1)) ca 2 diem - lab flat single-realm x2 process: parity 402.079 ca (nP 2..64 + fuzz 400.000) lech tuong doi toi da 7,09e-16, 0 phi huu han, bench ABBA 15 vong median 1,161/1,157x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:24 2026-12-14 nhom A (v391): aeWeight log2->log gop he so (0.45/ln2.5, ln4000; 0.25/ln2, ln10000) - lab flat single-realm x2 process: parity 400.017 ca lech toi da 6,66e-16, 0 mismatch phi huu han/throw, bench ABBA 15 vong median grid481 1,064/1,066x, mid 1,211/1,190x, high 1,130/1,121x. Khac hoist hang log2 da bac (V8 fold). aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:07 2026-12-14 nhom A (v386): Math.pow(2,x)->Math.exp(x*ln2) ca 5 diem trial Roon __toTrial/evalTrial/evalPass/evalNotch - lab flat single-realm: parity 400.016 ca lech tuong doi mien thuc (log2 freq/Q) toi da 1,4e-15, bien x=1024 Inf vs 1,79e308 deu bi kep freq/Q ve gioi han nhu nhau, bench ABBA 15 vong x3 process median 1,425/1,433/1,442x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-14 nhom A (v382): _A=Math.pow(10,_tg/40)->Math.exp(_tg*ln10/40) ca 4 diem objective/objectiveS aeSolveSingle+aeSolveSingleB2 - lab flat single-realm: parity 600001 ca gain -30..30 lech tuong doi toi da 7,05e-16, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA median nhanh 1,19-1,32x x2 process; ung vien bac cung luot: bell aeTargetCurve pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -625,7 +626,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
        HD600xharmanOE 20 band 0,1698->0,0704 dB, IE300xharmanIE 20 band 0,1495->0,1306 dB;
        determinism IDENTICAL. */
     for (i=0;i<nP;i++){
-      var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.pow(8000/200, i/(nP-1)));
+      var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.exp(i*3.6888794541139363/(nP-1)));
       bands.push({ type:"peaking", freq:ff, gain:0, q:1.1 });
     }
     bands.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
@@ -1327,7 +1328,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
        HD600xharmanOE 20 band 0,1698->0,0704 dB, IE300xharmanIE 20 band 0,1495->0,1306 dB;
        determinism IDENTICAL. */
     for (i=0;i<nP;i++){
-      var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.pow(8000/200, i/(nP-1)));
+      var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.exp(i*3.6888794541139363/(nP-1)));
       bands.push({ type:"peaking", freq:ff, gain:0, q:1.1 });
     }
     bands.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
