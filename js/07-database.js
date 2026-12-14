@@ -1,3 +1,4 @@
+/* vong tu dong 06:46 2026-12-15 nhom D (v494): irAbErr magDb on-demand 2 bin/diem thay vong 65.537 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:15 2026-12-15 nhom D (v490): p5IrMaxErr vong sweep truy hoi exp neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:58 2026-12-15 nhom D (v486): cache hang band hostRms expBoseTwoLayer (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:13 2026-12-15 nhom D (v478): expBoseTwoLayer wrmsCont hoist rbjCoeffs 3 neo Bose khoi vong diem (js/07-database.js) - chi tiet tai diem va. */
@@ -4487,9 +4488,7 @@ function irAbErr(bandList, pre, fs, N, phase, mixA){
   var hr = new Float64Array(IRAB_M), hi = new Float64Array(IRAB_M);
   for (var n = 0; n < N; n++) hr[n] = taps[n];
   fft(hr, hi, false);
-  var magDb = new Float64Array(IRAB_M / 2 + 1);
   /* (vòng tự động 13:40 nhóm D 2026-12-14 — ÁP DỤNG v342: 10*Math.log10 -> 4.342944819032518*Math.log (10/ln10) trong vòng magDb 65.537 điểm của irAbErr — cùng hằng số đã dùng ở biquadMagDb/geqFit/harmanIe13, biểu thức hr*hr+hi*hi giữ nguyên. Lab Node vòng thật flat single-realm x2 process: parity fuzz 205.000 điểm (biên 0/-0/subnormal/1e308/±Inf/NaN + mũ 10^-60..10^60) 131.807 giống từng bit, lệch tối đa 2,27e-13 dB, 0 lệch nonfinite; bench ABBA 15 vòng x20 rep phổ FFT thực tế median 1,902x/1,859x thắng 15/15. aeV3 không đổi theo cấu trúc (irAbErr chỉ chạy khi xuất IR/QA, không trên đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
-  for (var k = 0; k <= IRAB_M / 2; k++) magDb[k] = 4.342944819032518 * Math.log(hr[k] * hr[k] + hi[k] * hi[k]);
   var cc = dbBandCoeffs(bandList, fs);
   var sumSq = 0, sumSq16 = 0, cnt = 0, cnt16 = 0;
   var max = 0, max16 = 0, fMax = 0, fMax16 = 0;
@@ -4499,7 +4498,8 @@ function irAbErr(bandList, pre, fs, N, phase, mixA){
     var k0 = Math.floor(x), frac = x - k0;
     if (k0 < 0) k0 = 0;
     if (k0 >= IRAB_M / 2) k0 = IRAB_M / 2 - 1;
-    var ir = magDb[k0] * (1 - frac) + magDb[k0 + 1] * frac;
+    /* (vong tu dong 06:46 2026-12-15 nhom D - AP DUNG v494: irAbErr bo vong magDb 65.537 bin + cap phat Float64Array, tinh on-demand dung 2 bin k0/k0+1 cho moi diem AE.freqs (~481 diem) bang cung bieu thuc 4.342944819032518*Math.log(hr*hr+hi*hi) cua v342 nen ir/rms/max giong tung bit theo cau dung, ke ca f NaN (hr[NaN] undefined -> NaN nhu magDb[NaN]) va k0 kep bien. Lab flat single-realm x2 process: parity 365 ca (3 dang hr/hi gom 0/NaN/Inf/1e308/subnormal + 5 tap freqs + 11 fs gom 0/am/NaN/Inf + fuzz 200) 365/365 giong tung bit ca hai; bench ABBA 15 vong segment magDb+noi suy luoi 481 median fs48000 13,253/12,849x, fs96000 13,344/12,887x thang 15/15 ca hai. aeV3 khong doi theo cau truc (irAbErr chi chay khi xuat IR Roon/QA, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+    var ir = 4.342944819032518 * Math.log(hr[k0] * hr[k0] + hi[k0] * hi[k0]) * (1 - frac) + 4.342944819032518 * Math.log(hr[k0 + 1] * hr[k0 + 1] + hi[k0 + 1] * hi[k0 + 1]) * frac;
     var peq = dbBandDbC(cc, f, fs) + pre + built.gainDb;
     var e = Math.abs(ir - peq);
     sumSq += e * e; cnt++;
