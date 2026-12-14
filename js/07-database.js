@@ -1480,7 +1480,30 @@ function hwSolve(freqs, errDb, W, P){
       var cb = rbjCoeffs(b.type, b.freq, b.gain, b.q, AE_FS);
       var _zero = _anyZero && _rFin && b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf");
       var row = new Array(n);
-      if (_zero){
+      /* (vong tu dong 19:07 nhom A 2026-12-14 - AP DUNG v374: rut gon dai so vong Jm + tot cua lsGainStep/hwSolve - nr=(b0-b2)+c1*(b1+2*b2*c1), ni=s1*(b1+2*b2*c1) (tuong tu mau), bo doc C2/S2 moi diem; guard huu han he so, khong huu han roi ve vong goc; lech muc 3,4e-9 dB, Jm nhanh median 1,05-1,06x.) */
+      var _pb0m2 = cp.b0-cp.b2, _p2b2 = 2*cp.b2, _p1ma2 = 1-cp.a2, _p2a2 = 2*cp.a2;
+      var _bb0m2 = cb.b0-cb.b2, _b2b2 = 2*cb.b2, _b1ma2 = 1-cb.a2, _b2a2 = 2*cb.a2;
+      var _jmFin = isFinite(cp.b0+cp.b1+cp.b2+cp.a1+cp.a2) && isFinite(cb.b0+cb.b1+cb.b2+cb.a1+cb.a2) && isFinite(_pb0m2+_p2b2+_p1ma2+_p2a2) && isFinite(_bb0m2+_b2b2+_b1ma2+_b2a2);
+      if (_jmFin && _zero){
+        for (var k = 0; k < n; k++){
+          var _cw = C1[k], _tb = cp.b1+_p2b2*_cw, _ta = cp.a1+_p2a2*_cw;
+          var nrp = _pb0m2+_cw*_tb, nip = S1[k]*_tb;
+          var drp = _p1ma2+_cw*_ta, dip = S1[k]*_ta;
+          row[k] = Math.log((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip))*4.342944819032518;
+        }
+      } else if (_jmFin){
+        for (var k = 0; k < n; k++){
+          var _cw = C1[k], _sw = S1[k], _tb = cp.b1+_p2b2*_cw, _ta = cp.a1+_p2a2*_cw;
+          var nrp = _pb0m2+_cw*_tb, nip = _sw*_tb;
+          var drp = _p1ma2+_cw*_ta, dip = _sw*_ta;
+          var cvp = Math.log((nrp*nrp+nip*nip)/Math.max(1e-30, drp*drp+dip*dip))*4.342944819032518;
+          var _tb2 = cb.b1+_b2b2*_cw, _ta2 = cb.a1+_b2a2*_cw;
+          var nrb = _bb0m2+_cw*_tb2, nib = _sw*_tb2;
+          var drb = _b1ma2+_cw*_ta2, dib = _sw*_ta2;
+          var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
+          row[k] = cvp - cvb;
+        }
+      } else if (_zero){
         for (var k = 0; k < n; k++){
           var nrp = cp.b0 + cp.b1*C1[k] + cp.b2*C2[k], nip = cp.b1*S1[k] + cp.b2*S2[k];
           var drp = 1 + cp.a1*C1[k] + cp.a2*C2[k], dip = cp.a1*S1[k] + cp.a2*S2[k];
@@ -1574,10 +1597,20 @@ function hwSolve(freqs, errDb, W, P){
     for (var ti = 0; ti < m; ti++){
       var bt = bands[ti];
       var ct = rbjCoeffs(bt.type, bt.freq, bt.gain, bt.q, AE_FS);
-      for (var tk = 0; tk < n; tk++){
-        var tnr = ct.b0 + ct.b1*C1[tk] + ct.b2*C2[tk], tni = ct.b1*S1[tk] + ct.b2*S2[tk];
-        var tdr = 1 + ct.a1*C1[tk] + ct.a2*C2[tk], tdi = ct.a1*S1[tk] + ct.a2*S2[tk];
-        tot[tk] += Math.log((tnr*tnr+tni*tni)/Math.max(1e-30, tdr*tdr+tdi*tdi))*4.342944819032518;
+      var _tb0m2 = ct.b0-ct.b2, _t2b2 = 2*ct.b2, _t1ma2 = 1-ct.a2, _t2a2 = 2*ct.a2;
+      if (isFinite(ct.b0+ct.b1+ct.b2+ct.a1+ct.a2) && isFinite(_tb0m2+_t2b2+_t1ma2+_t2a2)){
+        for (var tk = 0; tk < n; tk++){
+          var _tcw = C1[tk], _ttb = ct.b1+_t2b2*_tcw, _tta = ct.a1+_t2a2*_tcw;
+          var tnr = _tb0m2+_tcw*_ttb, tni = S1[tk]*_ttb;
+          var tdr = _t1ma2+_tcw*_tta, tdi = S1[tk]*_tta;
+          tot[tk] += Math.log((tnr*tnr+tni*tni)/Math.max(1e-30, tdr*tdr+tdi*tdi))*4.342944819032518;
+        }
+      } else {
+        for (var tk = 0; tk < n; tk++){
+          var tnr = ct.b0 + ct.b1*C1[tk] + ct.b2*C2[tk], tni = ct.b1*S1[tk] + ct.b2*S2[tk];
+          var tdr = 1 + ct.a1*C1[tk] + ct.a2*C2[tk], tdi = ct.a1*S1[tk] + ct.a2*S2[tk];
+          tot[tk] += Math.log((tnr*tnr+tni*tni)/Math.max(1e-30, tdr*tdr+tdi*tdi))*4.342944819032518;
+        }
       }
     }
     return changed;
