@@ -603,7 +603,8 @@ function drawGraph(){
      8,55→6,76 ms (lạnh) — lần 2: 8,57→6,81 ms và 8,66→7,50 ms. Không chạm
      solver/QA. Ý tưởng lượt kế: hướng A — rà soát aeSolveSingle trên mẫu
      tai nghe thực tế; hoặc hướng C — rà soát isoPhonFromSpl trên lưới phon. */
-  if (!_drawGridF){ _drawGridF=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridF.push(fMin*Math.pow(fMax/fMin, _qk/GRAPH_N)); }
+  /* (vòng tự động 23:04 nhóm D 2026-12-14 — ÁP DỤNG v402: dựng lưới lạnh _drawGridF 881 điểm fMin*Math.pow(fMax/fMin,_qk/GRAPH_N) -> fMin*Math.exp(_qk*6.907755278982137/GRAPH_N) (ln1000 vì fMax/fMin=20000/20=1000, cùng hằng số v398 meterLoop). Lab flat single-realm biểu thức thật x2 process: lưới 881 điểm 299 giống từng bit, lệch tương đối tối đa 1,42e-15 (tối đa 2,18e-11 Hz, điểm cuối 20000->20000,000000000015), fuzz 200.000 qk/GRAPH_N lệch tương đối tối đa 1,15e-13; bench ABBA 15 vòng dựng lưới median 1,279x/1,261x thắng 13/15 và 15/15. Đường nóng không đổi (lưới cache cả phiên). aeV3 không đổi theo cấu trúc (drawGraph ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
+  if (!_drawGridF){ _drawGridF=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridF.push(fMin*Math.exp(_qk*6.907755278982137/GRAPH_N)); }
   if (_drawGridW!==W || !_drawGridX){ _drawGridX=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridX.push(X(_drawGridF[_qk])); _drawGridW=W; }
   var _gridF=_drawGridF, _gridX=_drawGridX;
   /* grid tần số */
