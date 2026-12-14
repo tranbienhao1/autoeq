@@ -1,3 +1,4 @@
+/* vòng tự động 17:24 nhóm C (2026-12-14) — ÁP DỤNG v365: hrtfConvolve out.fill(0) thay vòng điền 0 + unroll x4 vòng trong (đuôi lẻ giữ nguyên, thứ tự cộng i ngoài/j trong từng phần tử giữ nguyên nên giống từng bit); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 808/808 Object.is (typed/array, NaN/±Inf/-0/subnormal/chuỗi/null/mảng, rỗng/null), bench ABBA 15 vòng median 4096x256 1,291-1,430x, 1024x512 1,551-1,553x, 48000x64 1,156-1,216x, thắng 11-15/15. aeV3 không đổi theo cấu trúc (hrtfConvolve ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 16:43 nhóm C (2026-12-14) — ÁP DỤNG v361: hrtfPeakScale unroll x4 + bỏ isFinite (NaN>pk false, +Inf loại bởi v!==Infinity) giống từng bit; parity 4000/4000, bench median 1,235–1,735× (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:42 nhóm C (2026-12-14) — ÁP DỤNG v354: pearson unroll x4 hai vòng, giữ thứ tự cộng từng accumulator nên giống từng bit; parity 3000/3000, bench median 1,659–2,041× (n=49..8192, 2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:24 nhóm C (2026-12-14) — ÁP DỤNG v350: hrtfResample cửa sổ Blackman dựng kernel cả hai nhánh ratio>1/ratio<1: cos(2πt)=2cos²(πt)-1 nên 0.42+0.5cos(πt)+0.08cos(2πt)=0.34+0.5c+0.16c² với c=cos(πt), bỏ 1 Math.cos/tap kernel. Lab Node hàm thật trích verbatim flat single-realm 2 process: parity 388150 mẫu (14 cặp rate x len 1-4096 x fuzz/NaN/Inf/-0) lệch tối đa 6,66e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng: 48k->44.1k len512 nhanh median 1,273/1,314x thắng 14/15, 44.1k->48k 1,234/1,250x thắng 13-15/15, 48k->22.05k 1,246x, đối chứng tỉ lệ nguyên 96k->48k ~1,00x (kernel cache frac lặp). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
@@ -7305,11 +7306,12 @@ function hrtfConvolve(mono, h){
   if (!m.length || !hh.length) return [];
   var hc = new Array(hh.length);
   for (j = 0; j < hh.length; j++) hc[j] = isFinite(hh[j]) ? hh[j] : 0;
-  var out = new Array(m.length + hh.length - 1);
-  for (i = 0; i < out.length; i++) out[i] = 0;
+  var out = new Array(m.length + hh.length - 1); out.fill(0);
+  var hn = hh.length, hn4 = hn - (hn % 4);
   for (i = 0; i < m.length; i++){
     a = isFinite(m[i]) ? m[i] : 0; if (a === 0) continue;
-    for (j = 0; j < hh.length; j++){ b = hc[j]; out[i + j] += a * b; }
+    for (j = 0; j < hn4; j += 4){ out[i+j] += a*hc[j]; out[i+j+1] += a*hc[j+1]; out[i+j+2] += a*hc[j+2]; out[i+j+3] += a*hc[j+3]; }
+    for (; j < hn; j++){ b = hc[j]; out[i + j] += a * b; }
   }
   return out;
 }
