@@ -1,3 +1,4 @@
+/* vòng tự động 00:42 nhóm C (2026-12-15) — ÁP DỤNG v433: upErbWidthOct + upErbWidthOct3 Math.log2(hi/lo) -> Math.log(hi/lo)*1.4426950408889634 (1/ln2), cả 2 bản trùng; parity 454.021 ca (337.878 giống từng bit, lệch tối đa 2,22e-16 oct, 0 mismatch phi hữu hạn), bench ABBA 15 vòng median 1,050x/1,042x thắng 14/15 và 13/15 (lab run_20261215_0042_C). aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 00:18 nhóm C (2026-12-15) — ÁP DỤNG v425: trung bình năng lượng upAverageRunsFast + upAverageRuns Math.pow(10,v/10) -> Math.exp(v*0.23025850929940458) (ln10/10) và 10*Math.log10(x) -> 4.3429448190325175*Math.log(x) (10/ln10), cả 2 khối trùng gồm nhánh chống tràn; parity 250.019 ca (102.809 giống từng bit, lệch tối đa 1,36e-12 dB ở miền cực đoan ±4000 dB, 0 mismatch phi hữu hạn), bench ABBA 15 vòng ×2 process median 1,275x/1,271x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 00:05 nhóm C (2026-12-15) — ÁP DỤNG v421: upAnalogPeakingMagDb Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) và 10*Math.log10(mag2) -> 4.3429448190325175*Math.log(mag2) (10/ln10); parity 223.058 ca (38.897 giống từng bit, lệch tối đa 7,11e-15 dB, 0 mismatch phi hữu hạn, cực đoan 15/15), bench ABBA 15 vòng ×2 process median 1,209x/1,308x thắng 13-14/15. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 23:39 nhóm C (2026-12-14) — ÁP DỤNG v413: lưới knots 25 điểm harmanIe13RegisterTarget 20*Math.pow(1000,i/24) -> 20*Math.exp(i*0.28782313662425568) (ln1000/24); parity 25 điểm 7 giống từng bit, lệch tương đối tối đa 1,21e-15 (1,82e-11 Hz), knots làm tròn 0,1 Hz giống 25/25, fuzz 200.000 lệch tối đa 2,53e-15, 0 mismatch phi hữu hạn, bench ABBA x2 process median 1,369x/1,358x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc. */
@@ -53,7 +54,7 @@ function upInterp(pts, f){
 function upErbHz(f){ return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct(f){
   var e = upErbHz(f), lo = Math.max(10, f - e / 2), hi = f + e / 2;
-  return Math.log2(hi / lo);
+  return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upSmoothWidth(vals, freqs, widthFn){
   var n = vals.length, out = new Array(n), i, j;
@@ -816,7 +817,7 @@ function up3Clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 function upErbHz3(f){ return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
   var e = upErbHz3(f), lo = Math.max(10, f - e / 2), hi = f + e / 2;
-  return Math.log2(hi / lo);
+  return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upNormalizeRig(raw){
   var s = String(raw || "").toLowerCase();
