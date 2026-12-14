@@ -1,3 +1,4 @@
+/* vòng tự động 08:24 2026-12-14, nhóm A (v308): aeCfMetrics tính _ee=e*e một lần cho s0/s3 (trước đây e*e tính lại ở mỗi nhánh dải tần; ss2 giữ nguyên biểu thức w*e*e từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới — parity Worker giữ nguyên). Lab hidden_files/run_20261214_0824_A/: parity 529/529, ABBA paired-median 15 vòng nhanh ~1,02-1,03x. */
 /* vòng tự động 06:43 2026-12-14, nhóm A (v297): aeTotalCurve bỏ bandList.forEach(closure) — vòng for theo chỉ số, bỏ lỗ thưa bằng kiểm tra _bi in bandList như forEach, cache _n=freqs.length cho mọi vòng/cache lượng giác; biểu thức biquad/log10 và thứ tự cộng tot giữ nguyên từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới (parity Worker giữ nguyên). Lab hidden_files/run_20261214_0638_A/: parity 906/906 x2 process, ABBA paired-median 15 vòng min-of-3 nhanh 1,088–1,131x. */
 /* vòng tự động 05:55 2026-12-14, nhóm A (v290): aeComputeFinish bỏ err.map(closure) — tiền cấp phát errAfterArr + vòng for ghi chỉ số, lỗ thưa err bỏ qua như .map, cùng toán hạng nên giống từng bit. Lab hidden_files/run_20261214_0555_A/: parity 600/600, ABBA paired-median 15 vòng x3 process nhanh 1,6356/1,5414/1,6002x (toàn hàm, stub aeRms/aeTotalCurve). */
 /* vòng tự động 05:30 2026-12-14, nhóm A (v286): aeSmooth bỏ c++ trong vòng trong (đếm cửa sổ bằng b-a+1, guard b>=a giữ ca cửa sổ rỗng/NaN cho s/0 như cũ; nhánh fallback cache _a2/_b2) — thứ tự cộng s giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0530_A/: parity 767/767, ABBA paired-median 15 vòng x2 process nhanh 1,00–1,13x. */
@@ -5159,10 +5160,10 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
 function aeCfMetrics(err, total, W, fr){
   var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
   for (var i=0;i<err.length;i++){
-    var e = err[i]-total[i], f = fr[i];
-    if (f>=20 && f<=10000){ s0+=e*e; c0++; }
+    var e = err[i]-total[i], f = fr[i], _ee = e*e;
+    if (f>=20 && f<=10000){ s0+=_ee; c0++; }
     var w = W[i]; ss2+=w*e*e; sw2+=w;
-    if (f>=10000 && f<=20000){ s3+=e*e; c3++; }
+    if (f>=10000 && f<=20000){ s3+=_ee; c3++; }
   }
   return { m0: c0?Math.sqrt(s0/c0):0, m2: sw2?Math.sqrt(ss2/sw2):0, m3: c3?Math.sqrt(s3/c3):0 };
 }
