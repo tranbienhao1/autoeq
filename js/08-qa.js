@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 08-qa.js (nguon: khoi script L20089, L20485 cua ban 1 file) */
+/* (vòng tự động 15:04 2026-12-14, nhóm B — ÁP DỤNG v347): qaPhaseGdData vòng unwrap+GD tiền tính gdInv[k]=1000/(dw[k]*fs) lazy một lần/grid + rolling phU[k-2], bỏ 2 phép chia/điểm; fs không hữu hạn/dương rơi về vòng gốc nguyên vẹn. Lab hidden_files/run_20261214_1504_B/lab/lab.js: parity phU giống từng bit 964.000/964.000 điểm fuzz (gồm NaN/±Inf/-0/nhảy >π), gdMs lệch tối đa 1,78e-15 ms (tương đối 4,4e-16); bench ABBA 15 vòng ×2 process median 1,089/1,096× thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (qaPhaseGdData không trên đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 11:04 2026-12-14, nhóm B — ÁP DỤNG v336): rút gọn đại số vòng pha cache-miss qaPhaseGdData (nr=(b0-b2)+cw*(b1+2b2*cw), ni=-sw*(b1+2b2*cw), tương tự mẫu; fallback vòng gốc khi hệ số không hữu hạn). Lab hidden_files/run_20261214_1104_B/lab/: parity RBJ 8 họ ×20.000 cấu hình ×241 điểm lệch pha tối đa 1,21e-9 rad, biên fallback giống từng bit; bench ABBA 15 vòng ×2 process 10/20/31 band median 1,027–1,119×. aeV3 không đổi theo cấu trúc (qaPhaseGdData không trên đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 05:01 2026-12-14, nhóm B — ÁP DỤNG v283): qaPhaseGdData bỏ vòng điền 0 cho raw — pArr đầu tiên sao chép raw[k]=pArr[k]+0 (giữ nguyên -0→+0, NaN/undefined→NaN như 0+pArr[k] cũ), các pArr sau cộng dồn như cũ, không có coeff nào thì điền 0 như cũ (_rawInit). Lab hidden_files/run_20261214_0501_B/: parity 386/386 + biên 5/5 giống từng bit, nhanh cached n10 1,032–1,037x, n20 1,014–1,016x, n31 1,008–1,019x (ABBA paired-median 15 vòng x3 process). Ứng viên bác cùng lượt: raw Float64Array 0,86–0,97x, sao chép nhánh _v===0?0:_v ~0,99x. */
 /* (vong tu dong 07:53, huong B: thu hep guard gain-0 trong qaCoeffsFor chi con 3 ho peaking/lowshelf/highshelf — band Roon-swapped notch/lowpass/highpass/bandpass/allpass gain 0 nay di qua rbjCoeffs trong chuoi QA ngoai tuyen (qaCascade/qaThdN/qaChain/IR); duong peak/shelf gain 0 + fixture QA giu nguyen bit-identical.) */
@@ -152,6 +153,28 @@ function qaPhaseGdData(fs){
   phU[0] = raw[0];
   if (N === 0){
     gd[0] = -(phU[0] - phU[0])/grid.dw[0]/fs*1000;
+  } else if (fs > 0 && isFinite(fs)){
+    /* vong tu dong 15:04 2026-12-14 nhom B (v347): tien tinh nghich dao gdInv[k]=1000/(dw[k]*fs)
+       mot lan/grid (lazy, phu ca grid do qaGdMaxLowOnly tao) + rolling phU[k-2]; bo 2 phep chia/diem.
+       phU giong tung bit, gdMs lech toi da 1,78e-15 ms (lab run_20261214_1504_B). fs la roi ve vong goc duoi. */
+    var _inv = grid.gdInv;
+    if (!_inv){
+      _inv = new Float64Array(N + 1);
+      for (k = 0; k <= N; k++) _inv[k] = 1000/(grid.dw[k]*fs);
+      grid.gdInv = _inv;
+    }
+    var _prevRaw = raw[0], _phM2 = phU[0], _phM1 = phU[0];
+    for (k = 1; k <= N; k++){
+      var _rk = raw[k];
+      var d = _rk - _prevRaw;
+      if (d > Math.PI) off -= 2*Math.PI; else if (d < -Math.PI) off += 2*Math.PI;
+      var _phk = _rk + off;
+      phU[k] = _phk;
+      gd[k-1] = -(_phk - _phM2)*_inv[k-1];
+      _phM2 = _phM1; _phM1 = _phk;
+      _prevRaw = _rk;
+    }
+    gd[N] = -(phU[N] - phU[N-1])*_inv[N];
   } else {
     var _prevRaw = raw[0];
     for (k = 1; k <= N; k++){
