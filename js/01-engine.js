@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 23:10 2026-12-14, nhóm B — ÁP DỤNG v404): specBandCenters dựng lạnh 239 tâm RTA 1/24-octave 1000*Math.pow(2,k/24) -> 1000*Math.exp(k*ln2/24). Lab flat single-realm x3 process (hidden_files/run_20261214_2310_B/lab/lab.js): parity 239/239 tâm (98 giống từng bit, lệch tương đối tối đa 7,43e-16, tối đa 1,46e-11 Hz, biên lọc 20-20000 Hz không đổi) + fuzz 200.000 lệch tương đối tối đa 1,11e-14, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lạnh median 1,495/1,504/1,503x thắng 15/15 cả ba. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (specBandCenters ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 22:58 2026-12-14, nhóm B — ÁP DỤNG v400): tần số fixture wasmSelfCheck/wasmBenchmark 31*Math.pow(2,i/3) -> 31*Math.exp(i*ln2/3). Lab flat single-realm x2 process (hidden_files/run_20261214_2258_B/lab/lab.js): parity 400.037 ca (20 fixture thật 7 giống từng bit, lệch tương đối tối đa 5,46e-16; biên + fuzz 400.000 lệch tối đa 4,27e-15), 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng 20 freq median 1,470/1,509x thắng 12/15 và 14/15. aeV3 không đổi theo cấu trúc (fixture tự kiểm ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 21:24, nhóm B — ÁP DỤNG v388): dựng GRID_FREQ_CACHE trong gridTotalDb (cả 2 chỗ fallback + psycho) 20*Math.pow(1000,k/N) -> 20*Math.exp(k*ln1000/N), hệ số tính một lần; N=0 giữ NaN (0*Inf). Lab flat single-realm x2 process: parity 14.801 điểm (N 0..10000) 4.621 giống từng bit, lệch tương đối tối đa 1,62e-15, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng cache lạnh median N240 1,429/1,413x, N880 1,489/1,503x, N960 1,483/1,536x. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). */
 /* (vòng tự động 19:57, nhóm B — ÁP DỤNG v383): fft() tách giai đoạn len=16 (8 twiddle truy hồi gốc, giống từng bit), parity 200.396/200.396, paired median 1,013–1,032x n256–32768. Chi tiết tại fft(). */
@@ -2879,7 +2880,7 @@ function specBandCenters(){
   if (_specCenters) return _specCenters;
   var out=[];
   for (var k=-135;k<=103;k++){
-    var f=1000*Math.pow(2, k/24);
+    var f=1000*Math.exp(k*0.028881132523331052); /* vong tu dong 23:10 nhom B: pow(2,k/24)->exp(k*ln2/24) */
     if (f>=20 && f<=20000) out.push(f);
   }
   _specCenters=Object.freeze(out);
