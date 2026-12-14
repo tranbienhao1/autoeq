@@ -1,3 +1,4 @@
+/* vòng tự động 07:28 nhóm C (2026-12-14) — ÁP DỤNG v302: hrtfSelectDirection chặn trên _ss+|_cc| <= bestC bỏ Math.cos cho hướng không thể thắng; lưới 1800 hướng nhanh 1,44–1,70×, parity 1398/1398 giống từng bit. Chi tiết ở comment trong hrtfSelectDirection. */
 /* vòng tự động 07:02 nhóm C (2026-12-14) — ÁP DỤNG v299: isoCompDb gộp fi/ft dùng chung cho listen/ref, bỏ 1 lần tìm nhị phân + 1 Math.log mỗi lần gọi; nhanh 1,416–1,424×, parity 938372/938372 giống từng bit. Chi tiết ở comment trong isoCompDb. */
 /* vòng tự động 06:06 nhóm C (2026-12-14) — ÁP DỤNG v292: loudFitError phẳng hoá hệ số cs của section gains[k]!==0 thành 5 mảng số song song _aB0.._aA2 một lần trước vòng 49 điểm, nội tuyến biểu thức loudRespDbT (cùng toán hạng/thứ tự nhân pr, kẹp 1e-18/1e-24, pr===1→0) thay 49 lần gọi hàm + đọc object/gains mỗi điểm. Lab hàm thật flat single-realm: parity 398/398 giống từng bit (Object.is rms/max/maxf + lỗi), ABBA 15 vòng×20000: full 1,612/1,620×, full45 1,565/1,589× thắng 15/15, zero 1,010/1,020×. Biến thể cache Math.abs(e) bác (V8 CSE, ~1,000×). */
 /* Web AutoEQ split module: 04-psychoacoustics.js (nguon: khoi script L9016 cua ban 1 file) */
@@ -6520,9 +6521,26 @@ function hrtfSelectDirection(dirs, az, el){
         if (_dir && (typeof _dir === "object" || typeof _dir === "function")) HRTF_EL_TRIG.set(_dir, { el: _dir.elevation, s: _se, c: _coe });
       }
     }
+    /* (vòng tự động 07:28 ngày 2026-12-14, nhóm C — ÁP DỤNG v302): chặn trên
+       cos trong hrtfSelectDirection — c = s1*_se + c1*_coe*cos(az-azimuth)
+       luôn <= _ss + |_cc| (cos <= 1, làm tròn IEEE đơn điệu theo toán hạng
+       nên chặn trên đúng cả ở mức bit); nếu chặn trên <= bestC thì hướng
+       này không thể vào nhánh c > bestC nên bỏ qua Math.cos/atan2. _ss/_cc
+       dùng lại đúng hai tích của biểu thức c cũ. Lab Node hàm thật trích
+       verbatim, flat single-realm không vm/eval, 3 process: parity
+       1398/1398 giống từng bit (Object.is index/dist + đồng nhất dir + lỗi;
+       lưới el/az-major 1800/684/180/3 hướng, az/el biên/NaN/+-Inf/1e308,
+       fuzz 300 bộ, mutation elevation/azimuth/thay phần tử/push/pop);
+       ABBA paired-median 15 vòng: el-major1800 1,637/1,668/1,701x,
+       az-major1800 1,435/1,469/1,445x, 684 hướng 1,517/1,534/1,529x,
+       cực 1,347-1,357x, vòng el=0 1,032-1,036x, 3 hướng 1,012-1,019x,
+       acc khớp tuyệt đối. Không chạm solver/WASM/FIR; aeV3 không đổi theo
+       cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
+    var _ss = s1 * _se, _cc = c1 * _coe;
+    if (_ss + Math.abs(_cc) <= bestC) continue;
     var _da = (az - _dir.azimuth) * r;
     var _cosD = Math.cos(_da); /* (vòng tự động 19:24, hướng C — ÁP DỤNG, vá code): hoist góc lệch _da=(az-_dir.azimuth)*r MỘT lần mỗi hướng trong hrtfSelectDirection — trước đây biểu thức (az-_dir.azimuth)*r tính 2 lần mỗi hướng cải thiện (cos cho c, sin cho _sinD trong nhánh atan2) dù cùng toán hạng; nay tính một lần vào _da rồi dùng chung cho Math.cos và Math.sin — cùng double, cùng thứ tự nên kết quả GIỐNG TỪNG BIT theo cấu trúc. Khác hướng đã áp 00:54 (atan2 thay acos, không đổi biểu thức góc) — lượt này chỉ bỏ phép trừ/nhân lặp lại. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261126_1924_C/lab/, 2 lần bench độc lập): parity 1500/1500 GIỐNG TỪNG BIT (Object.is trên index/dist + đồng nhất dir + loại lỗi; gồm lưới M=1/2/5/27/100/1000 × az/el biên/NaN/±Infinity/±0/1e308, mutation elevation/thay phần tử/push/pop, mảng đặc biệt null/rỗng/nguyên thủy/chuỗi số, 600 fuzz); tốc độ paired-median xen kẽ 15 vòng: lần 1 W1 M1000 1,0553x (14/15), W2 M27 1,0372x (14/15); lần 2 W1 1,0416x (14/15), W2 1,0267x (13/15), W3 M100 1,0388x (14/15), W4 far M1000 1,0435x (15/15) — cải thiện ổn định mọi workload cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
-    var c = s1 * _se + c1 * _coe * _cosD;
+    var c = _ss + _cc * _cosD;
     if (c > 1) c = 1; if (c < -1) c = -1;
     if (c > bestC){
       var _sinD = Math.sin(_da);
