@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 10:57, nhóm D — ÁP DỤNG v334): làm phẳng lists bin→band RTA thành flat Int32Array + starts Int32Array(nbins+1) trong specBinBands (giữ lists cho tương thích) + biên lo/hi bỏ đuôi bin rỗng; vòng bin RTA của specDraw đọc flat[starts[j]..starts[j+1]) thay mảng-của-mảng lists[j], thứ tự cộng dồn bin tăng dần/band giữ nguyên nên sums/cnts giống từng bit. Lab Node hàm thật trích verbatim flat single-realm, mock canvas/analyser, 3 cặp process old/new: parity hash fillRect+fillStyle giống hệt 3485c2c3 (90 khung, 5 combo fft/fs × 6 fixture gồm NaN/±Inf/-200/+50, 21.600 rect, 1.325 cặp bin-band); bench khung RTA fixture nhạc median 15 vòng ×10.000 khung: old 0,02936/0,02913/0,02909 → new 0,02851/0,02838/0,02847 ms/khung (1,030/1,026/1,022×). Giới hạn: mock canvas no-op, lợi ích thực nhỏ hơn vì lệnh canvas thật chiếm phần lớn khung. aeV3 không đổi theo cấu trúc. */
 /* (vòng tự động 10:45, nhóm B — ÁP DỤNG v332): rbjCoeffs A=10^(gainDb/40) tính bằng Math.exp(gainDb*ln(10)/40) thay Math.pow(10,gainDb/40) ở cả 2 nhánh peaking/shelf — gainDb đã kẹp ±30 dB trước đó nên đối số exp bị chặn ±1,727, không tràn; lab Node hàm thật trích verbatim flat single-realm: parity 82.284 ca (fuzz 60.000 × 8 họ + cực đoan NaN/±Inf/1e308/subnormal/slopeS) lệch hệ số tối đa 7,1e-14, 73.553 giống từng bit, 0 lệch NaN; bench ABBA 15 vòng ×2 process toàn hàm peaking/shelf nhanh 1,215/1,176× thắng 14/15, cả 8 họ 1,061/1,028×. Ứng viên qaPhaseGdData rút gọn đại số cùng lượt chỉ 1,042× cô lập (atan2 chiếm ưu thế), để dành. */
 /* (vòng tự động 10:16, nhóm B — ÁP DỤNG v328): wasmBandMagDbArray vòng vá f64 <100 Hz rút gọn đại số nr/ni/dr/di, bỏ cw2/sw2 + 4 phép nhân/điểm, guard isFinite rơi về vòng gốc (cùng mẫu wasmJsArray v316/biquadMagDb v324); parity 944.729 điểm lệch tối đa 1,48e-6 dB, vòng vá cô lập nhanh 1,089–1,092× thắng 15/15 (2 process). */
 /* (vòng tự động 09:58, nhóm B — ÁP DỤNG v324): biquadMagDb rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 + 4 phép nhân/lần gọi, không guard (guard làm mất inline, chậm 0,79–0,84× trong lab; hệ số rbjCoeffs hữu hạn/bị chặn); parity fuzz 240.000 điểm lệch tối đa 4,3e-6 dB, nhanh 1,05–1,07× (3 process). */
@@ -2964,7 +2965,18 @@ function specBinBands(fftSize, sampleRate, nbins){
     if (i1<rg[0]) continue;
     for (var j=rg[0];j<=i1;j++) lists[j].push(i);
   }
-  m = { lists:lists, nb:nbins, sums:new Float64Array(ranges.length), cnts:new Uint16Array(ranges.length) };
+  var _tot=0;
+  for (var j=0;j<nbins;j++) _tot+=lists[j].length;
+  var _flat=new Int32Array(_tot), _starts=new Int32Array(nbins+1), _fp=0;
+  for (var j=0;j<nbins;j++){
+    _starts[j]=_fp;
+    var _lj=lists[j];
+    for (var q=0;q<_lj.length;q++) _flat[_fp++]=_lj[q];
+  }
+  _starts[nbins]=_fp;
+  var _lo=0; while (_lo<nbins && _starts[_lo]===_starts[_lo+1]) _lo++;
+  var _hi=nbins; while (_hi>_lo && _starts[_hi-1]===_starts[_hi]) _hi--;
+  m = { lists:lists, flat:_flat, starts:_starts, lo:_lo, hi:_hi, nb:nbins, sums:new Float64Array(ranges.length), cnts:new Uint16Array(ranges.length) };
   _specBinBands[k]=m;
   return m;
 }
@@ -3060,7 +3072,7 @@ function specDraw(){
           var centers=specBandCenters(), bw=W/centers.length, fillLut=specFillLut();
           var powLut=specPowLut();
           var bb=specBinBands(analyser.fftSize, (displayFs||48000), fd.length);
-          var sums=bb.sums, cnts=bb.cnts, lists=bb.lists;
+          var sums=bb.sums, cnts=bb.cnts, flat=bb.flat, starts=bb.starts;
           sums.fill(0); cnts.fill(0);
 /* --- Mở rộng 2026-11-09 (vòng tự động 21:19, hướng D): bỏ qua bin FFT rỗng
    trong vòng bin RTA của specDraw — ÁP DỤNG, có cải thiện. Chẩn đoán: band RTA
@@ -3084,15 +3096,15 @@ function specDraw(){
    solver, WASM, FIR hay QA. Ý tưởng lượt kế: hướng D — đo measureFps trên phổ
    thật (ý tưởng treo từ 20:30/20:57); hoặc hướng A — rà soát aeSolveSingle trên
    tai nghe thực tế trong DB (ý tưởng từ 18:56). --- */
-          for (var j=0;j<bb.nb;j++){
-            var lst=lists[j];
-            if (!lst.length) continue;
+          for (var j=bb.lo;j<bb.hi;j++){
+            var _s0=starts[j], _s1=starts[j+1];
+            if (_s0===_s1) continue;
             var pv=fd[j];
             if (!isFinite(pv)) continue;
             var qi=((pv+120)*20+0.5)|0;
             if (qi<0) qi=0; else if (qi>4000) qi=4000;
             var pw=powLut[qi];
-            for (var q=0;q<lst.length;q++){ var bi=lst[q]; sums[bi]+=pw; cnts[bi]++; }
+            for (var q=_s0;q<_s1;q++){ var bi=flat[q]; sums[bi]+=pw; cnts[bi]++; }
           }
 /* --- Mở rộng 2026-11-09 (vòng tự động 18:56, hướng D): đo LẠI biến thể A (Math.log thay log10 trong
    vòng band RTA) sau vá 18:51 — BỊ BÁC, KHÔNG ÁP VÁ CODE. Ứng viên: db=Math.log(sums[i]/cnts[i])*4.3429448190325175
