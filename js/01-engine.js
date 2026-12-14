@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 10:16, nhóm B — ÁP DỤNG v328): wasmBandMagDbArray vòng vá f64 <100 Hz rút gọn đại số nr/ni/dr/di, bỏ cw2/sw2 + 4 phép nhân/điểm, guard isFinite rơi về vòng gốc (cùng mẫu wasmJsArray v316/biquadMagDb v324); parity 944.729 điểm lệch tối đa 1,48e-6 dB, vòng vá cô lập nhanh 1,089–1,092× thắng 15/15 (2 process). */
 /* (vòng tự động 09:58, nhóm B — ÁP DỤNG v324): biquadMagDb rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 + 4 phép nhân/lần gọi, không guard (guard làm mất inline, chậm 0,79–0,84× trong lab; hệ số rbjCoeffs hữu hạn/bị chặn); parity fuzz 240.000 điểm lệch tối đa 4,3e-6 dB, nhanh 1,05–1,07× (3 process). */
 /* (vòng tự động 09:36, nhóm B — ÁP DỤNG v320): buildFirTaps rút gọn đại số nr/ni/dr/di trong vòng bin×band+psycho ((b0-b2)+cw*(b1+2*b2*cw) v.v., tiền tính actBm2/act2B2/act1mA2/act2A2 + psy*), bỏ cw2/sw2 mỗi bin; guard _firFin hệ số không hữu hạn rơi về vòng gốc nguyên vẹn; parity 246/246, lệch taps tối đa 1,2e-10, nhanh g10 ~1,02×/g20+psy ~1,03×/g31 ~1,05× (3 cặp process), flat ~1,00×. */
 /* (vòng tự động 09:09, nhóm B — ÁP DỤNG v316): wasmJsArray rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 mỗi điểm, guard hệ số hữu hạn rơi về vòng gốc; lệch tối đa 1,7e-8 dB/660.750 điểm, nhanh 1,04–1,10× (3 process). */
@@ -563,12 +564,24 @@ function wasmBandMagDbArray(cc, N, fs){
             if (_K > N) _K = N;
             var _t = wasmTrigF64(N, fs);
             var _tcos = _t.cos, _tsin = _t.sin;
-            for (var _k = 0; _k <= _K; _k++){
-              var _cw = _tcos[_k], _sw = _tsin[_k];
-              var _cw2 = 2 * _cw * _cw - 1, _sw2 = 2 * _sw * _cw;
-              var _nr = _b0 + _b1 * _cw + _b2 * _cw2, _ni = -(_b1 * _sw + _b2 * _sw2);
-              var _dr = 1 + _a1 * _cw + _a2 * _cw2, _di = -(_a1 * _sw + _a2 * _sw2);
-              a[_k] = 4.3429448190325175 * Math.log(Math.max(1e-18, (_nr * _nr + _ni * _ni) / Math.max(1e-24, (_dr * _dr + _di * _di))));
+            /* (vòng tự động 10:16, nhóm B — ÁP DỤNG v328): rút gọn đại số nr/ni/dr/di trong vòng vá f64 <100 Hz của wasmBandMagDbArray — nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-sw*(b1+2*b2*cw) (tương tự mẫu số), bỏ cw2/sw2 + 4 phép nhân/điểm; hệ số không hữu hạn/tràn tổng rơi về vòng gốc nguyên vẹn (cùng mẫu wasmJsArray v316). Lab Node hàm thật trích verbatim, flat single-realm: parity 944.729 điểm lệch tối đa 1,48e-6 dB (tại -70,4 dB), vòng vá cô lập nhanh 1,089–1,092x thắng 15/15 (2 process), toàn hàm 1,01–1,05x median. Ứng viên atan2 đơn trong qaPhaseGdData cùng lượt bị bác (đổi ngữ nghĩa unwrap khi Δφ/bước > π, lệch bội 2π cả RBJ Q cao). */
+            if (isFinite(_b0 + _b1 + _b2 + _a1 + _a2)){
+              var _b0m2 = _b0 - _b2, _2b2 = 2 * _b2, _1ma2 = 1 - _a2, _2a2 = 2 * _a2;
+              for (var _k = 0; _k <= _K; _k++){
+                var _cw = _tcos[_k], _sw = _tsin[_k];
+                var _tb = _b1 + _2b2 * _cw, _ta = _a1 + _2a2 * _cw;
+                var _nr = _b0m2 + _cw * _tb, _ni = -(_sw * _tb);
+                var _dr = _1ma2 + _cw * _ta, _di = -(_sw * _ta);
+                a[_k] = 4.3429448190325175 * Math.log(Math.max(1e-18, (_nr * _nr + _ni * _ni) / Math.max(1e-24, (_dr * _dr + _di * _di))));
+              }
+            } else {
+              for (var _k = 0; _k <= _K; _k++){
+                var _cw = _tcos[_k], _sw = _tsin[_k];
+                var _cw2 = 2 * _cw * _cw - 1, _sw2 = 2 * _sw * _cw;
+                var _nr = _b0 + _b1 * _cw + _b2 * _cw2, _ni = -(_b1 * _sw + _b2 * _sw2);
+                var _dr = 1 + _a1 * _cw + _a2 * _cw2, _di = -(_a1 * _sw + _a2 * _sw2);
+                a[_k] = 4.3429448190325175 * Math.log(Math.max(1e-18, (_nr * _nr + _ni * _ni) / Math.max(1e-24, (_dr * _dr + _di * _di))));
+              }
             }
           }
           return a;
