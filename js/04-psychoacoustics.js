@@ -1,3 +1,4 @@
+/* vòng tự động 08:54 nhóm C (2026-12-14) — ÁP DỤNG v313: isoCompDb inline isoSplIdxX cho fi/fi+1 x listen/ref, gộp _Xml/_Xmr dùng chung; parity 322379/322379 giống từng bit, nhanh 1,11-1,12x nội suy / 1,17x lưới ISO. Chi tiết ở comment trong isoCompDb. */
 /* vòng tự động 08:33 nhóm C (2026-12-14) — ÁP DỤNG v309: isoSpl inline isoSplIdxX cho hai đầu nội suy fi/fi+1, gộp _Xm=Math.pow(10,0.03*phon)-ISO_POW_0072 dùng chung (trước đây 2 lần gọi hàm + 2 lần trừ); biểu thức Af/(10/af)*log10-lu và thứ tự nội suy giữ nguyên nên giống từng bit. Lab Node hàm thật, flat single-realm: parity 3654000/3654000 giống từng bit (Object.is), bench-only 4 process ABBA median 1,065-1,080x thắng 13-15/15, acc khớp tuyệt đối. isoSplIdxX giữ nguyên cho isoCompDb. aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 07:54 nhóm C (2026-12-14) — ÁP DỤNG v306: loudFitError tiền cấp phát cs + 5 mảng hệ số _aB0.._aA2 theo LOUD_SECS.length và ghi theo chỉ số _na thay push từng phần tử; thứ tự section/giá trị giữ nguyên nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval, process riêng old/new luân phiên: parity 252/252 ca (rms/max/maxf toPrecision(17) giống hệt; gains 0/±15/NaN/Inf/-0/cực đoan x phon biên/NaN/Inf x fs 0/NaN/22050-96000), acc bench khớp tuyệt đối; median 20000 lần gọi x9: 6 gains đổi liên tục 81,9-84,3 -> 76,7-82,9 ms (~1,09x), 1 gain 39,2-41,1 -> 35,5-35,7 ms (1,11-1,15x), zero/cache-hit không đổi ~1,95-2,01 ms. Ứng viên inline splAt isoPhonFromSpl cùng lượt bác (parity 30395/30395 nhưng process riêng W ngoài miền 0,98-1,02x, không ổn định). Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 07:28 nhóm C (2026-12-14) — ÁP DỤNG v302: hrtfSelectDirection chặn trên _ss+|_cc| <= bestC bỏ Math.cos cho hướng không thể thắng; lưới 1800 hướng nhanh 1,44–1,70×, parity 1398/1398 giống từng bit. Chi tiết ở comment trong hrtfSelectDirection. */
@@ -385,13 +386,40 @@ function isoCompDb(listen, ref, f){
     while (_lo < _hi){ var _m = (_lo + _hi) >> 1; if (ISO_FREQS[_m] < f) _lo = _m + 1; else _hi = _m; }
     fi = _lo - 1; if (fi < 0) fi = 0; if (fi > ISO_FREQS.length - 2) fi = ISO_FREQS.length - 2; }
   var ft = Math.log(f/ISO_FREQS[fi])/ISO_LOG_SPAN_R[fi];
-  var _Xl = Math.pow(10, 0.03*listen), _Xr = Math.pow(10, 0.03*ref);
-  var _sl, _sr;
-  if (ft === 0){ _sl = isoSplIdxX(fi, _Xl); _sr = isoSplIdxX(fi, _Xr); }
-  else if (ft === 1){ _sl = isoSplIdxX(fi+1, _Xl); _sr = isoSplIdxX(fi+1, _Xr); }
-  else {
-    _sl = isoSplIdxX(fi, _Xl)*(1-ft) + isoSplIdxX(fi+1, _Xl)*ft;
-    _sr = isoSplIdxX(fi, _Xr)*(1-ft) + isoSplIdxX(fi+1, _Xr)*ft;
+  /* (vòng tự động 08:54, nhóm C — ÁP DỤNG v313): isoCompDb inline isoSplIdxX
+     cho cả hai đầu fi/fi+1 x listen/ref (trước đây 2-4 lần gọi hàm) và gộp
+     _Xml/_Xmr = pow(10,0.03*phon)-ISO_POW_0072 dùng chung cho hai đầu;
+     biểu thức Af/(10/af)*log10-lu, kẹp Af và thứ tự nội suy (1-ft)/ft giữ
+     nguyên từng toán hạng nên giống từng bit. Lab Node hàm thật trích
+     verbatim, flat single-realm không vm/eval, 2 process: parity
+     322379/322379 giống từng bit (Object.is; phon biên/NaN/+-Inf/-0 x lưới
+     241 điểm + tần số ISO +-epsilon + biên f + fuzz 200000); ABBA
+     paired-median 15 vòng: nội suy 241 điểm 1,121/1,115x (15/15, 14/15),
+     lưới ISO 29 điểm 1,169/1,166x (15/15 cả hai), đối chứng listen=ref
+     ~1,00x (thoát sớm không đổi), acc khớp tuyệt đối. isoSplIdxX giữ
+     nguyên cho loudFitError/loudGainsFor. aeV3 không đổi theo cấu trúc
+     (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
+  var _Xml = Math.pow(10, 0.03*listen) - ISO_POW_0072, _Xmr = Math.pow(10, 0.03*ref) - ISO_POW_0072;
+  var _sl, _sr, _Af;
+  if (ft === 0){
+    _Af = ISO_POW_A[fi]*_Xml + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sl = (10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi];
+    _Af = ISO_POW_A[fi]*_Xmr + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sr = (10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi];
+  } else if (ft === 1){
+    _Af = ISO_POW_A[fi+1]*_Xml + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sl = (10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1];
+    _Af = ISO_POW_A[fi+1]*_Xmr + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sr = (10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1];
+  } else {
+    _Af = ISO_POW_A[fi]*_Xml + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sl = ((10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi])*(1-ft);
+    _Af = ISO_POW_A[fi+1]*_Xml + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sl += ((10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1])*ft;
+    _Af = ISO_POW_A[fi]*_Xmr + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sr = ((10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi])*(1-ft);
+    _Af = ISO_POW_A[fi+1]*_Xmr + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    _sr += ((10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1])*ft;
   }
   return (_sl - listen) - (_sr - ref);
 }
