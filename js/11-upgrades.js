@@ -1,3 +1,4 @@
+/* vòng tự động 15:01 2026-12-14, nhóm A (v346): harmanIe13EvalGrid unroll 5 section nhánh _fin thành scalar — giống từng bit, lab hidden_files/run_20261214_1501_A/. */
 /* vòng tự động 09:14 nhóm C (2026-12-14) — ÁP DỤNG v317: iso2003Spl inline iso2003SplIdxX cho hai đầu fi/fi+1, gộp _Xm dùng chung; parity 205392/205392 giống từng bit, nhanh 1,23x lưới ISO / 1,06x nội suy. Chi tiết ở comment trong iso2003Spl. */
 /* vòng tự động 07:41 nhóm A — harmanIe13EvalGrid inline harmanIe13Sections, ghi thẳng hệ số vào Float64Array phẳng (parity 1197/1197, nhanh 1,015–1,134×) */
 /* (vòng tự động 07:13 nhóm A (2026-12-14) — ÁP DỤNG v301: h13NmPolish cache _isHz một lần thay indexOf(\"Hz\") mỗi khóa trong toU/toP/steps — toP chạy mỗi obj eval (tới 2200 eval/polish) nên bỏ 13 lần quét chuỗi/eval; _isHz tính từ chính H13_KEYS tại đầu polish, biểu thức log10/pow10 và thứ tự giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0713_A/: parity 51/51 x3 process, ABBA paired-median 15 vòng min-of-2 nhanh knots22 1,006–1,031x, grid241 1,004–1,018x.) */
@@ -1619,17 +1620,37 @@ function harmanIe13EvalGrid(p, freqs, fs){
   }
   var out = new Array(freqs.length);
   if (_fin){
+    /* vong tu dong 15:01 2026-12-14, nhom A: unroll vong 5 section cua harmanIe13EvalGrid (nhanh _fin) thanh bien scalar nap mot lan - bo chi so Float64Array + vong j moi diem; bieu thuc _tb/_ta/_nr/_ni/_dr/_di, kep max va thu tu cong s 0..4 giu nguyen tung toan hang nen giong tung bit. Nhanh fallback _fin=false giu nguyen. */
+  var _sb10 = _b1[0], _s2b20 = _2b2[0], _sa10 = _a1[0], _s2a20 = _2a2[0], _sb0m20 = _b0m2[0], _s1ma20 = _1ma2[0];
+  var _sb11 = _b1[1], _s2b21 = _2b2[1], _sa11 = _a1[1], _s2a21 = _2a2[1], _sb0m21 = _b0m2[1], _s1ma21 = _1ma2[1];
+  var _sb12 = _b1[2], _s2b22 = _2b2[2], _sa12 = _a1[2], _s2a22 = _2a2[2], _sb0m22 = _b0m2[2], _s1ma22 = _1ma2[2];
+  var _sb13 = _b1[3], _s2b23 = _2b2[3], _sa13 = _a1[3], _s2a23 = _2a2[3], _sb0m23 = _b0m2[3], _s1ma23 = _1ma2[3];
+  var _sb14 = _b1[4], _s2b24 = _2b2[4], _sa14 = _a1[4], _s2a24 = _2a2[4], _sb0m24 = _b0m2[4], _s1ma24 = _1ma2[4];
     for (i = 0; i < freqs.length; i++){
       if (!(i in freqs)) continue;
       var f = freqs[i];
       var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
       var s = 0;
-      for (var j = 0; j < _nc; j++){
-        var _tb = _b1[j] + _2b2[j]*_cw, _ta = _a1[j] + _2a2[j]*_cw;
-        var _nr = _b0m2[j] + _cw*_tb, _ni = -(_sw*_tb);
-        var _dr = _1ma2[j] + _cw*_ta, _di = -(_sw*_ta);
-        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
-      }
+      { var _tb = _sb10 + _s2b20*_cw, _ta = _sa10 + _s2a20*_cw;
+        var _nr = _sb0m20 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _s1ma20 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _sb11 + _s2b21*_cw, _ta = _sa11 + _s2a21*_cw;
+        var _nr = _sb0m21 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _s1ma21 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _sb12 + _s2b22*_cw, _ta = _sa12 + _s2a22*_cw;
+        var _nr = _sb0m22 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _s1ma22 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _sb13 + _s2b23*_cw, _ta = _sa13 + _s2a23*_cw;
+        var _nr = _sb0m23 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _s1ma23 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _sb14 + _s2b24*_cw, _ta = _sa14 + _s2a24*_cw;
+        var _nr = _sb0m24 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _s1ma24 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
       out[i] = s - base;
     }
   } else {
