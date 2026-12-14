@@ -1,3 +1,4 @@
+/* vòng tự động 15:24 nhóm C (2026-12-14) — ÁP DỤNG v350: hrtfResample cửa sổ Blackman dựng kernel cả hai nhánh ratio>1/ratio<1: cos(2πt)=2cos²(πt)-1 nên 0.42+0.5cos(πt)+0.08cos(2πt)=0.34+0.5c+0.16c² với c=cos(πt), bỏ 1 Math.cos/tap kernel. Lab Node hàm thật trích verbatim flat single-realm 2 process: parity 388150 mẫu (14 cặp rate x len 1-4096 x fuzz/NaN/Inf/-0) lệch tối đa 6,66e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng: 48k->44.1k len512 nhanh median 1,273/1,314x thắng 14/15, 44.1k->48k 1,234/1,250x thắng 13-15/15, 48k->22.05k 1,246x, đối chứng tỉ lệ nguyên 96k->48k ~1,00x (kernel cache frac lặp). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 14:54 nhóm C (2026-12-14) — ÁP DỤNG v344: splAt (isoPhonFromSpl) log10->log, hệ số log10(e) gộp vào _d0/_d1; parity 134.483 ca lệch tối đa 5,68e-14 phon, nhanh median 1,129-1,136x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 11:28 nhóm C (2026-12-14) — ÁP DỤNG v341: isoPhonIdx Math.pow(10,af*(splDb+lu)/10) -> Math.exp(af*(splDb+lu)*0.23025850929940458) (ln10/10); parity 258.464 ca lệch tối đa 6,52e-12 phon (miền thực -50..140 dB ≤9,24e-14), lưới 29×61 nhanh median 1,048–1,062×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 11:10 nhóm C (2026-12-14) — ÁP DỤNG v337: isoCompDb Math.pow(10,0.03*listen/ref) -> Math.exp(phon*0.06907755278982138) (0.03*ln10, listen/ref đã kẹp [0,90]); parity 141.015 ca lệch tối đa 5,68e-14 dB, nội suy 241 điểm nhanh 1,073×, lưới ISO 1,081–1,090×, đối chứng listen=ref ~1,00×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -7189,7 +7190,7 @@ function hrtfResample(x, from, to){
           if (Math.abs(_d) > _hw){ _kern[_m + _hwi] = 0; continue; }
           var _sinc = _u === 0 ? 1 : Math.sin(Math.PI * _u) / (Math.PI * _u);
           var _t = _d / _hw;
-          var _win = 0.42 + 0.5 * Math.cos(Math.PI * _t) + 0.08 * Math.cos(2 * Math.PI * _t);
+          var _cwt = Math.cos(Math.PI * _t), _win = 0.34 + 0.5 * _cwt + 0.16 * _cwt * _cwt;
           _kern[_m + _hwi] = 2 * _fc * _sinc * _win;
         }
         _kernCache[_frac] = _kern;
@@ -7224,7 +7225,7 @@ function hrtfResample(x, from, to){
           if (Math.abs(_dU) > _hwU){ _kernU[_mU + _hwiU] = 0; continue; }
           var _sincU = _uU === 0 ? 1 : Math.sin(Math.PI * _uU) / (Math.PI * _uU);
           var _tU = _dU / _hwU;
-          var _winU = 0.42 + 0.5 * Math.cos(Math.PI * _tU) + 0.08 * Math.cos(2 * Math.PI * _tU);
+          var _cwtU = Math.cos(Math.PI * _tU), _winU = 0.34 + 0.5 * _cwtU + 0.16 * _cwtU * _cwtU;
           _kernU[_mU + _hwiU] = 2 * _fcU * _sincU * _winU;
         }
         _kernCacheU[_fracU] = _kernU;
