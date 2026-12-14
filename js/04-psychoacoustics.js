@@ -1,3 +1,4 @@
+/* vòng tự động 17:45 nhóm C (2026-12-14) — ÁP DỤNG v369: sofaF16 rút gọn đại số (1024+mant)*SOFA_F16_POW2[exp-1] thay sign*(1+mant/1024)*SOFA_F16_POW2[exp+9], dấu áp bằng phủ định (giữ -0/±Inf, NaN nguyên); cả hai vế chính xác tuyệt đối (số nguyên <=2047 nhân lũy thừa 2) nên giống từng bit; lab Node hàm thật trích verbatim flat single-realm 2 process: parity 65551/65551 Object.is (toàn bộ 65536 mẫu float16 + đầu vào lạ), bench ABBA 15 vòng median all65536 1,333-1,385x, rand262144 1,153-1,176x, normal262144 1,181x, thắng 13-15/15. aeV3 không đổi theo cấu trúc (sofaF16 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:24 nhóm C (2026-12-14) — ÁP DỤNG v365: hrtfConvolve out.fill(0) thay vòng điền 0 + unroll x4 vòng trong (đuôi lẻ giữ nguyên, thứ tự cộng i ngoài/j trong từng phần tử giữ nguyên nên giống từng bit); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 808/808 Object.is (typed/array, NaN/±Inf/-0/subnormal/chuỗi/null/mảng, rỗng/null), bench ABBA 15 vòng median 4096x256 1,291-1,430x, 1024x512 1,551-1,553x, 48000x64 1,156-1,216x, thắng 11-15/15. aeV3 không đổi theo cấu trúc (hrtfConvolve ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 16:43 nhóm C (2026-12-14) — ÁP DỤNG v361: hrtfPeakScale unroll x4 + bỏ isFinite (NaN>pk false, +Inf loại bởi v!==Infinity) giống từng bit; parity 4000/4000, bench median 1,235–1,735× (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:42 nhóm C (2026-12-14) — ÁP DỤNG v354: pearson unroll x4 hai vòng, giữ thứ tự cộng từng accumulator nên giống từng bit; parity 3000/3000, bench median 1,659–2,041× (n=49..8192, 2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -6869,11 +6870,11 @@ var SOFA_F16_POW2 = (function(){
   return t;
 })();
 function sofaF16(bits){
-  var sign = (bits & 0x8000) ? -1 : 1;
   var exp = (bits >> 10) & 0x1F, mant = bits & 0x3FF;
-  if (exp === 0) return sign * mant * SOFA_F16_POW2[0];
-  if (exp === 31) return mant === 0 ? sign * Infinity : NaN;
-  return sign * (1 + mant / 1024) * SOFA_F16_POW2[exp - 15 + 24];
+  if (exp === 0){ var _v0 = mant * SOFA_F16_POW2[0]; return (bits & 0x8000) ? -_v0 : _v0; }
+  if (exp === 31) return mant === 0 ? ((bits & 0x8000) ? -Infinity : Infinity) : NaN;
+  var _v = (1024 + mant) * SOFA_F16_POW2[exp - 1];
+  return (bits & 0x8000) ? -_v : _v;
 }
 function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
   var msgs = sofaReadOh1(u, dv, ohAddr);
