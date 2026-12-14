@@ -1,3 +1,4 @@
+/* vong tu dong 23:06 2026-12-14 nhom A (v403): aeBuildSeed12 luoi seed 200*Math.pow(40,i/9)->200*Math.exp(i*ln40/9) va khoang cach Math.log2->Math.log*(1/ln2) - lab flat single-realm x3 process: parity 100.000 ca (thuc te/bien/rong 75.000/75.000 chon extra giong, luoi 10 diem 5 giong tung bit lech tuong doi toi da 5,68e-16, 0 mismatch phi huu han; ca tie dung luoi co the doi lua chon trong cac diem cach deu nhau toi ulp), bench ABBA 15 vong toan ham median 1,152/1,148/1,155x. aeV3 khong doi theo cau truc (aeBuildSeed12 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:54 2026-12-14 nhom A (v399): aeTargetCurve adj + cac nhanh chuyen biet log2(f/1000|180|3000)->log(f/...)*1.4426950408889634 (1/ln2), 12 diem (tilt x4, shelf x4, bell x4) - lab flat single-realm bieu thuc that x2 process: parity 408.775 ca lech toi da 2,27e-13 dB, 0 mismatch phi huu han, bench ABBA 15 vong adj day du luoi 481 diem median 1,039/1,041x thang 13/15 ca hai. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:37 2026-12-14 nhom A (v395): seed peaking aeSolveSingle+aeSolveSingleB2 200*Math.pow(8000/200,i/(nP-1))->200*Math.exp(i*ln40/(nP-1)) ca 2 diem - lab flat single-realm x2 process: parity 402.079 ca (nP 2..64 + fuzz 400.000) lech tuong doi toi da 7,09e-16, 0 phi huu han, bench ABBA 15 vong median 1,161/1,157x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:24 2026-12-14 nhom A (v391): aeWeight log2->log gop he so (0.45/ln2.5, ln4000; 0.25/ln2, ln10000) - lab flat single-realm x2 process: parity 400.017 ca lech toi da 6,66e-16, 0 mismatch phi huu han/throw, bench ABBA 15 vong median grid481 1,064/1,066x, mid 1,211/1,190x, high 1,130/1,121x. Khac hoist hang log2 da bac (V8 fold). aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -5453,10 +5454,10 @@ function aeSolveSeededCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBa
 function aeBuildSeed12(bands10){
   if (!bands10 || bands10.length !== 10) throw new Error("aeBuildSeed12: pick10 length unexpected: " + (bands10 && bands10.length));
   var grid = [];
-  for (var i = 0; i < 10; i++) grid.push(200 * Math.pow(8000 / 200, i / 9));
+  for (var i = 0; i < 10; i++) grid.push(200 * Math.exp(i * 3.6888794541139363 / 9));
   var scored = grid.map(function(g){
     var d = Infinity;
-    for (var j = 0; j < bands10.length; j++) d = Math.min(d, Math.abs(Math.log2(g / bands10[j].freq)));
+    for (var j = 0; j < bands10.length; j++) d = Math.min(d, Math.abs(Math.log(g / bands10[j].freq) * 1.4426950408889634));
     return { g: g, d: d };
   }).sort(function(a, b){ return b.d - a.d || a.g - b.g; });
   var extraFreqs = scored.slice(0, 2).map(function(s){ return s.g; });
