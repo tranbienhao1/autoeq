@@ -1,3 +1,4 @@
+/* vòng tự động 21:54 nhóm C (2026-12-14) — ÁP DỤNG v389: isoCompDb 8 điểm (10/ISO_AF[..])*log10(_Af) -> (4.3429448190325175/ISO_AF[..])*log(_Af) (10*log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v344 splAt); lab flat single-realm hàm thật verbatim: parity 418.870 ca lệch tối đa 5,68e-14 dB, 0 mismatch phi hữu hạn, neo 60/80@50Hz 8,120781691913209 dB; bench ABBA chunked median 1,144x/1,118x thắng 12/15,11/15 (bench nguyên khối median 1,125/1,041/1,121/1,005x, VM nhiễu). aeV3 không đổi theo cấu trúc (isoCompDb ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 19:40 nhóm C (2026-12-14) — ÁP DỤNG v380: isoSpl 3 điểm (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v344 splAt); lab flat single-realm hàm thật verbatim: parity 351.447 ca lệch tối đa 7,11e-14 dB, 0 mismatch phi hữu hạn, ABBA 15 vòng x3 process median 1,203/1,200/1,204x. Ứng viên bác cùng lượt: splAt pow(10,0.03p)->exp chỉ 0,99-1,03x nhiễu. aeV3 không đổi theo cấu trúc (isoSpl ngoài đường aeSolve <=10 band; gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:45 nhóm C (2026-12-14) — ÁP DỤNG v369: sofaF16 rút gọn đại số (1024+mant)*SOFA_F16_POW2[exp-1] thay sign*(1+mant/1024)*SOFA_F16_POW2[exp+9], dấu áp bằng phủ định (giữ -0/±Inf, NaN nguyên); cả hai vế chính xác tuyệt đối (số nguyên <=2047 nhân lũy thừa 2) nên giống từng bit; lab Node hàm thật trích verbatim flat single-realm 2 process: parity 65551/65551 Object.is (toàn bộ 65536 mẫu float16 + đầu vào lạ), bench ABBA 15 vòng median all65536 1,333-1,385x, rand262144 1,153-1,176x, normal262144 1,181x, thắng 13-15/15. aeV3 không đổi theo cấu trúc (sofaF16 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:24 nhóm C (2026-12-14) — ÁP DỤNG v365: hrtfConvolve out.fill(0) thay vòng điền 0 + unroll x4 vòng trong (đuôi lẻ giữ nguyên, thứ tự cộng i ngoài/j trong từng phần tử giữ nguyên nên giống từng bit); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 808/808 Object.is (typed/array, NaN/±Inf/-0/subnormal/chuỗi/null/mảng, rỗng/null), bench ABBA 15 vòng median 4096x256 1,291-1,430x, 1024x512 1,551-1,553x, 48000x64 1,156-1,216x, thắng 11-15/15. aeV3 không đổi theo cấu trúc (hrtfConvolve ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
@@ -416,23 +417,23 @@ function isoCompDb(listen, ref, f){
   var _sl, _sr, _Af;
   if (ft === 0){
     _Af = ISO_POW_A[fi]*_Xml + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sl = (10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi];
+    _sl = (4.3429448190325175/ISO_AF[fi])*Math.log(_Af) - ISO_LU[fi];
     _Af = ISO_POW_A[fi]*_Xmr + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sr = (10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi];
+    _sr = (4.3429448190325175/ISO_AF[fi])*Math.log(_Af) - ISO_LU[fi];
   } else if (ft === 1){
     _Af = ISO_POW_A[fi+1]*_Xml + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sl = (10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1];
+    _sl = (4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af) - ISO_LU[fi+1];
     _Af = ISO_POW_A[fi+1]*_Xmr + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sr = (10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1];
+    _sr = (4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af) - ISO_LU[fi+1];
   } else {
     _Af = ISO_POW_A[fi]*_Xml + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sl = ((10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi])*(1-ft);
+    _sl = ((4.3429448190325175/ISO_AF[fi])*Math.log(_Af) - ISO_LU[fi])*(1-ft);
     _Af = ISO_POW_A[fi+1]*_Xml + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sl += ((10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1])*ft;
+    _sl += ((4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af) - ISO_LU[fi+1])*ft;
     _Af = ISO_POW_A[fi]*_Xmr + ISO_POW_B[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sr = ((10/ISO_AF[fi])*Math.log10(_Af) - ISO_LU[fi])*(1-ft);
+    _sr = ((4.3429448190325175/ISO_AF[fi])*Math.log(_Af) - ISO_LU[fi])*(1-ft);
     _Af = ISO_POW_A[fi+1]*_Xmr + ISO_POW_B[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
-    _sr += ((10/ISO_AF[fi+1])*Math.log10(_Af) - ISO_LU[fi+1])*ft;
+    _sr += ((4.3429448190325175/ISO_AF[fi+1])*Math.log(_Af) - ISO_LU[fi+1])*ft;
   }
   return (_sl - listen) - (_sr - ref);
 }
