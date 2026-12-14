@@ -1,3 +1,4 @@
+/* (vong tu dong 00:54 2026-12-15, nhom B - AP DUNG v436): dyn lvl + grDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, kep max(1e-6,.) giu nguyen) trong js/worklet.js, dong bo ban nhung WORKLET_SRC v432. Lab flat single-realm x2 process: parity 500.010 ca, 29.033 giong tung bit, lech toi da 9,09e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment 31 band dyn+grDb median 1,259x/1,211x thang 12/15 va 11/15. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:15 2026-12-15, nhom B - AP DUNG v424): rbjW A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) trong js/worklet.js (duong AudioWorklet that, goi moi band dong moi block 128 mau; gain da kep +-12 dB o caller). Lab flat single-realm x2 process (hidden_files/run_20261215_0015_B/lab/lab.js): parity 1.000.150 he so (200.000 cau hinh peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000), 713.612 giong tung bit, lech tuong doi toi da 2,82e-13, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal; bench ABBA 15 vong toan ham median 1,275x/1,228x. Ban nhung trong js/01-engine.js giu nguyen (diff 1 file). aeV3 khong doi theo cau truc (rbjW ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 
 "use strict";
@@ -231,7 +232,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
       this.dynEnv[b] += (blkLvl - this.dynEnv[b])*coef;
       if (!isFinite(this.dynEnv[b]) || this.dynEnv[b] < 0) this.dynEnv[b] = 0;
       if (this.dynEnv[b] < 1e-12) this.dynEnv[b] = 0; /* triet denormal */
-      var lvl = 20*Math.log10(Math.max(1e-6, this.dynEnv[b]));
+      var lvl = 8.685889638065035*Math.log(Math.max(1e-6, this.dynEnv[b]));
       var off = this.dynCurveW(lvl, cfg);
       this.dynOff[b] = off; this.dynLvl[b] = lvl;
       if (cfg.gL !== undefined && cfg.gR !== undefined){
@@ -588,7 +589,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
     if (pkIn>this.peakIn)this.peakIn=pkIn;
     if (pkOut>this.peakOut)this.peakOut=pkOut;
     if (tpBlk>this.tp)this.tp=tpBlk;
-    this.grDb = 20*Math.log10(Math.max(1e-6,this.gr));
+    this.grDb = 8.685889638065035*Math.log(Math.max(1e-6,this.gr));
     this.frame++;
     if (this.frame%24===0){
       this.port.postMessage({ type:"meter",
