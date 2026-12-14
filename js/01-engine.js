@@ -1,3 +1,4 @@
+/* (vòng tự động 00:28 2026-12-15, nhóm B — ÁP DỤNG v428): rbjW nhúng trong WORKLET_SRC (đường Blob fallback) A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40), đồng bộ js/worklet.js v424. Lab flat single-realm x2 process (hidden_files/run_20261215_0028_B/lab/lab.js): parity 1.000.720 hệ số (200.000 cấu hình peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000 + biên), 714.125 giống từng bit, lệch tương đối tối đa 4,59e-13, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn hàm median 1,072x/1,065x thắng 14/15 và 15/15. aeV3 không đổi theo cấu trúc (rbjW ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 23:50 2026-12-14, nhóm B — ÁP DỤNG v416): specBandDb vòng bin Math.pow(10,freqData[i]/10) -> Math.exp(freqData[i]*0.23025850929940458) (ln10/10, cùng hằng số specPowLut v408). Lab flat single-realm x2 process (hidden_files/run_20261214_2350_B/lab/lab.js): parity 800.013 ca 67.997 giống từng bit, lệch tương đối tối đa 1,36e-14, hạ nguồn 10log10(sum/n) lệch tối đa 2,84e-14 dB, 0 mismatch phi hữu hạn; bench ABBA 15 vòng 1024 bin median 1,636x/1,317x thắng 15/15 và 14/15. aeV3 không đổi theo cấu trúc (specBandDb ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
 /* (vòng tự động 23:24 2026-12-14, nhóm B — ÁP DỤNG v408): specPowLut dựng lạnh 4001 mục Math.pow(10,(-120+i*0.05)/10) -> Math.exp((-120+i*0.05)*0.23025850929940458) (ln10/10). Lab flat single-realm x2 process (hidden_files/run_20261214_2324_B/lab/lab2.js): parity 4001 mục 383 giống từng bit, lệch tương đối tối đa 5,15e-15 (LUT lượng tử 0,05 dB nên không đáng kể), fuzz 400.000 lệch tối đa 5,36e-15, 0 phi hữu hạn; bench ABBA 15 vòng dựng lạnh median 1,430/1,361x thắng 15/15 và 14/15. Ứng viên specBandRanges pow hằng số cùng lượt bác (parity giống từng bit nhưng 1,009/0,969x). Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (specPowLut ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -1392,7 +1393,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
   }
   rbjW(type, freq, gainDb, Q){
     var fs = sampleRate;
-    var A = Math.pow(10, gainDb/40);
+    var A = Math.exp(gainDb*0.05756462732485115); /* vong tu dong 00:28 nhom B: pow(10,gainDb/40)->exp(gainDb*ln10/40), dong bo worklet.js v424 */
     var w0 = 2*Math.PI*freq/fs, cw = Math.cos(w0), sw = Math.sin(w0);
     var alpha = sw/(2*Q), b0,b1,b2,a0,a1,a2;
     if (type==="peaking"){
