@@ -1,3 +1,4 @@
+/* vong tu dong 01:41 2026-12-15 nhom A (v447): aeTargetCurve adj + cac nhanh chuyen biet gap hang shelf Math.log(f/180)*1.4426950408889634/0.9 -> *1.602994489876626 (1/(0.9*ln2)) va bell Math.pow(Math.log(f/3000)*1.4426950408889634/0.55,2) -> _u*_u voi _u=Math.log(f/3000)*2.623081892525388 (1/(0.55*ln2)), 4+4 diem - lab flat single-realm x2 process: parity 400.018 ca (fuzz 400.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true), 378.669 giong tung bit, lech toi da 1,78e-15 dB, 0 mismatch phi huu han; bench ABBA 15 vong adj luoi 481 median 1,181x/1,065x thang 10/15 va 12/15. Ung vien do cung luot chua ap: aeApplyLockedGuard log2->log (parity 200.018 ca 0 diff, median 1,211x/1,214x) - de luot A sau. aeV3 khong doi theo cau truc (aeTargetCurve dung duong target truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:24 2026-12-15 nhom A (v443): aeGridFreqs duong truot cache AE_FMIN*Math.pow(2,i/AE_PER_OCT) -> AE_FMIN*Math.exp(i*_step) voi _step=ln2/AE_PER_OCT hoist ngoai vong (giu nguyen Math.log2 cho n de tranh lech round o bien octave dung + perOct phan so, lab bat duoc 2 ca) - lab flat single-realm x2 process: parity 5.597.829 ca (cau hinh luoi + fuzz 20.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi), 2.202.973 giong tung bit, lech tuong doi toi da 2,41e-15, 0 mismatch phi huu han, 0 lech n; bench ABBA 15 vong dung luoi 240 diem median 1,535x/1,516x thang 15/15 ca hai. aeV3 khong doi theo cau truc (luoi cache 1 lan, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:04 2026-12-15 nhom A (v439): 20 diem 10*Math.log10(x)->4.342944819032518*Math.log(x) (10/ln10) trong js/03-solver.js (aeBandCurve x6 + aeTotalCurve x6 + RLS aeSolveSingle x4 + aeSolveSingleB2 x4) - cung bieu thuc moi noi nen bat bien total=tong curves va curves/Jm/tot giu nguyen; objective NM von da dung Math.log tu 2026-10-31. Lab flat single-realm x2 process: parity 520.012 ca (mu 10^-60..10^60 + fuzz 400.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/am), 374.223 giong tung bit, lech toi da 1,14e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment luoi 481 median 1,385/1,450x thang 15/15 ca hai. aeV3: duong aeSolve <=10 band nhanh hon theo cau truc (log10->log trong vong RLS/curves), khong do lai tren VM; gan nhat 468/482 ms 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:44 2026-12-14 nhom A (v415): aePreserve* x Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) ca 4 diem (_aePreserveGrid + fallback aePreserveFit x2 + aePreserveMeasure) - lab flat single-realm x2 process: parity 500.012 ca (luoi 481 + bien 0/-0/am/NaN/+-Inf/1e308/subnormal + fuzz 400.000) 353.522 giong tung bit, lech toi da 3,55e-15, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,065/1,033x thang 14/15 va 10/15. Ung vien bac cung luot: fromBand log2->log ~1,02-1,07x thang khong on, bell pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (aePreserve* ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -269,8 +270,9 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
   function adj(f){
     if (_adjZero && f>0 && isFinite(f) && f/3000>0) return 0;
     var tiltDb = tilt*(Math.log(f/1000)*1.4426950408889634);
-    var shelf = bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9));
-    var bell = earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
+    var shelf = bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626));
+    var _u = Math.log(f/3000)*2.623081892525388;
+    var bell = earDb * Math.exp(-0.5*_u*_u);
     return tiltDb + shelf + bell;
   }
   var _adjUse = adj;
@@ -279,11 +281,11 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     return adj(f);
   };
   else if (_tiltZero && _bassZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0){ var _u = Math.log(f/3000)*2.623081892525388; return 0 + 0 + earDb * Math.exp(-0.5*_u*_u); }
     return adj(f);
   };
   else if (_tiltZero && _earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + 0;
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626)) + 0;
     return adj(f);
   };
   else if (_bassZero && _earZero) _adjUse = function(f){
@@ -291,15 +293,15 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     return adj(f);
   };
   else if (_tiltZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0){ var _u = Math.log(f/3000)*2.623081892525388; return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626)) + earDb * Math.exp(-0.5*_u*_u); }
     return adj(f);
   };
   else if (_bassZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0){ var _u = Math.log(f/3000)*2.623081892525388; return tilt*(Math.log(f/1000)*1.4426950408889634) + 0 + earDb * Math.exp(-0.5*_u*_u); }
     return adj(f);
   };
   else if (_earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + 0;
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626)) + 0;
     return adj(f);
   };
 
