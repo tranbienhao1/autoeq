@@ -1,3 +1,4 @@
+/* vòng tự động 14:54 nhóm C (2026-12-14) — ÁP DỤNG v344: splAt (isoPhonFromSpl) log10->log, hệ số log10(e) gộp vào _d0/_d1; parity 134.483 ca lệch tối đa 5,68e-14 phon, nhanh median 1,129-1,136x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 11:28 nhóm C (2026-12-14) — ÁP DỤNG v341: isoPhonIdx Math.pow(10,af*(splDb+lu)/10) -> Math.exp(af*(splDb+lu)*0.23025850929940458) (ln10/10); parity 258.464 ca lệch tối đa 6,52e-12 phon (miền thực -50..140 dB ≤9,24e-14), lưới 29×61 nhanh median 1,048–1,062×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 11:10 nhóm C (2026-12-14) — ÁP DỤNG v337: isoCompDb Math.pow(10,0.03*listen/ref) -> Math.exp(phon*0.06907755278982138) (0.03*ln10, listen/ref đã kẹp [0,90]); parity 141.015 ca lệch tối đa 5,68e-14 dB, nội suy 241 điểm nhanh 1,073×, lưới ISO 1,081–1,090×, đối chứng listen=ref ~1,00×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 10:54 nhóm C (2026-12-14) — ÁP DỤNG v333: isoSpl Math.pow(10,0.03*phon) -> Math.exp(phon*0.06907755278982138) (0.03*ln10, phon đã kẹp [0,90]); parity 201.056 ca lệch tối đa 5,68e-14 dB, lưới ISO nhanh 1,113-1,115x, nội suy 241 điểm 1,025-1,032x, neo 1 kHz 1,42e-14 dB. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -307,11 +308,12 @@ function isoPhonFromSpl(splDb, f){
   var omft = 1-ft;
   var _c0 = omft*(10/af0), _c1 = ft*(10/af1), _cLu = lu0*omft + lu1*ft;
   var _Bp0 = B0 - A0*ISO_POW_0072, _Bp1 = B1 - A1*ISO_POW_0072;
+  var _d0 = _c0*0.4342944819032518, _d1 = _c1*0.4342944819032518; /* (vòng tự động 14:54 nhóm C — ÁP DỤNG v344): splAt trong isoPhonFromSpl đổi log10->log với hệ số log10(e) gộp sẵn vào _d0/_d1 (splAt gọi ~35 lần/lần tra chia đôi, mỗi lần 2 log10); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 134.483 ca lệch tối đa 5,68e-14 phon, 0 lệch nonfinite, bench ABBA 15 vòng median 1,129-1,136x thắng 14-15/15. aeV3 không đổi theo cấu trúc. */
   function splAt(p){
     var X = Math.pow(10, 0.03*p);
     var Af0 = A0*X+_Bp0; if (!(Af0>0)||!isFinite(Af0)) Af0=1e-12;
     var Af1 = A1*X+_Bp1; if (!(Af1>0)||!isFinite(Af1)) Af1=1e-12;
-    return _c0*Math.log10(Af0) + _c1*Math.log10(Af1) - _cLu;
+    return _d0*Math.log(Af0) + _d1*Math.log(Af1) - _cLu;
   } /* (vòng tự động 09:40 nhóm C — ÁP DỤNG v321): isoPhonFromSpl gộp hệ số splAt: _c0=omft*(10/af0), _c1=ft*(10/af1), _cLu=lu0*omft+lu1*ft, _Bp0/_Bp1=B-A*ISO_POW_0072 tiền tính một lần; mỗi splAt bỏ 2 nhân + 3 trừ. Lab hàm thật flat single-realm: parity 8620/8620 giống từng bit, nhanh ~1,04x (best-of-9 x60k, 3 cặp process). */ /* (vòng tự động 12:24, hướng C — ÁP DỤNG, vá code): hoist _k0=10/af0, _k1=10/af1 (af0/af1 cố định theo fi, phép chia thuần xác định nên tính MỘT lần đúng giá trị từng bit) và _Xm=X-ISO_POW_0072 (X dùng chung cho Af0/Af1 nên phép trừ tính MỘT lần mỗi lần gọi splAt) — cùng toán hạng/thứ tự nên mọi số double giống hệt bản gốc theo cấu trúc, chỉ bớt 78 phép chia + 39 phép trừ mỗi lần gọi ở đường chia đôi. Lab Node trên hàm thật trích verbatim (extract.py + harness.js + probe.js + bench.js trong hidden_files/run_20261123_1224/, 2 lần chạy độc lập): parity 13.824/13.824 GIỐNG TỪNG BIT cả 2 lần (Object.is, 0 lệch; lưới 1/48-oct, 29 tần số ISO ± epsilon, biên kẹp/NaN/Infinity/cực đoan, SPL dưới/trong/trên miền), đơn điệu 0 vi phạm; tốc độ paired-median xen kẽ 15 vòng W1 f=440 Hz: 1,0910x (15/15) và 1,0862x (15/15) — ổn định cả 2 lần; W2 f=1000 Hz đối chứng 0,9998x/0,9972x không đổi. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. */
   var lo = splAt(0), hi = splAt(90);
   if (splDb < lo || splDb > hi){
