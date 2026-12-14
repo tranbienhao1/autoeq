@@ -421,6 +421,7 @@ function aeClampBand(b){
   if (b.q<AE_LIMITS.qMin){ b.q=AE_LIMITS.qMin; hit.push("Q"); }
   return hit;
 }
+/* (vong tu dong 17:37 nhom A 2026-12-14 - AP DUNG v367: unroll x2 vong diem aeBandCurve + aeTotalCurve ca nhanh huu han lan fallback, moi diem doc lap nen out/tot giong tung bit; aeV3 khong doi theo cau truc.) */
 function aeBandCurve(b, freqs, fs){
   /* Pha A/C 2026-11-07: solver theo sample rate that (lab fsrate: band giai o 48k
      phat o 44,1k lech toi 1,15 dB, o 192k toi 2,34 dB; giai lai o dung rate hoi
@@ -442,17 +443,35 @@ function aeBandCurve(b, freqs, fs){
   /* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): rút gọn đại số nr/ni/dr/di đồng thời ở aeBandCurve + aeTotalCurve (nr=(b0-b2)+C1*(b1+2*b2*C1), ni=S1*(b1+2*b2*C1), tương tự mẫu số; C2=2*C1^2-1, S2=2*S1*C1 trong cache) — bỏ đọc C2/S2 và 4 phép nhân mỗi điểm; cùng biểu thức ở cả hai hàm nên bất biến total = tổng curves theo thứ tự band giữ nguyên từng bit; hệ số/đại lượng rút gọn không hữu hạn rơi về vòng gốc nguyên vẹn. */ 
   var _b0m2 = b0 - b2, _2b2 = 2 * b2, _1ma2 = 1 - a2, _2a2 = 2 * a2;
   if (isFinite(b0 + b1 + b2 + a1 + a2) && isFinite(_b0m2 + _2b2 + _1ma2 + _2a2)){
-    for (var i = 0; i < n; i++){
+    for (var i = 0; i + 1 < n; i += 2){
       var _c1 = C1[i], _tb = b1 + _2b2 * _c1, _ta = a1 + _2a2 * _c1;
       var nr = _b0m2 + _c1 * _tb, ni = S1[i] * _tb;
       var dr = _1ma2 + _c1 * _ta, di = S1[i] * _ta;
+      var _c1b = C1[i+1], _tbb = b1 + _2b2 * _c1b, _tab = a1 + _2a2 * _c1b;
+      var nrb = _b0m2 + _c1b * _tbb, nib = S1[i+1] * _tbb;
+      var drb = _1ma2 + _c1b * _tab, dib = S1[i+1] * _tab;
       out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+      out[i+1] = 10 * Math.log10((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
+    }
+    for (var ir = i; ir < n; ir++){
+      var _c1r = C1[ir], _tbr = b1 + _2b2 * _c1r, _tar = a1 + _2a2 * _c1r;
+      var nrr = _b0m2 + _c1r * _tbr, nir = S1[ir] * _tbr;
+      var drr = _1ma2 + _c1r * _tar, dir = S1[ir] * _tar;
+      out[ir] = 10 * Math.log10((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
     }
   } else {
-    for (var i = 0; i < n; i++){
+    for (var i = 0; i + 1 < n; i += 2){
       var nr = b0 + b1 * C1[i] + b2 * C2[i], ni = b1 * S1[i] + b2 * S2[i];
       var dr = 1  + a1 * C1[i] + a2 * C2[i], di = a1 * S1[i] + a2 * S2[i];
+      var nrb = b0 + b1 * C1[i+1] + b2 * C2[i+1], nib = b1 * S1[i+1] + b2 * S2[i+1];
+      var drb = 1  + a1 * C1[i+1] + a2 * C2[i+1], dib = a1 * S1[i+1] + a2 * S2[i+1];
       out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+      out[i+1] = 10 * Math.log10((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
+    }
+    for (var ir = i; ir < n; ir++){
+      var nrr = b0 + b1 * C1[ir] + b2 * C2[ir], nir = b1 * S1[ir] + b2 * S2[ir];
+      var drr = 1  + a1 * C1[ir] + a2 * C2[ir], dir = a1 * S1[ir] + a2 * S2[ir];
+      out[ir] = 10 * Math.log10((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
     }
   }
   return out;
@@ -503,17 +522,35 @@ function aeTotalCurve(bandList, freqs, fs){
     var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
     var _b0m2 = b0 - b2, _2b2 = 2 * b2, _1ma2 = 1 - a2, _2a2 = 2 * a2;
     if (isFinite(b0 + b1 + b2 + a1 + a2) && isFinite(_b0m2 + _2b2 + _1ma2 + _2a2)){
-      for (var i=0;i<_n;i++){
+      for (var i=0;i+1<_n;i+=2){
         var _c1 = C1[i], _tb = b1 + _2b2 * _c1, _ta = a1 + _2a2 * _c1;
         var nr = _b0m2 + _c1 * _tb, ni = S1[i] * _tb;
         var dr = _1ma2 + _c1 * _ta, di = S1[i] * _ta;
+        var _c1b = C1[i+1], _tbb = b1 + _2b2 * _c1b, _tab = a1 + _2a2 * _c1b;
+        var nrb = _b0m2 + _c1b * _tbb, nib = S1[i+1] * _tbb;
+        var drb = _1ma2 + _c1b * _tab, dib = S1[i+1] * _tab;
         tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+        tot[i+1] += 10*Math.log10((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
+      }
+      for (var ir=i;ir<_n;ir++){
+        var _c1r = C1[ir], _tbr = b1 + _2b2 * _c1r, _tar = a1 + _2a2 * _c1r;
+        var nrr = _b0m2 + _c1r * _tbr, nir = S1[ir] * _tbr;
+        var drr = _1ma2 + _c1r * _tar, dir = S1[ir] * _tar;
+        tot[ir] += 10*Math.log10((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
       }
     } else {
-      for (var i=0;i<_n;i++){
+      for (var i=0;i+1<_n;i+=2){
         var nr = b0 + b1*C1[i] + b2*C2[i], ni = b1*S1[i] + b2*S2[i];
         var dr = 1 + a1*C1[i] + a2*C2[i], di = a1*S1[i] + a2*S2[i];
+        var nrb = b0 + b1*C1[i+1] + b2*C2[i+1], nib = b1*S1[i+1] + b2*S2[i+1];
+        var drb = 1 + a1*C1[i+1] + a2*C2[i+1], dib = a1*S1[i+1] + a2*S2[i+1];
         tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+        tot[i+1] += 10*Math.log10((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
+      }
+      for (var ir=i;ir<_n;ir++){
+        var nrr = b0 + b1*C1[ir] + b2*C2[ir], nir = b1*S1[ir] + b2*S2[ir];
+        var drr = 1 + a1*C1[ir] + a2*C2[ir], dir = a1*S1[ir] + a2*S2[ir];
+        tot[ir] += 10*Math.log10((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
       }
     }
   }
