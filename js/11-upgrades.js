@@ -1,3 +1,4 @@
+/* vòng tự động 07:41 nhóm A — harmanIe13EvalGrid inline harmanIe13Sections, ghi thẳng hệ số vào Float64Array phẳng (parity 1197/1197, nhanh 1,015–1,134×) */
 /* (vòng tự động 07:13 nhóm A (2026-12-14) — ÁP DỤNG v301: h13NmPolish cache _isHz một lần thay indexOf(\"Hz\") mỗi khóa trong toU/toP/steps — toP chạy mỗi obj eval (tới 2200 eval/polish) nên bỏ 13 lần quét chuỗi/eval; _isHz tính từ chính H13_KEYS tại đầu polish, biểu thức log10/pow10 và thứ tự giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0713_A/: parity 51/51 x3 process, ABBA paired-median 15 vòng min-of-2 nhanh knots22 1,006–1,031x, grid241 1,004–1,018x.) */
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
 /* vòng tự động 06:15 2026-12-14, nhóm A (v294): harmanIe13EvalAt inline harmanIe13Sections — clamp một lần rồi gọi rbjCoeffs trực tiếp 5 section theo đúng thứ tự, bỏ cấp phát 1 mảng + 5 object mỗi lần gọi; biểu thức/thứ tự cộng s/b giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0615_A/: parity 3308/3308, ABBA paired-median 15 vòng ×2 process nhanh grid241 1,0438/1,0090×, pool64 1,1319/1,0336×, 1kHz 1,2621/1,0331×. Ứng viên bác cùng lượt: contBands.map→for (0,89–0,92×), aeClampBand lazy/cache (0,87–0,99×), aeRms unroll (0,95–1,02×). */
@@ -1557,21 +1558,37 @@ function harmanIe13EvalAt(p, f, fs){
 }
 function harmanIe13EvalGrid(p, freqs, fs){
   fs = fs || 48000;
-  /* (vong tu dong 14:24, huong B - H17): hoist rbjCoeffs - he so chi phu thuoc (type,freq,gain,q,fs) cua 5 section nen tinh MOT lan roi dung lai cho ca luoi thay vi h13RawAt tinh lai moi diem (241 lan dung lai harmanIe13Sections + 241*5 lan rbjCoeffs); thu tu cong i=0..4 khong doi cho base va moi diem luoi nen giong tung bit. h13RawAt giu nguyen. */
-  /* (vong tu dong 07:54, huong A): hoist luong giac cua biquadMagDb ra khoi vong section va vong luoi trong harmanIe13EvalGrid - cos/sin/cos2/sin2 chi phu thuoc (1000, fs) cho base va (f, fs) cho moi diem luoi nen tinh MOT lan cho base va MOT lan cho moi f roi dung lai cho ca 5 section, thay vi 5 lan tinh lai cho base + 5 lan cho moi diem luoi (241 diem x 5 section); bieu thuc nr/ni/dr/di va 10*log10(max(...)) giu nguyen nhu biquadMagDb, thu tu cong base i=0..4 va s j=0..4 khong doi nen giong tung bit. Luot ke: nhom B. */
-  var secs = harmanIe13Sections(p), cc = [], i, base = 0;
+  /* (vòng tự động 07:41 nhóm A): inline harmanIe13Sections vào harmanIe13EvalGrid — clamp một lần, chụp 13 trường vào biến cục bộ (đúng snapshot của mảng sections cũ), gọi rbjCoeffs trực tiếp cho 5 section theo thứ tự i=0..4 và ghi thẳng hệ số vào 5 Float64Array phẳng, bỏ cấp phát mảng sections + 5 object + mảng cc + vòng trích hệ số thứ hai; biểu thức base/nr/ni/dr/di, kẹp max và thứ tự cộng giữ nguyên từng toán hạng nên giống từng bit. harmanIe13Sections giữ nguyên cho h13RawAt. */
+  var _q = h13ClampParams(p), i, base = 0;
+  var _f1 = _q.f1_bassHz, _g1 = _q.g1_bassDb, _q1 = _q.q1_bassQ;
+  var _f2 = _q.f2_lowMidHz, _g2 = _q.g2_lowMidDb, _q2 = _q.q2_lowMidQ;
+  var _f3 = _q.f3_earGainHz, _g3 = _q.g3_earGainDb, _q3 = _q.q3_earGainQ;
+  var _f4 = _q.f4_couplerHz, _g4 = _q.g4_couplerDb, _q4 = _q.q4_couplerQ;
+  var _g5 = _q.g5_airShelfDb;
   var _wB = 2*Math.PI*1000/fs, _cwB = Math.cos(_wB), _swB = Math.sin(_wB);
   var _cw2B = 2*_cwB*_cwB - 1, _sw2B = 2*_swB*_cwB;
-  for (i = 0; i < secs.length; i++){
-    cc.push(rbjCoeffs(secs[i].type, secs[i].freq, secs[i].gain, secs[i].q, fs));
-    var _cB = cc[i];
+  var _nc = 5;
+  var _b0 = new Float64Array(_nc), _b1 = new Float64Array(_nc), _b2 = new Float64Array(_nc), _a1 = new Float64Array(_nc), _a2 = new Float64Array(_nc);
+  { var _cB = rbjCoeffs("lowshelf", _f1, _g1, _q1, fs); _b0[0] = _cB.b0; _b1[0] = _cB.b1; _b2[0] = _cB.b2; _a1[0] = _cB.a1; _a2[0] = _cB.a2;
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518;
-  }
-  var _nc = cc.length;
-  var _b0 = new Float64Array(_nc), _b1 = new Float64Array(_nc), _b2 = new Float64Array(_nc), _a1 = new Float64Array(_nc), _a2 = new Float64Array(_nc);
-  for (i = 0; i < _nc; i++){ var _cc = cc[i]; _b0[i] = _cc.b0; _b1[i] = _cc.b1; _b2[i] = _cc.b2; _a1[i] = _cc.a1; _a2[i] = _cc.a2; }
+    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var _cB = rbjCoeffs("peaking", _f2, _g2, _q2, fs); _b0[1] = _cB.b0; _b1[1] = _cB.b1; _b2[1] = _cB.b2; _a1[1] = _cB.a1; _a2[1] = _cB.a2;
+    var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
+    var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
+    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var _cB = rbjCoeffs("peaking", _f3, _g3, _q3, fs); _b0[2] = _cB.b0; _b1[2] = _cB.b1; _b2[2] = _cB.b2; _a1[2] = _cB.a1; _a2[2] = _cB.a2;
+    var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
+    var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
+    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var _cB = rbjCoeffs("peaking", _f4, _g4, _q4, fs); _b0[3] = _cB.b0; _b1[3] = _cB.b1; _b2[3] = _cB.b2; _a1[3] = _cB.a1; _a2[3] = _cB.a2;
+    var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
+    var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
+    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  { var _cB = rbjCoeffs("highshelf", 11000.0, _g5, 0.707, fs); _b0[4] = _cB.b0; _b1[4] = _cB.b1; _b2[4] = _cB.b2; _a1[4] = _cB.a1; _a2[4] = _cB.a2;
+    var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
+    var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
+    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
   var out = new Array(freqs.length);
   for (i = 0; i < freqs.length; i++){
     if (!(i in freqs)) continue;
