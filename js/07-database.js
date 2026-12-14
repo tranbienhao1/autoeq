@@ -1,3 +1,4 @@
+/* (vòng tự động 07:35 nhóm D (2026-12-14) — ÁP DỤNG v303: dbScoreBase bỏ String(name||"") khi name đã là chuỗi khác rỗng (khóa cache _nk giống từng bit: chuỗi khác rỗng giữ nguyên, còn lại đi đúng biểu thức cũ) + hoist _qt=_qe.qtoks/_nt=_ce.toks thành biến cục bộ trước vòng token (pha 1 dbRenderResults gọi dbScoreBase cho ~5.000 tên mỗi lần gõ tìm kiếm); thứ tự cộng điểm +30/+18/+8 và mọi biểu thức giữ nguyên. Lab hàm thật flat single-realm: parity 180532/180532 giống từng bit ×3 process (5.000 tên thật × 16 truy vấn lạnh/ấm + biên non-string/BigInt/toString ném lỗi + fuzz 20.000), ABBA paired-median 15 vòng min-of-5 quét 5.000 tên: W1 1,011–1,018×, W2 1,006–1,012×, W3 1,009–1,016×, W4 1,008–1,012×, thắng 9–15/15. Biến thể tokStr indexOf đệm đã bác trong lab (0,78–0,86×). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:08 nhóm D (2026-12-14) — ÁP DỤNG v300: dbLevCap8/dbLevCapN gộp 3 kẹp INF từng nhánh thành 1 kẹp sau min (mọi ô prev/cur đã ghi đều <= INF nên del/ins/sub <= INF+1, min rồi kẹp cho đúng giá trị cũ) + hoist _ai=a[i-1] khỏi vòng j; nhanh 1,086–1,168× ABBA paired-median 15 vòng ×3 process thắng 12–15/15, parity 1994330/1994330 giống từng bit. Biến thể gộp quét _allInf vào min hàng đã bác trong lab: chậm 0,86–0,99×.) */
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
 /* (vòng tự động 02:00 nhóm D — ÁP DỤNG: dbLevCap8 bỏ fill INF toàn hàng O(m*n) mỗi hàng DP như dbLevCapN v257, chỉ khởi tạo prev tới K+1=8 và ghi sentinel cur[jHigh+1]=INF — mọi ô được đọc (prev[j]/prev[j-1]/cur[j-1] trong dải, prev[n] cuối) đều đã ghi trong dải hàng trước hoặc sentinel, kết quả giống từng bit bất kể nội dung cũ mảng nháp _levPrev/_levCur; parity 453.617/453.617 cả 2 lần (exhaustive nhị phân len<=8 + tam phân len<=5 đối chiếu Levenshtein đầy đủ min(lev,8), fuzz 60.000 len 0..69, scratch đầu độc), tốc độ paired-median 15 vòng: W1 q10/name14 1,0789x/1,0813x, W2 q18/name24 1,0393x/1,0832x, W3 q40/name46 1,1063x/1,1274x, W4 q6/name9 1,0795x/1,0983x. Lab hidden_files/run_20261214_0200_D/. aeV3 không đổi theo cấu trúc.) */
@@ -831,7 +832,7 @@ function dbScoreBase(q, name){
     _qe = { Q: _Qn, qc: _Qn.replace(/ /g, ""), qtoks: _Qn.split(" ") };
   }
   var Q = _qe.Q;
-  var _nk = String(name || "");
+  var _nk = (typeof name === "string" && name) ? name : String(name || "");
   var _ce = _dbScoreCache.get(_nk);
   if (!_ce){
     var _N0 = dbNormStr(name);
@@ -843,10 +844,11 @@ function dbScoreBase(q, name){
   var qc = _qe.qc, score = 0;
   if (N.indexOf(Q) >= 0) score += 100;
   if (nc.indexOf(qc) >= 0) score += 80;
-  for (var _ti = 0; _ti < _qe.qtoks.length; _ti++){
-    var tok = _qe.qtoks[_ti];
+  var _qt = _qe.qtoks, _nt = _ce.toks;
+  for (var _ti = 0; _ti < _qt.length; _ti++){
+    var tok = _qt[_ti];
     if (!tok) continue;
-    if (_ce.toks.indexOf(tok) >= 0) score += 30;
+    if (_nt.indexOf(tok) >= 0) score += 30;
     else if (nc.indexOf(tok) >= 0) score += 18;
     else {
       /* (vòng tự động 18:24 nhóm D): kiểm tra subsequence bằng indexOf tăng dần thay cho vòng quét charCodeAt — vòng cũ quét tới toàn bộ nc (tới ~40 ô, mỗi ô 1 lần charCodeAt) mỗi khi token không khớp chuỗi con; nay mỗi ký tự token tìm vị trí xuất hiện sớm nhất bằng indexOf (thuật toán greedy cho cùng kết quả subsequence như vòng cũ: vị trí khớp từng ký tự giống hệt, nên điều kiện cộng 8 GIỐNG TỪNG BIT; tok/nc chỉ chứa [a-z0-9] sau dbNormStr nên không có vấn đề surrogate). Khác hướng đã bác: tiền tính mảng char-code (17:34 hôm nay — chậm hơn), cache ncCodes (04:17 — không đo được cải thiện) — lượt này đổi hẳn cơ chế tìm kiếm. */
