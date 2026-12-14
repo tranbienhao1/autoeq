@@ -1,3 +1,4 @@
+/* vòng tự động 15:42 nhóm C (2026-12-14) — ÁP DỤNG v354: pearson unroll x4 hai vòng, giữ thứ tự cộng từng accumulator nên giống từng bit; parity 3000/3000, bench median 1,659–2,041× (n=49..8192, 2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:24 nhóm C (2026-12-14) — ÁP DỤNG v350: hrtfResample cửa sổ Blackman dựng kernel cả hai nhánh ratio>1/ratio<1: cos(2πt)=2cos²(πt)-1 nên 0.42+0.5cos(πt)+0.08cos(2πt)=0.34+0.5c+0.16c² với c=cos(πt), bỏ 1 Math.cos/tap kernel. Lab Node hàm thật trích verbatim flat single-realm 2 process: parity 388150 mẫu (14 cặp rate x len 1-4096 x fuzz/NaN/Inf/-0) lệch tối đa 6,66e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng: 48k->44.1k len512 nhanh median 1,273/1,314x thắng 14/15, 44.1k->48k 1,234/1,250x thắng 13-15/15, 48k->22.05k 1,246x, đối chứng tỉ lệ nguyên 96k->48k ~1,00x (kernel cache frac lặp). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 14:54 nhóm C (2026-12-14) — ÁP DỤNG v344: splAt (isoPhonFromSpl) log10->log, hệ số log10(e) gộp vào _d0/_d1; parity 134.483 ca lệch tối đa 5,68e-14 phon, nhanh median 1,129-1,136x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 11:28 nhóm C (2026-12-14) — ÁP DỤNG v341: isoPhonIdx Math.pow(10,af*(splDb+lu)/10) -> Math.exp(af*(splDb+lu)*0.23025850929940458) (ln10/10); parity 258.464 ca lệch tối đa 6,52e-12 phon (miền thực -50..140 dB ≤9,24e-14), lưới 29×61 nhanh median 1,048–1,062×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -6344,10 +6345,24 @@ $("psImp").addEventListener("change", function(){
 /* ---------- Kiểm chứng nghiệm thu Prompt 3 ---------- */
 function pearson(a, b){
   var n = a.length, ma = 0, mb = 0, i;
-  for (i=0;i<n;i++){ ma += a[i]; mb += b[i]; }
+  /* (vòng tự động 15:42 nhóm C 2026-12-14 ÁP DỤNG v354): unroll x4 cả hai
+     vòng pearson, giữ nguyên thứ tự cộng từng accumulator (ma/mb/sab/saa/sbb)
+     nên giống từng bit; đuôi lẻ giữ vòng gốc. Lab hàm thật flat single-realm
+     2 process: parity 3000/3000 giống từng bit (n 0..8192, Float64Array/Array,
+     NaN/+-Inf/-0/subnormal/b ngan hon/lo mang); bench ABBA 15 vong median
+     f64-8192 1,734-1,987x, arr-8192 1,659-1,687x, f64-241 1,937-2,041x,
+     arr-49 1,670-1,700x. aeV3 khong doi theo cau truc (468/482 ms 2026-11-11). */
+  for (i=0;i+3<n;i+=4){ ma += a[i]; mb += b[i]; ma += a[i+1]; mb += b[i+1]; ma += a[i+2]; mb += b[i+2]; ma += a[i+3]; mb += b[i+3]; }
+  for (;i<n;i++){ ma += a[i]; mb += b[i]; }
   ma /= n; mb /= n;
-  var sab = 0, saa = 0, sbb = 0;
-  for (i=0;i<n;i++){ var da = a[i]-ma, db = b[i]-mb; sab += da*db; saa += da*da; sbb += db*db; }
+  var sab = 0, saa = 0, sbb = 0, da, db;
+  for (i=0;i+3<n;i+=4){
+    da = a[i]-ma; db = b[i]-mb; sab += da*db; saa += da*da; sbb += db*db;
+    da = a[i+1]-ma; db = b[i+1]-mb; sab += da*db; saa += da*da; sbb += db*db;
+    da = a[i+2]-ma; db = b[i+2]-mb; sab += da*db; saa += da*da; sbb += db*db;
+    da = a[i+3]-ma; db = b[i+3]-mb; sab += da*db; saa += da*da; sbb += db*db;
+  }
+  for (;i<n;i++){ da = a[i]-ma; db = b[i]-mb; sab += da*db; saa += da*da; sbb += db*db; }
   return (saa > 0 && sbb > 0) ? sab/Math.sqrt(saa*sbb) : 0;
 }
 $("btnPsVerify").addEventListener("click", function(){
