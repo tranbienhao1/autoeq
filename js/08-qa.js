@@ -1,3 +1,4 @@
+/* (vòng tự động 00:01 2026-12-15, nhóm B — ÁP DỤNG v420): qaFirTapsFor re[k]=Math.pow(10,db/20) -> Math.exp(db*0.11512925464970229) (ln10/20). Lab flat single-realm x2 process (hidden_files/run_20261215_0001_B/lab/lab3.js): parity 402.072 ca (105.005 giống từng bit, lệch tương đối tối đa 5,92e-15, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal + fuzz 400.000); bench ABBA 15 vòng vòng 2049 điểm median 1,655x/1,627x thắng 15/15 cả hai. Ứng viên bác cùng lượt: makeSweepBuffer gộp pow/exp (js/01-engine.js) median 1,002x/1,024-1,043x, sin chiếm ưu thế + V8 CSE. aeV3 không đổi theo cấu trúc (qaFirTapsFor ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* Web AutoEQ split module: 08-qa.js (nguon: khoi script L20089, L20485 cua ban 1 file) */
 /* (vòng tự động 23:36 2026-12-14, nhóm B — ÁP DỤNG v412): qaDrawSmall X(f) Math.log10(f/20)/Math.log10(1000) -> Math.log(f/20)*0.14476482730108392 (1/(3*ln10); log10(1000)=3). Lab flat single-realm x2 process (hidden_files/run_20261214_2336_B/lab/lab.js): parity 401.006 ca (127.722 giống từng bit, lệch tối đa 1,46e-11 px, 0 mismatch phi hữu hạn gồm 0/-0/âm/NaN/±Inf/1e308/subnormal + fuzz 400.000); bench ABBA 15 vòng lưới 241 median 1,476x/1,555x thắng 15/15 và 12/15. */
 /* (vòng tự động 22:28 2026-12-14, nhóm B — ÁP DỤNG v392): qaPhaseGdData dựng lưới QA_GD_FREQS 20*Math.pow(1000,k/N) -> 20*Math.exp(k*ln1000/N), hệ số tính một lần; N=0 giữ NaN (0*Inf). Lab flat single-realm x2 process (hidden_files/run_20261214_2228_B/lab/lab.js): parity 1.879 điểm (N=240/1/2/7/60/120/480/960/0) 644 giống từng bit, lệch tương đối tối đa 1,24e-15, 0 mismatch phi hữu hạn, dw lệch tương đối tối đa 1,94e-14 (fs 8k-192k); bench ABBA 15 vòng dựng lưới lạnh median 1,740/1,453x thắng 14/15 và 15/15. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (qaPhaseGdData ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -520,7 +521,7 @@ function qaFirTapsFor(bandList, fs, L){
   for (k = 0; k <= Nf/2; k++){
     f = Math.min(k*fs/Nf, fs*0.499);
     var db = dbBandDbC(qaCc, Math.max(f, 10), fs);
-    re[k] = Math.pow(10, db/20); im[k] = 0;
+    re[k] = Math.exp(db*0.11512925464970229); im[k] = 0; /* vong tu dong 00:01 nhom B: pow(10,db/20)->exp(db*ln10/20) */
     if (k > 0 && k < Nf/2){ re[Nf - k] = re[k]; im[Nf - k] = 0; }
   }
   fft(re, im, true);
