@@ -723,13 +723,14 @@ function drawGraph(){
          lượt kế: hướng C — bảng tra log cho ISO_FREQS trong isoSpl/
          isoPhonFromSpl; hoặc hướng A — rà soát aeSolveSingle trên mẫu tai nghe
          thực tế. */
+      /* (vòng tự động 11:12 nhóm D 2026-12-14 — ÁP DỤNG v338: làm phẳng lưới phổ FFT — trước đây _fftSpecGrid.pts là 141 mảng con [f,x,bin] (f không nơi nào đọc), vòng khung đọc _gp[2]/_gp[1] qua 2 lần tra mảng + tính lại specData.length-1 mỗi điểm; nay cache 2 Float64Array xs/bins song song (x và bin đều là double chính xác trong Float64, biểu thức X(_fsf)/Math.floor giữ nguyên) và hoist _sl1=specData.length-1 ra ngoài vòng — Math.min/specData[]/Y(-26+sv*34) cùng toán hạng nên specPts giống từng bit kể cả specData rỗng/NaN. Lab vòng thật flat single-realm x2 process: parity fuzz 315.840/315.840 tọa độ (1.120 cấu hình W/fs/fftSize/độ dài specData gồm 0/1/NaN/Inf), vòng 141 điểm nhanh median 1,263/1,278x thắng 15/15. Bác cùng lượt: _drawGridF/X plain->Float64Array ~1,00x; sv /255 -> *(1/255) lệch 24/256 giá trị. aeV3 không đổi theo cấu trúc.) */
       if (!_fftSpecGrid || _fftSpecGrid.W!==W || _fftSpecGrid.fs!==displayFs || _fftSpecGrid.n!==analyser.fftSize){
-        var _fg=[];
+        var _fgx=new Float64Array(141), _fgb=new Float64Array(141);
         for (var _fk=0;_fk<=140;_fk++){
           var _fsf=fMin*Math.pow(fMax/fMin, _fk/140);
-          _fg.push([_fsf, X(_fsf), Math.floor(_fsf/displayFs*analyser.fftSize)]);
+          _fgx[_fk]=X(_fsf); _fgb[_fk]=Math.floor(_fsf/displayFs*analyser.fftSize);
         }
-        _fftSpecGrid={W:W, fs:displayFs, n:analyser.fftSize, pts:_fg};
+        _fftSpecGrid={W:W, fs:displayFs, n:analyser.fftSize, xs:_fgx, bins:_fgb};
       }
 /* --- Mở rộng 2026-11-09 (vòng tự động 23:49, hướng D): đo drawGraph FFT-on
    trên PHỔ THẬT + THỬ inline Y / bỏ mảng specPts trong vòng phổ — BỊ BÁC, không
@@ -789,10 +790,10 @@ function drawGraph(){
    hoặc hướng D — đo measureFps/specDraw trên phổ thật. --- */
       if (!drawGraph._specPts || drawGraph._specPts.length < 282) drawGraph._specPts = new Float64Array(282);
       var specPts = drawGraph._specPts;
+      var _sl1=specData.length-1, _fgx2=_fftSpecGrid.xs, _fgb2=_fftSpecGrid.bins;
       for (var sk=0; sk<=140; sk++){
-        var _gp=_fftSpecGrid.pts[sk];
-        var sv=(specData[Math.min(_gp[2],specData.length-1)]||0)/255;
-        specPts[2*sk]=_gp[1]; specPts[2*sk+1]=Y(-26 + sv*34);
+        var sv=(specData[Math.min(_fgb2[sk],_sl1)]||0)/255;
+        specPts[2*sk]=_fgx2[sk]; specPts[2*sk+1]=Y(-26 + sv*34);
       }
       gtx.beginPath(); for (var _spi=0; _spi<=140; _spi++){ if (_spi) gtx.lineTo(specPts[2*_spi], specPts[2*_spi+1]); else gtx.moveTo(specPts[2*_spi], specPts[2*_spi+1]); }
       gtx.lineTo(padL+gw,padT+gh); gtx.lineTo(padL,padT+gh); gtx.closePath();
