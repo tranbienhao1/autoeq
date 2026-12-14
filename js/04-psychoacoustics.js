@@ -1,3 +1,4 @@
+/* vòng tự động 07:02 nhóm C (2026-12-14) — ÁP DỤNG v299: isoCompDb gộp fi/ft dùng chung cho listen/ref, bỏ 1 lần tìm nhị phân + 1 Math.log mỗi lần gọi; nhanh 1,416–1,424×, parity 938372/938372 giống từng bit. Chi tiết ở comment trong isoCompDb. */
 /* vòng tự động 06:06 nhóm C (2026-12-14) — ÁP DỤNG v292: loudFitError phẳng hoá hệ số cs của section gains[k]!==0 thành 5 mảng số song song _aB0.._aA2 một lần trước vòng 49 điểm, nội tuyến biểu thức loudRespDbT (cùng toán hạng/thứ tự nhân pr, kẹp 1e-18/1e-24, pr===1→0) thay 49 lần gọi hàm + đọc object/gains mỗi điểm. Lab hàm thật flat single-realm: parity 398/398 giống từng bit (Object.is rms/max/maxf + lỗi), ABBA 15 vòng×20000: full 1,612/1,620×, full45 1,565/1,589× thắng 15/15, zero 1,010/1,020×. Biến thể cache Math.abs(e) bác (V8 CSE, ~1,000×). */
 /* Web AutoEQ split module: 04-psychoacoustics.js (nguon: khoi script L9016 cua ban 1 file) */
 /* vòng tự động 02:10 nhóm C — ÁP DỤNG (v261): blindSanitizeCand tiền cấp phát bs = new Array(src.length) + ghi theo chỉ số thay push từng band, bs.length = i sau vòng để giữ đúng độ dài khi getter thu hẹp src giữa vòng — cùng object/kẹp giá trị từng band nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm: parity 277/277 (null/rác/sparse/getter shrink-grow, Object.is từng trường); tốc độ ABBA paired-median 15 vòng process sạch shape thật: n=10 1,35–1,37x, n=20 1,79x, n=31 1,87x, n=100 2,14x, snap20 1,60–1,62x, json31 1,75–1,76x, mixed10 1,01–1,04x (bench sau parity fuzz shape lạ cho ~0,97x do megamorphic — không đại diện đường snap/JSON thật). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -345,7 +346,39 @@ function isoCompDb(listen, ref, f){
   if (listen !== listen) listen = 80; /* (vòng tự động 04:10, hướng C — ÁP DỤNG, vá code): chuẩn hoá phon không hữu hạn về 80 trong isoCompDb như isoSpl/loudGainsFor/loudFitError — trước đây listen/ref = NaN/undefined/chuỗi rác cho phép trừ (isoSpl(l,f)-l) = NaN dù isoSpl đã chuẩn hoá phon về 80, và comment của loudGainsFor (02:54) khẳng định isoCompDb(NaN,60,f) tương đương (80,60) là chưa đúng; nay sau bước kẹp [0,90] giá trị không hữu hạn chỉ có thể là NaN (±Infinity đã kẹp thành 90/0 hữu hạn) nên kiểm tra bằng tự so sánh !== (không gọi isFinite global trên đường nóng mặc định 80/80 của syncLoudReadouts) rồi gán 80 — mọi đầu vào hữu hạn cho kết quả giống từng bit, chỉ các ca trước đây trả NaN nay trả đúng giá trị fallback 80 phon. Lab: parity hữu hạn 103243/103243 GIỐNG TỪNG BIT, không hữu hạn 400/400 khớp fallback 80, tốc độ trung tính 0,99-1,00x. */
   if (ref !== ref) ref = 80;
   if (listen === ref) return 0;
-  return (isoSpl(listen, f) - listen) - (isoSpl(ref, f) - ref);
+  /* (vòng tự động 07:02 ngày 2026-12-14, nhóm C — ÁP DỤNG v299): gộp hai lần
+     gọi isoSpl(listen, f)/isoSpl(ref, f) trong isoCompDb thành một lần tính
+     fi/ft dùng chung — trước đây mỗi isoSpl đều lặp lại kẹp f, tìm nhị phân fi
+     trên ISO_FREQS và Math.log(f/ISO_FREQS[fi]) cho cùng một f; nay tính fi/ft
+     MỘT lần rồi đánh giá isoSplIdxX cho cả listen lẫn ref với đúng biểu thức
+     của isoSpl (ft===0/1 trả thẳng một đầu, còn lại nội suy (1-ft)/ft cùng thứ
+     tự toán hạng). listen/ref đã kẹp [0,90] + NaN->80 ở trên nên kẹp phon
+     trong isoSpl là thừa; kẹp f (không hữu hạn -> 1000, kẹp [20,12500]) giữ
+     nguyên. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval:
+     parity 938372/938372 giống từng bit (Object.is; lưới phon -10..100 bước
+     2,5 + biên NaN/+-Inf/-0/1e308/subnormal x tần số ISO + trung bình nhân +
+     quét log + biên f 0/âm/NaN/Inf/chuỗi/null/undefined + fuzz 20000), neo
+     60/80@50Hz 8,120781691913237 dB và @100Hz 6,0433737654243345 dB không đổi;
+     ABBA paired-median 15 vòng x 60000x6 gọi, 3 process: nhanh
+     1,4239x/1,4199x/1,4162x, thắng 15/15 cả 3, acc khớp tuyệt đối. Không chạm
+     solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày
+     2026-11-11). Lượt kế: nhóm D. */
+  if (!isFinite(f)) f = 1000;
+  f = Math.max(ISO_FREQS[0], Math.min(ISO_FREQS[ISO_FREQS.length-1], f));
+  var fi = 0;
+  { var _lo = 0, _hi = ISO_FREQS.length - 1;
+    while (_lo < _hi){ var _m = (_lo + _hi) >> 1; if (ISO_FREQS[_m] < f) _lo = _m + 1; else _hi = _m; }
+    fi = _lo - 1; if (fi < 0) fi = 0; if (fi > ISO_FREQS.length - 2) fi = ISO_FREQS.length - 2; }
+  var ft = Math.log(f/ISO_FREQS[fi])/ISO_LOG_SPAN_R[fi];
+  var _Xl = Math.pow(10, 0.03*listen), _Xr = Math.pow(10, 0.03*ref);
+  var _sl, _sr;
+  if (ft === 0){ _sl = isoSplIdxX(fi, _Xl); _sr = isoSplIdxX(fi, _Xr); }
+  else if (ft === 1){ _sl = isoSplIdxX(fi+1, _Xl); _sr = isoSplIdxX(fi+1, _Xr); }
+  else {
+    _sl = isoSplIdxX(fi, _Xl)*(1-ft) + isoSplIdxX(fi+1, _Xl)*ft;
+    _sr = isoSplIdxX(fi, _Xr)*(1-ft) + isoSplIdxX(fi+1, _Xr)*ft;
+  }
+  return (_sl - listen) - (_sr - ref);
 }
 function clampPsy(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 /* Ngan hang bu loudness: 6 section khop duong cong bu day du (khong con 2 shelf
