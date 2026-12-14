@@ -1,3 +1,4 @@
+/* (vòng tự động 16:54 nhóm D (2026-12-14) — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit (mask 2047, mẫu 10111010000=1488 / 00001011101=93) thay arr.slice(t,t+11).join("") mỗi cửa sổ — qrEncode chấm qrPenalty cho 8 mặt nạ, mỗi lần 2*size hàng/cột; phần tử không phải 0/1 (chuỗi "1", null, NaN...) phá vòng nhanh và rơi về đúng vòng slice+join cũ nên kết quả giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm: parity 3.521/3.521 (size 1..69 ngẫu nhiên/có cấu trúc finder + 500 ma trận phần tử lạ + mẫu chuỗi), ABBA 15 vòng median size25 10,9-11,5x, size41 8,1-8,5x, size57 8,8x, thắng 15/15 mọi cỡ. Ứng viên cùng lượt đã bác: unroll x4 dbDecodeV ~1,00x, unroll x4 dbEncodeV không ổn định (ABBA 0,94/1,12x, grouped concat chậm hơn khi đo sạch). aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
 /* (vòng tự động 11:01 nhóm A (2026-12-14) — ÁP DỤNG v335: rút gọn đại số nr/ni/dr/di vòng targets geqFit (dạng v323/v331), guard hệ số không hữu hạn rơi về vòng gốc; lệch targets tối đa 2,8e-9 dB/72.300 điểm, biên fallback giống từng bit 5/5, nhanh median 1,05–1,29× theo 10/20/31 band (VM nhiễu, 2 process). Ứng viên cùng lượt đã bác: A pow→exp inline objective NM chỉ 1,0035–1,0045× thắng 9/15. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 09:42 nhóm D (2026-12-14) — ÁP DỤNG v322: dbExtParseCsv dùng _dbTokClean thay replace(/^"+|"+$/g,"").trim() mỗi token, như dbParseMeasurement v318 — token số hai đầu [0-9.+-]/[0-9.] thì regex+trim là đồng nhất nên trả nguyên token; token ngoặc kép/khoảng trắng đi đúng biểu thức cũ trong _dbTokClean, kết quả giống từng bit. Lab hàm thật flat single-realm, process riêng old/new luân phiên 3 cặp, best-of-9 x30 file 2000 dòng: REW 1,18-1,39x, tab 1,26-1,41x, semi châu Âu 1,16-1,27x, AutoEQ 1,27-1,43x, spacecomma 1,31-1,41x, Squig ngoặc kép 0,98-1,11x (fallback); parity 3024/3024 giống từng bit (6 định dạng x 4 kích thước + fuzz 3000). Ứng viên bác cùng lượt: gộp _allInf vào vòng DP dbLevCap8/N (parity 440110/440110 nhưng không vượt nhiễu), guard indexOf(",") trước regex thập phân dbParseMeasurement (REW/tab nhanh nhưng semi chậm ~5%). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 09:32 nhóm A (2026-12-14) — ÁP DỤNG v319: geqFit cache _gwGridLog=log2(grid[g]) ở vòng trọng số, vòng RMS dùng lại + _logF tái dùng _gwLogF, bỏ ~240 Math.log2 trùng/lần gọi; parity 9 ca biên + fuzz 300/300 giống từng bit, geq10/31/5 nhanh ~1,06/1,05/1,09x median 3 process; QA 14/14, 44/44, 62/62. */
@@ -3799,8 +3800,17 @@ function qrPenalty(M){
   }
   for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++)
     if (M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) pen += 3;
+  /* (vòng tự động 16:54 nhóm D 2026-12-14 — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit thay slice+join mỗi cửa sổ; phần tử không phải 0/1 rơi về đúng vòng cũ. Chi tiết ở đầu file.) */
   function finderLike(arr){
-    var s = 0, t;
+    var s = 0, t, _bits = 0, _v;
+    for (t = 0; t < arr.length; t++){
+      _v = arr[t];
+      if (_v !== 0 && _v !== 1) break;
+      _bits = ((_bits << 1) | _v) & 2047;
+      if (t >= 10 && (_bits === 1488 || _bits === 93)) s += 40;
+    }
+    if (t >= arr.length) return s;
+    s = 0;
     for (t = 0; t + 11 <= arr.length; t++){
       var seg = arr.slice(t, t + 11).join("");
       if (seg === "10111010000" || seg === "00001011101") s += 40;
