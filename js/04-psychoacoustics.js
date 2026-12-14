@@ -1,3 +1,4 @@
+/* vòng tự động 22:31 nhóm C (2026-12-14) — ÁP DỤNG v393: isoSplIdx/isoSplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) và isoPhonIdx (100/3)*log10(Bf) -> 14.476482730108394*log(Bf) (hệ số log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v389 isoCompDb; khác dạng nhân thêm 0,4342 riêng từng bác 12:48); lab flat single-realm hàm thật verbatim x2 process: parity 661.654 ca lệch tối đa 3,64e-12 (ở X=1e308, trị ~9906 dB), 0 mismatch phi hữu hạn, neo 1 kHz 60 phon lệch 1,42e-14 dB; bench ABBA 15 vòng median isoSplIdx 1,146-1,152x, isoPhonIdx 1,175-1,179x, isoSplIdxX 1,226-1,233x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 21:54 nhóm C (2026-12-14) — ÁP DỤNG v389: isoCompDb 8 điểm (10/ISO_AF[..])*log10(_Af) -> (4.3429448190325175/ISO_AF[..])*log(_Af) (10*log10(e) gộp vào tử số, cùng mẫu v380 isoSpl/v344 splAt); lab flat single-realm hàm thật verbatim: parity 418.870 ca lệch tối đa 5,68e-14 dB, 0 mismatch phi hữu hạn, neo 60/80@50Hz 8,120781691913209 dB; bench ABBA chunked median 1,144x/1,118x thắng 12/15,11/15 (bench nguyên khối median 1,125/1,041/1,121/1,005x, VM nhiễu). aeV3 không đổi theo cấu trúc (isoCompDb ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 19:40 nhóm C (2026-12-14) — ÁP DỤNG v380: isoSpl 3 điểm (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v344 splAt); lab flat single-realm hàm thật verbatim: parity 351.447 ca lệch tối đa 7,11e-14 dB, 0 mismatch phi hữu hạn, ABBA 15 vòng x3 process median 1,203/1,200/1,204x. Ứng viên bác cùng lượt: splAt pow(10,0.03p)->exp chỉ 0,99-1,03x nhiễu. aeV3 không đổi theo cấu trúc (isoSpl ngoài đường aeSolve <=10 band; gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 17:45 nhóm C (2026-12-14) — ÁP DỤNG v369: sofaF16 rút gọn đại số (1024+mant)*SOFA_F16_POW2[exp-1] thay sign*(1+mant/1024)*SOFA_F16_POW2[exp+9], dấu áp bằng phủ định (giữ -0/±Inf, NaN nguyên); cả hai vế chính xác tuyệt đối (số nguyên <=2047 nhân lũy thừa 2) nên giống từng bit; lab Node hàm thật trích verbatim flat single-realm 2 process: parity 65551/65551 Object.is (toàn bộ 65536 mẫu float16 + đầu vào lạ), bench ABBA 15 vòng median all65536 1,333-1,385x, rand262144 1,153-1,176x, normal262144 1,181x, thắng 13-15/15. aeV3 không đổi theo cấu trúc (sofaF16 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
@@ -105,12 +106,12 @@ function isoSplIdx(i, phon){
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Af = ISO_POW_A[i]*(Math.pow(10, 0.03*phon) - ISO_POW_0072) + ISO_POW_B[i];
   if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
-  return (10/af)*Math.log10(Af) - lu;
+  return (4.3429448190325175/af)*Math.log(Af) - lu;
 }
 function isoPhonIdx(i, splDb){
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Bf = ISO_POW_AINV[i]*(Math.exp(af*(splDb + lu)*0.23025850929940458) - ISO_POW_B[i]) + ISO_POW_0072; /* vong tu dong 11:28 nhom C 2026-12-14 AP DUNG v341: isoPhonIdx pow(10,af*(splDb+lu)/10)->exp(af*(splDb+lu)*ln10/10); lab ham that flat single-realm 2 process: parity 258464 ca (SPL -200..300 + bien NaN/+-Inf/1e308/subnormal + fuzz 200000) lech toi da 6,52e-12 phon o SPL cuc doan, mien thuc -50..140 dB lech <=9,24e-14 phon, neo 1kHz 2,84e-14 phon, 0 lech nonfinite; bench ABBA 15 vong luoi 29x61 median 1,062/1,048x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). */
-  return (100/3)*Math.log10(Math.max(1e-12, Bf));
+  return 14.476482730108394*Math.log(Math.max(1e-12, Bf));
 }
 /* (vòng tự động 08:34, hướng C — H8 / CHAIN TASK #8): gập X = 10^(0.03*phon)
    theo chỉ số i — isoSpl gọi isoSplIdx 2 lần (fi, fi+1) với CÙNG phon nên
@@ -135,7 +136,7 @@ function isoSplIdxX(i, X){
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Af = ISO_POW_A[i]*(X - ISO_POW_0072) + ISO_POW_B[i];
   if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
-  return (10/af)*Math.log10(Af) - lu;
+  return (4.3429448190325175/af)*Math.log(Af) - lu;
 }
 /* (vòng tự động 16:24, hướng C — BÁC BỎ, KHÔNG vá code, chỉ thêm comment này): ứng viên tiền tính ISO_10_DIV_AF[i]=10/ISO_AF[i] một lần lúc nạp file rồi dùng trong isoSplIdxX thay vì chia (10/af) mỗi lần gọi — Lab Node trên hàm thật trích verbatim (extract.py + harness.js trong /tmp/autoeq_lab_1624C/, 1 lần chạy): parity 6.825/6.825 (isoSplIdxX) + 5.244/5.244 (isoSpl) GIỐNG TỪNG BIT (Object.is, 0 lệch; gồm lưới phon 0–90 bước 0,5 × 29 chỉ số + biên ngoài miền/NaN/Infinity/cực đoan/subnormal, cộng lưới tần số 1/24-oct 20–12.500 Hz); tốc độ paired-median xen kẽ 15 vòng: W1 isoSplIdxX trực tiếp 1,0082× thắng 10/15 (không ổn định), W2 isoSpl lưới 0,9919× thắng 6/15 (chậm hơn) → BÁC, không vá code; W3 comp-build chưa đo (dừng bench sau khi W2 đã chậm hơn). KHÔNG thử lại hướng tiền tính 10/af cho isoSplIdxX. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. Lab: /tmp/autoeq_lab_1624C/ (sao lưu hidden_files/run_20261123_1624_C/). */
 function isoSpl(phon, f){
