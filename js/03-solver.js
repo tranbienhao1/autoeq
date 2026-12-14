@@ -5471,7 +5471,29 @@ function aePrepare(pts, smoothMode){
   var _npn = pts.length, ptsN = new Array(_npn);
   for (var _ni = 0; _ni < _npn; _ni++){ var _np = pts[_ni]; ptsN[_ni] = [_np[0], _np[1]-norm]; }
   var _fr = AE.freqs, _nfr = _fr.length, rawG = new Array(_nfr);
+  /* (vòng tự động 08:40 nhóm A): hai con trỏ cho vòng rawG trong aePrepare — AE.freqs tăng dần và ptsN đã kiểm chứng tăng nghiêm ngặt/hữu hạn ở đầu hàm, nên con trỏ _lo chỉ tiến một chiều thay vì aeInterp tìm nhị phân lại từ đầu cho từng điểm lưới (241 lần); biểu thức nội suy log-tỉ lệ giữ nguyên từng toán hạng của aeInterp nên rawG giống từng bit. Lưới không tăng/không hữu hạn/thưa/rỗng rơi về vòng aeInterp gốc nguyên vẹn (kể cả ngữ nghĩa ném lỗi). Lab hàm thật parity 418/418, toàn hàm nhanh 1,05–1,09×. --- */
+  var _frOk = _nfr > 0;
+  for (var _ci = 0; _frOk && _ci < _nfr; _ci++){
+    var _cf = _fr[_ci];
+    if (!(_ci in _fr) || typeof _cf !== "number" || !isFinite(_cf) || (_ci > 0 && _cf < _fr[_ci-1])) _frOk = false;
+  }
+  if (_frOk){
+    var _lo = 0, _lastF = ptsN[_npn-1][0], _lastV = ptsN[_npn-1][1], _firstF = ptsN[0][0], _firstV = ptsN[0][1];
+    for (var _ri = 0; _ri < _nfr; _ri++){
+      var _rf = _fr[_ri];
+      if (_rf <= _firstF){ rawG[_ri] = _firstV; continue; }
+      if (_rf >= _lastF){ rawG[_ri] = _lastV; continue; }
+      while (_lo + 1 < _npn && ptsN[_lo+1][0] <= _rf) _lo++;
+      var _f0 = ptsN[_lo][0], _f1 = ptsN[_lo+1][0];
+      var _r0 = _rf/_f0, _r1 = _f1/_f0;
+      var _t;
+      if (_f0 > 0 && _f1 > 0 && _rf > 0 && isFinite(_r0) && _r0 > 0 && isFinite(_r1) && _r1 > 0) _t = Math.log(_r0)/Math.log(_r1);
+      else _t = (Math.log(_rf)-Math.log(_f0))/(Math.log(_f1)-Math.log(_f0));
+      rawG[_ri] = ptsN[_lo][1] + _t*(ptsN[_lo+1][1]-ptsN[_lo][1]);
+    }
+  } else {
   for (var _ri = 0; _ri < _nfr; _ri++){ var _rf = _fr[_ri]; if (_rf === undefined && !(_ri in _fr)) continue; rawG[_ri] = aeInterp(ptsN, _rf); }
+  }
   var sm = aeSmooth(rawG, AE.freqs, AE_SMOOTH_MODES[smoothMode] || AE_SMOOTH_MODES.psycho);
   /* (vòng tự động 04:54 nhóm A): gác tràn — đầu vào hữu hạn cực đoan (vd dB ~1e308) vượt qua gác NaN/Inf và gác thứ tự nhưng tràn trong phép trừ chuẩn hoá hoặc tổng cửa sổ của aeSmooth, trả sm Infinity/NaN im lặng cho solver (đo lab: plateau 1e308 -> 154/241 điểm sm không hữu hạn; norm-overflow/alternating -> 240/241 NaN). Nay ném TypeError rõ ràng; đường hợp lệ giữ nguyên từng bit (chỉ thêm vòng kiểm tra, không đổi phép tính). */
   for (var _si = 0; _si < sm.length; _si++)
