@@ -1,3 +1,4 @@
+/* vong tu dong 03:10 2026-12-15 nhom A (v459): aeTargetCurve adj + 3 nhanh 2-term chia se 1 Math.log(f) tru hang ln1000/ln180/ln3000 thay 3 (hoac 2) Math.log(f/const) moi diem, guard f>=1e-6 (duoi do fallback cong thuc cu nguyen ven, tranh subnormal f/const mat chinh xac) - lab flat single-realm x2 process: parity 720.108 ca (fuzz log-uniform 1..40000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true, 6 bo tilt/bass/ear) 372.712 giong tung bit, lech toi da 1,95e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median adj full 1,599x/1,583x thang 14-15/15, 2-term 1,13-1,20x. aeV3 khong doi theo cau truc (aeTargetCurve dung duong target truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:38 2026-12-15 nhom A (v455): luoi tien tinh aeDetectNulls 1/96 oct AE_FMIN*Math.pow(2,_ng/96) -> AE_FMIN*Math.exp(_ng*0.007220283130832763) (ln2/96) va luoi aeSamplePoints 1/48 oct 20*Math.pow(2,_sf/48) -> 20*Math.exp(_sf*0.014440566261665526) (ln2/48) - lab flat single-realm x2 process: parity 2.878 ca luoi that (958+481 diem x f/log) 1.543 giong tung bit, lech tuong doi toi da 1,42e-15, lech log toi da 1,78e-15, 0 mismatch phi huu han, chi so vuot 20000 Hz giu nguyen 479, don dieu tang nghiem ngat; fuzz 800.000 chi so ngoai mien lech toi da 2,76e-15; bench ABBA 15 vong dung ca hai luoi median 1,252x/1,257x thang 14/15 ca hai. aeV3 khong doi theo cau truc (luoi tinh 1 lan luc nap trang, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:11 2026-12-15 nhom A (v451): aeApplyLockedGuard Math.abs(Math.log2(resBands[j].freq/L.freq)) -> Math.abs(Math.log(resBands[j].freq/L.freq))*1.4426950408889634 (1/ln2) - lab flat single-realm x2 process: parity 860.029 ca (quet sat nguong +-1/12 octave buoc 1e-9 + fuzz 60.000 da band + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true) 0 mismatch ket qua guard, lech d toi da 1,78e-15 octave; bench ABBA 15 vong toan ham (31 band x 3 band khoa) median 1,064x/1,090x thang 12/15 va 13/15. aeV3 khong doi theo cau truc (guard chi chay khi co band khoa, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:41 2026-12-15 nhom A (v447): aeTargetCurve adj + cac nhanh chuyen biet gap hang shelf Math.log(f/180)*1.4426950408889634/0.9 -> *1.602994489876626 (1/(0.9*ln2)) va bell Math.pow(Math.log(f/3000)*1.4426950408889634/0.55,2) -> _u*_u voi _u=Math.log(f/3000)*2.623081892525388 (1/(0.55*ln2)), 4+4 diem - lab flat single-realm x2 process: parity 400.018 ca (fuzz 400.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true), 378.669 giong tung bit, lech toi da 1,78e-15 dB, 0 mismatch phi huu han; bench ABBA 15 vong adj luoi 481 median 1,181x/1,065x thang 10/15 va 12/15. Ung vien do cung luot chua ap: aeApplyLockedGuard log2->log (parity 200.018 ca 0 diff, median 1,211x/1,214x) - de luot A sau. aeV3 khong doi theo cau truc (aeTargetCurve dung duong target truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -271,6 +272,11 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
   var _tiltZero = (tilt===0 && 1/tilt===Infinity), _bassZero = (bassDb===0 && 1/bassDb===Infinity), _earZero = (earDb===0 && 1/earDb===Infinity);
   function adj(f){
     if (_adjZero && f>0 && isFinite(f) && f/3000>0) return 0;
+    if (f>=1e-6 && isFinite(f)){ var _lf = Math.log(f);
+      var _td = tilt*((_lf-6.907755278982137)*1.4426950408889634);
+      var _sh = bassDb * 0.5*(1 - Math.tanh((_lf-5.19295685089021)*1.602994489876626));
+      var _uu = (_lf-8.006367567650246)*2.623081892525388;
+      return _td + _sh + earDb * Math.exp(-0.5*_uu*_uu); }
     var tiltDb = tilt*(Math.log(f/1000)*1.4426950408889634);
     var shelf = bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626));
     var _u = Math.log(f/3000)*2.623081892525388;
@@ -295,15 +301,15 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     return adj(f);
   };
   else if (_tiltZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0){ var _u = Math.log(f/3000)*2.623081892525388; return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626)) + earDb * Math.exp(-0.5*_u*_u); }
+    if (f>=1e-6 && isFinite(f)){ var _lf = Math.log(f); var _u = (_lf-8.006367567650246)*2.623081892525388; return 0 + bassDb * 0.5*(1 - Math.tanh((_lf-5.19295685089021)*1.602994489876626)) + earDb * Math.exp(-0.5*_u*_u); }
     return adj(f);
   };
   else if (_bassZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0){ var _u = Math.log(f/3000)*2.623081892525388; return tilt*(Math.log(f/1000)*1.4426950408889634) + 0 + earDb * Math.exp(-0.5*_u*_u); }
+    if (f>=1e-6 && isFinite(f)){ var _lf = Math.log(f); var _u = (_lf-8.006367567650246)*2.623081892525388; return tilt*((_lf-6.907755278982137)*1.4426950408889634) + 0 + earDb * Math.exp(-0.5*_u*_u); }
     return adj(f);
   };
   else if (_earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994489876626)) + 0;
+    if (f>=1e-6 && isFinite(f)){ var _lf = Math.log(f); return tilt*((_lf-6.907755278982137)*1.4426950408889634) + bassDb * 0.5*(1 - Math.tanh((_lf-5.19295685089021)*1.602994489876626)) + 0; }
     return adj(f);
   };
 
