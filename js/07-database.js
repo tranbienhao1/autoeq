@@ -1,3 +1,4 @@
+/* vong tu dong 05:13 2026-12-15 nhom D (v478): expBoseTwoLayer wrmsCont hoist rbjCoeffs 3 neo Bose khoi vong diem (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:48 2026-12-15 nhom D (v474): irBuild vong lr cepstrum guong nua pho (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:58 2026-12-15 nhom D (v466): irBuild pha toi thieu guong lien hop nua pho (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:33 2026-12-15 nhom D (v462): expProfileValidate hoist rbjCoeffs khoi vong luoi cascade qua dbBandCoeffs+dbBandDbC, guard grid.length - lab flat single-realm x2 process: parity 626/626 giong tung bit, bench ABBA 15 vong median 5 band 3,560/3,471x, 10 band 3,579/3,569x thang 15/15. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -2493,14 +2494,17 @@ function expBoseTwoLayer(errDb, freqs, weights, fs){
   /* Pass 1b: coordinate descent 0,1 dB từ nghiệm nguyên (tham chiếu liên tục). */
   var cont = best.g.slice(), contRms = best.rms;
   function wrmsCont(gs){
+    /* (vong tu dong 05:13 nhom D 2026-12-15 - AP DUNG v478: hoist rbjCoeffs 3 neo Bose ra khoi vong diem wrmsCont - he so chi phu thuoc gs[j]/fs (rbjCoeffs thuan, BOSE_CHIP_ANCHORS co dinh 3 neo) nen tinh 1 lan thay 3*n lan/luot goi (~189 luot goi coordinate descent); thu tu cong tot=0 roi += tung neo giu nguyen nen giong tung bit. Lab flat single-realm x2 process, rbjCoeffs/biquadMagDb/anchors trich verbatim: parity 4.464/4.464 giong tung bit ca hai (n 0-481, fs 8k-192k + bien 0/-0/NaN/+-Inf/1e308/subnormal, gs bien gom NaN/Inf/undefined/null, fuzz 2.000), 0 mismatch phi huu han; bench ABBA 15 vong median n121 4,791/4,840x, n241 4,923/4,948x, n481 5,011/4,912x thang 15/15 ca hai. aeV3 khong doi theo cau truc (expBoseTwoLayer ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     var s = 0;
+    var _cc0 = rbjCoeffs(BOSE_CHIP_ANCHORS[0].type, BOSE_CHIP_ANCHORS[0].freq, gs[0], BOSE_CHIP_ANCHORS[0].q, fs);
+    var _cc1 = rbjCoeffs(BOSE_CHIP_ANCHORS[1].type, BOSE_CHIP_ANCHORS[1].freq, gs[1], BOSE_CHIP_ANCHORS[1].q, fs);
+    var _cc2 = rbjCoeffs(BOSE_CHIP_ANCHORS[2].type, BOSE_CHIP_ANCHORS[2].freq, gs[2], BOSE_CHIP_ANCHORS[2].q, fs);
     for (i = 0; i < n; i++){
       var w = (weights && weights[i] > 0) ? weights[i] : 1;
       var tot = 0;
-      for (j = 0; j < 3; j++){
-        var cjc = rbjCoeffs(BOSE_CHIP_ANCHORS[j].type, BOSE_CHIP_ANCHORS[j].freq, gs[j], BOSE_CHIP_ANCHORS[j].q, fs);
-        tot += biquadMagDb(cjc, freqs[i], fs);
-      }
+      tot += biquadMagDb(_cc0, freqs[i], fs);
+      tot += biquadMagDb(_cc1, freqs[i], fs);
+      tot += biquadMagDb(_cc2, freqs[i], fs);
       var e = errDb[i] - tot;
       s += w * e * e;
     }
