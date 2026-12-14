@@ -1,3 +1,4 @@
+/* (vòng tự động 09:42 nhóm D (2026-12-14) — ÁP DỤNG v322: dbExtParseCsv dùng _dbTokClean thay replace(/^"+|"+$/g,"").trim() mỗi token, như dbParseMeasurement v318 — token số hai đầu [0-9.+-]/[0-9.] thì regex+trim là đồng nhất nên trả nguyên token; token ngoặc kép/khoảng trắng đi đúng biểu thức cũ trong _dbTokClean, kết quả giống từng bit. Lab hàm thật flat single-realm, process riêng old/new luân phiên 3 cặp, best-of-9 x30 file 2000 dòng: REW 1,18-1,39x, tab 1,26-1,41x, semi châu Âu 1,16-1,27x, AutoEQ 1,27-1,43x, spacecomma 1,31-1,41x, Squig ngoặc kép 0,98-1,11x (fallback); parity 3024/3024 giống từng bit (6 định dạng x 4 kích thước + fuzz 3000). Ứng viên bác cùng lượt: gộp _allInf vào vòng DP dbLevCap8/N (parity 440110/440110 nhưng không vượt nhiễu), guard indexOf(",") trước regex thập phân dbParseMeasurement (REW/tab nhanh nhưng semi chậm ~5%). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 09:32 nhóm A (2026-12-14) — ÁP DỤNG v319: geqFit cache _gwGridLog=log2(grid[g]) ở vòng trọng số, vòng RMS dùng lại + _logF tái dùng _gwLogF, bỏ ~240 Math.log2 trùng/lần gọi; parity 9 ca biên + fuzz 300/300 giống từng bit, geq10/31/5 nhanh ~1,06/1,05/1,09x median 3 process; QA 14/14, 44/44, 62/62. */
 /* (vòng tự động 09:24 nhóm D (2026-12-14) — ÁP DỤNG v318: _dbTokClean đường nhanh token số trong dbParseMeasurement (js/07-database.js): REW 1,18x / semi 1,20x / tab 1,34x / AutoEQ 1,06x / Squig ngoặc 0,98x, parity fuzz 3000/3000 giống từng bit. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:59 nhóm D (2026-12-14) — ÁP DỤNG v314: dbNormStr đường ASCII một lượt (hạ A-Z + gộp [^a-z0-9]+ + trim) thay chuỗi toLowerCase+normalize NFD+3 regex, ký tự >= 128 rơi về đúng chuỗi cũ; parity 85.053/85.053 giống từng bit x2, ABBA 5.020 tên thật 1,536-1,590x, truy vấn 1,802-1,812x. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
@@ -529,14 +530,14 @@ function dbExtParseCsv(text){
     if (delim === " "){
       var _parts = raw.split(/\s+/);
       for (var _pi = 0; _pi < _parts.length && toks.length < 2; _pi++){
-        var _tok = _parts[_pi].replace(/^"+|"+$/g, "").trim();
+        var _tok = _dbTokClean(_parts[_pi]);
         if (_tok.length > 0) toks.push(_tok);
       }
     } else {
       var _start = 0;
       for (var _ci = 0; _ci <= raw.length && toks.length < 2; _ci++){
         if (_ci === raw.length || raw.charAt(_ci) === delim){
-          var _tok2 = raw.slice(_start, _ci).replace(/^"+|"+$/g, "").trim();
+          var _tok2 = _dbTokClean(raw.slice(_start, _ci));
           if (_tok2.length > 0) toks.push(_tok2);
           _start = _ci + 1;
         }
