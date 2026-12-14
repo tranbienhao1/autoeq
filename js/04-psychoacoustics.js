@@ -1,3 +1,4 @@
+/* vòng tự động 07:54 nhóm C (2026-12-14) — ÁP DỤNG v306: loudFitError tiền cấp phát cs + 5 mảng hệ số _aB0.._aA2 theo LOUD_SECS.length và ghi theo chỉ số _na thay push từng phần tử; thứ tự section/giá trị giữ nguyên nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval, process riêng old/new luân phiên: parity 252/252 ca (rms/max/maxf toPrecision(17) giống hệt; gains 0/±15/NaN/Inf/-0/cực đoan x phon biên/NaN/Inf x fs 0/NaN/22050-96000), acc bench khớp tuyệt đối; median 20000 lần gọi x9: 6 gains đổi liên tục 81,9-84,3 -> 76,7-82,9 ms (~1,09x), 1 gain 39,2-41,1 -> 35,5-35,7 ms (1,11-1,15x), zero/cache-hit không đổi ~1,95-2,01 ms. Ứng viên inline splAt isoPhonFromSpl cùng lượt bác (parity 30395/30395 nhưng process riêng W ngoài miền 0,98-1,02x, không ổn định). Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 07:28 nhóm C (2026-12-14) — ÁP DỤNG v302: hrtfSelectDirection chặn trên _ss+|_cc| <= bestC bỏ Math.cos cho hướng không thể thắng; lưới 1800 hướng nhanh 1,44–1,70×, parity 1398/1398 giống từng bit. Chi tiết ở comment trong hrtfSelectDirection. */
 /* vòng tự động 07:02 nhóm C (2026-12-14) — ÁP DỤNG v299: isoCompDb gộp fi/ft dùng chung cho listen/ref, bỏ 1 lần tìm nhị phân + 1 Math.log mỗi lần gọi; nhanh 1,416–1,424×, parity 938372/938372 giống từng bit. Chi tiết ở comment trong isoCompDb. */
 /* vòng tự động 06:06 nhóm C (2026-12-14) — ÁP DỤNG v292: loudFitError phẳng hoá hệ số cs của section gains[k]!==0 thành 5 mảng số song song _aB0.._aA2 một lần trước vòng 49 điểm, nội tuyến biểu thức loudRespDbT (cùng toán hạng/thứ tự nhân pr, kẹp 1e-18/1e-24, pr===1→0) thay 49 lần gọi hàm + đọc object/gains mỗi điểm. Lab hàm thật flat single-realm: parity 398/398 giống từng bit (Object.is rms/max/maxf + lỗi), ABBA 15 vòng×20000: full 1,612/1,620×, full45 1,565/1,589× thắng 15/15, zero 1,010/1,020×. Biến thể cache Math.abs(e) bác (V8 CSE, ~1,000×). */
@@ -5243,8 +5244,8 @@ function loudFitError(gains, listen, ref, fs){
     if (_csSame) cs = LOUD_FIT_CS.v;
   }
   if (!cs){
-    cs = [];
-    for (k=0;k<LOUD_SECS.length;k++) cs.push(gains[k] !== 0 ? rbjCoeffs(LOUD_SECS[k].type, LOUD_SECS[k].freq, gains[k], LOUD_SECS[k].q, fs) : null);
+    cs = new Array(LOUD_SECS.length);
+    for (k=0;k<LOUD_SECS.length;k++) cs[k] = gains[k] !== 0 ? rbjCoeffs(LOUD_SECS[k].type, LOUD_SECS[k].freq, gains[k], LOUD_SECS[k].q, fs) : null;
     if (Array.isArray(gains)){ LOUD_FIT_CS.fs = fs; LOUD_FIT_CS.g = gains.slice(); LOUD_FIT_CS.v = cs; }
   } /* (vòng tự động 14:59, hướng C — ÁP DỤNG, vá code): cache hệ số RBJ của loudFitError theo (gains, fs) — cs chỉ phụ thuộc (gains, fs) nên khi mảng gains là Array, fs khớp và 6 phần tử đầu bằng từng phần tử snapshot đã lưu (===, NaN luôn miss nên tính lại như gốc) thì dùng lại cs đã tính thay vì gọi rbjCoeffs tới 6 lần mỗi lần đánh giá; snapshot là bản sao slice() nên caller sửa mảng tại chỗ vẫn phát hiện được; mọi trường hợp khác (không phải Array, fs khác/NaN, gains khác, cache rỗng) rơi về vòng tính gốc nguyên vẹn, kể cả hành vi ném lỗi với gains không hợp lệ. rbjCoeffs thuần xác định theo (type, freq, gain, q, fs) nên cs dùng lại giống từng bit với cs tính lại. Đây là đường nóng của syncLoudReadouts (gọi liên tục khi kéo slider listen/ref với cùng PSY.loud.cur). Lab Node trên hàm thật trích verbatim (extract.py + harness.js + bench_vm.js/bench_vm2.js trong hidden_files/run_20261123_1459_C/, 2 lần chạy độc lập): parity 1288/1288 GIỐNG TỪNG BIT (Object.is trên rms/max/maxf + loại lỗi; gồm 15 gains × 14 cặp listen/ref × 6 fs, mutation tại chỗ, đổi fs xen kẽ, gains ngắn/dài/rỗng, NaN/Infinity/-0/cực đoan, input không phải Array ném lỗi đúng loại cũ); xác minh cache hit: 5 lần gọi loudFitError cùng gains chỉ gọi rbjCoeffs 5 lần tổng (lần đầu) thay vì 25; tốc độ paired-median xen kẽ trong 2 vm context tách biệt: lần 1 hot 1,2235x thắng 17/21, lần 2 hot 1,1351x thắng 15/15, slider 1,0603x thắng 15/15, alt (đổi gains xen kẽ) 1,0232x thắng 12/15, zero (không gọi rbjCoeffs) 0,9967x trung tính như kỳ vọng. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
   /* Cache duong cong bu theo (listen, ref): isoCompDb chi phu thuoc
@@ -5288,9 +5289,9 @@ function loudFitError(gains, listen, ref, fs){
       { var _sq = e*e; if (isFinite(_sq) && isFinite(se)){ var _ky = _sq - _sec; var _kt = se + _ky; _sec = (_kt - se) - _ky; se = _kt; } else se += _sq; } if (Math.abs(e) > mx){ mx = Math.abs(e); mxf = LOUD_FIT_FREQS[i]; }
     }
   } else {
-    var _aB0 = [], _aB1 = [], _aB2 = [], _aA1 = [], _aA2 = [];
-    for (k=0;k<LOUD_SECS.length;k++) if (gains[k] !== 0){ var _c = cs[k]; _aB0.push(_c.b0); _aB1.push(_c.b1); _aB2.push(_c.b2); _aA1.push(_c.a1); _aA2.push(_c.a2); }
-    var _na = _aB0.length;
+    var _aB0 = new Array(LOUD_SECS.length), _aB1 = new Array(LOUD_SECS.length), _aB2 = new Array(LOUD_SECS.length), _aA1 = new Array(LOUD_SECS.length), _aA2 = new Array(LOUD_SECS.length);
+    var _na = 0;
+    for (k=0;k<LOUD_SECS.length;k++) if (gains[k] !== 0){ var _c = cs[k]; _aB0[_na] = _c.b0; _aB1[_na] = _c.b1; _aB2[_na] = _c.b2; _aA1[_na] = _c.a1; _aA2[_na] = _c.a2; _na++; }
     for (i=0;i<49;i++){
       var f = LOUD_FIT_FREQS[i];
       var _fcw = _lt[4*i], _fsw = _lt[4*i+1], _fcw2 = _lt[4*i+2], _fsw2 = _lt[4*i+3];
