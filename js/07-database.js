@@ -1,3 +1,4 @@
+/* (vòng tự động 07:08 nhóm D (2026-12-14) — ÁP DỤNG v300: dbLevCap8/dbLevCapN gộp 3 kẹp INF từng nhánh thành 1 kẹp sau min (mọi ô prev/cur đã ghi đều <= INF nên del/ins/sub <= INF+1, min rồi kẹp cho đúng giá trị cũ) + hoist _ai=a[i-1] khỏi vòng j; nhanh 1,086–1,168× ABBA paired-median 15 vòng ×3 process thắng 12–15/15, parity 1994330/1994330 giống từng bit. Biến thể gộp quét _allInf vào min hàng đã bác trong lab: chậm 0,86–0,99×.) */
 /* Web AutoEQ split module: 07-database.js (nguon: khoi script L16890 cua ban 1 file) */
 /* (vòng tự động 02:00 nhóm D — ÁP DỤNG: dbLevCap8 bỏ fill INF toàn hàng O(m*n) mỗi hàng DP như dbLevCapN v257, chỉ khởi tạo prev tới K+1=8 và ghi sentinel cur[jHigh+1]=INF — mọi ô được đọc (prev[j]/prev[j-1]/cur[j-1] trong dải, prev[n] cuối) đều đã ghi trong dải hàng trước hoặc sentinel, kết quả giống từng bit bất kể nội dung cũ mảng nháp _levPrev/_levCur; parity 453.617/453.617 cả 2 lần (exhaustive nhị phân len<=8 + tam phân len<=5 đối chiếu Levenshtein đầy đủ min(lev,8), fuzz 60.000 len 0..69, scratch đầu độc), tốc độ paired-median 15 vòng: W1 q10/name14 1,0789x/1,0813x, W2 q18/name24 1,0393x/1,0832x, W3 q40/name46 1,1063x/1,1274x, W4 q6/name9 1,0795x/1,0983x. Lab hidden_files/run_20261214_0200_D/. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 01:24 nhóm D — ÁP DỤNG: dbLevCapN bỏ fill INF toàn hàng O(m*n) mỗi hàng DP, chỉ khởi tạo prev tới K+1 và ghi sentinel cur[jHigh+1]=INF — mọi ô được đọc (prev[j]/prev[j-1]/cur[j-1] trong dải, prev[n] cuối) đều đã ghi trong dải hàng trước hoặc sentinel, nên kết quả giống từng bit bất kể nội dung cũ của mảng nháp dùng chung; parity 3.615.417/3.615.417 cả 2 lần (exhaustive nhị phân len<=7 + tam phân len<=5 cap 0..8 đối chiếu Levenshtein đầy đủ, fuzz 60.000, cap biên 0/âm/100/1e9/Inf/NaN, scratch bị đầu độc), tốc độ paired-median 15 vòng: W1 query5-15/name10-40 1,1491x/1,1661x, W2 10-25/15-45 1,3899x/1,3864x, W3 dài40-60 1,7094x/1,7808x, W4 ngắn trung tính 1,0107x/1,0006x. Lab hidden_files/run_20261214_0124_D/. aeV3 không đổi theo cấu trúc.) */
@@ -761,13 +762,14 @@ function dbLevCap8(a, b){
   for (j = 0; j <= n && j <= K + 1; j++) prev[j] = j <= K ? j : INF;
   for (i = 1; i <= m; i++){
     var jLow = Math.max(0, i - K), jHigh = Math.min(n, i + K);
+    var _ai = a[i - 1];
     cur[jLow === 0 ? 0 : jLow - 1] = jLow === 0 ? (i <= K ? i : INF) : INF;
     for (j = Math.max(1, jLow); j <= jHigh; j++){
-      var cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      var del = prev[j] + 1; if (del > INF) del = INF;
-      var ins = cur[j - 1] + 1; if (ins > INF) ins = INF;
-      var sub = prev[j - 1] + cost; if (sub > INF) sub = INF;
-      var v = del < ins ? del : ins; if (sub < v) v = sub;
+      var cost = _ai === b[j - 1] ? 0 : 1;
+      var del = prev[j] + 1;
+      var ins = cur[j - 1] + 1;
+      var sub = prev[j - 1] + cost;
+      var v = del < ins ? del : ins; if (sub < v) v = sub; if (v > INF) v = INF;
       cur[j] = v;
     }
     if (jHigh < n) cur[jHigh + 1] = INF;
@@ -790,13 +792,14 @@ function dbLevCapN(a, b, cap){
   for (j = 0; j <= n && j <= K + 1; j++) prev[j] = j <= K ? j : INF;
   for (i = 1; i <= m; i++){
     var jLow = Math.max(0, i - K), jHigh = Math.min(n, i + K);
+    var _ai = a[i - 1];
     cur[jLow === 0 ? 0 : jLow - 1] = jLow === 0 ? (i <= K ? i : INF) : INF;
     for (j = Math.max(1, jLow); j <= jHigh; j++){
-      var cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      var del = prev[j] + 1; if (del > INF) del = INF;
-      var ins = cur[j - 1] + 1; if (ins > INF) ins = INF;
-      var sub = prev[j - 1] + cost; if (sub > INF) sub = INF;
-      var v = del < ins ? del : ins; if (sub < v) v = sub;
+      var cost = _ai === b[j - 1] ? 0 : 1;
+      var del = prev[j] + 1;
+      var ins = cur[j - 1] + 1;
+      var sub = prev[j - 1] + cost;
+      var v = del < ins ? del : ins; if (sub < v) v = sub; if (v > INF) v = INF;
       cur[j] = v;
     }
     if (jHigh < n) cur[jHigh + 1] = INF;
