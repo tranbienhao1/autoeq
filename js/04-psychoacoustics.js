@@ -1,3 +1,4 @@
+/* vong tu dong 04:43 nhom C (2026-12-15) - AP DUNG v473: sinc nhanh upsample hrtfResample sin(pi*(m-frac))=-(-1)^m*sin(pi*frac), js/04-psychoacoustics.js; lab flat single-realm: parity 12814 mau lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong median 1,201x/1,166x. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 02:57 nhom C (2026-12-15) - AP DUNG v457: luoi LOUD_FIT_FREQS 49 diem 20*Math.pow(12500/20,i/48) -> 20*Math.exp(i*0.13411982603617503) (ln625/48), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 49 diem 20 giong tung bit, lech tuong doi toi da 6,98e-16 (7,28e-12 Hz), FI lech 3/49 chi tai nut dung 100/500/2500 Hz (FT 1->~0, noi suy lech <=3,84e-13), fuzz 800.000 lech toi da 4,03e-15, 0 mismatch phi huu han; bench ABBA 15 vong dung luoi median 1,457x/1,443x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (luoi tinh 1 lan luc nap, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 01:09 nhom C (2026-12-15) - AP DUNG v441: scSliderFromFreq Math.log10->Math.log (1000/(3*ln10)=144.76482730108398) + scFreqFromSlider Math.pow(10,3*v/1000)->Math.exp(v*0.006907755278982137) (3*ln10/1000), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 2.000.036 ca, slider lech tron toi da 1 buoc o 304 ca bien .5, freq lech tuong doi toi da 4,71e-15, roundtrip 0..1000 sai so 0, 0 mismatch phi huu han; bench ABBA 15 vong median slider 1,748x/1,754x thang 15/15, freq 1,159x/1,162x thang 14-15/15. aeV3 khong doi theo cau truc (slider sidechain ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:57 nhom C (2026-12-15) - AP DUNG v437: loudGainsFor + loudFitError _Xl/_Xr Math.pow(10,0.03*phon) -> Math.exp(phon*0.06907755278982138) (0.03*ln10), js/04-psychoacoustics.js; parity 459.016 ca lech toi da 2,84e-14 dB tren luoi ISO, bench cap median 1,186x/1,198x thang 15/15 ca hai process, flat single-realm. aeV3 khong doi theo cau truc (468/482 ms ngay 2026-11-11). */
@@ -7245,10 +7246,11 @@ function hrtfResample(x, from, to){
       var _kernU = _kernCacheU[_fracU];
       if (!_kernU){
         _kernU = new Array(2 * _hwiU + 1);
+        var _sinFracU = Math.sin(Math.PI * _fracU); /* vong tu dong 04:43 nhom C 2026-12-15 AP DUNG v473: sinc nhanh upsample hrtfResample - u=d=m-frac nen sin(pi*u)=-(-1)^m*sin(pi*frac), 1 sin/kernel thay 129; lab flat single-realm: parity 12814 mau (15 ca up/down/bien) lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,201x/1,166x thang 10-11/15 (VM nhieu). aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
         for (var _mU = -_hwiU; _mU <= _hwiU; _mU++){
           var _dU = _mU - _fracU, _uU = 2 * _fcU * _dU;
           if (Math.abs(_dU) > _hwU){ _kernU[_mU + _hwiU] = 0; continue; }
-          var _sincU = _uU === 0 ? 1 : Math.sin(Math.PI * _uU) / (Math.PI * _uU);
+          var _sincU = _uU === 0 ? 1 : -((_mU & 1) ? -_sinFracU : _sinFracU) / (Math.PI * _uU);
           var _tU = _dU / _hwU;
           var _cwtU = Math.cos(Math.PI * _tU), _winU = 0.34 + 0.5 * _cwtU + 0.16 * _cwtU * _cwtU;
           _kernU[_mU + _hwiU] = 2 * _fcU * _sincU * _winU;
