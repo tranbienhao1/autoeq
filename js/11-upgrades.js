@@ -1,3 +1,4 @@
+/* vong tu dong 04:33 nhom A (2026-12-15) - AP DUNG v471: rut gon dai so nr/ni/dr/di vong section-cache h13RmsOnPts (js/11-upgrades.js, dang v323/v339: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; bo doc cw2/sw2 va 4 phep nhan moi section-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven) - lab flat single-realm x2 process, rbjCoeffs that: parity 288.600 diem (600 cau hinh peaking/lowshelf/highshelf, fs 44,1-192k, luoi 481) lech toi da 2,17e-8 dB, 0 mismatch phi huu han; bien coeff NaN/Inf/1e308/-0/subnormal + trig NaN/Inf giong tung bit 2.886/2.886; bench ABBA 15 vong doan 5 section median n241 1,037x/1,054x, n481 1,049x/1,062x thang 10-12/15 ca hai. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
 /* vong tu dong 03:46 nhom C (2026-12-15) - AP DUNG v465: upBiquadPhaseRad + upDecrampedPeakingCoeffs c2/s2 Math.cos(2w)/Math.sin(2w) -> 2cw*cw-1 / 2sw*cw (goc doi, bo 2 trig/ham), js/11-upgrades.js; lab flat single-realm x2 process: parity tong 650.484 ca 0 mismatch phi huu han, mien thuc te (coeff on dinh) phase 300.000 ca lech toi da 3,55e-15 rad (hieu chinh wrap), mag 300.000 ca lech tuong doi toi da 5,58e-15; bench ABBA 15 vong median phase 1,088x/1,094x thang 13-14/15, doan mag 1,325x/1,367x thang 14/15 ca hai. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:27 nhom C (2026-12-15) - AP DUNG v461: upPersonalKnots adj 3x Math.log(f/180|3000|6000) -> chia se 1 Math.log(f) tru ln180/ln3000/ln6000 (guard f>=1e-6, duoi do fallback cong thuc cu), js/11-upgrades.js; lab flat single-realm x2 process: parity 672.210 ca (578.518 giong tung bit, lech toi da 5,55e-15 dB, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true), bench ABBA 15 vong median grid481 1,773x/1,763x, knots31 1,772x/1,771x thang 15/15 moi muc ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 01:54 nhom C (2026-12-15) - AP DUNG v449: upSelfCheck4 rmsErr luoi 61 diem 14000*Math.pow(20000/14000,_gi/60) -> 14000*Math.exp(_gi*0.005944582398978873) (ln(10/7)/60) + upSelfCheck5 Math.pow(10,0.03*phon) -> Math.exp(phon*0.06907755278982138) (0.03*ln10) 2 diem; lab flat single-realm x2 process parity 800.009 ca (57/67 mien san xuat giong tung bit, lech tuong doi toi da 1,01e-15 mien san xuat / 1,82e-14 fuzz, 0 mismatch phi huu han), bench ABBA 15 vong segment 67 diem median 2,811x/2,766x thang 15/15 ca hai. aeV3 khong doi theo cau truc (upSelfCheck4/5 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -1779,11 +1780,22 @@ function h13RmsOnPts(p, pts){
         _sv = new Float64Array(pts.length);
         var _cS = cc[_sj];
         var _b0S = _cS.b0, _b1S = _cS.b1, _b2S = _cS.b2, _a1S = _cS.a1, _a2S = _cS.a2;
-        for (var _si = 0; _si < pts.length; _si++){
-          var _cwS = _tc.cw[_si], _swS = _tc.sw[_si], _cw2S = _tc.cw2[_si], _sw2S = _tc.sw2[_si];
-          var _nrS = _b0S + _b1S * _cwS + _b2S * _cw2S, _niS = -(_b1S * _swS + _b2S * _sw2S);
-          var _drS = 1 + _a1S * _cwS + _a2S * _cw2S, _diS = -(_a1S * _swS + _a2S * _sw2S);
-          _sv[_si] = Math.log(Math.max(1e-18, (_nrS * _nrS + _niS * _niS) / Math.max(1e-24, (_drS * _drS + _diS * _diS)))) * 4.342944819032518;
+        var _b0m2S = _b0S - _b2S, _2b2S = 2 * _b2S, _1ma2S = 1 - _a2S, _2a2S = 2 * _a2S;
+        if (isFinite(_b0S + _b1S + _b2S + _a1S + _a2S) && isFinite(_b0m2S + _2b2S + _1ma2S + _2a2S)){
+          for (var _si = 0; _si < pts.length; _si++){
+            var _cwS = _tc.cw[_si], _swS = _tc.sw[_si];
+            var _tbS = _b1S + _2b2S * _cwS, _taS = _a1S + _2a2S * _cwS;
+            var _nrS = _b0m2S + _cwS * _tbS, _niS = -(_swS * _tbS);
+            var _drS = _1ma2S + _cwS * _taS, _diS = -(_swS * _taS);
+            _sv[_si] = Math.log(Math.max(1e-18, (_nrS * _nrS + _niS * _niS) / Math.max(1e-24, (_drS * _drS + _diS * _diS)))) * 4.342944819032518;
+          }
+        } else {
+          for (var _si = 0; _si < pts.length; _si++){
+            var _cwS = _tc.cw[_si], _swS = _tc.sw[_si], _cw2S = _tc.cw2[_si], _sw2S = _tc.sw2[_si];
+            var _nrS = _b0S + _b1S * _cwS + _b2S * _cw2S, _niS = -(_b1S * _swS + _b2S * _sw2S);
+            var _drS = 1 + _a1S * _cwS + _a2S * _cw2S, _diS = -(_a1S * _swS + _a2S * _sw2S);
+            _sv[_si] = Math.log(Math.max(1e-18, (_nrS * _nrS + _niS * _niS) / Math.max(1e-24, (_drS * _drS + _diS * _diS)))) * 4.342944819032518;
+          }
         }
         _se.fs = fs; _se.trig = _tc; _se.n = pts.length; _se.f = _secF[_sj]; _se.g = _secG[_sj]; _se.q = _secQ[_sj]; _se.vals = _sv;
       }
