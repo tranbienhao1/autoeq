@@ -4174,9 +4174,10 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
       var D = (N - 1) / 2;
       var mr = new Float64Array(N), mi = new Float64Array(N);
       var _dRatio = D / N; /* (vong tu dong 01:35 nhom D 2026-12-15 - AP DUNG v446: hoist D/N ra khoi vong pha mix irBuild, phiLin=-2*pi*k*_dRatio thay vi -2*pi*k*D/N (bo 1 phep chia moi k, vong N/2+1). N san xuat luy thua 2 (4096-65536) nen D/N chinh xac tuyet doi va chia cho N chi dich exponent -> mr/mi giong tung bit. Lab flat single-realm vong that x2 process: parity N=4096..65536 a=0/0,25/0,5/1 giong tung bit 507.944/507.944; N khong luy thua 2/bien lech tuyet doi toi da 2,59e-11, 0 mismatch phi huu han; bench ABBA 15 vong median N8192 0,990/1,073x, N32768 1,055/1,075x, N65536 1,058/1,073x. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+      var _phiStep = -2 * Math.PI * _dRatio; /* (vong tu dong 04:27 nhom D 2026-12-15 - AP DUNG v470: hoist -2*pi*_dRatio thanh _phiStep, phiLin=k*_phiStep thay vi -2*pi*k*_dRatio (bo 2 phep nhan moi k, vong N/2+1 pha mix irBuild). Lab flat single-realm x2 process: parity 64.061 ca (N=4096..65536 + 3/5/100/1023) 44.162 giong tung bit, lech phi tuyet doi toi da 1,46e-11 rad, 0 mismatch phi huu han; bench ABBA 15 vong segment mix median N8192 1,015/1,016x, N32768 1,015/1,014x, N65536 1,017/1,035x thang >=9/15 moi muc ca hai. Ung vien loai cung luot: hoist fs/N vong mag (magSeg ~1,00x khong on dinh), lr Math.max->ternary (1,00-1,02x nhieu). aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
       for (k = 0; k <= N / 2; k++){
         var phiMin = li[k];
-        var phiLin = -2 * Math.PI * k * _dRatio;
+        var phiLin = k * _phiStep;
         var phi = phiMin + a * (phiLin - phiMin);
         var mm = Math.exp(lr[k]);
         mr[k] = mm * Math.cos(phi); mi[k] = mm * Math.sin(phi);
