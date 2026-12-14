@@ -1,3 +1,4 @@
+/* (vòng tự động 18:54 nhóm D (2026-12-14) — ÁP DỤNG v373: cache đa thức sinh Reed-Solomon qrRsDivisor theo deg (_qrDivCache) — qrEncode gọi qrRsRemainder cho từng block EC cùng một deg, trước đây mỗi block dựng lại đa thức sinh O(deg^2) qua qrGfMul dù kết quả chỉ phụ thuộc deg; nay deg nguyên 0..255 tính một lần rồi dùng lại (mảng gen chỉ được qrRsRemainder đọc, không nơi nào sửa), deg ngoài miền/lạ đi đúng vòng dựng cũ từng toán hạng nên giá trị giống từng bit. Lab hàm thật flat single-realm x2 process: parity 5.084/5.084 (deg biên/lạ lặp 3 lần + 5.000 remainder fuzz), ABBA 15 vòng median remainder deg7/len19 1,218/1,220x, deg18/len60 1,171/1,172x, deg30/len120 1,161/1,139x, acc khớp tuyệt đối. Ứng viên bác cùng lượt: gộp _allInf dbLevCap8/N 0,88-0,98x, dbDecodeV unroll x4 0,90-1,00x, dbEncodeV join 0,24-0,60x, dbValidateVals unroll x4 0,97-1,00x, qrPenalty hoist hàng 2x2 ~1,00x, qrRsDivisor inline qrGfMul (divisor 1,13-1,15x nhưng remainder tổng ~1,00x). aeV3 không đổi theo cấu trúc (qrRsDivisor chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm A.) */
 /* (vòng tự động 17:57 nhóm D (2026-12-14) — ÁP DỤNG v370: qrRsRemainder inline qrGfMul + hoist QR_GLOG[coef] một lần/hàng + bỏ cột j=0 chết (gen[0]=1 chỉ triệt tiêu res[i] không bao giờ đọc lại, đuôi slice(data.length) không đổi); _g=0 bỏ qua đúng qrGfMul trả 0, coef lạ cho QR_GLOG undefined như cũ nên giống từng bit. Lab hàm thật flat single-realm: parity 4.062/4.062 Object.is (deg 0..40 × len 0..200, fuzz 3.000, phần tử/deg lạ), ABBA 15 vòng median len19/deg7 1,457x, len60/deg18 1,346x, len120/deg30 1,280x, len15/deg30 1,239x, acc khớp tuyệt đối. aeV3 không đổi theo cấu trúc (qrRsRemainder chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm A.) */
 /* (vòng tự động 17:31 nhóm D (2026-12-14) — ÁP DỤNG v366: qrPenalty bỏ mảng cột — trước đây mỗi cột dựng col=[]+push 2 lần (runScore rồi finderLike) cộng 1 vòng đếm dark riêng (3 vòng size^2 phụ); nay 1 vòng cột duy nhất chạy state machine run-length + rolling bits finderLike inline trên M[y][x] và đếm dark trong cùng vòng, điểm finder cột tích vào _fs chỉ cộng khi cột toàn 0/1, cột có phần tử lạ dựng col và gọi finderLike gốc (đúng fallback slice+join) nên pen nguyên giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm x2 process: parity 5.520/5.520 (size 1..69, p=0,1/0,5/0,9, checker/toàn 0/toàn 1, 2.000 ma trận phần tử lạ), ABBA 15 vòng median size25 1,335/1,343x, size41 1,319/1,334x, size57 1,361/1,350x. Ứng viên bác cùng lượt: gộp _allInf vào vòng trong dbLevCap8/dbLevCapN 0,977x (quét cũ thoát sớm), gộp 2 vòng cột qrPenalty giữ mảng col 1,01-1,07x không ổn định. aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
 /* (vong tu dong 17:02 nhom A 2026-12-14 - AP DUNG v363: rut gon dai so + unroll x2 vong diem objective/objectiveS cua hwSolve; chi tiet tai vong objective.) */
@@ -3799,7 +3800,11 @@ var QR_GEXP = [], QR_GLOG = [];
   for (i = 255; i < 512; i++) QR_GEXP[i] = QR_GEXP[i - 255];
 })();
 function qrGfMul(a, b){ if (a === 0 || b === 0) return 0; return QR_GEXP[QR_GLOG[a] + QR_GLOG[b]]; }
+var _qrDivCache = [];
 function qrRsDivisor(deg){
+  /* (vòng tự động 18:54 nhóm D): cache theo deg nguyên 0..255 — gen chỉ phụ thuộc deg và caller duy nhất qrRsRemainder chỉ đọc gen[j]; deg lạ giữ nguyên vòng dựng cũ. */
+  var _cacheable = (deg === (deg | 0) && deg >= 0 && deg <= 255);
+  if (_cacheable && _qrDivCache[deg]) return _qrDivCache[deg];
   var g = [1], i, k, a, nxt;
   for (i = 0; i < deg; i++){
     a = QR_GEXP[i];
@@ -3809,6 +3814,7 @@ function qrRsDivisor(deg){
     nxt[g.length] = qrGfMul(g[g.length - 1], a);
     g = nxt;
   }
+  if (_cacheable) _qrDivCache[deg] = g;
   return g;
 }
 function qrRsRemainder(data, deg){
