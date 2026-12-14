@@ -827,21 +827,44 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     var C1=freqs._cw, S1=freqs._sw, C2=freqs._cw2, S2=freqs._sw2;
     var s=0;
     /* (vong tu dong 10:41 nhom A 2026-12-14 - AP DUNG v331: rut gon dai so nr/ni/dr/di trong vong objective NM cua aeSolveSingle + aeSolveSingleB2, cung dang v323 aeBandCurve/aeTotalCurve: C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau; he so khong huu han roi ve vong goc nguyen ven. Lab vong that: nhanh 1,049-1,068x (15/15 x2 process), lech s toi da 1,2e-7/3000 fuzz, bien fallback giong tung bit 5/5. aeV3 khong doi theo cau truc.) */
+    /* (vong tu dong 16:02 nhom A 2026-12-14 - AP DUNG v356: unroll x2 vong diem objective plain aeSolveSingle+B2 ca nhanh huu han lan fallback, thu tu cong s giu nguyen tung diem nen giong tung bit; lab parity 3000/3000, nhanh median 1,166-1,177x n241/481 ca 2 process. aeV3 khong doi theo cau truc.) */
     var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
     if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
-      for (var k2=0;k2<n;k2++){
+      for (var k2=0;k2+1<n;k2+=2){
         var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
         var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
         var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var _c1b=C1[k2+1], _tbb=b1+_2b2*_c1b, _tab=a1+_2a2*_c1b;
+        var nrb = _b0m2 + _c1b*_tbb, nib = S1[k2+1]*_tbb;
+        var drb = _1ma2 + _c1b*_tab, dib = S1[k2+1]*_tab;
         var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
         var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
+        var eb = errDb[k2+1]-(nmBase[k2+1]+cvb); s += W[k2+1]*eb*eb;
+      }
+      for (var k2r=k2;k2r<n;k2r++){
+        var _c1r=C1[k2r], _tbr=b1+_2b2*_c1r, _tar=a1+_2a2*_c1r;
+        var nrr = _b0m2 + _c1r*_tbr, nir = S1[k2r]*_tbr;
+        var drr = _1ma2 + _c1r*_tar, dir2 = S1[k2r]*_tar;
+        var cvr = Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir2*dir2))*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
       }
     } else {
-      for (var k2=0;k2<n;k2++){
+      for (var k2=0;k2+1<n;k2+=2){
         var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
         var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var nrb = b0 + b1*C1[k2+1] + b2*C2[k2+1], nib = b1*S1[k2+1] + b2*S2[k2+1];
+        var drb = 1 + a1*C1[k2+1] + a2*C2[k2+1], dib = a1*S1[k2+1] + a2*S2[k2+1];
         var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
         var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
+        var eb = errDb[k2+1]-(nmBase[k2+1]+cvb); s += W[k2+1]*eb*eb;
+      }
+      for (var k2r=k2;k2r<n;k2r++){
+        var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
+        var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
+        var cvr = Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir2*dir2))*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
       }
     }
     var reg=0;
@@ -1499,21 +1522,44 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
     var C1=freqs._cw, S1=freqs._sw, C2=freqs._cw2, S2=freqs._sw2;
     var s=0;
     /* (vong tu dong 10:41 nhom A 2026-12-14 - AP DUNG v331: rut gon dai so nr/ni/dr/di trong vong objective NM cua aeSolveSingle + aeSolveSingleB2, cung dang v323 aeBandCurve/aeTotalCurve: C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau; he so khong huu han roi ve vong goc nguyen ven. Lab vong that: nhanh 1,049-1,068x (15/15 x2 process), lech s toi da 1,2e-7/3000 fuzz, bien fallback giong tung bit 5/5. aeV3 khong doi theo cau truc.) */
+    /* (vong tu dong 16:02 nhom A 2026-12-14 - AP DUNG v356: unroll x2 vong diem objective plain aeSolveSingle+B2 ca nhanh huu han lan fallback, thu tu cong s giu nguyen tung diem nen giong tung bit; lab parity 3000/3000, nhanh median 1,166-1,177x n241/481 ca 2 process. aeV3 khong doi theo cau truc.) */
     var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
     if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
-      for (var k2=0;k2<n;k2++){
+      for (var k2=0;k2+1<n;k2+=2){
         var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
         var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
         var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var _c1b=C1[k2+1], _tbb=b1+_2b2*_c1b, _tab=a1+_2a2*_c1b;
+        var nrb = _b0m2 + _c1b*_tbb, nib = S1[k2+1]*_tbb;
+        var drb = _1ma2 + _c1b*_tab, dib = S1[k2+1]*_tab;
         var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
         var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
+        var eb = errDb[k2+1]-(nmBase[k2+1]+cvb); s += W[k2+1]*eb*eb;
+      }
+      for (var k2r=k2;k2r<n;k2r++){
+        var _c1r=C1[k2r], _tbr=b1+_2b2*_c1r, _tar=a1+_2a2*_c1r;
+        var nrr = _b0m2 + _c1r*_tbr, nir = S1[k2r]*_tbr;
+        var drr = _1ma2 + _c1r*_tar, dir2 = S1[k2r]*_tar;
+        var cvr = Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir2*dir2))*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
       }
     } else {
-      for (var k2=0;k2<n;k2++){
+      for (var k2=0;k2+1<n;k2+=2){
         var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
         var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var nrb = b0 + b1*C1[k2+1] + b2*C2[k2+1], nib = b1*S1[k2+1] + b2*S2[k2+1];
+        var drb = 1 + a1*C1[k2+1] + a2*C2[k2+1], dib = a1*S1[k2+1] + a2*S2[k2+1];
         var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
         var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cvb = Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib))*4.342944819032518;
+        var eb = errDb[k2+1]-(nmBase[k2+1]+cvb); s += W[k2+1]*eb*eb;
+      }
+      for (var k2r=k2;k2r<n;k2r++){
+        var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
+        var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
+        var cvr = Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir2*dir2))*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
       }
     }
     var reg=0;
