@@ -1,3 +1,4 @@
+/* vòng tự động 08:33 nhóm C (2026-12-14) — ÁP DỤNG v309: isoSpl inline isoSplIdxX cho hai đầu nội suy fi/fi+1, gộp _Xm=Math.pow(10,0.03*phon)-ISO_POW_0072 dùng chung (trước đây 2 lần gọi hàm + 2 lần trừ); biểu thức Af/(10/af)*log10-lu và thứ tự nội suy giữ nguyên nên giống từng bit. Lab Node hàm thật, flat single-realm: parity 3654000/3654000 giống từng bit (Object.is), bench-only 4 process ABBA median 1,065-1,080x thắng 13-15/15, acc khớp tuyệt đối. isoSplIdxX giữ nguyên cho isoCompDb. aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 07:54 nhóm C (2026-12-14) — ÁP DỤNG v306: loudFitError tiền cấp phát cs + 5 mảng hệ số _aB0.._aA2 theo LOUD_SECS.length và ghi theo chỉ số _na thay push từng phần tử; thứ tự section/giá trị giữ nguyên nên kết quả giống từng bit. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval, process riêng old/new luân phiên: parity 252/252 ca (rms/max/maxf toPrecision(17) giống hệt; gains 0/±15/NaN/Inf/-0/cực đoan x phon biên/NaN/Inf x fs 0/NaN/22050-96000), acc bench khớp tuyệt đối; median 20000 lần gọi x9: 6 gains đổi liên tục 81,9-84,3 -> 76,7-82,9 ms (~1,09x), 1 gain 39,2-41,1 -> 35,5-35,7 ms (1,11-1,15x), zero/cache-hit không đổi ~1,95-2,01 ms. Ứng viên inline splAt isoPhonFromSpl cùng lượt bác (parity 30395/30395 nhưng process riêng W ngoài miền 0,98-1,02x, không ổn định). Không chạm solver/WASM/FIR; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 07:28 nhóm C (2026-12-14) — ÁP DỤNG v302: hrtfSelectDirection chặn trên _ss+|_cc| <= bestC bỏ Math.cos cho hướng không thể thắng; lưới 1800 hướng nhanh 1,44–1,70×, parity 1398/1398 giống từng bit. Chi tiết ở comment trong hrtfSelectDirection. */
 /* vòng tự động 07:02 nhóm C (2026-12-14) — ÁP DỤNG v299: isoCompDb gộp fi/ft dùng chung cho listen/ref, bỏ 1 lần tìm nhị phân + 1 Math.log mỗi lần gọi; nhanh 1,416–1,424×, parity 938372/938372 giống từng bit. Chi tiết ở comment trong isoCompDb. */
@@ -130,12 +131,24 @@ function isoSpl(phon, f){
   var fi = 0;
   { var _lo = 0, _hi = ISO_FREQS.length - 1;
     while (_lo < _hi){ var _m = (_lo + _hi) >> 1; if (ISO_FREQS[_m] < f) _lo = _m + 1; else _hi = _m; }
-    fi = _lo - 1; if (fi < 0) fi = 0; if (fi > ISO_FREQS.length - 2) fi = ISO_FREQS.length - 2; } /* (vòng tự động 11:51, hướng C — ÁP DỤNG, vá code): tìm nhị phân fi trên lưới ISO_FREQS 29 điểm thay vì quét tuyến tính — fi = (chỉ số đầu tiên có ISO_FREQS[idx] >= f) − 1, kẹp [0, len−2], cho đúng cùng fi với vòng while cũ (ISO_FREQS[fi+1] < f) ở mọi f đã kẹp [20, 12500] kể cả f trùng điểm lưới (ft===0/1 giữ nguyên); ft và mọi biểu thức sau đó không đổi nên kết quả giống từng bit. Áp dụng cho isoSpl, isoPhonFromSpl và iso2003Spl (cùng mẫu, cùng bảng). Lab Node trên hàm thật trích verbatim (extract.py + probe.js + probe2003.js + bench.js/bench2.js trong hidden_files/run_20261123_1151/, 2 lần chạy độc lập): parity 20.520/20.520 (isoSpl+isoPhonFromSpl) + 7.634/7.634 (iso2003Spl) GIỐNG TỪNG BIT (Object.is; gồm lưới 1/48-oct 20–12.500 Hz, 29 tần số ISO ± epsilon, biên kẹp/NaN/Infinity/cực đoan); khứ hồi max 4,26e-14 phon; tốc độ paired-median xen kẽ 15 vòng: isoSpl 1,46–1,71× thắng 14–15/15 cả 2 lần, isoPhonFromSpl tại tần số lưới 1,61–1,64× thắng 15/15, tại 440 Hz ~1,0–1,06× (chia đôi áp đảo, trung tính); không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
+    fi = _lo - 1; if (fi < 0) fi = 0; if (fi > ISO_FREQS.length - 2) fi = ISO_FREQS.length - 2; }
   var ft = Math.log(f/ISO_FREQS[fi])/ISO_LOG_SPAN_R[fi];
-  var X = Math.pow(10, 0.03*phon);
-  if (ft === 0) return isoSplIdxX(fi, X);
-  if (ft === 1) return isoSplIdxX(fi+1, X);
-  return isoSplIdxX(fi, X)*(1-ft) + isoSplIdxX(fi+1, X)*ft;
+  var _Xm = Math.pow(10, 0.03*phon) - ISO_POW_0072;
+  if (ft === 0){
+    var _Af0 = ISO_POW_A[fi]*_Xm + ISO_POW_B[fi];
+    if (!(_Af0 > 0) || !isFinite(_Af0)) _Af0 = 1e-12;
+    return (10/ISO_AF[fi])*Math.log10(_Af0) - ISO_LU[fi];
+  }
+  if (ft === 1){
+    var _Af1 = ISO_POW_A[fi+1]*_Xm + ISO_POW_B[fi+1];
+    if (!(_Af1 > 0) || !isFinite(_Af1)) _Af1 = 1e-12;
+    return (10/ISO_AF[fi+1])*Math.log10(_Af1) - ISO_LU[fi+1];
+  }
+  var _Af0 = ISO_POW_A[fi]*_Xm + ISO_POW_B[fi];
+  if (!(_Af0 > 0) || !isFinite(_Af0)) _Af0 = 1e-12;
+  var _Af1 = ISO_POW_A[fi+1]*_Xm + ISO_POW_B[fi+1];
+  if (!(_Af1 > 0) || !isFinite(_Af1)) _Af1 = 1e-12;
+  return ((10/ISO_AF[fi])*Math.log10(_Af0) - ISO_LU[fi])*(1-ft) + ((10/ISO_AF[fi+1])*Math.log10(_Af1) - ISO_LU[fi+1])*ft;
 }
 /* --- Mở rộng 2026-11-09 (vòng tự động 17:20, hướng C): isoPhonFromSpl
    thành nghịch đảo CHÍNH XÁC của isoSpl(., f) bằng chia đôi trên phon
