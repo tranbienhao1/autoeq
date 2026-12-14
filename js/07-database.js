@@ -1561,6 +1561,7 @@ function hwSolve(freqs, errDb, W, P){
          hợp nhất vòng tính Jm vào vòng cộng dồn A/rhs (bỏ hẳn mảng Jm m×n);
          hoặc hướng B — rà soát buildFirTaps/bù pha (qaPhaseGdData,
          autoGuardLowGroupDelay). --- */
+    /* (vong tu dong 13:54 nhom A 2026-12-14 - AP DUNG v343: doi 10*Math.log10 -> Math.log*4.342944819032518 (10/ln10) o vong tot cuoi lsGainStep/hwSolve - diem log10 cuoi cung cua lsGainStep sau khi vong Jm da doi o v327; cung hang so biquadMagDb/geqFit/harmanIe13, bieu thuc kep max(1e-30,...) va thu tu cong band giu nguyen, lech muc ulp. Lab Node vong tot that + rbjCoeffs that verbatim, flat single-realm x2 process: parity fuzz 600 cau hinh (m 1/10/20/31, n 241/481, 3 loai filter, gain +-18, Q 0,3-11,3) 216.600 diem, 108.523 giong tung bit, lech toi da 5,68e-14 dB, 0 nonfinite mismatch; bench ABBA 15 vong x300 rep m10/20/31 x n241/481 median 1,279-1,359x ca 2 process. aeV3 khong doi theo cau truc (hwSolve khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     tot = new Array(n).fill(0);
     for (var ti = 0; ti < m; ti++){
       var bt = bands[ti];
@@ -1568,7 +1569,7 @@ function hwSolve(freqs, errDb, W, P){
       for (var tk = 0; tk < n; tk++){
         var tnr = ct.b0 + ct.b1*C1[tk] + ct.b2*C2[tk], tni = ct.b1*S1[tk] + ct.b2*S2[tk];
         var tdr = 1 + ct.a1*C1[tk] + ct.a2*C2[tk], tdi = ct.a1*S1[tk] + ct.a2*S2[tk];
-        tot[tk] += 10*Math.log10((tnr*tnr+tni*tni)/Math.max(1e-30, tdr*tdr+tdi*tdi));
+        tot[tk] += Math.log((tnr*tnr+tni*tni)/Math.max(1e-30, tdr*tdr+tdi*tdi))*4.342944819032518;
       }
     }
     return changed;
