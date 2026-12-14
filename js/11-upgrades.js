@@ -1611,19 +1611,41 @@ function harmanIe13EvalGrid(p, freqs, fs){
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
     base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+  /* vong tu dong 11:13 2026-12-14, nhom A (v339): rut gon dai so nr/ni/dr/di vong trong harmanIe13EvalGrid (dang v323/v335: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; cw2=2cw^2-1, sw2=2sw*cw) - tien tinh 4 mang phang 5 section mot lan, bo _cw2/_sw2 va 4 phep nhan moi section-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven. Lab Node vong that + rbjCoeffs that, flat single-realm, 2 process: parity fuzz 2.400 cau hinh (fs 44100/48000/96000, luoi 49/241/481/881) 991.200 diem, lech toi da 8,55e-9 dB, 0 lech NaN, bien fallback NaN/Inf/1e308/-0 giong tung bit; bench ABBA 15 vong median n241 1,036/1,040x, n481 1,043/1,053x, n881 1,047/1,055x (n49 0,972/1,025x nhieu). Ung vien cung luot da bac: log10->log RLS aeSolveSingle (da bac 23/11, cam thu lai) va rut gon dai so RLS aeSolveSingle (1,02-1,04x, m20 dao chieu). aeV3 khong doi theo cau truc (harmanIe13EvalGrid khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _b0m2 = new Float64Array(_nc), _2b2 = new Float64Array(_nc), _1ma2 = new Float64Array(_nc), _2a2 = new Float64Array(_nc), _fin = true;
+  for (var _fj = 0; _fj < _nc; _fj++){
+    _b0m2[_fj] = _b0[_fj] - _b2[_fj]; _2b2[_fj] = 2*_b2[_fj]; _1ma2[_fj] = 1 - _a2[_fj]; _2a2[_fj] = 2*_a2[_fj];
+    if (!isFinite(_b0[_fj] + _b1[_fj] + _b2[_fj] + _a1[_fj] + _a2[_fj]) || !isFinite(_b0m2[_fj] + _2b2[_fj] + _1ma2[_fj] + _2a2[_fj])) _fin = false;
+  }
   var out = new Array(freqs.length);
-  for (i = 0; i < freqs.length; i++){
-    if (!(i in freqs)) continue;
-    var f = freqs[i];
-    var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
-    var _cw2 = 2*_cw*_cw - 1, _sw2 = 2*_sw*_cw;
-    var s = 0;
-    for (var j = 0; j < _nc; j++){
-      var _nr = _b0[j] + _b1[j]*_cw + _b2[j]*_cw2, _ni = -(_b1[j]*_sw + _b2[j]*_sw2);
-      var _dr = 1 + _a1[j]*_cw + _a2[j]*_cw2, _di = -(_a1[j]*_sw + _a2[j]*_sw2);
-      s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+  if (_fin){
+    for (i = 0; i < freqs.length; i++){
+      if (!(i in freqs)) continue;
+      var f = freqs[i];
+      var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
+      var s = 0;
+      for (var j = 0; j < _nc; j++){
+        var _tb = _b1[j] + _2b2[j]*_cw, _ta = _a1[j] + _2a2[j]*_cw;
+        var _nr = _b0m2[j] + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _1ma2[j] + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+      }
+      out[i] = s - base;
     }
-    out[i] = s - base;
+  } else {
+    for (i = 0; i < freqs.length; i++){
+      if (!(i in freqs)) continue;
+      var f = freqs[i];
+      var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
+      var _cw2 = 2*_cw*_cw - 1, _sw2 = 2*_sw*_cw;
+      var s = 0;
+      for (var j = 0; j < _nc; j++){
+        var _nr = _b0[j] + _b1[j]*_cw + _b2[j]*_cw2, _ni = -(_b1[j]*_sw + _b2[j]*_sw2);
+        var _dr = 1 + _a1[j]*_cw + _a2[j]*_cw2, _di = -(_a1[j]*_sw + _a2[j]*_sw2);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518;
+      }
+      out[i] = s - base;
+    }
   }
   return out;
 }
