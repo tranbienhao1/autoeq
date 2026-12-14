@@ -1,3 +1,4 @@
+/* (vòng tự động 10:41 2026-12-14, nhóm A — ÁP DỤNG v331): rút gọn đại số nr/ni/dr/di trong vòng objective NM của aeSolveSingle + aeSolveSingleB2 (dạng v323); chi tiết tại vòng objective. */
 /* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): aeBandCurve + aeTotalCurve rút gọn đại số nr/ni/dr/di, guard hệ số không hữu hạn về vòng gốc; chi tiết tại aeBandCurve. */
 /* vòng tự động 09:03 2026-12-14, nhóm A (v315): aeTargetCurve chọn biến thể adj lúc dựng closure theo mẫu hệ số +0 (tilt/bassDb/earDb) — đường một phần 0 bỏ log2/tanh/exp của hạng tử 0, hạng tử còn lại giữ nguyên biểu thức và thứ tự cộng với 0 tường minh; f ngoài guard (f>0 hữu hạn, f/3000>0) rơi về adj gốc; -0 không vào đường nhanh. Lab hidden_files/run_20261214_0903_A/: parity 136602/136602 giống từng bit, ABBA ear-only 1,22x, tilt-only 1,64x, bass-only 1,12x, tilt+bass 1,05x, zero 1,07-1,08x; full 3 hệ số khác 0 chậm ~0,96-0,98x (mặc định UI 0/0/0, preserve ear-only). */
 /* vòng tự động 08:24 2026-12-14, nhóm A (v308): aeCfMetrics tính _ee=e*e một lần cho s0/s3 (trước đây e*e tính lại ở mỗi nhánh dải tần; ss2 giữ nguyên biểu thức w*e*e từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới — parity Worker giữ nguyên). Lab hidden_files/run_20261214_0824_A/: parity 529/529, ABBA paired-median 15 vòng nhanh ~1,02-1,03x. */
@@ -824,11 +825,23 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     }
     var C1=freqs._cw, S1=freqs._sw, C2=freqs._cw2, S2=freqs._sw2;
     var s=0;
-    for (var k2=0;k2<n;k2++){
-      var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
-      var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
-      var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
-      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+    /* (vong tu dong 10:41 nhom A 2026-12-14 - AP DUNG v331: rut gon dai so nr/ni/dr/di trong vong objective NM cua aeSolveSingle + aeSolveSingleB2, cung dang v323 aeBandCurve/aeTotalCurve: C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau; he so khong huu han roi ve vong goc nguyen ven. Lab vong that: nhanh 1,049-1,068x (15/15 x2 process), lech s toi da 1,2e-7/3000 fuzz, bien fallback giong tung bit 5/5. aeV3 khong doi theo cau truc.) */
+    var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
+    if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
+      for (var k2=0;k2<n;k2++){
+        var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
+        var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
+        var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+      }
+    } else {
+      for (var k2=0;k2<n;k2++){
+        var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
+        var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+      }
     }
     var reg=0;
     for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
@@ -1455,11 +1468,23 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
     }
     var C1=freqs._cw, S1=freqs._sw, C2=freqs._cw2, S2=freqs._sw2;
     var s=0;
-    for (var k2=0;k2<n;k2++){
-      var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
-      var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
-      var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
-      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+    /* (vong tu dong 10:41 nhom A 2026-12-14 - AP DUNG v331: rut gon dai so nr/ni/dr/di trong vong objective NM cua aeSolveSingle + aeSolveSingleB2, cung dang v323 aeBandCurve/aeTotalCurve: C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau; he so khong huu han roi ve vong goc nguyen ven. Lab vong that: nhanh 1,049-1,068x (15/15 x2 process), lech s toi da 1,2e-7/3000 fuzz, bien fallback giong tung bit 5/5. aeV3 khong doi theo cau truc.) */
+    var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
+    if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
+      for (var k2=0;k2<n;k2++){
+        var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
+        var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
+        var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+      }
+    } else {
+      for (var k2=0;k2<n;k2++){
+        var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
+        var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var cv = Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di))*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+      }
     }
     var reg=0;
     for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
