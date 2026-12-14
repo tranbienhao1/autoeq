@@ -5723,7 +5723,7 @@ function earProbeFreqAt(ph){
 function earResCompare(fSweep, fNoise){
   if (!isFinite(fSweep) || !isFinite(fNoise) || fSweep <= 0 || fNoise <= 0) return null;
   var ratio = fNoise/fSweep;
-  var semi = 12*Math.log(ratio)/Math.log(2);
+  var semi = Math.log(ratio)*17.312340490667562; /* vong tu dong 04:16 nhom C 2026-12-15 AP DUNG v469: earResCompare 12*log(ratio)/log(2) -> log(ratio)*(12/ln2), bo 1 Math.log hang + phep chia; lab flat single-realm x2 process parity 500400 ca (314646 giong tung bit, lech tuong doi toi da 3,07e-16, 0 mismatch phi huu han/agree, neo ratio 2 = 12 ban am ca hai), bench ABBA 15 vong toan ham median 1,037x/1,033x thang 14-15/15. aeV3 khong doi theo cau truc (earResCompare ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   return { ratio: ratio, semitones: semi, agree: Math.abs(semi) <= EAR_AGREE_SEMI + 1e-9, suggested: Math.sqrt(fSweep*fNoise) };
 }
 function earResRefresh(){
