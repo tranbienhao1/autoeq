@@ -1,3 +1,4 @@
+/* vòng tự động 22:44 nhóm C (2026-12-14) — ÁP DỤNG v397: upSelfCheck6 dựng lưới 241 điểm []+push+20*Math.pow(1000,gi/240) -> new Array(241)+ghi chỉ số+20*Math.exp(gi*ln1000/240); lab flat single-realm x2 process parity 241 điểm 78 giống từng bit, lệch tương đối tối đa 1,19e-15, 0 mismatch phi hữu hạn, bench ABBA 15 vòng dựng lưới median 1,459/1,451x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (upSelfCheck6 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm D. */
 /* vòng tự động 20:03 nhóm C (2026-12-14) — ÁP DỤNG v384: iso2003Spl 4 điểm (10/af)*log10(_Af) -> (4.3429448190325175/af)*log(_Af) (10*log10(e) gộp vào tử số, cùng mẫu v380 isoSpl); parity 209152 ca lệch tối đa 4,26e-14 dB, 0 mismatch phi hữu hạn, bench ABBA 15 vòng x3 process median nội suy 481 điểm 1,096-1,105x, lưới ISO 29 điểm 1,110-1,141x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 19:24 nhóm C (2026-12-14) — ÁP DỤNG v376: upDecrampedPeakingCoeffs Math.pow(10,gainDb/20) -> Math.exp(gainDb*0.1151292546497023) (ln10/20); parity 347760 ca, lệch miền thực (gain ±24 dB) tối đa 4,4e-14 hệ số, 0 mismatch phi hữu hạn/fallback, bench ABBA median 1,13-1,18x (3 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 16:11 nhóm C (2026-12-14) — ÁP DỤNG v358: upSmoothWidth thu hẹp biên nhị phân theo cửa sổ điểm trước (_pLoB/_pHiB/_pL/_pR; _loB tăng thì L>=_pL, _hiB giảm thì R<=_pR, biên còn lại kẹp i/i+1; reset khi half âm/NaN/Infinity) — parity 180960/180960 giống từng bit, bench ABBA 15 vòng x2 process median 1,027-1,097x (erb1024 process1 0,999x), aeV3 không đổi theo cấu trúc. */
@@ -2031,8 +2032,8 @@ function upSelfCheck6(){
     var fit0 = h13RmsOnPts(HARMAN_IE_13_DEFAULTS, knots);
     ck("mặc định khớp 22 knots RMS <= 0.35", fit0.rms <= 0.35, "RMS " + fit0.rms.toFixed(4));
     ck("mặc định khớp 22 knots max <= 0.90", fit0.max <= 0.90, "max " + fit0.max.toFixed(4));
-    var grid = [];
-    for (var gi = 0; gi <= 240; gi++) grid.push(20 * Math.pow(1000, gi / 240));
+    var grid = new Array(241);
+    for (var gi = 0; gi <= 240; gi++) grid[gi] = 20 * Math.exp(gi * 6.907755278982137 / 240);
     var base = harmanIe13EvalGrid(HARMAN_IE_13_DEFAULTS, grid, 48000), dead = [];
     H13_KEYS.forEach(function(k){
       var p2 = Object.assign({}, HARMAN_IE_13_DEFAULTS);
