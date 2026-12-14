@@ -1,3 +1,4 @@
+/* vòng tự động 10:32 nhóm C (2026-12-14) — ÁP DỤNG v329: sofaReadDataset đọc dataset float32/float64 little-endian căn lề qua Float32Array/Float64Array view trên dv.buffer (guard !be + (dv.byteOffset+addr)%typeSize===0 + nền tảng little-endian) thay dv.getFloat32/getFloat64 từng phần tử; BE/không căn lề/nền tảng BE giữ vòng gốc từng ký tự, kiểm isFinite + sofaFail cùng thứ tự/chỉ số nên giống từng bit. Lab Node hàm thật trích verbatim (stub sofaReadOh1, fixture HDF5 tự chế), flat single-realm không vm/eval, 2 process: parity 274/274 fixture (f32/f64 x LE/BE x addr 256/257/260/264 x byteOffset 0/1/4/8 x total 1/3/17/1000, gồm NaN/Inf ném cùng thông điệp); bench ABBA 15 vòng tích hợp: f32 65536 phần tử 1,53x, f32 1048576 phần tử 1,63-1,86x, f64 1,00-1,04x, thắng 15/15 ở f32 cả 2 process. Ứng viên bác cùng lượt: inline loudSecRatio vào loudRespPrT 0,975x, con trỏ hrtfConvolve 0,91x process 2, hoist chỉ số loudTrigFor nhiễu, ternary Math.max loudSecRatio 0,988x, gộp vòng upAverageRunsFast trung tính, typed-array hrtfParseWav chậm ở 512-4096 khung. aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 10:01 nhóm C (2026-12-14) — ÁP DỤNG v325: psychoDbAt rút gọn đại số nr/ni/dr/di (_nb=b1+2*b2*cw, nr=(b0-b2)+cw*_nb, ni=-sw*_nb; tương tự mẫu số), bỏ cw2/sw2 + 4 phép nhân/section — cùng mẫu biquadMagDb v324/aeBandCurve v323. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval: parity fuzz 3000 bộ hệ số (7 loại filter, gain ±18, Q 0,2-12,2, fs 22050-192000, gồm PSY_ID) x 40 tần = 120000 điểm lệch tối đa 7,5e-8 dB, all-identity đúng 0; bench ABBA 15 vòng lưới 881 điểm x200, 3 process: 7 section nhanh 1,073-1,094x thắng 12-13/15, 1 section ~1,01x. Ứng viên loudRespDbT cùng rút gọn BÁC (chậm 0,81-0,82x, không thử lại nguyên dạng). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 08:54 nhóm C (2026-12-14) — ÁP DỤNG v313: isoCompDb inline isoSplIdxX cho fi/fi+1 x listen/ref, gộp _Xml/_Xmr dùng chung; parity 322379/322379 giống từng bit, nhanh 1,11-1,12x nội suy / 1,17x lưới ISO. Chi tiết ở comment trong isoCompDb. */
 /* vòng tự động 08:33 nhóm C (2026-12-14) — ÁP DỤNG v309: isoSpl inline isoSplIdxX cho hai đầu nội suy fi/fi+1, gộp _Xm=Math.pow(10,0.03*phon)-ISO_POW_0072 dùng chung (trước đây 2 lần gọi hàm + 2 lần trừ); biểu thức Af/(10/af)*log10-lu và thứ tự nội suy giữ nguyên nên giống từng bit. Lab Node hàm thật, flat single-realm: parity 3654000/3654000 giống từng bit (Object.is), bench-only 4 process ABBA median 1,065-1,080x thắng 13-15/15, acc khớp tuyệt đối. isoSplIdxX giữ nguyên cho isoCompDb. aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
@@ -6958,16 +6959,38 @@ function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
         values[idx] = v;
       }
     } else if (typeSize === 4){
-      for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
-        v = dv.getFloat32(_o, !be);
-        if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
-        values[idx] = v;
+      var _vw4 = (!be && ((dv.byteOffset + addr) % 4 === 0) &&
+        (new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)) ?
+        new Float32Array(dv.buffer, dv.byteOffset + addr, total) : null;
+      if (_vw4){
+        for (idx = 0; idx < total; idx++){
+          v = _vw4[idx];
+          if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          values[idx] = v;
+        }
+      } else {
+        for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
+          v = dv.getFloat32(_o, !be);
+          if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          values[idx] = v;
+        }
       }
     } else {
-      for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
-        v = dv.getFloat64(_o, !be);
-        if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
-        values[idx] = v;
+      var _vw8 = (!be && ((dv.byteOffset + addr) % 8 === 0) &&
+        (new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)) ?
+        new Float64Array(dv.buffer, dv.byteOffset + addr, total) : null;
+      if (_vw8){
+        for (idx = 0; idx < total; idx++){
+          v = _vw8[idx];
+          if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          values[idx] = v;
+        }
+      } else {
+        for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
+          v = dv.getFloat64(_o, !be);
+          if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          values[idx] = v;
+        }
       }
     }
   } else if (typeSize === 1){
