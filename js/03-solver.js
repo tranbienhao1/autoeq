@@ -556,9 +556,16 @@ function aeTotalCurve(bandList, freqs, fs){
   }
   return tot;
 }
+/* (vòng tự động 18:00 nhóm A (2026-12-14) — ÁP DỤNG v371: aeRms unroll x4 + cache length, thứ tự cộng s và đếm c giữ nguyên từng phần tử nên giống từng bit; lab hàm thật flat single-realm 2 process: parity 3027/3027 Object.is, bench ABBA 15 vòng median n121 1,54-1,56x, n241 1,58x, n481 1,58x, n958 1,60-1,88x. aeV3 không đổi theo cấu trúc (aeRms chỉ chạy ở aeComputeFinish/rmsOf sau solver, ngoài vòng aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm B.) */
 function aeRms(errArr, freqs, wf){ /* RMS 20 Hz–10 kHz */
-  var s=0, c=0;
-  for (var i=0;i<errArr.length;i++){ if (freqs[i]<=10000){ s+=errArr[i]*errArr[i]; c++; } }
+  var s=0, c=0, _n=errArr.length, i=0;
+  for (;i+3<_n;i+=4){
+    if (freqs[i]<=10000){ s+=errArr[i]*errArr[i]; c++; }
+    if (freqs[i+1]<=10000){ s+=errArr[i+1]*errArr[i+1]; c++; }
+    if (freqs[i+2]<=10000){ s+=errArr[i+2]*errArr[i+2]; c++; }
+    if (freqs[i+3]<=10000){ s+=errArr[i+3]*errArr[i+3]; c++; }
+  }
+  for (;i<_n;i++){ if (freqs[i]<=10000){ s+=errArr[i]*errArr[i]; c++; } }
   return c? Math.sqrt(s/c) : 0;
 }
 
