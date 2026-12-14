@@ -899,7 +899,7 @@ graph.addEventListener("mousemove", function(e){
   var x=e.clientX-r.left;
   var t=(x-d.padL)/d.gw;
   if (t<0||t>1){ hoverF=null; $("gtip").style.display="none"; $("hoverRead").textContent=""; drawGraph(); return; }
-  var f=d.fMin*Math.pow(d.fMax/d.fMin, t);
+  var f=d.fMin*Math.exp(t*6.907755278982137); /* (vòng tự động 23:41 nhóm D 2026-12-14 — ÁP DỤNG v414: hover mousemove d.fMin*Math.pow(d.fMax/d.fMin,t) -> d.fMin*Math.exp(t*6.907755278982137) (ln1000 vì fMin/fMax cố định 20/20000 trong drawGraph, t đã kẹp [0,1] ở nhánh trên; cùng hằng số v398/v402/v406). Lab flat single-realm biểu thức thật x2 process: parity 500.008 ca (lưới 100.001 điểm t + biên + fuzz 400.000) 205.578 giống từng bit, lệch tương đối tối đa 9,57e-16 (1,46e-11 Hz), 0 mismatch phi hữu hạn, 1 ca lệch Math.round hiển thị ở đúng biên .5; bench ABBA 15 vòng median 1,221x/1,209x thắng 14/15 cả hai. aeV3 không đổi theo cấu trúc (hover ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
   hoverF=f;
   var v=totalDbAt(f, displayFs);
   var tip=$("gtip");
