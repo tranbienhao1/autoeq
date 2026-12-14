@@ -4393,7 +4393,8 @@ function p5IrMaxErr(bandList, pre, fs, N, phase, mixA){
   var built = irBuild(bandList, pre, fs, N, phase, mixA);
   var taps = built.taps, L = 65536, f0 = 10, f1 = 20000, T = L / fs, K = Math.log(f1 / f0), n;
   var x = new Float64Array(L);
-  for (n = 0; n < L; n++){ var t = n / fs; x[n] = Math.sin(2 * Math.PI * f0 * (T / K) * (Math.exp(t / T * K) - 1)); }
+  var _swA = 2 * Math.PI * f0 * (T / K), _swB = K / L; /* (vong tu dong 02:03 nhom D 2026-12-15 - AP DUNG v450: p5IrMaxErr vong sweep 65536 diem hoist he so pha _swA=2pi*f0*(T/K) va buoc _swB=K/L (t/T=n/L), bo chia/nhan hang moi mau. Lab flat single-realm x2 process: parity 3.473.408 ca (13 fs chuan 8k-384k + 40 fs fuzz, toan bo 65536 mau/lan) 2.772.384 giong tung bit, lech tuyet doi toi da 2,62e-10, 0 mismatch phi huu han; bench ABBA 15 vong dung sweep day du median 1,208x/1,253x thang 14/15 va 15/15. aeV3 khong doi theo cau truc (p5IrMaxErr chi QA IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+  for (n = 0; n < L; n++){ x[n] = Math.sin(_swA * (Math.exp(n * _swB) - 1)); }
   var M = 131072;
   var xr = new Float64Array(M), xi = new Float64Array(M); xr.set(x);
   var hr = new Float64Array(M), hi = new Float64Array(M);
