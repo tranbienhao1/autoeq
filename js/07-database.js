@@ -2763,10 +2763,11 @@ function expK13ApoText(bands, preamp){
    TARGET trước solve (err - max(err)) rồi shift nhỏ cuối để kẹp đỉnh <= 0. */
 function expTp65CascadePeak(bands, fs){
   var peak = -Infinity;
+  var _tpCc = dbBandCoeffs(bands, fs); /* (vong tu dong 03:04 nhom D 2026-12-15 - AP DUNG v458: expTp65CascadePeak hoist rbjCoeffs ra khoi vong 2000 diem qua dbBandCoeffs+dbBandDbC (cung mau H6 irBuild/p5IrMaxErr/JamesDSP) thay vi dbBandDb tinh lai he so moi band x moi tan; dbBandCoeffs bo qua on===false dung nhu dbBandDb, thu tu cong giu nguyen, rbjCoeffs thuan theo (type,freq,gain,q,fs) nen peak giong tung bit. Lab flat single-realm ham that x2 process: parity 405/405 giong tung bit (0/1/2/5/10/20/31 band 8 loai filter, gain 0/tat, NaN/Inf/1e308/subnormal, fs 8k-192k/0/am/NaN/Inf, fuzz 300, null/undefined/phan tu null nem dung TypeError); bench ABBA 15 vong toan ham median 5 band 4,08/3,99x, 10 band 5,50/5,43x, 20 band 6,39/6,46x thang 15/15 moi muc ca hai. aeV3 khong doi theo cau truc (expTp65 chi chay khi xuat EPZ TP65, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
   for (var i = 0; i < 2000; i++){
     /* (vong tu dong 20:55 nhom D 2026-12-14 - AP DUNG v387: pow(1000,i/1999) -> exp(i*ln1000/1999) trong vong 2000 diem expTp65CascadePeak - cung mau pow->exp da dung o irBuild/toBand. Lab flat single-realm x2 process: parity luoi 2000 diem 705 giong tung bit, lech tuong doi toi da 1,12e-15, fuzz 200.000 ca lech <=4,09e-15, 0 mismatch phi huu han; bench ABBA 15 vong vong sinh tan so thuan median 1,481x/1,499x thang 15/15, kem stub dbBandDb median 1,076x/1,079x thang 13/15. aeV3 khong doi theo cau truc (expTp65 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     var f = 20 * Math.exp(i * 0.0034556054422121745);
-    var v = dbBandDb(bands, f, fs);
+    var v = dbBandDbC(_tpCc, f, fs);
     if (v > peak) peak = v;
   }
   return peak;
