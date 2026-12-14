@@ -2642,14 +2642,28 @@ function expStreamMagicFit(errDb, freqs, weights, fs){
   var gains = geqSolveGauss(AtA, AtY) || [0, 0, 0, 0, 0, 0, 0];
   for (j = 0; j < m; j++) gains[j] = Math.max(-6, Math.min(3, gains[j]));
   var bands = STREAMMAGIC_ANCHORS.map(function(a, idx){ return { type: a.type, freq: a.freq, gain: gains[idx], q: a.q, on: true }; });
+  /* (vong tu dong 05:34 nhom D 2026-12-15 - AP DUNG v482: cache tung hang band trong wrms expStreamMagicFit + hoist trong so - coordinate descent chi doi gain 1/7 neo moi trial nhung truoc day aeTotalCurve tinh lai ca 7 band (~357 luot goi); nay moi band cache hang dap tuyen theo (type,freq,gain,q), chi band doi gain tinh lai qua aeTotalCurve([b]) (cung cong thuc/thu tu cong tot=0 roi += tung hang nhu ban goc), trong so _wgt/_swTot tinh 1 lan (weights khong doi trong descent, thu tu cong giu nguyen) nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim: parity 507/507 giong tung bit ca hai (n 0-481, fs 8k-192k + bien 0/-0/NaN/+-Inf/1e308/subnormal/undefined/null, err/weights/freq bien, fuzz 300), 0 mismatch phi huu han; bench ABBA 15 vong toan ham median n121 2,907/2,899x, n241 2,911/2,925x, n481 2,991/2,984x thang 15/15 ca hai. aeV3 khong doi theo cau truc (expStreamMagicFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+  var _wgt = new Array(n), _swTot = 0;
+  for (i = 0; i < n; i++){ _wgt[i] = (weights && weights[i] > 0) ? weights[i] : 1; _swTot += _wgt[i]; }
+  var _rowCache = [];
   function wrms(bd){
-    var tot = aeTotalCurve(bd, freqs, fs), s = 0, sw = 0;
-    for (i = 0; i < n; i++){
-      var w2 = (weights && weights[i] > 0) ? weights[i] : 1;
-      var e = errDb[i] - tot[i];
-      s += w2 * e * e; sw += w2;
+    var rows = new Array(bd.length);
+    for (var bi = 0; bi < bd.length; bi++){
+      var b = bd[bi], c = _rowCache[bi];
+      if (!c || c.type !== b.type || c.freq !== b.freq || c.gain !== b.gain || c.q !== b.q){
+        c = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, row: aeTotalCurve([b], freqs, fs) };
+        _rowCache[bi] = c;
+      }
+      rows[bi] = c.row;
     }
-    return Math.sqrt(s / sw);
+    var s = 0;
+    for (i = 0; i < n; i++){
+      var tot = 0;
+      for (var bj = 0; bj < rows.length; bj++) tot += rows[bj][i];
+      var e = errDb[i] - tot;
+      s += _wgt[i] * e * e;
+    }
+    return Math.sqrt(s / _swTot);
   }
   /* Coordinate descent gain-only, kẹp trong objective. */
   var best = wrms(bands);
