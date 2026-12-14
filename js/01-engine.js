@@ -763,9 +763,11 @@ function gridTotalDb(N, fs){
       /* (vòng tự động 07:54, hướng B): bỏ qua mảng đáp tuyến toàn 0 của band tắt/gain 0 (c.zero[i] đúng khi cc===null, tức arr là Float64Array toàn +0) trong vòng tổng — cộng +0 là phép đồng nhất với mọi giá trị hữu hạn/±Infinity/NaN và tot[k] không bao giờ là -0 (mọi hạng tử dB đều từ log của số dương, triệt tiêu cho +0) nên mọi double của total GIỐNG TỪNG BIT theo cấu trúc; thứ tự cộng các band còn lại giữ nguyên. Tiết kiệm (N+1) phép cộng cho mỗi band tắt trên đường dirty (kéo node với preset ít band hoạt động). */
       if (c.zero && c.zero[i]) continue;
       var _arr = c.arrs[i];
-      for (k = 0; k <= N; k++) tot[k] += _arr[k];
+      /* (vòng tự động 18:36, nhóm B — ÁP DỤNG v372): unroll x4 vòng cộng tổng dirty của gridTotalDb (cả vòng band lẫn vòng psyArr, hoist c.psyArr ra _pa) + đuôi lẻ; mỗi điểm k độc lập, thứ tự cộng theo band cho từng k giữ nguyên nên total giống từng bit. Lab hàm thật verbatim flat single-realm: parity 206/206 Object.is (N 0..960 + thập phân, 0..31 band, psy on/off, NaN/±Inf/-0/1e308/subnormal); segment vòng tổng ABBA 15 vòng x2 process median N240b10 1,287-1,675x, N240b20+psy 1,039-1,083x, N480b20+psy 1,736-1,747x, N880b20+psy 1,619-1,708x, N960b31+psy 1,682-1,774x, N240b31+psy 1,734-1,833x. aeV3 không đổi theo cấu trúc (gridTotalDb ngoài đường aeSolve; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm C. */
+      for (k = 0; k + 3 <= N; k += 4){ tot[k] += _arr[k]; tot[k+1] += _arr[k+1]; tot[k+2] += _arr[k+2]; tot[k+3] += _arr[k+3]; }
+      for (; k <= N; k++) tot[k] += _arr[k];
     }
-    if (!c.psyZero) for (k = 0; k <= N; k++) tot[k] += c.psyArr[k];
+    if (!c.psyZero){ var _pa = c.psyArr; for (k = 0; k + 3 <= N; k += 4){ tot[k] += _pa[k]; tot[k+1] += _pa[k+1]; tot[k+2] += _pa[k+2]; tot[k+3] += _pa[k+3]; } for (; k <= N; k++) tot[k] += _pa[k]; }
     c.total = tot; c.dirty = false;
   }
   return c.total;
