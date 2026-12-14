@@ -1,3 +1,4 @@
+/* vòng tự động 16:43 nhóm C (2026-12-14) — ÁP DỤNG v361: hrtfPeakScale unroll x4 + bỏ isFinite (NaN>pk false, +Inf loại bởi v!==Infinity) giống từng bit; parity 4000/4000, bench median 1,235–1,735× (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:42 nhóm C (2026-12-14) — ÁP DỤNG v354: pearson unroll x4 hai vòng, giữ thứ tự cộng từng accumulator nên giống từng bit; parity 3000/3000, bench median 1,659–2,041× (n=49..8192, 2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:24 nhóm C (2026-12-14) — ÁP DỤNG v350: hrtfResample cửa sổ Blackman dựng kernel cả hai nhánh ratio>1/ratio<1: cos(2πt)=2cos²(πt)-1 nên 0.42+0.5cos(πt)+0.08cos(2πt)=0.34+0.5c+0.16c² với c=cos(πt), bỏ 1 Math.cos/tap kernel. Lab Node hàm thật trích verbatim flat single-realm 2 process: parity 388150 mẫu (14 cặp rate x len 1-4096 x fuzz/NaN/Inf/-0) lệch tối đa 6,66e-16, 0 mismatch phi hữu hạn; bench ABBA 15 vòng: 48k->44.1k len512 nhanh median 1,273/1,314x thắng 14/15, 44.1k->48k 1,234/1,250x thắng 13-15/15, 48k->22.05k 1,246x, đối chứng tỉ lệ nguyên 96k->48k ~1,00x (kernel cache frac lặp). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 14:54 nhóm C (2026-12-14) — ÁP DỤNG v344: splAt (isoPhonFromSpl) log10->log, hệ số log10(e) gộp vào _d0/_d1; parity 134.483 ca lệch tối đa 5,68e-14 phon, nhanh median 1,129-1,136x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -7279,11 +7280,25 @@ function hrtfResample(x, from, to){
   return out;
 }
 function hrtfPeakScale(l, r){
-  var pk = 0, i, v;
-  for (i = 0; i < l.length; i++){ v = Math.abs(l[i]); if (isFinite(v) && v > pk) pk = v; }
-  for (i = 0; i < r.length; i++){ v = Math.abs(r[i]); if (isFinite(v) && v > pk) pk = v; }
+  var pk = 0, i, v, n;
+  n = l.length;
+  for (i = 0; i + 3 < n; i += 4){
+    v = Math.abs(l[i]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(l[i+1]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(l[i+2]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(l[i+3]); if (v > pk && v !== Infinity) pk = v;
+  }
+  for (; i < n; i++){ v = Math.abs(l[i]); if (v > pk && v !== Infinity) pk = v; }
+  n = r.length;
+  for (i = 0; i + 3 < n; i += 4){
+    v = Math.abs(r[i]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(r[i+1]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(r[i+2]); if (v > pk && v !== Infinity) pk = v;
+    v = Math.abs(r[i+3]); if (v > pk && v !== Infinity) pk = v;
+  }
+  for (; i < n; i++){ v = Math.abs(r[i]); if (v > pk && v !== Infinity) pk = v; }
   return { peak: pk, factor: (pk > 1 ? 1 / pk : 1) };
-}
+} /* (vong tu dong 16:43 nhom C 2026-12-14 AP DUNG v361): hrtfPeakScale unroll x4 hai vong + bo isFinite(v) (v=Math.abs nen v>=0 hoac NaN/+Inf; NaN>pk luon false, +Inf bi loai boi v!==Infinity nen tuong duong isFinite(v)&&v>pk tung bit, ke ca coercion chuoi/mang cua Math.abs giu nguyen); thu tu cap nhat pk giu nguyen nen peak/factor giong tung bit. Lab Node ham that trich verbatim flat single-realm 2 process: parity 4000/4000 Object.is (typed/array, NaN/+-Inf/-0/subnormal/chuoi/null/mang), bench ABBA 15 vong median typed8192 1,235-1,390x, typed512 1,322-1,446x, array8192 1,587-1,735x thang 14-15/15. Ung vien cung luot: hrtfConvolve fill+unroll x4 1,152-1,615x (de danh luot C sau, 1 va/luot), peak abs thu cong 0,50x bac. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). */
 /* (vòng tự động 05:54, hướng C — ÁP DỤNG, vá code): tiền tính bản sao HRIR đã làm sạch hc[j]=isFinite(hh[j])?hh[j]:0 MỘT lần và cấp sẵn mảng kết quả out theo đúng độ dài m.length+hh.length-1 (điền 0) trong hrtfConvolve — trước đây vòng trong gọi isFinite(hh[j]) lặp lại cho mỗi mẫu mono (hh không đổi trong vòng nên hc[j] đúng giá trị từng bit với b gốc) và mảng out được dựng bằng push(0) từng phần tử; biểu thức a*b, thứ tự cộng i ngoài/j trong và nhánh a===0 giữ nguyên nên kết quả GIỐNG TỪNG BIT theo cấu trúc. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_0554_C/, 2 lần độc lập): parity 638/638 GIỐNG TỪNG BIT cả 2 lần (Object.is từng phần tử; gồm self-check, rỗng/null/undefined, chuỗi/số/bool, NaN/±Infinity/-0/subnormal/1e308, hệ thống 8×7 kích thước, 500 fuzz, lớn 1024×256/4096×64/256×1024); tốc độ paired-median xen kẽ 15 vòng: lần 1 W1 1,9051x/W2 2,1355x/W3 1,8906x/W4 1,8064x/W5 2,0227x (thắng 10–15/15), lần 2 W1 1,9987x/W2 2,1015x/W3 1,8989x/W4 1,8072x/W5 1,9460x (thắng 14–15/15) — cải thiện ổn định mọi workload cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
 function hrtfConvolve(mono, h){
   var m = mono || [], hh = h || [], i, j, a, b;
