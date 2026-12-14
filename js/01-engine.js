@@ -1,3 +1,4 @@
+/* (vòng tự động 01:28 2026-12-15, nhóm B — ÁP DỤNG v444): 3 điểm log10 còn lại ngoài vòng RTA trong js/01-engine.js: resp1kDb + micRmsDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10), specBandDb return 10*Math.log10(sum/n) -> 4.342944819032518*Math.log(sum/n) (10/ln10); kẹp/guard giữ nguyên, vòng RTA specDraw (đã bác 2026-11-09) không đụng. Lab flat single-realm x2 process (hidden_files/run_20261215_0128_B/lab/lab.js): parity 1.560.051 ca (461.761 giống từng bit, lệch tối đa 1,82e-12 dB ở cực trị, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/âm/null/undefined/chuỗi + fuzz 400.000); bench ABBA 15 vòng segment lưới 481 (3 biểu thức) median 1,344x/1,331x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (resp1k/mic/spec ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 00:40 2026-12-15, nhóm B — ÁP DỤNG v432): WORKLET_SRC nhúng dyn lvl + grDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10). Lab flat single-realm x2 process (hidden_files/run_20261215_0040_B/lab/lab.js): parity 500.012 ca (40.234 giống từng bit, lệch tối đa 9,09e-13 dB, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/âm + fuzz 500.000); bench ABBA 15 vòng segment 31 band dyn + grDb median 1,443x/1,467x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (worklet ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 00:28 2026-12-15, nhóm B — ÁP DỤNG v428): rbjW nhúng trong WORKLET_SRC (đường Blob fallback) A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40), đồng bộ js/worklet.js v424. Lab flat single-realm x2 process (hidden_files/run_20261215_0028_B/lab/lab.js): parity 1.000.720 hệ số (200.000 cấu hình peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000 + biên), 714.125 giống từng bit, lệch tương đối tối đa 4,59e-13, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn hàm median 1,072x/1,065x thắng 14/15 và 15/15. aeV3 không đổi theo cấu trúc (rbjW ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 23:50 2026-12-14, nhóm B — ÁP DỤNG v416): specBandDb vòng bin Math.pow(10,freqData[i]/10) -> Math.exp(freqData[i]*0.23025850929940458) (ln10/10, cùng hằng số specPowLut v408). Lab flat single-realm x2 process (hidden_files/run_20261214_2350_B/lab/lab.js): parity 800.013 ca 67.997 giống từng bit, lệch tương đối tối đa 1,36e-14, hạ nguồn 10log10(sum/n) lệch tối đa 2,84e-14 dB, 0 mismatch phi hữu hạn; bench ABBA 15 vòng 1024 bin median 1,636x/1,317x thắng 15/15 và 14/15. aeV3 không đổi theo cấu trúc (specBandDb ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -454,7 +455,7 @@ function wasmDspSelfCheck(fs){
     var h = wasmCreateDspCore().processCascade(imp, imp, one, one)[0];
     var re = 0, im = 0, k, ph;
     for (k = 0; k < 4096; k++){ ph = -2 * Math.PI * 1000 * k / fs; re += h[k] * Math.cos(ph); im += h[k] * Math.sin(ph); }
-    out.resp1kDb = 20 * Math.log10(Math.sqrt(re * re + im * im));
+    out.resp1kDb = 8.685889638065035 * Math.log(Math.sqrt(re * re + im * im));
     out.pass = out.validated && out.available && out.maxAbsDiff10 <= 1e-14 && out.maxAbsDiff20 <= 1e-14 && Math.abs(out.resp1kDb - 6) <= 0.001;
     if (!out.pass) out.reason = "không đạt ngưỡng: diff10=" + out.maxAbsDiff10 + " diff20=" + out.maxAbsDiff20 + " resp1k=" + out.resp1kDb.toFixed(4) + " dB";
     return out;
@@ -2515,7 +2516,7 @@ function micRmsDb(samples){
   var sum=0; for (var i=0;i<samples.length;i++){ var v=(samples[i]-128)/128; sum+=v*v; }
   var rms=Math.sqrt(sum/samples.length);
   if (!(rms>0) || !isFinite(rms)) return -100;
-  var db=20*Math.log10(rms); return db<-100 ? -100 : db;
+  var db=8.685889638065035*Math.log(rms); return db<-100 ? -100 : db;
 }
 function micDbRel(points){
   /* points: [{f, db}] -> [{f, rel}] chuan hoa ve 0 dB tai diem gan 1 kHz nhat; thieu 1 kHz -> giu nguyen, rel=null */
@@ -2920,7 +2921,7 @@ function specBandDb(freqData, fftSize, sampleRate, fc){
     sum+=Math.exp(freqData[i]*0.23025850929940458); n++; /* vong tu dong 23:50 nhom B: pow(10,db/10)->exp(db*ln10/10) */
   }
   if (!n) return null;
-  return 10*Math.log10(sum/n);
+  return 4.342944819032518*Math.log(sum/n);
 }
 /* Ban toi uu toc do ve RTA (2026-11-05): khoang bin theo trung tam band chi
    phu thuoc (fftSize, sampleRate) — tinh 1 lan cho ca 239 band roi tra lai
