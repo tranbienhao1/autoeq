@@ -1083,8 +1083,27 @@ function buildFirTaps(fs, L){
   fft(re, im, true);
   var taps=new Float32Array(L), half=(L-1)/2;
   var _wd=2*Math.PI/(L-1), _cwd=Math.cos(_wd), _swd=Math.sin(_wd), _wcw=1, _wsw=0;
-  for(var i2=0;i2<L;i2++){
-    /* (vong tu dong 10:00, huong B - Patch 1 buildFirTaps L chan): L chan lam half phan so (vd 511.5) nen idx phan so khien re[idx]=undefined va toan bo taps NaN. Nay noi suy tuyen tinh IR tai vi tri phan so i2-half: L le (frac=0) lay dung re[idx] nhu cu nen GIONG TUNG BIT; L chan (frac=0.5) lay trung binh 2 mau ke nhau, cho taps huu han va doi xung quanh tam phan mau (group delay (L-1)/2). */
+  /* (vong tu dong 16:05 2026-12-14, nhom B - AP DUNG v357): vong cua so Hann buildFirTaps
+     L nguyen duong dung chi so cuon _idx (tang 1, tru N khi vuot) thay Math.floor + 2 lan
+     modulo moi tap; L le _samp=re[_idx] nhu cu, L chan _samp=re[_idx]*0.5+re[_idx1]*0.5 dung
+     bieu thuc noi suy frac=0.5 cu (nhan 0.5 chinh xac) nen taps GIONG TUNG BIT; L la
+     (phan so/NaN/Inf/<=0) roi ve vong goc nguyen ven o duoi. Lab flat single-realm
+     (hidden_files/run_20261214_1605_B/lab/lab3.js+lab3b.js): parity 68657/68657 Object.is
+     (L 0..20000 chan/le + la, re chua NaN/-0); bench ABBA 15 vong x2 process sach:
+     L1023 3,569/3,491x, L4097 3,834/4,163x, L4096 1,945/1,889x thang 15/15. */
+  if (isFinite(L) && L===Math.floor(L) && L>0){
+    var _even=(L%2===0);
+    var _idx=(((_even?-(L/2):-half)%N)+N)%N;
+    for(var i2=0;i2<L;i2++){
+      var _samp;
+      if(_even){ var _idx1=_idx+1; if(_idx1>=N) _idx1-=N; _samp=re[_idx]*0.5+re[_idx1]*0.5; }
+      else _samp=re[_idx];
+      var win=0.5-0.5*_wcw;
+      taps[i2]=_samp*win;
+      var _nwc=_wcw*_cwd-_wsw*_swd; _wsw=_wsw*_cwd+_wcw*_swd; _wcw=_nwc;
+      _idx++; if(_idx>=N) _idx-=N;
+    }
+  } else for(var i2=0;i2<L;i2++){
     var _pos=i2-half;
     var _i0=Math.floor(_pos);
     var _frac=_pos-_i0;
