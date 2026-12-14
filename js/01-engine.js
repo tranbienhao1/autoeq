@@ -2856,7 +2856,7 @@ function specSetState(on){
   else if (specRaf){ cancelAnimationFrame(specRaf); specRaf=0; }
   specSetInfo();
 }
-var _specCtx=null, _specCv=null, _specFd=null, _specLut=null, _specCol=null, _specColCtx=null, _specImg=null, _specRowBins=null;
+var _specCtx=null, _specCv=null, _specFd=null, _specLut=null, _specLutFlat=null, _specCol=null, _specColCtx=null, _specImg=null, _specRowBins=null;
 function specColorLut(){
   if (_specLut) return _specLut;
   var lut=new Array(256);
@@ -2867,6 +2867,10 @@ function specColorLut(){
     else if (hue<240){ g=x; b=c; } else if (hue<300){ r=x; b=c; } else { r=c; b=x; }
     lut[i]=[Math.round((r+m)*255), Math.round((g+m)*255), Math.round((b+m)*255)];
   }
+  /* (vòng tự động 10:35 nhóm D 2026-12-14 — ÁP DỤNG v330: LUT màu phẳng _specLutFlat (Uint8Array 768) dựng cùng lúc với _specLut — vòng hàng Spectrogram của specDraw trước đây mỗi hàng tra lut[_qi] (mảng của mảng) rồi đọc rgb[0..2]; nay đọc thẳng _specLutFlat[_qi*3..+2] với con trỏ byte _o tăng 4 (dãy 0,4,8... đúng bằng y*4), giá trị byte sao chép nguyên từ lut nên putImageData giống từng bit. specColorLut vẫn trả mảng của mảng như cũ cho RTA/self-check. Lab hàm thật trích verbatim, mock canvas: xem nhật ký ngày. aeV3 không đổi theo cấu trúc.) */
+  var _flat=new Uint8Array(768);
+  for (var _fi=0;_fi<256;_fi++){ var _rgb=lut[_fi]; _flat[_fi*3]=_rgb[0]; _flat[_fi*3+1]=_rgb[1]; _flat[_fi*3+2]=_rgb[2]; }
+  _specLutFlat=_flat;
   _specLut=lut; return lut;
 }
 /* Pha B (2026-11-05): bang chuoi fill cho RTA — suy ra tu specColorLut (cung
@@ -3035,6 +3039,7 @@ function specDraw(){
    aeSolveSingle trên tai nghe thực tế trong DB (ý tưởng treo từ 18:56/
    21:19); hoặc hướng B — đo lại buildFirTaps sau vá truy hồi lượng giác
    (ý tưởng treo từ 23:06). --- */
+          var _lutFlat=_specLutFlat, _o=0;
           for (var y=0;y<H;y++){
             var bin=_specRowBins.bins[y];
             var _sv=fd[bin];
@@ -3044,8 +3049,8 @@ function specDraw(){
             else if (_nv>1) _qi=255;
             else _qi=(_nv*255+0.5)|0;
             if (_sv===Infinity) _qi=0;
-            var rgb=lut[_qi], o=y*4;
-            data[o]=rgb[0]; data[o+1]=rgb[1]; data[o+2]=rgb[2]; data[o+3]=255;
+            var _q3=_qi*3;
+            data[_o]=_lutFlat[_q3]; data[_o+1]=_lutFlat[_q3+1]; data[_o+2]=_lutFlat[_q3+2]; data[_o+3]=255; _o+=4;
           }
           _specColCtx.putImageData(_specImg, 0, 0);
           ctx.drawImage(_specCol, W-1, 0);
