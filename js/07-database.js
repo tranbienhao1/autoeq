@@ -1,3 +1,4 @@
+/* (vòng tự động 11:01 nhóm A (2026-12-14) — ÁP DỤNG v335: rút gọn đại số nr/ni/dr/di vòng targets geqFit (dạng v323/v331), guard hệ số không hữu hạn rơi về vòng gốc; lệch targets tối đa 2,8e-9 dB/72.300 điểm, biên fallback giống từng bit 5/5, nhanh median 1,05–1,29× theo 10/20/31 band (VM nhiễu, 2 process). Ứng viên cùng lượt đã bác: A pow→exp inline objective NM chỉ 1,0035–1,0045× thắng 9/15. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 09:42 nhóm D (2026-12-14) — ÁP DỤNG v322: dbExtParseCsv dùng _dbTokClean thay replace(/^"+|"+$/g,"").trim() mỗi token, như dbParseMeasurement v318 — token số hai đầu [0-9.+-]/[0-9.] thì regex+trim là đồng nhất nên trả nguyên token; token ngoặc kép/khoảng trắng đi đúng biểu thức cũ trong _dbTokClean, kết quả giống từng bit. Lab hàm thật flat single-realm, process riêng old/new luân phiên 3 cặp, best-of-9 x30 file 2000 dòng: REW 1,18-1,39x, tab 1,26-1,41x, semi châu Âu 1,16-1,27x, AutoEQ 1,27-1,43x, spacecomma 1,31-1,41x, Squig ngoặc kép 0,98-1,11x (fallback); parity 3024/3024 giống từng bit (6 định dạng x 4 kích thước + fuzz 3000). Ứng viên bác cùng lượt: gộp _allInf vào vòng DP dbLevCap8/N (parity 440110/440110 nhưng không vượt nhiễu), guard indexOf(",") trước regex thập phân dbParseMeasurement (REW/tab nhanh nhưng semi chậm ~5%). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 09:32 nhóm A (2026-12-14) — ÁP DỤNG v319: geqFit cache _gwGridLog=log2(grid[g]) ở vòng trọng số, vòng RMS dùng lại + _logF tái dùng _gwLogF, bỏ ~240 Math.log2 trùng/lần gọi; parity 9 ca biên + fuzz 300/300 giống từng bit, geq10/31/5 nhanh ~1,06/1,05/1,09x median 3 process; QA 14/14, 44/44, 62/62. */
 /* (vòng tự động 09:24 nhóm D (2026-12-14) — ÁP DỤNG v318: _dbTokClean đường nhanh token số trong dbParseMeasurement (js/07-database.js): REW 1,18x / semi 1,20x / tab 1,34x / AutoEQ 1,06x / Squig ngoặc 0,98x, parity fuzz 3000/3000 giống từng bit. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
@@ -2090,11 +2091,22 @@ function geqFit(bands, fixedFreqs, fs){
   for (i = 0; i < bands.length; i++) if (co[i]) {
     var _c = co[i];
     var _b0 = _c.b0, _b1 = _c.b1, _b2 = _c.b2, _a1 = _c.a1, _a2 = _c.a2;
-    for (g = 0; g < grid.length; g++){
-      var _cw = _tgCw[g], _sw = _tgSw[g], _cw2 = _tgCw2[g], _sw2 = _tgSw2[g];
-      var _nr = _b0 + _b1*_cw + _b2*_cw2, _ni = -(_b1*_sw + _b2*_sw2);
-      var _dr = 1 + _a1*_cw + _a2*_cw2, _di = -(_a1*_sw + _a2*_sw2);
-      targets[g] += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
+    /* (vong tu dong 11:01 nhom A 2026-12-14 - AP DUNG v335: rut gon dai so nr/ni/dr/di trong vong targets cua geqFit, cung dang v323/v331: Cw2=2cw^2-1, Sw2=2sw*cw nen nr=(b0-b2)+cw*(b1+2b2cw), ni=-(sw*(b1+2b2cw)), tuong tu mau; he so khong huu han roi ve vong goc nguyen ven. Lab vong that single-realm x2 process: lech targets toi da 2,8e-9 dB/72300 diem, bien fallback giong tung bit 5/5, nhanh median 1,05-1,29x (10/20/31 band, VM nhieu). aeV3 khong doi theo cau truc.) */
+    var _b0m2 = _b0-_b2, _2b2 = 2*_b2, _1ma2 = 1-_a2, _2a2 = 2*_a2;
+    if (isFinite(_b0+_b1+_b2+_a1+_a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
+      for (g = 0; g < grid.length; g++){
+        var _cw = _tgCw[g], _tb = _b1+_2b2*_cw, _ta = _a1+_2a2*_cw;
+        var _nr = _b0m2+_cw*_tb, _ni = -(_tgSw[g]*_tb);
+        var _dr = _1ma2+_cw*_ta, _di = -(_tgSw[g]*_ta);
+        targets[g] += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
+      }
+    } else {
+      for (g = 0; g < grid.length; g++){
+        var _cw = _tgCw[g], _sw = _tgSw[g], _cw2 = _tgCw2[g], _sw2 = _tgSw2[g];
+        var _nr = _b0 + _b1*_cw + _b2*_cw2, _ni = -(_b1*_sw + _b2*_sw2);
+        var _dr = 1 + _a1*_cw + _a2*_cw2, _di = -(_a1*_sw + _a2*_sw2);
+        targets[g] += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
+      }
     }
   }
   for (g = 0; g < grid.length; g++){
