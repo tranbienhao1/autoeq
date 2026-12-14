@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 09:09, nhóm B — ÁP DỤNG v316): wasmJsArray rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 mỗi điểm, guard hệ số hữu hạn rơi về vòng gốc; lệch tối đa 1,7e-8 dB/660.750 điểm, nhanh 1,04–1,10× (3 process). */
 /* (vòng tự động 08:46, nhóm B — ÁP DỤNG v312): buildFirTaps re.fill(1) khi không band/psycho hoạt động (lin=1 mọi bin), bỏ vòng 2049 bin; parity giống từng bit, flat 10/31 band nhanh 1,087–1,169× (4 process), control gain+psycho ~1,00×. */
 /* (vòng tự động 07:45, nhóm B — ÁP DỤNG v305): totalDbAt hoist _bd=bands[i] + _nB=bands.length và inline đường cache-hit BAND_CC (so === fs/type/freq/gain/q như bandCoeffs, miss rơi về bandCoeffs(i,fs) nguyên vẹn); parity 1216/1216 giống từng bit, nhanh 1,021–1,072× (10/20/31 band + psycho + all-off, 3 process). */
 /* (vòng tự động 06:58, nhóm B — ÁP DỤNG v298): wasmComputeArray cache trig-in-memory WASM_TRIG_MEM, bỏ copy f32.set cos/sin khi cùng (N,fs); parity 514/514 giống từng bit, nhanh 1,011–1,026× (20 band N=240/880/960, 3 process). */
@@ -488,6 +489,19 @@ function wasmTrigF64(N, fs){
 function wasmJsArray(cc, N, fs){
   var t = wasmTrigF64(N, fs), a = new Float64Array(N + 1), k;
   var b0 = cc.b0, b1 = cc.b1, b2 = cc.b2, a1 = cc.a1, a2 = cc.a2;
+  /* (vòng tự động 09:09, nhóm B — ÁP DỤNG v316): rút gọn đại số nr/ni/dr/di trong wasmJsArray — nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-sw*(b1+2*b2*cw) (tương tự mẫu số), bỏ cw2/sw2 và 4 phép nhân mỗi điểm; hệ số không hữu hạn/tràn tổng rơi về vòng gốc nguyên vẹn. Lab: lệch tối đa 1,7e-8 dB trên 660.750 điểm, nhanh 1,04–1,10×. */
+  if (isFinite(b0 + b1 + b2 + a1 + a2)){
+    var _b0m2 = b0 - b2, _2b2 = 2 * b2, _1ma2 = 1 - a2, _2a2 = 2 * a2;
+    var _tcos = t.cos, _tsin = t.sin;
+    for (k = 0; k <= N; k++){
+      var cw = _tcos[k], sw = _tsin[k];
+      var _tb = b1 + _2b2 * cw, _ta = a1 + _2a2 * cw;
+      var nr = _b0m2 + cw * _tb, ni = -(sw * _tb);
+      var dr = _1ma2 + cw * _ta, di = -(sw * _ta);
+      a[k] = 4.3429448190325175 * Math.log(Math.max(1e-18, (nr * nr + ni * ni) / Math.max(1e-24, (dr * dr + di * di))));
+    }
+    return a;
+  }
   for (k = 0; k <= N; k++){
     var cw = t.cos[k], sw = t.sin[k];
     var cw2 = 2 * cw * cw - 1, sw2 = 2 * sw * cw;
