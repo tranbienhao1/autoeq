@@ -1,3 +1,4 @@
+/* (vòng tự động 17:57 nhóm D (2026-12-14) — ÁP DỤNG v370: qrRsRemainder inline qrGfMul + hoist QR_GLOG[coef] một lần/hàng + bỏ cột j=0 chết (gen[0]=1 chỉ triệt tiêu res[i] không bao giờ đọc lại, đuôi slice(data.length) không đổi); _g=0 bỏ qua đúng qrGfMul trả 0, coef lạ cho QR_GLOG undefined như cũ nên giống từng bit. Lab hàm thật flat single-realm: parity 4.062/4.062 Object.is (deg 0..40 × len 0..200, fuzz 3.000, phần tử/deg lạ), ABBA 15 vòng median len19/deg7 1,457x, len60/deg18 1,346x, len120/deg30 1,280x, len15/deg30 1,239x, acc khớp tuyệt đối. aeV3 không đổi theo cấu trúc (qrRsRemainder chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm A.) */
 /* (vòng tự động 17:31 nhóm D (2026-12-14) — ÁP DỤNG v366: qrPenalty bỏ mảng cột — trước đây mỗi cột dựng col=[]+push 2 lần (runScore rồi finderLike) cộng 1 vòng đếm dark riêng (3 vòng size^2 phụ); nay 1 vòng cột duy nhất chạy state machine run-length + rolling bits finderLike inline trên M[y][x] và đếm dark trong cùng vòng, điểm finder cột tích vào _fs chỉ cộng khi cột toàn 0/1, cột có phần tử lạ dựng col và gọi finderLike gốc (đúng fallback slice+join) nên pen nguyên giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm x2 process: parity 5.520/5.520 (size 1..69, p=0,1/0,5/0,9, checker/toàn 0/toàn 1, 2.000 ma trận phần tử lạ), ABBA 15 vòng median size25 1,335/1,343x, size41 1,319/1,334x, size57 1,361/1,350x. Ứng viên bác cùng lượt: gộp _allInf vào vòng trong dbLevCap8/dbLevCapN 0,977x (quét cũ thoát sớm), gộp 2 vòng cột qrPenalty giữ mảng col 1,01-1,07x không ổn định. aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
 /* (vong tu dong 17:02 nhom A 2026-12-14 - AP DUNG v363: rut gon dai so + unroll x2 vong diem objective/objectiveS cua hwSolve; chi tiet tai vong objective.) */
 /* (vòng tự động 16:54 nhóm D (2026-12-14) — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit (mask 2047, mẫu 10111010000=1488 / 00001011101=93) thay arr.slice(t,t+11).join("") mỗi cửa sổ — qrEncode chấm qrPenalty cho 8 mặt nạ, mỗi lần 2*size hàng/cột; phần tử không phải 0/1 (chuỗi "1", null, NaN...) phá vòng nhanh và rơi về đúng vòng slice+join cũ nên kết quả giống từng bit mọi đầu vào mảng thường. Lab hàm thật flat single-realm: parity 3.521/3.521 (size 1..69 ngẫu nhiên/có cấu trúc finder + 500 ma trận phần tử lạ + mẫu chuỗi), ABBA 15 vòng median size25 10,9-11,5x, size41 8,1-8,5x, size57 8,8x, thắng 15/15 mọi cỡ. Ứng viên cùng lượt đã bác: unroll x4 dbDecodeV ~1,00x, unroll x4 dbEncodeV không ổn định (ABBA 0,94/1,12x, grouped concat chậm hơn khi đo sạch). aeV3 không đổi theo cấu trúc (qrPenalty chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11).) */
@@ -3811,12 +3812,13 @@ function qrRsDivisor(deg){
   return g;
 }
 function qrRsRemainder(data, deg){
-  var gen = qrRsDivisor(deg), res = data.slice(), i, j, coef;
+  var gen = qrRsDivisor(deg), res = data.slice(), i, j, coef, _lc, _g;
   for (i = 0; i < deg; i++) res.push(0);
   for (i = 0; i < data.length; i++){
     coef = res[i];
     if (coef !== 0){
-      for (j = 0; j < gen.length; j++) res[i + j] ^= qrGfMul(gen[j], coef);
+      _lc = QR_GLOG[coef];
+      for (j = 1; j < gen.length; j++){ _g = gen[j]; if (_g !== 0) res[i + j] ^= QR_GEXP[QR_GLOG[_g] + _lc]; }
     }
   }
   return res.slice(data.length);
