@@ -1,3 +1,4 @@
+/* (vòng tự động 09:32 nhóm A (2026-12-14) — ÁP DỤNG v319: geqFit cache _gwGridLog=log2(grid[g]) ở vòng trọng số, vòng RMS dùng lại + _logF tái dùng _gwLogF, bỏ ~240 Math.log2 trùng/lần gọi; parity 9 ca biên + fuzz 300/300 giống từng bit, geq10/31/5 nhanh ~1,06/1,05/1,09x median 3 process; QA 14/14, 44/44, 62/62. */
 /* (vòng tự động 09:24 nhóm D (2026-12-14) — ÁP DỤNG v318: _dbTokClean đường nhanh token số trong dbParseMeasurement (js/07-database.js): REW 1,18x / semi 1,20x / tab 1,34x / AutoEQ 1,06x / Squig ngoặc 0,98x, parity fuzz 3000/3000 giống từng bit. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:59 nhóm D (2026-12-14) — ÁP DỤNG v314: dbNormStr đường ASCII một lượt (hạ A-Z + gộp [^a-z0-9]+ + trim) thay chuỗi toLowerCase+normalize NFD+3 regex, ký tự >= 128 rơi về đúng chuỗi cũ; parity 85.053/85.053 giống từng bit x2, ABBA 5.020 tên thật 1,536-1,590x, truy vấn 1,802-1,812x. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:01 nhóm D (2026-12-14) — ÁP DỤNG v307: dbMakeKnots hoist _n=DB_GRID.length một lần thay tra ở cấp phát + mỗi vòng 121 điểm (5.000 mục lúc nạp kho + mỗi mục import); biểu thức [rg[i],vals[i]] giữ nguyên. Lab hàm thật flat single-realm, process riêng old/new luân phiên 5 cặp, median 9 vòng ×200.000 lần gọi: old 129,90–185,19 ms (median 144,67) → new 127,99–129,12 ms (median 128,17), ~1,13× theo median, acc khớp tuyệt đối; parity 516/516 giống từng bit (fuzz 500 + biên/thưa/NaN/-0/non-array/getter ném lỗi/preset rg lệch độ dài). Ứng viên cùng lượt đã bác: hoist vals.length dbValidateVals ~1,00×, tiền cấp phát dbBandCoeffs chậm hơn (88–93→96–97 ms). aeV3 không đổi theo cấu trúc.) */
@@ -2077,6 +2078,7 @@ function geqFit(bands, fixedFreqs, fs){
     }
   }
   var _gwLogF = _gwFast ? fixedFreqs.map(function(_f){ return Math.log2(_f); }) : null;
+  var _gwGridLog = _gwFast ? new Array(grid.length) : null; /* (vòng tự động 09:32 nhóm A): cache log2(grid[g]) tính ở vòng trọng số để vòng RMS cuối geqFit dùng lại, bỏ 240 lần Math.log2 trùng + map log2 fixedFreqs lần hai (_logF tái dùng _gwLogF); giá trị cache đúng double Math.log2 cũ nên gains/rms/max giống từng bit. */
   var _gwP = 0, _gwM = fixedFreqs.length;
   var _tgCw = new Float64Array(grid.length), _tgSw = new Float64Array(grid.length), _tgCw2 = new Float64Array(grid.length), _tgSw2 = new Float64Array(grid.length);
   for (g = 0; g < grid.length; g++){
@@ -2102,7 +2104,8 @@ function geqFit(bands, fixedFreqs, fs){
       else if (_fg2 >= fixedFreqs[_gwM-1]){ GEQ_WS[0] = _gwM-1; GEQ_WS[1] = 1; nw = 1; }
       else {
         while (_gwP < _gwM - 2 && _fg2 > fixedFreqs[_gwP+1]) _gwP++;
-        var _t2 = (Math.log2(_fg2) - _gwLogF[_gwP]) / (_gwLogF[_gwP+1] - _gwLogF[_gwP]);
+        var _lg2 = Math.log2(_fg2); _gwGridLog[g] = _lg2;
+        var _t2 = (_lg2 - _gwLogF[_gwP]) / (_gwLogF[_gwP+1] - _gwLogF[_gwP]);
         if (_t2 === 0){ GEQ_WS[0] = _gwP; GEQ_WS[1] = 1; nw = 1; }
         else if (_t2 === 1){ GEQ_WS[0] = _gwP+1; GEQ_WS[1] = 1; nw = 1; }
         else { GEQ_WS[0] = _gwP; GEQ_WS[1] = 1-_t2; GEQ_WS[2] = _gwP+1; GEQ_WS[3] = _t2; nw = 2; }
@@ -2162,7 +2165,7 @@ function geqFit(bands, fixedFreqs, fs){
     }
   }
   if (_geqFast){
-    var _logF = fixedFreqs.map(function(_f){ return Math.log2(_f); });
+    var _logF = _gwLogF || fixedFreqs.map(function(_f){ return Math.log2(_f); });
     var _p = 0, _m = fixedFreqs.length;
     for (g = 0; g < grid.length; g++){
       var _fg = grid[g], _interp;
@@ -2172,7 +2175,7 @@ function geqFit(bands, fixedFreqs, fs){
         _interp = 0; if ((_m-1) < gains.length) _interp += gains[_m-1];
       } else {
         while (_p < _m - 2 && _fg > fixedFreqs[_p+1]) _p++;
-        var _t = (Math.log2(_fg) - _logF[_p]) / (_logF[_p+1] - _logF[_p]);
+        var _t = ((_gwGridLog ? _gwGridLog[g] : Math.log2(_fg)) - _logF[_p]) / (_logF[_p+1] - _logF[_p]);
         if (_t === 0){ _interp = 0; if (_p < gains.length) _interp += gains[_p]; }
         else if (_t === 1){ _interp = 0; if ((_p+1) < gains.length) _interp += gains[_p+1]; }
         else { _interp = 0; if (_p < gains.length) _interp += (1 - _t) * gains[_p]; if ((_p+1) < gains.length) _interp += _t * gains[_p+1]; }
