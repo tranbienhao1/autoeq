@@ -1,3 +1,4 @@
+/* vong tu dong 06:53 2026-12-15 nhom A (v495): aeComputeFinish 9 vong res.bands/prep.nulls.forEach(closure) -> vong for + hoist nguong range (_rLo/_rHi), cap gainCap 2 muc, deadband/gainRound va AE_LIMITS (warnings/viol tien tinh +0.001/-0.001 1 lan), lo thua bo qua nhu forEach (undefined tuong minh van nem nhu cu), thu tu canh bao/ghi gain giu nguyen nen giong tung bit - lab flat single-realm x2 process, ham that trich verbatim: parity 3.138 ca (10 bo options x 0-31 band, sparse/null/undefined/42, fuzz 3.000 freq/gain/q bien NaN/+-Inf/-0/1e308/subnormal/chuoi/null, total null/ngan, fs bien) 0 mismatch ca hai; bench ABBA 15 vong toan ham median all-opts (range+gainCap+deadband+gainRound+roon) n20 1,115/1,112x, n31 1,144/1,095x thang 12-15/15, plain ~1,00x (aeRms 481 chiem uu the). Ung vien bac cung luot: toP pow(10,u)->exp h13NmPolish pilot khong thang on dinh (V8 toi uu pow(10,x)). aeV3 khong doi theo cau truc (aeComputeFinish hau kiem sau solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:30 2026-12-15 nhom A (v491): aeComputeSetup vong null prep.nulls.forEach(closure) -> vong for hoist _fLo/_fHi/_nf + _nfq, vong range hoist _nf/_rgf; thu tu ghi W[i]=0 va warnings giu nguyen, lo thua nulls bo qua nhu forEach (undefined tuong minh van nem nhu cu) nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim (aeWeight that, aeTargetCurve/preserve stub xac dinh): parity 2.132 ca, 1.527.003 truong, 0 mismatch (nulls 0/1/3/NaN/dao/Infinity/sparse/null/undefined/chuoi, range hop le/dao/full, gainCap/cutOnly/deadband/gainRound/roon, preserve bat/tat, fuzz 2.000); bench ABBA 15 vong toan ham median nulls1 1,146/1,150x, nulls3 1,269/1,274x, nulls3+range 1,262/1,283x thang 14-15/15. Ung vien bac cung luot: curves.forEach tot aeSolveSingle (m20 0,914x nhieu GC) va rut gon dai so harmanIe13EvalAt (0,986-0,997x). aeV3 khong doi theo cau truc (aeComputeSetup dung W/err truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:01 2026-12-15 nhom A (v487): closure aeGridFn hoist _nP/_p0/_pL/_logF0 + _invSpan=_nM1/_logSpan tien tinh 1 lan (guard isFinite(_invSpan), khong thi fallback bieu thuc chia goc) thay doc pairs.length/pairs[0]/pairs[last]/logF[0] va phep chia moi lan goi; _plo=pairs[lo] dung 1 lan. pairs la mang noi bo khong lo ra ngoai nen cache dau/cuoi giong tung bit; uoc luong lo co the lech +-1 do _invSpan lam tron nhung 2 vong while hieu chinh ve cung lo. Lab flat single-realm x2 process, ham that trich verbatim: parity 27.641 ca (luoi 2..958, unsorted/dup/single/empty, bien NaN/+-Inf/1e308/subnormal/chuoi/null/undefined, span sieu nho, fuzz 3.000 bo) 0 mismatch, maxDev 0; bench ABBA 15 vong median n481 1,053/1,055x, n241 1,065/1,090x, n49 1,076/1,080x. aeV3 khong doi theo cau truc (aeGridFn dung rawFn/smFn ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:07 2026-12-15 nhom A (v467): rut gon dai so nr/ni/dr/di trong vong curves+Jm RLS aeSolveSingle + aeSolveSingleB2 (ca nhanh gain 0 lan nhanh thuong, 2 ban sao), cung dang v323 aeBandCurve/v331 objective - C2=2c1^2-1, S2=2s1c1 nen nr=(b0-b2)+c1*(b1+2b2c1), ni=s1*(b1+2b2c1), tuong tu mau so; bo doc C2/S2 va cv/cvp trung dang bieu thuc aeBandCurve; he so khong huu han roi ve vong goc nguyen ven. Lab flat single-realm x2 process (rbjCoeffs that trich tu js/01): parity 6.337.694 ca (fuzz 3000 bo band 9 loai filter + bien gain 0/-0/NaN/Inf/1e308, fs 0/am/NaN/Inf, trig NaN/Inf) 3.019.665 giong tung bit, lech toi da 3,97e-7 dB o mien cuc doan, 0 mismatch phi huu han; bench ABBA 15 vong khoi curves+Jm median mixed 1,057-1,087x, zero 1,087-1,112x (m10/20/31, n241/481). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6306,14 +6307,18 @@ function aeComputeFinish(prep, S, res, fs){
   var warnings = S.warnings.slice(), err = S.err;
   /* hậu kiểm safety: band boost nào lọt vào vùng null thì vô hiệu hoá + cảnh báo */
   var nullBoost = false;
-  res.bands.forEach(function(b, bi){
-    prep.nulls.forEach(function(nl){
+  var _fBands = res.bands, _fNb = _fBands.length, _fNulls = null, _fNn = 0;
+  for (var _fBi = 0; _fBi < _fNb; _fBi++){
+    var b = _fBands[_fBi]; if (b === undefined && !(_fBi in _fBands)) continue;
+    if (_fNulls === null){ _fNulls = prep.nulls; _fNn = _fNulls.length; }
+    for (var _fNi = 0; _fNi < _fNn; _fNi++){
+      var nl = _fNulls[_fNi]; if (nl === undefined && !(_fNi in _fNulls)) continue;
       if (b.gain>0.5 && b.freq>=nl.fLo && b.freq<=nl.fHi){
-        warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+", "+fmtDb(b.gain,1)+" dB) nhắm vào vùng null ~"+Math.round(nl.fc)+" Hz — đã vô hiệu hoá (gain → 0 dB).");
+        warnings.push("Band "+(_fBi+1)+" ("+fmtFreq(b.freq)+", "+fmtDb(b.gain,1)+" dB) nhắm vào vùng null ~"+Math.round(nl.fc)+" Hz — đã vô hiệu hoá (gain → 0 dB).");
         b.gain = 0; nullBoost = true;
       }
-    });
-  });
+    }
+  }
   /* V-CF1a (vong tu dong 03:26 08/12/2026, Roon Q2 G1full): trial doi loai band
      da chuyen vao trong solve (aeSolveB2: trial sau NM + 2 vong NM tai thich ung);
      khoi doi loai post-hoc o day (aeRoonTypeSwap, v224-v227) NGHI HUU — lab V5
@@ -6327,10 +6332,11 @@ function aeComputeFinish(prep, S, res, fs){
      hoá nó phá phần khớp trong dải ngay tại mép (đo thật: band 198 Hz với mép
      200 Hz bị xoá làm RMS trong dải 0,0393 → 0,1593). */
   if (S.range){
-    var nRanged = 0, rEdge = Math.pow(2, 1/24);
-    res.bands.forEach(function(b){
-      if ((b.freq < S.range.lo / rEdge || b.freq > S.range.hi * rEdge) && b.gain !== 0){ b.gain = 0; nRanged++; }
-    });
+    var nRanged = 0, rEdge = Math.pow(2, 1/24), _rLo = S.range.lo / rEdge, _rHi = S.range.hi * rEdge, _rBands = res.bands;
+    for (var _rBi = 0, _rNb = _rBands.length; _rBi < _rNb; _rBi++){
+      var _rb = _rBands[_rBi]; if (_rb === undefined && !(_rBi in _rBands)) continue;
+      if ((_rb.freq < _rLo || _rb.freq > _rHi) && _rb.gain !== 0){ _rb.gain = 0; nRanged++; }
+    }
     if (nRanged) warnings.push("Đã vô hiệu hoá "+nRanged+" band có tần số trung tâm ngoài dải sửa "+Math.round(S.range.lo)+"–"+Math.round(S.range.hi)+" Hz.");
   }
   /* giới hạn gain mỗi band: kẹp band vượt giới hạn về đúng giới hạn (lấy
@@ -6339,12 +6345,13 @@ function aeComputeFinish(prep, S, res, fs){
      đáp tuyến đã kẹp — đúng kết quả áp lên engine. Band đã bị vô hiệu hoá
      (gain 0) không bị ảnh hưởng. */
   if (S.gainCap){
-    var nCapped = 0;
-    res.bands.forEach(function(b){
-      var cap = Math.min(S.gainCap, b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
-      if (b.gain > cap){ b.gain = cap; nCapped++; }
-      else if (b.gain < -cap){ b.gain = -cap; nCapped++; }
-    });
+    var nCapped = 0, _capTHz = AE_LIMITS.trebleHz, _capT = Math.min(S.gainCap, AE_LIMITS.trebleGainMax), _capN = Math.min(S.gainCap, AE_LIMITS.gainMax), _cBands = res.bands;
+    for (var _cBi = 0, _cNb = _cBands.length; _cBi < _cNb; _cBi++){
+      var _cb = _cBands[_cBi]; if (_cb === undefined && !(_cBi in _cBands)) continue;
+      var cap = _cb.freq > _capTHz ? _capT : _capN;
+      if (_cb.gain > cap){ _cb.gain = cap; nCapped++; }
+      else if (_cb.gain < -cap){ _cb.gain = -cap; nCapped++; }
+    }
     if (nCapped) warnings.push("Đã kẹp "+nCapped+" band về giới hạn gain ±"+S.gainCap+" dB (giới hạn gain mỗi band đang bật).");
   }
   /* chế độ chỉ cắt: band nào còn gain dương (sau kẹp gain nếu có) thì đưa
@@ -6352,8 +6359,8 @@ function aeComputeFinish(prep, S, res, fs){
      trên đáp tuyến đã cắt — đúng kết quả áp lên engine. Band đã bị vô hiệu
      hoá (gain 0) không bị ảnh hưởng. */
   if (S.cutOnly){
-    var nCut = 0;
-    res.bands.forEach(function(b){ if (b.gain > 0){ b.gain = 0; nCut++; } });
+    var nCut = 0, _uBands = res.bands;
+    for (var _uBi = 0, _uNb = _uBands.length; _uBi < _uNb; _uBi++){ var _ub = _uBands[_uBi]; if (_ub === undefined && !(_uBi in _uBands)) continue; if (_ub.gain > 0){ _ub.gain = 0; nCut++; } }
     if (nCut) warnings.push("Đã đưa "+nCut+" band có gain dương về 0 dB (chế độ chỉ cắt đang bật).");
   }
   /* bỏ band nhỏ: band nào còn |gain| dưới ngưỡng (sau kẹp gain / chỉ cắt
@@ -6361,8 +6368,8 @@ function aeComputeFinish(prep, S, res, fs){
      pre-amp đều tính trên đáp tuyến đã đơn giản hoá — đúng kết quả áp lên
      engine. Band đã bị vô hiệu hoá (gain 0) không bị ảnh hưởng. */
   if (S.deadband){
-    var nDb = 0;
-    res.bands.forEach(function(b){ if (b.gain !== 0 && Math.abs(b.gain) < S.deadband){ b.gain = 0; nDb++; } });
+    var nDb = 0, _db = S.deadband, _dBands = res.bands;
+    for (var _dBi = 0, _dNb = _dBands.length; _dBi < _dNb; _dBi++){ var _dbb = _dBands[_dBi]; if (_dbb === undefined && !(_dBi in _dBands)) continue; if (_dbb.gain !== 0 && Math.abs(_dbb.gain) < _db){ _dbb.gain = 0; nDb++; } }
     if (nDb) warnings.push("Đã bỏ "+nDb+" band có |gain| < "+S.deadband+" dB (bỏ band nhỏ đang bật).");
   }
   /* làm tròn gain: band nào còn gain khác 0 (sau kẹp gain / chỉ cắt / bỏ
@@ -6374,14 +6381,15 @@ function aeComputeFinish(prep, S, res, fs){
      còn 11,6 dB làm tròn thành 12 dB cũng vậy; kẹp này chỉ phòng trường hợp
      biên). Band đã bị vô hiệu hoá (gain 0) không bị ảnh hưởng. */
   if (S.gainRound){
-    var nRnd = 0;
-    res.bands.forEach(function(b){
-      if (b.gain === 0) return;
-      var rg = Math.round(b.gain / S.gainRound) * S.gainRound + 0;
-      var hard = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+    var nRnd = 0, _gr = S.gainRound, _grTHz = AE_LIMITS.trebleHz, _hardT = AE_LIMITS.trebleGainMax, _hardN = AE_LIMITS.gainMax, _gBands = res.bands;
+    for (var _gBi = 0, _gNb = _gBands.length; _gBi < _gNb; _gBi++){
+      var _gb = _gBands[_gBi]; if (_gb === undefined && !(_gBi in _gBands)) continue;
+      if (_gb.gain === 0) continue;
+      var rg = Math.round(_gb.gain / _gr) * _gr + 0;
+      var hard = _gb.freq > _grTHz ? _hardT : _hardN;
       if (rg > hard) rg = hard; else if (rg < -hard) rg = -hard;
-      if (rg !== b.gain){ b.gain = rg; nRnd++; }
-    });
+      if (rg !== _gb.gain){ _gb.gain = rg; nRnd++; }
+    }
     if (nRnd) warnings.push("Đã làm tròn "+nRnd+" band về bội số "+S.gainRound+" dB (làm tròn gain đang bật).");
   }
   /* Chế độ Roon (v223, Roon mode Q1 — vòng tự động 03:54): kẹp mọi band trong
@@ -6393,34 +6401,39 @@ function aeComputeFinish(prep, S, res, fs){
      tròn kHz 2 chữ số (nhập tay vào Roon sẽ lệch, v221). */
   var nRoon = 0;
   if (S.roon){
-    res.bands.forEach(function(b, bi){
+    var _oBands = res.bands;
+    for (var _oBi = 0, _oNb = _oBands.length; _oBi < _oNb; _oBi++){
+      var _ob = _oBands[_oBi]; if (_ob === undefined && !(_oBi in _oBands)) continue;
       var ch = [];
-      if (b.freq > 22000){ ch.push("F "+fmtFreqFull(b.freq)+" → 22000 Hz"); b.freq = 22000; }
-      if (b.gain > 24){ ch.push("gain "+fmtDb(b.gain)+" → "+fmtDb(24)+" dB"); b.gain = 24; }
-      else if (b.gain < -24){ ch.push("gain "+fmtDb(b.gain)+" → "+fmtDb(-24)+" dB"); b.gain = -24; }
-      if (b.q > 10){ ch.push("Q "+(+b.q).toFixed(2)+" → "+(10).toFixed(2)); b.q = 10; }
-      if (ch.length){ nRoon++; warnings.push("Band "+(bi+1)+" vượt giới hạn Roon — đã kẹp: "+ch.join(", ")+"."); }
-    });
+      if (_ob.freq > 22000){ ch.push("F "+fmtFreqFull(_ob.freq)+" → 22000 Hz"); _ob.freq = 22000; }
+      if (_ob.gain > 24){ ch.push("gain "+fmtDb(_ob.gain)+" → "+fmtDb(24)+" dB"); _ob.gain = 24; }
+      else if (_ob.gain < -24){ ch.push("gain "+fmtDb(_ob.gain)+" → "+fmtDb(-24)+" dB"); _ob.gain = -24; }
+      if (_ob.q > 10){ ch.push("Q "+(+_ob.q).toFixed(2)+" → "+(10).toFixed(2)); _ob.q = 10; }
+      if (ch.length){ nRoon++; warnings.push("Band "+(_oBi+1)+" vượt giới hạn Roon — đã kẹp: "+ch.join(", ")+"."); }
+    }
   }
   /* (vòng tự động 06:06, hướng A — ÁP DỤNG, vá code): bỏ tính lại total trong aeComputeFinish khi Finish không sửa band nào — total của solver đã GIỐNG TỪNG BIT với aeTotalCurve(res.bands, AE.freqs, fsv): aeSolveSingle trả total là tổng cộng dồn các đường cong aeBandCurve theo thứ tự band 0..m-1 từ fill(0) (cùng biểu thức biquad, cùng rbjCoeffs, cùng cache lượng giác và cùng thứ tự cộng như aeTotalCurve; nhánh chiếu null và mọi đường aeSolve/aeSolveSeeded/Worker đều qua aeSolveSingle), nên khi cả 7 khối sửa trong Finish (nullBoost, range, gainCap, cutOnly, deadband, gainRound, roon) và vòng đổi loại Roon (nSwapped, Q2 V1) đều không đổi band nào thì giữ nguyên res.total; khi có sửa, hoặc res.total thiếu/lệch độ dài, hoặc res.bands không phải mảng thì vẫn tính lại bằng aeTotalCurve gốc. Không đổi tên/chữ ký hàm, không tham chiếu biến ngoài mới (chỉ dùng nullBoost/nRanged/nCapped/nCut/nDb/nRnd/nRoon đã có trong hàm) nên parity Worker giữ nguyên. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_0606_A/, 2 lần chạy độc lập): bất biến total 100/100 ca aeSolveSingle + 6/6 aeSolve 10 band + 1/1 aeSolve 20 band đầy đủ GIỐNG TỪNG BIT; parity Finish cũ/mới trên các ca sửa/không sửa và bench paired-median xem run_log.md. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261124_0606_A/. */
   var _finMod = !!nullBoost || (S.roon && nSwapped > 0) || (S.range && nRanged > 0) || (S.gainCap && nCapped > 0) || (S.cutOnly && nCut > 0) || (S.deadband && nDb > 0) || (S.gainRound && nRnd > 0) || (S.roon && nRoon > 0);
   if (_finMod || !res.total || res.total.length !== AE.freqs.length || !Array.isArray(res.bands)) res.total = aeTotalCurve(res.bands, AE.freqs, fsv);
   /* cảnh báo chạm giới hạn cứng — liệt kê, không clamp im lặng */
-  res.bands.forEach(function(b, bi){
-    var gMax = b.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-    var qMax = b.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+  var _wTHz = AE_LIMITS.trebleHz, _wGainMax = AE_LIMITS.gainMax, _wTrebleGainMax = AE_LIMITS.trebleGainMax, _wQMax = AE_LIMITS.qMax, _wTrebleQMax = AE_LIMITS.trebleQMax, _wBands = res.bands;
+  for (var bi = 0, _wNb = _wBands.length; bi < _wNb; bi++){
+    var b = _wBands[bi]; if (b === undefined && !(bi in _wBands)) continue;
+    var gMax = b.freq>_wTHz ? _wTrebleGainMax : _wGainMax;
+    var qMax = b.freq>_wTHz ? _wTrebleQMax : _wQMax;
     if (Math.abs(b.gain) >= gMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): gain chạm giới hạn "+(b.freq>AE_LIMITS.trebleHz ? "±8 dB trên 6 kHz" : "toàn cục ±12 dB")+" — correction bị giới hạn tại đây.");
     if (b.q >= qMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): Q chạm giới hạn "+qMax+(b.freq>AE_LIMITS.trebleHz ? " trên 6 kHz" : "")+" — correction bị giới hạn tại đây.");
-  });
+  }
   /* (vòng tự động 05:55, nhóm A): tiền cấp phát errAfterArr + vòng for ghi chỉ số thay err.map(closure); lỗ thưa err bỏ qua như .map (chỉ kiểm tra `in` khi undefined), độ dài chốt một lần, cùng toán hạng e-res.total[i] nên giống từng bit. */
   var errAfterArr = new Array(err.length);
   for (var _ei=0, _en=err.length; _ei<_en; _ei++){ var _e=err[_ei]; if (_e===undefined && !(_ei in err)) continue; errAfterArr[_ei]=_e-res.total[_ei]; }
-  var viol = 0;
-  res.bands.forEach(function(b){
-    if (Math.abs(b.gain)>AE_LIMITS.gainMax+0.001) viol++;
-    if (b.q<AE_LIMITS.qMin-0.001 || b.q>AE_LIMITS.qMax+0.001) viol++;
-    if (b.freq>AE_LIMITS.trebleHz && (Math.abs(b.gain)>AE_LIMITS.trebleGainMax+0.001 || b.q>AE_LIMITS.trebleQMax+0.001)) viol++;
-  });
+  var viol = 0, _vGainMax = AE_LIMITS.gainMax+0.001, _vQMin = AE_LIMITS.qMin-0.001, _vQMax = AE_LIMITS.qMax+0.001, _vTHz = AE_LIMITS.trebleHz, _vTrebleGainMax = AE_LIMITS.trebleGainMax+0.001, _vTrebleQMax = AE_LIMITS.trebleQMax+0.001, _vBands = res.bands;
+  for (var _vBi = 0, _vNb = _vBands.length; _vBi < _vNb; _vBi++){
+    var _vb = _vBands[_vBi]; if (_vb === undefined && !(_vBi in _vBands)) continue;
+    if (Math.abs(_vb.gain)>_vGainMax) viol++;
+    if (_vb.q<_vQMin || _vb.q>_vQMax) viol++;
+    if (_vb.freq>_vTHz && (Math.abs(_vb.gain)>_vTrebleGainMax || _vb.q>_vTrebleQMax)) viol++;
+  }
   var rangeRms = null;
   if (S.range){
     var rn2=0, rsb2=0, rsa2=0;
