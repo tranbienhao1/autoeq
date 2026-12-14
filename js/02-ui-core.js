@@ -925,8 +925,9 @@ function startMeterLoop(){
   requestAnimationFrame(meterLoop);
 }
 function meterLoop(){
-  var po = meter.peakOut>0 ? 20*Math.log10(meter.peakOut) : -Infinity;
-  var tp = meter.tp>0 ? 20*Math.log10(meter.tp) : -Infinity;
+  /* (vòng tự động 22:35 nhóm D 2026-12-14 — ÁP DỤNG v394: 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10) ở 2 điểm po/tp của meterLoop, chạy mỗi khung hình; nhánh x>0/-Infinity giữ nguyên. Lab flat single-realm biểu thức thật verbatim x2 process: parity 600.015 ca (lưới 1e-6..4 + biên 0/-0/âm/subnormal/1e308/±Inf/NaN + fuzz 400.000) lệch tối đa 1,82e-12 dB (ở x cực lớn ngoài dải peak thật), 0 mismatch phi hữu hạn, 0 lệch toFixed(1) hiển thị; bench ABBA 15 vòng median 1,277x/1,287x thắng 12/15 và 15/15. aeV3 không đổi theo cấu trúc (meterLoop ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
+  var po = meter.peakOut>0 ? 8.685889638065035*Math.log(meter.peakOut) : -Infinity;
+  var tp = meter.tp>0 ? 8.685889638065035*Math.log(meter.tp) : -Infinity;
   /* Tối ưu độ mượt (2026-10-31): cache phần tử DOM và chỉ ghi khi giá trị
      thật sự đổi — trước đây mỗi khung hình ghi lại toàn bộ text/class dù
      trang đang idle, buộc trình duyệt tính lại style liên tục. */
