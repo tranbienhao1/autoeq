@@ -1,3 +1,4 @@
+/* vòng tự động 00:18 nhóm C (2026-12-15) — ÁP DỤNG v425: trung bình năng lượng upAverageRunsFast + upAverageRuns Math.pow(10,v/10) -> Math.exp(v*0.23025850929940458) (ln10/10) và 10*Math.log10(x) -> 4.3429448190325175*Math.log(x) (10/ln10), cả 2 khối trùng gồm nhánh chống tràn; parity 250.019 ca (102.809 giống từng bit, lệch tối đa 1,36e-12 dB ở miền cực đoan ±4000 dB, 0 mismatch phi hữu hạn), bench ABBA 15 vòng ×2 process median 1,275x/1,271x. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 00:05 nhóm C (2026-12-15) — ÁP DỤNG v421: upAnalogPeakingMagDb Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) và 10*Math.log10(mag2) -> 4.3429448190325175*Math.log(mag2) (10/ln10); parity 223.058 ca (38.897 giống từng bit, lệch tối đa 7,11e-15 dB, 0 mismatch phi hữu hạn, cực đoan 15/15), bench ABBA 15 vòng ×2 process median 1,209x/1,308x thắng 13-14/15. aeV3 không đổi theo cấu trúc (ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
 /* vòng tự động 23:39 nhóm C (2026-12-14) — ÁP DỤNG v413: lưới knots 25 điểm harmanIe13RegisterTarget 20*Math.pow(1000,i/24) -> 20*Math.exp(i*0.28782313662425568) (ln1000/24); parity 25 điểm 7 giống từng bit, lệch tương đối tối đa 1,21e-15 (1,82e-11 Hz), knots làm tròn 0,1 Hz giống 25/25, fuzz 200.000 lệch tối đa 2,53e-15, 0 mismatch phi hữu hạn, bench ABBA x2 process median 1,369x/1,358x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 23:27 nhóm C (2026-12-14) — ÁP DỤNG v409: iso2003SplIdx/iso2003SplIdxX (10/af)*log10(Af) -> (4.3429448190325175/af)*log(Af) (10*log10(e) gộp vào tử số, cùng mẫu v384 iso2003Spl/v393 isoSplIdx); parity 835264 ca lệch tối đa 3,64e-12 dB, 0 mismatch phi hữu hạn, bench ABBA x2 process median Idx 1,135-1,151x / X 1,237-1,257x. aeV3 không đổi theo cấu trúc. */
@@ -224,12 +225,12 @@ function upAverageRunsFast(runs, freqs, points, spreads){
        vùng lệch nhiều nhất. Quy ước trung bình mức âm (như REW và các
        chuẩn đo SPL) là trung bình tuyến tính của 10^(dB/10) rồi đổi lại
        dB. Lệch 80/82 dB: số học cho 81,000 — năng lượng cho 81,115. */
-    var s = 0; vals.forEach(function(v){ s += Math.pow(10, v / 10); });
+    var s = 0; vals.forEach(function(v){ s += Math.exp(v * 0.23025850929940458); });
     /* (vòng tự động 05:54, hướng C — ÁP DỤNG, vá code): chống tràn/tràn dưới trong trung bình năng lượng của upAverageRuns (đường nhanh upAverageRunsFast + đường gốc) — trước đây Math.pow(10, v/10) tràn về Infinity khi v > ~3080 dB (kể cả cặp 3080/3080 dB) cho mean=Infinity, tràn dưới về 0 khi v < ~-3080 dB cho mean=-Infinity, và vùng subnormal (~-3082 dB trở xuống) mất chính xác (vd [-3200,-3200] cho -3200,0000483 thay vì đúng -3200); nay chỉ khi tổng s rơi ngoài vùng chuẩn (s < 2,2250738585072014e-308 hoặc s === Infinity) và max hữu hạn mới tính lại bằng phép dịch theo max (mx + 10*log10(Σ10^((v-mx)/10)/n)) — mọi đầu vào thường và các ca NaN/±Infinity giữ nguyên từng bit theo cấu trúc. Lab (hidden_files/run_20261127_0554_C/lab/, hàm trích verbatim bằng extract.py + make_new.py, 2 lần chạy độc lập): parity 318/318 GIỐNG TỪNG BIT (gồm fixture upSelfCheck1, fuzz 300 ca, đường nhanh >=64 tần số, NaN/±Infinity/-0/subnormal/biên tràn); cực đoan 10/10 đúng giá trị hữu hạn (3080/3080: Infinity->3080; 4000/4002: ->4001,1141; 1e308/50: ->1e308; -3200 pair: -3200,0000483->-3200; -10000/-9990: -Infinity->-9992,5964; 3100/-3200: ->3096,9897; đường nhanh 4000/4002: ->4001,1141); tốc độ đường thường paired-median 0,9809x (trung tính trong nhiễu, hàm chỉ gọi khi bấm nút). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
     var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), mean;
-    if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 10 * Math.log10(s / vals.length);
-    else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.pow(10, (vals[_vi] - mx) / 10); mean = mx + 10 * Math.log10(_s2 / vals.length); }
-    else mean = 10 * Math.log10(s / vals.length);
+    if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 4.3429448190325175 * Math.log(s / vals.length);
+    else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.exp((vals[_vi] - mx) * 0.23025850929940458); mean = mx + 4.3429448190325175 * Math.log(_s2 / vals.length); }
+    else mean = 4.3429448190325175 * Math.log(s / vals.length);
     points.push([f, mean]); spreads.push({ f: f, spread: mx - mn, n: vals.length });
   }
 }
@@ -264,12 +265,12 @@ function upAverageRuns(runs){
        vùng lệch nhiều nhất. Quy ước trung bình mức âm (như REW và các
        chuẩn đo SPL) là trung bình tuyến tính của 10^(dB/10) rồi đổi lại
        dB. Lệch 80/82 dB: số học cho 81,000 — năng lượng cho 81,115. */
-    var s = 0; vals.forEach(function(v){ s += Math.pow(10, v / 10); });
+    var s = 0; vals.forEach(function(v){ s += Math.exp(v * 0.23025850929940458); });
     /* (vòng tự động 05:54, hướng C — ÁP DỤNG, vá code): chống tràn/tràn dưới trong trung bình năng lượng của upAverageRuns (đường nhanh upAverageRunsFast + đường gốc) — trước đây Math.pow(10, v/10) tràn về Infinity khi v > ~3080 dB (kể cả cặp 3080/3080 dB) cho mean=Infinity, tràn dưới về 0 khi v < ~-3080 dB cho mean=-Infinity, và vùng subnormal (~-3082 dB trở xuống) mất chính xác (vd [-3200,-3200] cho -3200,0000483 thay vì đúng -3200); nay chỉ khi tổng s rơi ngoài vùng chuẩn (s < 2,2250738585072014e-308 hoặc s === Infinity) và max hữu hạn mới tính lại bằng phép dịch theo max (mx + 10*log10(Σ10^((v-mx)/10)/n)) — mọi đầu vào thường và các ca NaN/±Infinity giữ nguyên từng bit theo cấu trúc. Lab (hidden_files/run_20261127_0554_C/lab/, hàm trích verbatim bằng extract.py + make_new.py, 2 lần chạy độc lập): parity 318/318 GIỐNG TỪNG BIT (gồm fixture upSelfCheck1, fuzz 300 ca, đường nhanh >=64 tần số, NaN/±Infinity/-0/subnormal/biên tràn); cực đoan 10/10 đúng giá trị hữu hạn (3080/3080: Infinity->3080; 4000/4002: ->4001,1141; 1e308/50: ->1e308; -3200 pair: -3200,0000483->-3200; -10000/-9990: -Infinity->-9992,5964; 3100/-3200: ->3096,9897; đường nhanh 4000/4002: ->4001,1141); tốc độ đường thường paired-median 0,9809x (trung tính trong nhiễu, hàm chỉ gọi khi bấm nút). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
     var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), mean;
-    if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 10 * Math.log10(s / vals.length);
-    else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.pow(10, (vals[_vi] - mx) / 10); mean = mx + 10 * Math.log10(_s2 / vals.length); }
-    else mean = 10 * Math.log10(s / vals.length);
+    if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 4.3429448190325175 * Math.log(s / vals.length);
+    else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.exp((vals[_vi] - mx) * 0.23025850929940458); mean = mx + 4.3429448190325175 * Math.log(_s2 / vals.length); }
+    else mean = 4.3429448190325175 * Math.log(s / vals.length);
     points.push([f, mean]); spreads.push({ f: f, spread: mx - mn, n: vals.length });
   });
   var maxSpread = 0, maxFreq = 0, sumSp = 0;
