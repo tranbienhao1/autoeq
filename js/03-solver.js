@@ -1,3 +1,4 @@
+/* vong tu dong 22:24 2026-12-14 nhom A (v391): aeWeight log2->log gop he so (0.45/ln2.5, ln4000; 0.25/ln2, ln10000) - lab flat single-realm x2 process: parity 400.017 ca lech toi da 6,66e-16, 0 mismatch phi huu han/throw, bench ABBA 15 vong median grid481 1,064/1,066x, mid 1,211/1,190x, high 1,130/1,121x. Khac hoist hang log2 da bac (V8 fold). aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:07 2026-12-14 nhom A (v386): Math.pow(2,x)->Math.exp(x*ln2) ca 5 diem trial Roon __toTrial/evalTrial/evalPass/evalNotch - lab flat single-realm: parity 400.016 ca lech tuong doi mien thuc (log2 freq/Q) toi da 1,4e-15, bien x=1024 Inf vs 1,79e308 deu bi kep freq/Q ve gioi han nhu nhau, bench ABBA 15 vong x3 process median 1,425/1,433/1,442x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-14 nhom A (v382): _A=Math.pow(10,_tg/40)->Math.exp(_tg*ln10/40) ca 4 diem objective/objectiveS aeSolveSingle+aeSolveSingleB2 - lab flat single-realm: parity 600001 ca gain -30..30 lech tuong doi toi da 7,05e-16, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA median nhanh 1,19-1,32x x2 process; ung vien bac cung luot: bell aeTargetCurve pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-14 nhom A (v378): toBand (ca 2 ban aeSolveSingle/aeSolveSingleB2) Math.pow(2,x)->Math.exp(x*ln2) cho freq va q - lab flat single-realm: parity 200.000 ca lech tuong doi toi da 1,29e-15, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA 15 vong x3 process median 1,357/1,380/1,376x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -323,8 +324,8 @@ function aeWeight(f){
   /* (vong tu dong 07:24 nhom A): gac dau vao aeWeight - f khong phai so huu han (NaN/Infinity/undefined/chuoi/null) truoc day tra ve NaN/-Infinity/1 im lang (ep so), dau doc trong so solver; nay nem TypeError ro rang. Duong hop le (moi caller map AE.freqs huu han) giu nguyen tung bit. --- */
   if (!(typeof f==="number" && isFinite(f))) throw new TypeError("aeWeight: f phai la so huu han");
   if (f<=4000) return 1.0;
-  if (f<=10000) return 1.0 - 0.45*(Math.log2(f/4000)/Math.log2(10000/4000));
-  return 0.55 - 0.25*(Math.log2(f/10000)/Math.log2(20000/10000));
+  if (f<=10000) return 1.0 - 0.49111050057178115*(Math.log(f)-8.294049640102028);
+  return 0.55 - 0.36067376022224085*(Math.log(f)-9.210340371976184);
 }
 
 /* ---------- Phát hiện null hẹp trên DỮ LIỆU ĐO GỐC (lưới mịn 1/96 oct, trước khi nội suy về lưới solver):
