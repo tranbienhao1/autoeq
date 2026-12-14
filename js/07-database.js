@@ -3995,8 +3995,9 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
     fft(re, im, true);
     taps = new Float64Array(N);
     var half = N / 2;
+    /* (vong tu dong 14:57 nhom D 2026-12-14 - AP DUNG v345: idx vong cua so Hann pha tuyen tinh irBuild doi ((i-half)%N+N)%N thanh i>=half?i-half:i+half - N chan (4096-65536) idx nguyen nhu cu, N le ca hai deu cho idx phan so -> NaN nhu cu, bieu thuc cos giu nguyen nen taps giong tung bit. Lab Node vong that flat single-realm x2 process: parity N=1,2,3,5,1023,4096,8192,32768,65536 (re chua 0/-0/NaN/+-Inf/1e308/subnormal) giong tung bit 100%; bench ABBA 15 vong N=8192/32768 median 1,101-1,139x. Bac cung luot: tach 2 vong 0,64-0,67x + lech parity N le; guong cua so 1,18-1,21x nhung lech toi da 6,1e-16. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     for (i = 0; i < N; i++){
-      var idx = ((i - half) % N + N) % N;
+      var idx = i >= half ? i - half : i + half;
       taps[i] = re[idx] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
     }
   } else {
