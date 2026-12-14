@@ -1,3 +1,4 @@
+/* vong tu dong 00:12 2026-12-15 nhom A (v423): hwSolve objective+objectiveS var _A=Math.pow(10,_tg/40)->Math.exp(_tg*0.05756462732485115) (ln10/40) ca 2 diem - lab flat single-realm x2 process: parity 1.000.000 he so (200.000 cau hinh peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000) 705.486 giong tung bit, lech tuong doi toi da 1,55e-15, 0 mismatch phi huu han, bien 0/-0/NaN/+-Inf/1e308/subnormal giong het; bench ABBA 15 vong khoi he so median 1,176/1,183x thang 15/15 ca hai. Ung vien bac cung luot: aeTargetCurve shelf fold /0.9 (adj toan ham 1,000/1,064x nhieu, shelf co lap 1,040x). aeV3 khong doi theo cau truc (hwSolve ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:58 2026-12-14 nhom A (v419): hwInitBands seed 150*Math.pow(10000/150,i/(nMid-1))->150*Math.exp(4.199705077879927*i/(nMid-1)) (ln(10000/150)) - lab flat single-realm x2 process: parity nMid 1..64 (2080 diem, 931 giong tung bit, lech tuong doi toi da 8,08e-16) + fuzz 400.000 lech toi da 7,54e-16; bench ABBA 15 vong seed nMid 2..31 median 1,167/1,166x thang 12/15 ca hai. Ung vien bac cung luot: x0 log2->log tryShelf/tryPass/tryNotch 0,976/0,931x. aeV3 khong doi theo cau truc (hwInitBands seed ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 19:43 nhóm D (2026-12-14) — ÁP DỤNG v381: qrRsRemainder tiền tính _lg[j]=QR_GLOG[gen[j]] một lần/lần gọi + hoist _gl/_dl, bỏ tra QR_GLOG[gen[j]] mỗi ô vòng trong; _g=0/gen lạ bỏ qua đúng ngữ nghĩa xor-0 cũ nên res giống từng bit. Lab hàm thật flat single-realm x2 process: parity 3125/3125, ABBA 15 vòng median 1,29–1,36x (len19/deg7, len60/deg18, len120/deg30, len500/deg30). aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm A.) */
 /* (vòng tự động 19:27 nhóm D (2026-12-14) — ÁP DỤNG v377: qrEncode hoist hàng trong 8 vòng thử mặt nạ + vòng áp mặt nạ cuối (trial[ry]/F[ry]/M[y]/F[y] tra cứu 2 cấp mỗi ô → _tr/_fr/_mr/_fr2 giữ tham chiếu hàng, _tr là đúng mảng đã push vào trial) nên modules/mask/version giống từng bit mọi đầu vào, qrMaskBit giữ nguyên. Lab hàm thật flat single-realm x2 process: parity qrEncode 33/33 văn bản (0..4000 ký tự, unicode/emoji, quá dài → null) + qrMaskBit fuzz 84.112 ca cho biến thể bác; ABBA 15 vòng median qrEncode len50 1,313/1,307x, len300 1,250/1,283x, len1174 1,294/1,302x, len2500 1,386/1,381x (thắng 11-15/15). Ứng viên bác cùng lượt: qrMaskBit bitwise/switch có guard miền nguyên 0,73-0,88x (hàm phình, mất inline), qrMaskBit switch không guard nhanh hơn D chút ít nhưng đổi ngữ nghĩa ngoài miền nguyên không âm của 2 call-site nên không lấy. aeV3 không đổi theo cấu trúc (qrEncode chỉ chạy khi tạo QR chia sẻ, ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm A.) */
@@ -1663,7 +1664,7 @@ function hwSolve(freqs, errDb, W, P){
         else {
           var _w0 = 2*Math.PI*_tf/AE_FS, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
@@ -1753,7 +1754,7 @@ function objectiveS(bi, trial){
         else {
           var _w0 = 2*Math.PI*_tf/AE_FS, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
