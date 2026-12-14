@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 17:40, nhóm B — ÁP DỤNG v368): wasmDspJsCascade trích hệ số ra Float64Array phẳng (guard typeof number, fallback vòng gốc), parity 148.114/148.114 giống từng bit, bench median 2,37–3,81× thắng 15/15 (2 process). Chi tiết tại wasmDspJsCascade(). */
 /* (vòng tự động 16:36, nhóm B — ÁP DỤNG v360): fft() tách giai đoạn len=2 (w=(1,0), vR=_rb-_ib*0/vI=_rb*0+_ib giống từng bit kể cả -0/NaN/±Inf) + unroll x4 vòng chuẩn hoá IFFT; parity 1.098.800/1.098.800, bench paired median 1,021-1,065x n1024-8192. Chi tiết tại fft(). */
 /* (vòng tự động 10:57, nhóm D — ÁP DỤNG v334): làm phẳng lists bin→band RTA thành flat Int32Array + starts Int32Array(nbins+1) trong specBinBands (giữ lists cho tương thích) + biên lo/hi bỏ đuôi bin rỗng; vòng bin RTA của specDraw đọc flat[starts[j]..starts[j+1]) thay mảng-của-mảng lists[j], thứ tự cộng dồn bin tăng dần/band giữ nguyên nên sums/cnts giống từng bit. Lab Node hàm thật trích verbatim flat single-realm, mock canvas/analyser, 3 cặp process old/new: parity hash fillRect+fillStyle giống hệt 3485c2c3 (90 khung, 5 combo fft/fs × 6 fixture gồm NaN/±Inf/-200/+50, 21.600 rect, 1.325 cặp bin-band); bench khung RTA fixture nhạc median 15 vòng ×10.000 khung: old 0,02936/0,02913/0,02909 → new 0,02851/0,02838/0,02847 ms/khung (1,030/1,026/1,022×). Giới hạn: mock canvas no-op, lợi ích thực nhỏ hơn vì lệnh canvas thật chiếm phần lớn khung. aeV3 không đổi theo cấu trúc. */
 /* (vòng tự động 10:45, nhóm B — ÁP DỤNG v332): rbjCoeffs A=10^(gainDb/40) tính bằng Math.exp(gainDb*ln(10)/40) thay Math.pow(10,gainDb/40) ở cả 2 nhánh peaking/shelf — gainDb đã kẹp ±30 dB trước đó nên đối số exp bị chặn ±1,727, không tràn; lab Node hàm thật trích verbatim flat single-realm: parity 82.284 ca (fuzz 60.000 × 8 họ + cực đoan NaN/±Inf/1e308/subnormal/slopeS) lệch hệ số tối đa 7,1e-14, 73.553 giống từng bit, 0 lệch NaN; bench ABBA 15 vòng ×2 process toàn hàm peaking/shelf nhanh 1,215/1,176× thắng 14/15, cả 8 họ 1,061/1,028×. Ứng viên qaPhaseGdData rút gọn đại số cùng lượt chỉ 1,042× cô lập (atan2 chiếm ưu thế), để dành. */
@@ -347,9 +348,29 @@ function wasmDspBytes(){
 var WASM_DSP_BYTES = wasmDspBytes();
 var WASM_DSP = { module: null };
 function wasmDspJsCascade(xL, xR, coeffsL, coeffsR){
+  /* (vòng tự động 17:40, nhóm B — ÁP DỤNG v368): trích hệ số L/R ra 10 Float64Array phẳng trước vòng mẫu khi mọi hệ số là number (guard typeof, lạ rơi về vòng gốc nguyên vẹn) — bỏ 5 tra thuộc tính object/band/mẫu; thứ tự phép DF2T giữ nguyên nên giống từng bit. Lab flat single-realm hàm thật verbatim 2 process: parity 148.114/148.114 Object.is (nB 0..40, N 0..4096, NaN/±Inf/-0/1e308/subnormal, hệ số chuỗi/null/undefined qua fallback); bench ABBA 15 vòng median N4096 nB10 2,409/2,676×, nB20 3,008/3,229×, nB31 3,807/3,161×, N512 nB10 2,373/2,852×, nB31 2,640/3,471×, thắng 15/15 mọi ô. */
   var nB = Math.min(coeffsL.length, 32), N = Math.min(xL.length, xR.length);
   var s1L = new Float64Array(32), s2L = new Float64Array(32), s1R = new Float64Array(32), s2R = new Float64Array(32);
   var yL = new Float64Array(N), yR = new Float64Array(N), i, b, x, y, c;
+  var _num = N > 0 && nB > 0;
+  if (_num) for (b = 0; b < nB; b++){
+    var _cl = coeffsL[b], _cr = coeffsR[b];
+    if (!_cl || !_cr || typeof _cl.b0 !== "number" || typeof _cl.b1 !== "number" || typeof _cl.b2 !== "number" || typeof _cl.a1 !== "number" || typeof _cl.a2 !== "number" || typeof _cr.b0 !== "number" || typeof _cr.b1 !== "number" || typeof _cr.b2 !== "number" || typeof _cr.a1 !== "number" || typeof _cr.a2 !== "number"){ _num = false; break; }
+  }
+  if (_num){
+    var _b0L = new Float64Array(nB), _b1L = new Float64Array(nB), _b2L = new Float64Array(nB), _a1L = new Float64Array(nB), _a2L = new Float64Array(nB);
+    var _b0R = new Float64Array(nB), _b1R = new Float64Array(nB), _b2R = new Float64Array(nB), _a1R = new Float64Array(nB), _a2R = new Float64Array(nB);
+    for (b = 0; b < nB; b++){ c = coeffsL[b]; _b0L[b] = c.b0; _b1L[b] = c.b1; _b2L[b] = c.b2; _a1L[b] = c.a1; _a2L[b] = c.a2; c = coeffsR[b]; _b0R[b] = c.b0; _b1R[b] = c.b1; _b2R[b] = c.b2; _a1R[b] = c.a1; _a2R[b] = c.a2; }
+    for (i = 0; i < N; i++){
+      x = xL[i];
+      for (b = 0; b < nB; b++){ y = _b0L[b] * x + s1L[b]; s1L[b] = _b1L[b] * x - _a1L[b] * y + s2L[b]; s2L[b] = _b2L[b] * x - _a2L[b] * y; x = y; }
+      yL[i] = x;
+      x = xR[i];
+      for (b = 0; b < nB; b++){ y = _b0R[b] * x + s1R[b]; s1R[b] = _b1R[b] * x - _a1R[b] * y + s2R[b]; s2R[b] = _b2R[b] * x - _a2R[b] * y; x = y; }
+      yR[i] = x;
+    }
+    return [yL, yR];
+  }
   for (i = 0; i < N; i++){
     x = xL[i];
     for (b = 0; b < nB; b++){ c = coeffsL[b]; y = c.b0 * x + s1L[b]; s1L[b] = c.b1 * x - c.a1 * y + s2L[b]; s2L[b] = c.b2 * x - c.a2 * y; x = y; }
