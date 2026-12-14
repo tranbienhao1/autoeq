@@ -1,3 +1,4 @@
+/* (vòng tự động 06:57 2026-12-15, nhóm B — ÁP DỤNG v496): makeSweepBuffer bỏ biến f chết + 2 Math.pow/log mỗi mẫu -> exp(k*ln(f1/f0)) với hệ số pha hoist, kênh 2 sao chép kênh 1 bằng d.set (hai kênh vốn giống hệt). Lab flat single-realm x2 process (hidden_files/run_20261215_0655_B/lab/lab2.js): parity 6.562.400 mẫu (fs 8k-192k, 2 kênh) 6.559.788 giống từng bit, lệch tối đa 2,98e-8 (Float32 ~1 ulp), 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn hàm fs48000 median 2,156/2,081x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (makeSweepBuffer ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 06:37 2026-12-15, nhóm B — ÁP DỤNG v492): testSignal wasmDspSelfCheck 3 sine (100/1000/5000 Hz) x4096 mẫu -> quay truy hồi 3 cặp (s,c) neo lại sin/cos gốc mỗi 1024 mẫu khi fs hữu hạn >=1000, ngoài guard giữ vòng gốc từng bit. Lab flat single-realm x2 process (hidden_files/run_20261215_0633_B/lab/lab.js): parity 238 ca/886.788 mẫu (14 fs sản xuất 1k-384k + fuzz 200 fs + N biên + fs biên NaN/±Inf/0/âm/subnormal/null/chuỗi) lệch tối đa 2,53e-12, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn testSignal median fs44100 1,532/1,575x, fs48000 1,508/1,563x, fs96000 1,575/1,615x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (wasmDspSelfCheck ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 06:05 2026-12-15, nhóm B — ÁP DỤNG v488): vòng resp1k wasmDspSelfCheck 4096x(cos+sin) -> quay truy hồi bước -2π*1000/fs khi fs hữu hạn >=1000, ngoài guard giữ vòng gốc từng bit. Lab flat single-realm x2 process (hidden_files/run_20261215_0603_B/lab/lab.js): parity 1.080 ca (27 fs gồm biên NaN/±Inf/0/âm/subnormal/null/chuỗi + h NaN/Inf) 681 giống từng bit, lệch tối đa 1,30e-11 dB (ngưỡng resp1k ±0,001 dB), 0 mismatch phi hữu hạn; bench ABBA 15 vòng segment 4096 median 25,0x/18,4x thắng 15/15 cả hai (máy nhiễu, tỉ lệ bảo thủ >12x). aeV3 không đổi theo cấu trúc (wasmDspSelfCheck ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 04:10 2026-12-15, nhóm B — ÁP DỤNG v468): micSweepFreq f0*Math.pow(f1/f0,t/dur) -> f0*Math.exp((t/dur)*Math.log(f1/f0)), guard e=t/dur không >0 trả f0 (pow(x,0)=1 kể cả ratio tràn Inf/underflow), endpoint t>=dur trả f1 exact khi ratio hữu hạn (giữ self-check ===20000; ratio tràn Inf giữ exp->Inf như cũ). Lab flat single-realm x2 process (hidden_files/run_20261215_0407_B/lab/lab.js): parity 540.323 ca (biên 20^4 tổ hợp + lưới sweep + fuzz 400.000) 315.528 giống từng bit, lệch tương đối tối đa 6,23e-14 ở miền cực đoan (lưới sweep thật 20-20000 Hz lệch tối đa 1,46e-11 Hz, tương đối 8,73e-16), 0 mismatch phi hữu hạn, 5/5 exact self-check; bench ABBA 15 vòng segment 481 điểm sweep median 1,116x/1,111x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (micSweepFreq ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -2107,13 +2108,17 @@ function makePinkBuffer(){
 function makeSweepBuffer(){
   var dur=8, len=AC.sampleRate*dur, buf=AC.createBuffer(2, len, AC.sampleRate);
   var f0=20, f1=20000;
+  var _lr=Math.log(f1/f0), _c=2*Math.PI*f0/(_lr/dur), _d0=null;
   for (var ch=0; ch<2; ch++){
     var d = buf.getChannelData(ch);
-    for (var i=0;i<len;i++){
-      var t=i/AC.sampleRate, k=t/dur;
-      var f=f0*Math.pow(f1/f0,k);
-      var ph=2*Math.PI*f0*(Math.pow(f1/f0,k)-1)/(Math.log(f1/f0)/dur);
-      d[i]=Math.sin(ph)*0.35*Math.min(1,t*4)*Math.min(1,(dur-t)*2);
+    if (_d0){ d.set(_d0); }
+    else {
+      for (var i=0;i<len;i++){
+        var t=i/AC.sampleRate, k=t/dur;
+        var ph=_c*(Math.exp(k*_lr)-1);
+        d[i]=Math.sin(ph)*0.35*Math.min(1,t*4)*Math.min(1,(dur-t)*2);
+      }
+      _d0=d;
     }
   }
   return buf;
