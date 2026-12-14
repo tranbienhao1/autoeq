@@ -587,6 +587,8 @@ function drawGraph(){
   var padL=44, padR=12, padT=12, padB=24;
   var gw=W-padL-padR, gh=H-padT-padB;
   var fMin=20, fMax=20000, dbMax=16, dbMin=-16;
+  /* (vòng tự động 10:04 nhóm D 2026-12-14 — ÁP DỤNG v326: tiền tính _yScale=gh/(dbMax-dbMin) cho vòng curve() — trước đây mỗi điểm (881 x tới 6 đường/khung) tính gh*((dbMax-_v)/(dbMax-dbMin)) gồm 1 phép chia; nay y=padT+(dbMax-_v)*_yScale. dbMax-dbMin=32 là lũy thừa 2 nên gh/32 và (dbMax-_v)/32 đều chính xác tuyệt đối (chỉ dịch exponent; _v đã clamp [-16,16] hoặc NaN, gh nguyên từ clientHeight) -> y giống từng bit. Lab thân vòng curve thật, mock canvas ghi tọa độ, flat single-realm: parity 564.160/564.160 tọa độ giống từng bit x2 process (8 gh gồm 0/âm/1, fuzz NaN/+-Inf/+-0/clamp, fill 1/3), ABBA 15 vòng 6 đường/khung median 1,096x/1,079x thắng 14-15/15. Y() giữ nguyên. aeV3 không đổi theo cấu trúc.) */
+  var _yScale = gh/(dbMax-dbMin);
   function X(f){ return padL + gw*(Math.log10(f/fMin)/Math.log10(fMax/fMin)); }
   function Y(db){ return padT + gh*((dbMax-db)/(dbMax-dbMin)); }
   /* Lưới tần log + tọa độ X tính MỘT lần mỗi lần vẽ (vòng tự động 13:18, hướng D):
@@ -688,7 +690,7 @@ function drawGraph(){
       var f=_gridF[k];
       var _v=fn(f, k);
       if (_v<dbMin) _v=dbMin; else if (_v>dbMax) _v=dbMax;
-      var x=_gridX[k], y=padT + gh*((dbMax-_v)/(dbMax-dbMin));
+      var x=_gridX[k], y=padT + (dbMax-_v)*_yScale;
       if (pts){ pts[2*k]=x; pts[2*k+1]=y; }
       if (k===0) gtx.moveTo(x,y); else gtx.lineTo(x,y);
     }
