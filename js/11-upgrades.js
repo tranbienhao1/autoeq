@@ -1,3 +1,4 @@
+/* vòng tự động 15:06 nhóm C (2026-12-14) — ÁP DỤNG v348: iso2003Spl + iso2003SplIdx Math.pow(10,0.025*phon) -> Math.exp(phon*0.05756462732485115) (0.025*ln10); parity 313515 ca lệch tối đa 2,27e-13 dB, 0 mismatch phi hữu hạn, bench xen kẽ median iso2003Spl 1,033-1,048x / iso2003SplIdx 1,065-1,068x thắng 13-14/15 (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:01 2026-12-14, nhóm A (v346): harmanIe13EvalGrid unroll 5 section nhánh _fin thành scalar — giống từng bit, lab hidden_files/run_20261214_1501_A/. */
 /* vòng tự động 09:14 nhóm C (2026-12-14) — ÁP DỤNG v317: iso2003Spl inline iso2003SplIdxX cho hai đầu fi/fi+1, gộp _Xm dùng chung; parity 205392/205392 giống từng bit, nhanh 1,23x lưới ISO / 1,06x nội suy. Chi tiết ở comment trong iso2003Spl. */
 /* vòng tự động 07:41 nhóm A — harmanIe13EvalGrid inline harmanIe13Sections, ghi thẳng hệ số vào Float64Array phẳng (parity 1197/1197, nhanh 1,015–1,134×) */
@@ -1336,7 +1337,7 @@ for (var _iso03I = 0; _iso03I < AF03.length; _iso03I++){
 }
 function iso2003SplIdx(i, phon){
   var af = AF03[i], lu = LU03[i], tf = TF03[i];
-  var Af = 4.47e-3*(Math.pow(10, 0.025*phon) - 1.15) + ISO03_POW[i];
+  var Af = 4.47e-3*(Math.exp(phon*0.05756462732485115) - 1.15) + ISO03_POW[i];
   if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
   return (10/af)*Math.log10(Af) - lu + 94;
 }
@@ -1370,7 +1371,7 @@ function iso2003Spl(phon, f){
      1,238/1,226x, nội suy 241 điểm 1,066/1,061x, thắng 14-15/15, acc khớp
      tuyệt đối. iso2003SplIdxX giữ nguyên. aeV3 không đổi theo cấu trúc
      (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
-  var _Xm = 4.47e-3*(Math.pow(10, 0.025*phon) - 1.15);
+  var _Xm = 4.47e-3*(Math.exp(phon*0.05756462732485115) - 1.15);
   var _Af;
   if (ft === 0){
     _Af = _Xm + ISO03_POW[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
