@@ -1,3 +1,4 @@
+/* vong tu dong 01:04 2026-12-15 nhom A (v439): 20 diem 10*Math.log10(x)->4.342944819032518*Math.log(x) (10/ln10) trong js/03-solver.js (aeBandCurve x6 + aeTotalCurve x6 + RLS aeSolveSingle x4 + aeSolveSingleB2 x4) - cung bieu thuc moi noi nen bat bien total=tong curves va curves/Jm/tot giu nguyen; objective NM von da dung Math.log tu 2026-10-31. Lab flat single-realm x2 process: parity 520.012 ca (mu 10^-60..10^60 + fuzz 400.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal/am), 374.223 giong tung bit, lech toi da 1,14e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment luoi 481 median 1,385/1,450x thang 15/15 ca hai. aeV3: duong aeSolve <=10 band nhanh hon theo cau truc (log10->log trong vong RLS/curves), khong do lai tren VM; gan nhat 468/482 ms 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:44 2026-12-14 nhom A (v415): aePreserve* x Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) ca 4 diem (_aePreserveGrid + fallback aePreserveFit x2 + aePreserveMeasure) - lab flat single-realm x2 process: parity 500.012 ca (luoi 481 + bien 0/-0/am/NaN/+-Inf/1e308/subnormal + fuzz 400.000) 353.522 giong tung bit, lech toi da 3,55e-15, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,065/1,033x thang 14/15 va 10/15. Ung vien bac cung luot: fromBand log2->log ~1,02-1,07x thang khong on, bell pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (aePreserve* ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:34 2026-12-14 nhom A (v411): aePreservedTarget raw() 2 diem Math.log2(f/1000)->Math.log(f/1000)*1.4426950408889634 (1/ln2) - lab flat single-realm x2 process: parity 405.916 ca (luoi 481x12 fit/adj + bien + fuzz 400.000) 316.136 giong tung bit, lech toi da 4,55e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,157/1,153x thang 14/15 va 15/15. Khac huong hoist log2/shelf da bac (V8 CSE). aeV3 khong doi theo cau truc (aePreservedTarget ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:18 2026-12-14 nhom A (v407): aeBassShelfShape Math.log2(f/180)/0.9 -> Math.log(f/180)*1.6029944898766262 (1/(0.9*ln2)) - lab flat single-realm x2 process: parity 400.492 ca (luoi 481 + bien + fuzz 400.000) 360.805 giong tung bit, lech toi da 2,22e-16, 0 mismatch phi huu han; bench ABBA 15 vong luoi 481 median 1,082/1,070x thang 13/15 va 11/15. aeV3 khong doi theo cau truc (aeBassShelfShape ngoai vong lap solver <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -460,14 +461,14 @@ function aeBandCurve(b, freqs, fs){
       var _c1b = C1[i+1], _tbb = b1 + _2b2 * _c1b, _tab = a1 + _2a2 * _c1b;
       var nrb = _b0m2 + _c1b * _tbb, nib = S1[i+1] * _tbb;
       var drb = _1ma2 + _c1b * _tab, dib = S1[i+1] * _tab;
-      out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
-      out[i+1] = 10 * Math.log10((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
+      out[i] = 4.342944819032518 * Math.log((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+      out[i+1] = 4.342944819032518 * Math.log((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
     }
     for (var ir = i; ir < n; ir++){
       var _c1r = C1[ir], _tbr = b1 + _2b2 * _c1r, _tar = a1 + _2a2 * _c1r;
       var nrr = _b0m2 + _c1r * _tbr, nir = S1[ir] * _tbr;
       var drr = _1ma2 + _c1r * _tar, dir = S1[ir] * _tar;
-      out[ir] = 10 * Math.log10((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
+      out[ir] = 4.342944819032518 * Math.log((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
     }
   } else {
     for (var i = 0; i + 1 < n; i += 2){
@@ -475,13 +476,13 @@ function aeBandCurve(b, freqs, fs){
       var dr = 1  + a1 * C1[i] + a2 * C2[i], di = a1 * S1[i] + a2 * S2[i];
       var nrb = b0 + b1 * C1[i+1] + b2 * C2[i+1], nib = b1 * S1[i+1] + b2 * S2[i+1];
       var drb = 1  + a1 * C1[i+1] + a2 * C2[i+1], dib = a1 * S1[i+1] + a2 * S2[i+1];
-      out[i] = 10 * Math.log10((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
-      out[i+1] = 10 * Math.log10((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
+      out[i] = 4.342944819032518 * Math.log((nr * nr + ni * ni) / Math.max(1e-30, dr * dr + di * di));
+      out[i+1] = 4.342944819032518 * Math.log((nrb * nrb + nib * nib) / Math.max(1e-30, drb * drb + dib * dib));
     }
     for (var ir = i; ir < n; ir++){
       var nrr = b0 + b1 * C1[ir] + b2 * C2[ir], nir = b1 * S1[ir] + b2 * S2[ir];
       var drr = 1  + a1 * C1[ir] + a2 * C2[ir], dir = a1 * S1[ir] + a2 * S2[ir];
-      out[ir] = 10 * Math.log10((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
+      out[ir] = 4.342944819032518 * Math.log((nrr * nrr + nir * nir) / Math.max(1e-30, drr * drr + dir * dir));
     }
   }
   return out;
@@ -539,14 +540,14 @@ function aeTotalCurve(bandList, freqs, fs){
         var _c1b = C1[i+1], _tbb = b1 + _2b2 * _c1b, _tab = a1 + _2a2 * _c1b;
         var nrb = _b0m2 + _c1b * _tbb, nib = S1[i+1] * _tbb;
         var drb = _1ma2 + _c1b * _tab, dib = S1[i+1] * _tab;
-        tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
-        tot[i+1] += 10*Math.log10((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
+        tot[i] += 4.342944819032518*Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+        tot[i+1] += 4.342944819032518*Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
       }
       for (var ir=i;ir<_n;ir++){
         var _c1r = C1[ir], _tbr = b1 + _2b2 * _c1r, _tar = a1 + _2a2 * _c1r;
         var nrr = _b0m2 + _c1r * _tbr, nir = S1[ir] * _tbr;
         var drr = _1ma2 + _c1r * _tar, dir = S1[ir] * _tar;
-        tot[ir] += 10*Math.log10((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
+        tot[ir] += 4.342944819032518*Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
       }
     } else {
       for (var i=0;i+1<_n;i+=2){
@@ -554,13 +555,13 @@ function aeTotalCurve(bandList, freqs, fs){
         var dr = 1 + a1*C1[i] + a2*C2[i], di = a1*S1[i] + a2*S2[i];
         var nrb = b0 + b1*C1[i+1] + b2*C2[i+1], nib = b1*S1[i+1] + b2*S2[i+1];
         var drb = 1 + a1*C1[i+1] + a2*C2[i+1], dib = a1*S1[i+1] + a2*S2[i+1];
-        tot[i] += 10*Math.log10((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
-        tot[i+1] += 10*Math.log10((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
+        tot[i] += 4.342944819032518*Math.log((nr*nr+ni*ni)/Math.max(1e-30, dr*dr+di*di));
+        tot[i+1] += 4.342944819032518*Math.log((nrb*nrb+nib*nib)/Math.max(1e-30, drb*drb+dib*dib));
       }
       for (var ir=i;ir<_n;ir++){
         var nrr = b0 + b1*C1[ir] + b2*C2[ir], nir = b1*S1[ir] + b2*S2[ir];
         var drr = 1 + a1*C1[ir] + a2*C2[ir], dir = a1*S1[ir] + a2*S2[ir];
-        tot[ir] += 10*Math.log10((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
+        tot[ir] += 4.342944819032518*Math.log((nrr*nrr+nir*nir)/Math.max(1e-30, drr*drr+dir*dir));
       }
     }
   }
@@ -720,7 +721,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
           var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
           var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
           var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
-          var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
+          var _cvp = 4.342944819032518*Math.log((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = 0;
           _jrow[_kk] = _cvp;
         }
@@ -731,10 +732,10 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
           var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
           var _nr = _b0 + _b1*_c1 + _b2*_c2, _ni = _b1*_s1 + _b2*_s2;
           var _dr = 1 + _a1*_c1 + _a2*_c2, _di = _a1*_s1 + _a2*_s2;
-          var _cv = 10*Math.log10((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
+          var _cv = 4.342944819032518*Math.log((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
           var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
           var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
-          var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
+          var _cvp = 4.342944819032518*Math.log((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = _cv;
           _jrow[_kk] = _cvp - _cv;
         }
@@ -808,7 +809,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
           var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
           var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
           var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
-          tot[_tk] += 10*Math.log10((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
         }
       }
     }
@@ -1422,7 +1423,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
           var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
           var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
           var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
-          var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
+          var _cvp = 4.342944819032518*Math.log((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = 0;
           _jrow[_kk] = _cvp;
         }
@@ -1433,10 +1434,10 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
           var _c1 = _rC1[_kk], _s1 = _rS1[_kk], _c2 = _rC2[_kk], _s2 = _rS2[_kk];
           var _nr = _b0 + _b1*_c1 + _b2*_c2, _ni = _b1*_s1 + _b2*_s2;
           var _dr = 1 + _a1*_c1 + _a2*_c2, _di = _a1*_s1 + _a2*_s2;
-          var _cv = 10*Math.log10((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
+          var _cv = 4.342944819032518*Math.log((_nr*_nr+_ni*_ni)/Math.max(1e-30, _dr*_dr+_di*_di));
           var _nrp = _p0 + _p1*_c1 + _p2*_c2, _nip = _p1*_s1 + _p2*_s2;
           var _drp = 1 + _q1*_c1 + _q2*_c2, _dip = _q1*_s1 + _q2*_s2;
-          var _cvp = 10*Math.log10((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
+          var _cvp = 4.342944819032518*Math.log((_nrp*_nrp+_nip*_nip)/Math.max(1e-30, _drp*_drp+_dip*_dip));
           _crow[_kk] = _cv;
           _jrow[_kk] = _cvp - _cv;
         }
@@ -1510,7 +1511,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
           var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
           var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
           var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
-          tot[_tk] += 10*Math.log10((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
         }
       }
     }
