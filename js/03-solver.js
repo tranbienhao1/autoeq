@@ -1,3 +1,4 @@
+/* vòng tự động 09:03 2026-12-14, nhóm A (v315): aeTargetCurve chọn biến thể adj lúc dựng closure theo mẫu hệ số +0 (tilt/bassDb/earDb) — đường một phần 0 bỏ log2/tanh/exp của hạng tử 0, hạng tử còn lại giữ nguyên biểu thức và thứ tự cộng với 0 tường minh; f ngoài guard (f>0 hữu hạn, f/3000>0) rơi về adj gốc; -0 không vào đường nhanh. Lab hidden_files/run_20261214_0903_A/: parity 136602/136602 giống từng bit, ABBA ear-only 1,22x, tilt-only 1,64x, bass-only 1,12x, tilt+bass 1,05x, zero 1,07-1,08x; full 3 hệ số khác 0 chậm ~0,96-0,98x (mặc định UI 0/0/0, preserve ear-only). */
 /* vòng tự động 08:24 2026-12-14, nhóm A (v308): aeCfMetrics tính _ee=e*e một lần cho s0/s3 (trước đây e*e tính lại ở mỗi nhánh dải tần; ss2 giữ nguyên biểu thức w*e*e từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới — parity Worker giữ nguyên). Lab hidden_files/run_20261214_0824_A/: parity 529/529, ABBA paired-median 15 vòng nhanh ~1,02-1,03x. */
 /* vòng tự động 06:43 2026-12-14, nhóm A (v297): aeTotalCurve bỏ bandList.forEach(closure) — vòng for theo chỉ số, bỏ lỗ thưa bằng kiểm tra _bi in bandList như forEach, cache _n=freqs.length cho mọi vòng/cache lượng giác; biểu thức biquad/log10 và thứ tự cộng tot giữ nguyên từng toán hạng nên giống từng bit, không tham chiếu biến ngoài mới (parity Worker giữ nguyên). Lab hidden_files/run_20261214_0638_A/: parity 906/906 x2 process, ABBA paired-median 15 vòng min-of-3 nhanh 1,088–1,131x. */
 /* vòng tự động 05:55 2026-12-14, nhóm A (v290): aeComputeFinish bỏ err.map(closure) — tiền cấp phát errAfterArr + vòng for ghi chỉ số, lỗ thưa err bỏ qua như .map, cùng toán hạng nên giống từng bit. Lab hidden_files/run_20261214_0555_A/: parity 600/600, ABBA paired-median 15 vòng x3 process nhanh 1,6356/1,5414/1,6002x (toàn hàm, stub aeRms/aeTotalCurve). */
@@ -248,6 +249,7 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
   if (!(typeof tilt==="number" && isFinite(tilt) && typeof bassDb==="number" && isFinite(bassDb) && typeof earDb==="number" && isFinite(earDb))) throw new TypeError("aeTargetCurve: tilt/bassDb/earDb phải là số hữu hạn");
   var knots = t.knots;
   var _adjZero = (tilt===0 && bassDb===0 && earDb===0 && 1/tilt===Infinity && 1/bassDb===Infinity && 1/earDb===Infinity);
+  var _tiltZero = (tilt===0 && 1/tilt===Infinity), _bassZero = (bassDb===0 && 1/bassDb===Infinity), _earZero = (earDb===0 && 1/earDb===Infinity);
   function adj(f){
     if (_adjZero && f>0 && isFinite(f) && f/3000>0) return 0;
     var tiltDb = tilt*Math.log2(f/1000);
@@ -255,6 +257,36 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     var bell = earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
     return tiltDb + shelf + bell;
   }
+  var _adjUse = adj;
+  if (_adjZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return 0;
+    return adj(f);
+  };
+  else if (_tiltZero && _bassZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    return adj(f);
+  };
+  else if (_tiltZero && _earZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + 0;
+    return adj(f);
+  };
+  else if (_bassZero && _earZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + 0 + 0;
+    return adj(f);
+  };
+  else if (_tiltZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    return adj(f);
+  };
+  else if (_bassZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    return adj(f);
+  };
+  else if (_earZero) _adjUse = function(f){
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + 0;
+    return adj(f);
+  };
+
   var _logK = null, _useFast = false;
   if (Array.isArray(knots) && knots.length >= 2){
     _useFast = true; _logK = new Array(knots.length);
@@ -273,8 +305,8 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     var tt=(Math.log(f)-_logK[lo])/(_logK[hi]-_logK[lo]);
     return knots[lo][1] + tt*(knots[hi][1]-knots[lo][1]);
   }
-  var at1k = _interp(1000) + adj(1000);
-  return function(f){ return _interp(f) + adj(f) - at1k; }; /* chuẩn hoá 0 dB @ 1 kHz */
+  var at1k = _interp(1000) + _adjUse(1000);
+  return function(f){ return _interp(f) + _adjUse(f) - at1k; }; /* chuẩn hoá 0 dB @ 1 kHz */
 }
   /* (vòng tự động 11:58, hướng D — ÁP DỤNG, vá code): tiền tính log knot trong aeTargetCurve — closure trả về trước đây gọi aeInterp(knots, f) cho MỌI lần gọi, aeInterp tính lại Math.log(pts[lo][0]) và Math.log(pts[hi][0]) mỗi lần (3 Math.log/lần gọi, gồm Math.log(f)); nay aeTargetCurve tính logK[i]=Math.log(knots[i][0]) MỘT lần lúc dựng closure (chỉ khi knots là mảng >=2 điểm với tần số hữu hạn >0, mọi trường hợp khác rơi về aeInterp gốc nguyên vẹn) rồi _interp tự nội suy với đúng biểu thức của aeInterp (cùng nhánh biên, cùng tìm nhị phân, cùng t=(Math.log(f)-logK[lo])/(logK[hi]-logK[lo]), cùng thứ tự phép tính) — Math.log xác định theo đầu vào nên giống từng bit theo cấu trúc, chỉ bớt 2 lần gọi Math.log mỗi lần gọi tgtFn (đường dựng AE_GRID_CACHE của drawGraph: 881 điểm mỗi lần đổi tai nghe/target, và đường map 240 điểm trong solver). Không đổi tên/chữ ký aeTargetCurve/aeInterp, không chạm solver/WASM/FIR/QA. Lab Node trên hàm thật trích verbatim (extract.py + harness.js + bench.js + verify_patched.js trong hidden_files/run_20261123_1158/, 2 lần chạy độc lập): parity 170.832/170.832 kiểm tra GIỐNG TỪNG BIT (Object.is; 12 target × 10 tổ hợp adj gồm (0,0,0)/một phần 0/-0/NaN/Infinity/undefined × lưới 881 điểm + biên 0/âm/NaN/±Inf/1e308/subnormal + 9 target giả gồm rỗng/1 điểm/2 điểm/chưa sắp/tần số 0/âm/NaN/null/chuỗi); kiểm chứng lại trên file ĐÃ VÁ 107.880/107.880; tốc độ paired-median xen kẽ 15 vòng (30 rep × 12 target × 881 điểm): lần 1 adjZero 2,4194× / adj khác 0 1,3849× thắng 15/15 cả hai, lần 2 adjZero 2,4720× / adj khác 0 1,3769× thắng 15/15 cả hai — cải thiện ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. QA: 51/51 hàm/biến bảo vệ, 62/62 ID DOM, 21/21 khối script node --check PASS, kết thúc đúng </html>, diff đúng 1 hunk trong vùng aeTargetCurve. Headless Chrome vẫn bị chặn (Hatch WebGL) → QA trình duyệt đầy đủ gần nhất vẫn 23:37 ngày 2026-11-11 (55/57 pass, aeV3 468/482 ms < 500 ms). Sweep đã dừng theo chốt 01:09 ngày 22/11 — không nhắn về sweep. Lượt kế: nhóm A. */
 
