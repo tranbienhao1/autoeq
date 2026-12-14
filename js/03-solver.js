@@ -1,3 +1,4 @@
+/* vong tu dong 19:33 2026-12-14 nhom A (v378): toBand (ca 2 ban aeSolveSingle/aeSolveSingleB2) Math.pow(2,x)->Math.exp(x*ln2) cho freq va q - lab flat single-realm: parity 200.000 ca lech tuong doi toi da 1,29e-15, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA 15 vong x3 process median 1,357/1,380/1,376x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 16:28 nhom A 2026-12-14 - AP DUNG v359: hoist he so _cb/_cp/_ct va luong giac _rC1/_rS1/_rC2/_rS2 ra bien cuc bo trong 6 vong RLS aeSolveSingle+B2 (zero/else/tot), bieu thuc giu nguyen tung toan hang nen giong tung bit; lab vong co lap parity 143663/143663, nhanh median 1,219-1,241x n240/481 ca 2 process thang 29-30/31. aeV3 khong doi theo cau truc.) */
 /* (vòng tự động 15:35 nhóm A, 2026-12-14): rút gọn đại số nr/ni/dr/di trong 2 vòng objectiveS (aeSolveSingle + aeSolveSingleB2) — nr=(b0-b2)+c1*(b1+2b2*c1), ni=s1*(b1+2b2*c1), tương tự mẫu, nối tiếp v331 (objective); guard hệ số không hữu hạn rơi về vòng gốc nguyên vẹn, điều kiện skip W=0 giữ nguyên. Lab flat single-realm 2 process: fuzz 12.800 cấu hình lệch s tối đa 9,73e-8, biên fallback 6/6 giống từng bit; bench ABBA median 1,14-1,22x (n=241/481, W thường/có 0). --- */
 /* (vòng tự động 10:41 2026-12-14, nhóm A — ÁP DỤNG v331): rút gọn đại số nr/ni/dr/di trong vòng objective NM của aeSolveSingle + aeSolveSingleB2 (dạng v323); chi tiết tại vòng objective. */
@@ -1167,7 +1168,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    function toBand(x){ var t={ type:b.type, freq:Math.pow(2,x[0]), gain:x[1], q:Math.pow(2,x[2]) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
+    function toBand(x){ var t={ type:b.type, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
       var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
@@ -1869,7 +1870,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    function toBand(x){ var t={ type:b.type, freq:Math.pow(2,x[0]), gain:x[1], q:Math.pow(2,x[2]) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
+    function toBand(x){ var t={ type:b.type, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
       var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
