@@ -384,7 +384,10 @@ function dbMakeKnots(vals){
   /* (vòng tự động 08:01 nhóm D): hoist _n=DB_GRID.length một lần — trước đây tra DB_GRID.length ở cấp phát + mỗi vòng trong 121 vòng/mục (5.000 mục lúc nạp kho); rg/vals/biểu thức [rg[i],vals[i]] giữ nguyên nên knots giống từng bit. */
   var _n = DB_GRID.length;
   var out = new Array(_n);
-  for (var i = 0; i < _n; i++) out[i] = [rg[i], vals[i]];
+  /* (vòng tự động 15:30 nhóm D 2026-12-14 — ÁP DỤNG v351: dbMakeKnots unroll vòng dựng knots x4 + đuôi lẻ — thứ tự đọc rg[i]/vals[i] và biểu thức [rg[i], vals[i]] giữ nguyên từng phần tử nên knots giống từng bit kể cả vals ngắn/dài/thưa/NaN/-0; lab hàm thật flat single-realm 3 process: parity 500/500, bench ABBA 15 vòng 5.000 mục x121 điểm median 1,098/1,100/1,066x thắng 15/14/13/15. Bác cùng lượt: curve running-index fill 0,968-0,989x, irAbErr forEach->for 0,894-1,009x không ổn định, dbDecodeV unroll x2 0,980-0,995x, dbValidateVals bỏ isFinite 0,625-0,660x. aeV3 không đổi theo cấu trúc (dbMakeKnots chỉ chạy khi nạp kho/import, không trên đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
+  var i = 0;
+  for (; i + 3 < _n; i += 4){ out[i] = [rg[i], vals[i]]; out[i+1] = [rg[i+1], vals[i+1]]; out[i+2] = [rg[i+2], vals[i+2]]; out[i+3] = [rg[i+3], vals[i+3]]; }
+  for (; i < _n; i++) out[i] = [rg[i], vals[i]];
   return out;
 }
 function dbExtEntryToPhoneVals(e, vals){
