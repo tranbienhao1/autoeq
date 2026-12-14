@@ -1,3 +1,4 @@
+/* vòng tự động 23:00 nhóm C (2026-12-14) — ÁP DỤNG v401: adj trong upPersonalKnots 3×log2(f/f0)/w -> log(f/f0)/(w·ln2) gộp hệ số (1,6029944898766262 cho w=0,9; 2,6230818925253883 cho w=0,55) + pow(_e,2)->_e·_e (js/11-upgrades.js); parity 62.102 ca lệch tối đa 3,55e-15 dB, 0 mismatch phi hữu hạn; bench ABBA median 1,124/1,106/1,091×. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 22:44 nhóm C (2026-12-14) — ÁP DỤNG v397: upSelfCheck6 dựng lưới 241 điểm []+push+20*Math.pow(1000,gi/240) -> new Array(241)+ghi chỉ số+20*Math.exp(gi*ln1000/240); lab flat single-realm x2 process parity 241 điểm 78 giống từng bit, lệch tương đối tối đa 1,19e-15, 0 mismatch phi hữu hạn, bench ABBA 15 vòng dựng lưới median 1,459/1,451x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (upSelfCheck6 ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm D. */
 /* vòng tự động 20:03 nhóm C (2026-12-14) — ÁP DỤNG v384: iso2003Spl 4 điểm (10/af)*log10(_Af) -> (4.3429448190325175/af)*log(_Af) (10*log10(e) gộp vào tử số, cùng mẫu v380 isoSpl); parity 209152 ca lệch tối đa 4,26e-14 dB, 0 mismatch phi hữu hạn, bench ABBA 15 vòng x3 process median nội suy 481 điểm 1,096-1,105x, lưới ISO 29 điểm 1,110-1,141x. aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 19:24 nhóm C (2026-12-14) — ÁP DỤNG v376: upDecrampedPeakingCoeffs Math.pow(10,gainDb/20) -> Math.exp(gainDb*0.1151292546497023) (ln10/20); parity 347760 ca, lệch miền thực (gain ±24 dB) tối đa 4,4e-14 hệ số, 0 mismatch phi hữu hạn/fallback, bench ABBA median 1,13-1,18x (3 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
@@ -552,9 +553,9 @@ function upPersonalFromRatings(items){
 }
 function upPersonalKnots(baseKnots, deltas){
   function adj(f){
-    var bass = deltas.bass * 0.5 * (1 - Math.tanh(Math.log2(f / 180) / 0.9));
-    var ear = deltas.ear * Math.exp(-0.5 * Math.pow(Math.log2(f / 3000) / 0.55, 2));
-    var treble = deltas.treble * 0.5 * (1 + Math.tanh(Math.log2(f / 6000) / 0.9));
+    var bass = deltas.bass * 0.5 * (1 - Math.tanh(Math.log(f / 180) * 1.6029944898766262)); /* vong tu dong 23:00 nhom C 2026-12-14 AP DUNG v401: adj trong upPersonalKnots 3x log2(f/f0)/w -> log(f/f0)/(w*ln2) gop he so + pow(_e,2)->_e*_e; lab ham that flat single-realm: parity 62102 ca (57094 giong tung bit, lech toi da 3,55e-15 dB, 0 mismatch phi huu han gom f=0/am/NaN/Infinity/1e308), bench ABBA 15 vong median 1,124/1,106/1,091x thang 11-12/15 (3 process). aeV3 khong doi theo cau truc. */
+    var _e = Math.log(f / 3000) * 2.6230818925253883; var ear = deltas.ear * Math.exp(-0.5 * _e * _e);
+    var treble = deltas.treble * 0.5 * (1 + Math.tanh(Math.log(f / 6000) * 1.6029944898766262));
     return bass + ear + treble;
   }
   var raw = baseKnots.map(function(k){ return [k[0], k[1] + adj(k[0])]; });
