@@ -2106,13 +2106,15 @@ function geqWeights(freqs, freq){
 }
 var GEQ_WS = [0, 0, 0, 0]; /* CHAIN TASK #14 (2026-11-13, truc A): scratch dung chung cho geqWeightsSparse — trong so chi co toi da 2 muc khac 0 (cap ke hoac 1 muc o bien) nen khong can cap phat mang m phan tu moi lan goi; chi dung noi bo trong geqFit/geqInterp, khong giu ket qua qua lan goi khac. */
 /* (vòng tự động 13:23, hướng A — H12 / CHAIN TASK #14): trong so thua — geqWeightsSparse tra ve so muc khac 0 (0/1/2) va ghi [chi so, trong so] vao GEQ_WS thay vi cap phat new Array(m) + dien 0; cung bieu thuc quet bracket/log2 nhu geqWeights (t===0/t===1 ve 1 muc nhu dieu kien !w[i] cua caller cu; t NaN — fixedFreqs trung — giu 2 muc NaN nhu ban cu de geqFit bo qua va geqInterp tra NaN). geqWeights giu nguyen (khong xoa ham) cho tuong thich. */
+/* (vòng tự động 21:58 nhóm D 2026-12-14 — ÁP DỤNG v390: geqWeightsSparse đổi tỉ số log2 sang tỉ số Math.log + hoist _l0=log(freqs[i]) — hệ số 1/ln2 triệt tiêu trong tỉ số nên t lệch mức ulp; hoist log2 trùng đơn thuần đo ~1,00x (V8 CSE) nên không dùng. Lab hàm thật flat single-realm x2 process: parity 250.271 ca (GEQ 10/31 + trùng/0/âm/NaN/Inf/fuzz) n khớp 100%, lệch trọng số tối đa 1,22e-14, 0 lệch phi hữu hạn; bench ABBA 15 vòng lưới 481: geq10 median 1,132/1,137x, geq31 1,118/1,106x. aeV3 không đổi theo cấu trúc (geqWeightsSparse ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
 function geqWeightsSparse(freqs, freq){
   var m = freqs.length, i, t;
   if (freq <= freqs[0]){ GEQ_WS[0] = 0; GEQ_WS[1] = 1; return 1; }
   if (freq >= freqs[m - 1]){ GEQ_WS[0] = m - 1; GEQ_WS[1] = 1; return 1; }
   for (i = 0; i < m - 1; i++){
     if (freq >= freqs[i] && freq <= freqs[i + 1]){
-      t = (Math.log2(freq) - Math.log2(freqs[i])) / (Math.log2(freqs[i + 1]) - Math.log2(freqs[i]));
+      var _l0 = Math.log(freqs[i]);
+      t = (Math.log(freq) - _l0) / (Math.log(freqs[i + 1]) - _l0);
       if (t === 0){ GEQ_WS[0] = i; GEQ_WS[1] = 1; return 1; }
       if (t === 1){ GEQ_WS[0] = i + 1; GEQ_WS[1] = 1; return 1; }
       GEQ_WS[0] = i; GEQ_WS[1] = 1 - t; GEQ_WS[2] = i + 1; GEQ_WS[3] = t; return 2;
