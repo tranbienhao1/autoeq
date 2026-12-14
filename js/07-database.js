@@ -1,3 +1,4 @@
+/* vong tu dong 00:36 2026-12-15 nhom A (v431): geqFit duong nhanh 4 diem Math.log2->Math.log (_gwLogF, _lg2/_gwGridLog, _logF fallback, _t fallback) - he so 1/ln2 triet tieu trong ti so noi suy t nen khong can nhan hang so, cung dang v390 geqWeightsSparse. Lab flat single-realm x2 process: parity 400.464 ca (luoi that 455 diem GEQ10/31 lech t toi da 6,91e-15 + fuzz 400.000 ti so lech toi da 1,71e-13 + bien 0/-0/NaN/+-Inf/1e308/subnormal/am, 15.422 giong tung bit, 0 mismatch phi huu han); bench ABBA 15 vong segment trong so+RMS luoi 240 x GEQ10/31 median 1,065/1,042x thang 14/15 ca hai. aeV3 khong doi theo cau truc (geqFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:34 2026-12-15 nhom D (v430): luoi xuat JamesDSP/VDC 20*Math.pow(2,k/6)->20*Math.exp(k*0.11552453009332421) (ln2/6) - lab flat single-realm x2 process: parity 401.275 ca (luoi that k0..60 x2 SR 60 diem/luot, Math.round giong het 0 diff, break >20000 khong doi, lech tuong doi toi da 1,01e-15 / 1,82e-11 Hz; fuzz 400.000 k -120..120 + bien 0/-0/NaN/+-Inf/1e308/subnormal, 69.173 giong tung bit, 0 mismatch phi huu han); bench ABBA 15 vong dung luoi 2x61 median 1,410/1,456x thang 13/15 va 15/15. aeV3 khong doi theo cau truc (xuat VDC ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:24 2026-12-15 nhom A (v427): hwSolve nmBand toBand Math.pow(2,xx)->Math.exp(xx*0.6931471805599453) (ln2) ca freq/q + fromBand Math.log2->Math.log*1.4426950408889634 (1/ln2) - lab flat single-realm x2 process: parity 1.601.805 ca (fuzz 400.000 mien freq/q that + bien 0/-0/NaN/+-Inf/1e308/subnormal/x=+-1024,+-1075) 975.928 giong tung bit, lech tuong doi fuzz toi da 1,34e-15, lech log toi da 1,78e-15; raw tien-kep x=1024 Inf vs 1,798e308 deu bi hwClampBand kep ve tran nhu nhau. Bench ABBA 15 vong cap toBand+fromBand median 1,188/1,189x thang 15/15 ca hai. aeV3 khong doi theo cau truc (hwSolve ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:20 2026-12-15 nhom D (v426): dbIdbSelfCheck mk luoi 20*Math.pow(2,i/12)->20*Math.exp(i*0.05776226504666211) (ln2/12, cung hang so DB_GRID v418/p5Fixture v422) - lab flat single-realm x2 process: parity 409.968 ca (gridLen 1/2/31/120/121/240/481 x 5 base + fuzz 400.000 + bien 0/-0/NaN/+-Inf/1e308/subnormal) 103.481 giong tung bit, lech tuong doi toi da 4,52e-15, 0 mismatch phi huu han; bench ABBA 15 vong dung 5 luoi 121 median 1,231/1,207x thang 14/15 va 13/15. aeV3 khong doi theo cau truc (dbIdbSelfCheck ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -2189,7 +2190,7 @@ function geqFit(bands, fixedFreqs, fs){
       if (!isFinite(grid[_wgi]) || (_wgi > 0 && !(grid[_wgi] >= grid[_wgi-1]))){ _gwFast = false; break; }
     }
   }
-  var _gwLogF = _gwFast ? fixedFreqs.map(function(_f){ return Math.log2(_f); }) : null;
+  var _gwLogF = _gwFast ? fixedFreqs.map(function(_f){ return Math.log(_f); }) : null;
   var _gwGridLog = _gwFast ? new Array(grid.length) : null; /* (vòng tự động 09:32 nhóm A): cache log2(grid[g]) tính ở vòng trọng số để vòng RMS cuối geqFit dùng lại, bỏ 240 lần Math.log2 trùng + map log2 fixedFreqs lần hai (_logF tái dùng _gwLogF); giá trị cache đúng double Math.log2 cũ nên gains/rms/max giống từng bit. */
   var _gwP = 0, _gwM = fixedFreqs.length;
   var _tgCw = new Float64Array(grid.length), _tgSw = new Float64Array(grid.length), _tgCw2 = new Float64Array(grid.length), _tgSw2 = new Float64Array(grid.length);
@@ -2227,7 +2228,7 @@ function geqFit(bands, fixedFreqs, fs){
       else if (_fg2 >= fixedFreqs[_gwM-1]){ GEQ_WS[0] = _gwM-1; GEQ_WS[1] = 1; nw = 1; }
       else {
         while (_gwP < _gwM - 2 && _fg2 > fixedFreqs[_gwP+1]) _gwP++;
-        var _lg2 = Math.log2(_fg2); _gwGridLog[g] = _lg2;
+        var _lg2 = Math.log(_fg2); _gwGridLog[g] = _lg2;
         var _t2 = (_lg2 - _gwLogF[_gwP]) / (_gwLogF[_gwP+1] - _gwLogF[_gwP]);
         if (_t2 === 0){ GEQ_WS[0] = _gwP; GEQ_WS[1] = 1; nw = 1; }
         else if (_t2 === 1){ GEQ_WS[0] = _gwP+1; GEQ_WS[1] = 1; nw = 1; }
@@ -2288,7 +2289,7 @@ function geqFit(bands, fixedFreqs, fs){
     }
   }
   if (_geqFast){
-    var _logF = _gwLogF || fixedFreqs.map(function(_f){ return Math.log2(_f); });
+    var _logF = _gwLogF || fixedFreqs.map(function(_f){ return Math.log(_f); });
     var _p = 0, _m = fixedFreqs.length;
     for (g = 0; g < grid.length; g++){
       var _fg = grid[g], _interp;
@@ -2298,7 +2299,7 @@ function geqFit(bands, fixedFreqs, fs){
         _interp = 0; if ((_m-1) < gains.length) _interp += gains[_m-1];
       } else {
         while (_p < _m - 2 && _fg > fixedFreqs[_p+1]) _p++;
-        var _t = ((_gwGridLog ? _gwGridLog[g] : Math.log2(_fg)) - _logF[_p]) / (_logF[_p+1] - _logF[_p]);
+        var _t = ((_gwGridLog ? _gwGridLog[g] : Math.log(_fg)) - _logF[_p]) / (_logF[_p+1] - _logF[_p]);
         if (_t === 0){ _interp = 0; if (_p < gains.length) _interp += gains[_p]; }
         else if (_t === 1){ _interp = 0; if ((_p+1) < gains.length) _interp += gains[_p+1]; }
         else { _interp = 0; if (_p < gains.length) _interp += (1 - _t) * gains[_p]; if ((_p+1) < gains.length) _interp += _t * gains[_p+1]; }
