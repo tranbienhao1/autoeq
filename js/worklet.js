@@ -1,3 +1,4 @@
+/* (vong tu dong 00:15 2026-12-15, nhom B - AP DUNG v424): rbjW A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) trong js/worklet.js (duong AudioWorklet that, goi moi band dong moi block 128 mau; gain da kep +-12 dB o caller). Lab flat single-realm x2 process (hidden_files/run_20261215_0015_B/lab/lab.js): parity 1.000.150 he so (200.000 cau hinh peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000), 713.612 giong tung bit, lech tuong doi toi da 2,82e-13, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal; bench ABBA 15 vong toan ham median 1,275x/1,228x. Ban nhung trong js/01-engine.js giu nguyen (diff 1 file). aeV3 khong doi theo cau truc (rbjW ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 
 "use strict";
 /* Web AutoEQ DSP Processor — Giai đoạn 1
@@ -170,7 +171,7 @@ class AutoEqProcessor extends AudioWorkletProcessor {
   }
   rbjW(type, freq, gainDb, Q){
     var fs = sampleRate;
-    var A = Math.pow(10, gainDb/40);
+    var A = Math.exp(gainDb*0.05756462732485115); /* vong tu dong 00:15 nhom B: pow(10,gainDb/40)->exp(gainDb*ln10/40) */
     var w0 = 2*Math.PI*freq/fs, cw = Math.cos(w0), sw = Math.sin(w0);
     var alpha = sw/(2*Q), b0,b1,b2,a0,a1,a2;
     if (type==="peaking"){
