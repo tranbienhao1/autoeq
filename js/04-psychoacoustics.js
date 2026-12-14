@@ -1,3 +1,4 @@
+/* vong tu dong 05:08 nhom C (2026-12-15) - AP DUNG v477: cua so Blackman upsample hrtfResample cos(pi*(m-frac)/64) bang quay truy hoi buoc pi/64 (129 Math.cos/kernel -> 4 cos/sin/kernel), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 307794 mau lech toi da 6,66e-16 (mien |x|<=2), 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,328x/1,368x thang 15/15 ca hai. aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 04:43 nhom C (2026-12-15) - AP DUNG v473: sinc nhanh upsample hrtfResample sin(pi*(m-frac))=-(-1)^m*sin(pi*frac), js/04-psychoacoustics.js; lab flat single-realm: parity 12814 mau lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong median 1,201x/1,166x. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 02:57 nhom C (2026-12-15) - AP DUNG v457: luoi LOUD_FIT_FREQS 49 diem 20*Math.pow(12500/20,i/48) -> 20*Math.exp(i*0.13411982603617503) (ln625/48), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 49 diem 20 giong tung bit, lech tuong doi toi da 6,98e-16 (7,28e-12 Hz), FI lech 3/49 chi tai nut dung 100/500/2500 Hz (FT 1->~0, noi suy lech <=3,84e-13), fuzz 800.000 lech toi da 4,03e-15, 0 mismatch phi huu han; bench ABBA 15 vong dung luoi median 1,457x/1,443x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (luoi tinh 1 lan luc nap, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 01:09 nhom C (2026-12-15) - AP DUNG v441: scSliderFromFreq Math.log10->Math.log (1000/(3*ln10)=144.76482730108398) + scFreqFromSlider Math.pow(10,3*v/1000)->Math.exp(v*0.006907755278982137) (3*ln10/1000), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 2.000.036 ca, slider lech tron toi da 1 buoc o 304 ca bien .5, freq lech tuong doi toi da 4,71e-15, roundtrip 0..1000 sai so 0, 0 mismatch phi huu han; bench ABBA 15 vong median slider 1,748x/1,754x thang 15/15, freq 1,159x/1,162x thang 14-15/15. aeV3 khong doi theo cau truc (slider sidechain ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -7246,14 +7247,19 @@ function hrtfResample(x, from, to){
       var _kernU = _kernCacheU[_fracU];
       if (!_kernU){
         _kernU = new Array(2 * _hwiU + 1);
-        var _sinFracU = Math.sin(Math.PI * _fracU); /* vong tu dong 04:43 nhom C 2026-12-15 AP DUNG v473: sinc nhanh upsample hrtfResample - u=d=m-frac nen sin(pi*u)=-(-1)^m*sin(pi*frac), 1 sin/kernel thay 129; lab flat single-realm: parity 12814 mau (15 ca up/down/bien) lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,201x/1,166x thang 10-11/15 (VM nhieu). aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var _sinFracU = Math.sin(Math.PI * _fracU);
+        var _cosStepU = Math.cos(Math.PI / _hwU), _sinStepU = Math.sin(Math.PI / _hwU), _cwtU = -Math.cos(Math.PI * _fracU / _hwU), _swtU = Math.sin(Math.PI * _fracU / _hwU); /* vong tu dong 05:08 nhom C (2026-12-15) AP DUNG v477: cua so Blackman upsample hrtfResample cos(pi*(m-frac)/64) bang quay truy hoi buoc pi/64 (129 Math.cos/kernel -> 4 cos/sin/kernel), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 307794 mau lech toi da 6,66e-16 (mien |x|<=2), 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,328x/1,368x thang 15/15 ca hai. aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */ /* vong tu dong 04:43 nhom C 2026-12-15 AP DUNG v473: sinc nhanh upsample hrtfResample - u=d=m-frac nen sin(pi*u)=-(-1)^m*sin(pi*frac), 1 sin/kernel thay 129; lab flat single-realm: parity 12814 mau (15 ca up/down/bien) lech toi da 1,33e-15, 0 mismatch phi huu han; bench ABBA 15 vong toan ham median 1,201x/1,166x thang 10-11/15 (VM nhieu). aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
         for (var _mU = -_hwiU; _mU <= _hwiU; _mU++){
           var _dU = _mU - _fracU, _uU = 2 * _fcU * _dU;
-          if (Math.abs(_dU) > _hwU){ _kernU[_mU + _hwiU] = 0; continue; }
-          var _sincU = _uU === 0 ? 1 : -((_mU & 1) ? -_sinFracU : _sinFracU) / (Math.PI * _uU);
-          var _tU = _dU / _hwU;
-          var _cwtU = Math.cos(Math.PI * _tU), _winU = 0.34 + 0.5 * _cwtU + 0.16 * _cwtU * _cwtU;
-          _kernU[_mU + _hwiU] = 2 * _fcU * _sincU * _winU;
+          if (Math.abs(_dU) > _hwU){ _kernU[_mU + _hwiU] = 0; }
+          else {
+            var _sincU = _uU === 0 ? 1 : -((_mU & 1) ? -_sinFracU : _sinFracU) / (Math.PI * _uU);
+            var _winU = 0.34 + 0.5 * _cwtU + 0.16 * _cwtU * _cwtU;
+            _kernU[_mU + _hwiU] = 2 * _fcU * _sincU * _winU;
+          }
+          var _ncU = _cwtU * _cosStepU - _swtU * _sinStepU;
+          _swtU = _swtU * _cosStepU + _cwtU * _sinStepU;
+          _cwtU = _ncU;
         }
         _kernCacheU[_fracU] = _kernU;
       }
