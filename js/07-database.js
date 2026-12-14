@@ -2752,7 +2752,8 @@ function expK13ApoText(bands, preamp){
 function expTp65CascadePeak(bands, fs){
   var peak = -Infinity;
   for (var i = 0; i < 2000; i++){
-    var f = 20 * Math.pow(1000, i / 1999);
+    /* (vong tu dong 20:55 nhom D 2026-12-14 - AP DUNG v387: pow(1000,i/1999) -> exp(i*ln1000/1999) trong vong 2000 diem expTp65CascadePeak - cung mau pow->exp da dung o irBuild/toBand. Lab flat single-realm x2 process: parity luoi 2000 diem 705 giong tung bit, lech tuong doi toi da 1,12e-15, fuzz 200.000 ca lech <=4,09e-15, 0 mismatch phi huu han; bench ABBA 15 vong vong sinh tan so thuan median 1,481x/1,499x thang 15/15, kem stub dbBandDb median 1,076x/1,079x thang 13/15. aeV3 khong doi theo cau truc (expTp65 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+    var f = 20 * Math.exp(i * 0.0034556054422121745);
     var v = dbBandDb(bands, f, fs);
     if (v > peak) peak = v;
   }
