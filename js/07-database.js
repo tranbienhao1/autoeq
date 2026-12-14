@@ -199,7 +199,7 @@ function p5FixVal(f){
 function p5FixtureRew(){
   var L = ["* Measurement data exported by REW V5.20.14", "* Measurement: Web AutoEQ P5 Fixture", "* Source: generated fixture (Prompt 5)", "*"];
   for (var k = 0; k <= 120; k++){
-    var f = 20 * Math.pow(2, k / 12); if (f > 20000) break;
+    var f = 20 * Math.exp(k * 0.05776226504666211); if (f > 20000) break; /* (vong tu dong 00:11 nhom D 2026-12-15 - AP DUNG v422: 3 luoi p5FixtureRew/Squig/Autoeq 20*Math.pow(2,...) -> 20*Math.exp(...*ln2/12 hoac ln2/24), cung hang so DB_GRID v418. Lab flat single-realm x2 process: parity 400.513 ca (luoi that + fuzz 400.000 + bien), 86.221 giong tung bit, lech tuong doi toi da 4,75e-15, 0 mismatch phi huu han, chuoi toFixed(1/2) giong het 0 diff, dieu kien break >20000 khong doi; bench ABBA 15 vong dung 3 luoi median 1,463x/1,452x thang 15/15 va 14/15. aeV3 khong doi theo cau truc (fixture mau ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     L.push(f.toFixed(2) + " " + p5FixVal(f).toFixed(2) + " " + (-((f / 37) % 160)).toFixed(1));
   }
   return L.join("\n") + "\n";
@@ -207,7 +207,7 @@ function p5FixtureRew(){
 function p5FixtureSquig(){
   var L = ['"Frequency","SPL"'];
   for (var k = 0; k <= 240; k++){
-    var f = 20 * Math.pow(2, (k + 0.5) / 24); if (f > 20000) break;
+    var f = 20 * Math.exp((k + 0.5) * 0.028881132523331055); if (f > 20000) break;
     L.push(f.toFixed(1) + "," + p5FixVal(f).toFixed(1));
   }
   return L.join("\n") + "\n";
@@ -215,7 +215,7 @@ function p5FixtureSquig(){
 function p5FixtureAutoeq(){
   var L = ["Frequency, Raw"];
   for (var k = 0; k <= 120; k++){
-    var f = 20 * Math.pow(2, (k + 0.5) / 12); if (f > 20000) break;
+    var f = 20 * Math.exp((k + 0.5) * 0.05776226504666211); if (f > 20000) break;
     L.push(f.toFixed(2) + ", " + p5FixVal(f).toFixed(2));
   }
   return L.join("\n") + "\n";
