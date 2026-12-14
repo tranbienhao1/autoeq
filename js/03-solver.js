@@ -1,3 +1,4 @@
+/* (vòng tự động 15:35 nhóm A, 2026-12-14): rút gọn đại số nr/ni/dr/di trong 2 vòng objectiveS (aeSolveSingle + aeSolveSingleB2) — nr=(b0-b2)+c1*(b1+2b2*c1), ni=s1*(b1+2b2*c1), tương tự mẫu, nối tiếp v331 (objective); guard hệ số không hữu hạn rơi về vòng gốc nguyên vẹn, điều kiện skip W=0 giữ nguyên. Lab flat single-realm 2 process: fuzz 12.800 cấu hình lệch s tối đa 9,73e-8, biên fallback 6/6 giống từng bit; bench ABBA median 1,14-1,22x (n=241/481, W thường/có 0). --- */
 /* (vòng tự động 10:41 2026-12-14, nhóm A — ÁP DỤNG v331): rút gọn đại số nr/ni/dr/di trong vòng objective NM của aeSolveSingle + aeSolveSingleB2 (dạng v323); chi tiết tại vòng objective. */
 /* (vòng tự động 09:54, nhóm A — ÁP DỤNG v323): aeBandCurve + aeTotalCurve rút gọn đại số nr/ni/dr/di, guard hệ số không hữu hạn về vòng gốc; chi tiết tại aeBandCurve. */
 /* vòng tự động 09:03 2026-12-14, nhóm A (v315): aeTargetCurve chọn biến thể adj lúc dựng closure theo mẫu hệ số +0 (tilt/bassDb/earDb) — đường một phần 0 bỏ log2/tanh/exp của hạng tử 0, hạng tử còn lại giữ nguyên biểu thức và thứ tự cộng với 0 tường minh; f ngoài guard (f>0 hữu hạn, f/3000>0) rơi về adj gốc; -0 không vào đường nhanh. Lab hidden_files/run_20261214_0903_A/: parity 136602/136602 giống từng bit, ABBA ear-only 1,22x, tilt-only 1,64x, bass-only 1,12x, tilt+bass 1,05x, zero 1,07-1,08x; full 3 hệ số khác 0 chậm ~0,96-0,98x (mặc định UI 0/0/0, preserve ear-only). */
@@ -1032,27 +1033,56 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     /* (vong tu dong 00:24, huong A - AP DUNG, va code): unroll x2 vong diem cua objectiveS trong aeSolveSingle - moi lan lap xu ly 2 diem chan lien tiep (k2 va k2+2) voi dung thu tu cong s (s+=diem k2 roi s+=diem k2+2, dung toan hang/bieu thuc nhu ban goc), phan du (chi so chan cuoi khi n le) xu ly bang vong rieng cung thu tu; moi so double cua s GIONG TUNG BIT theo cau truc ke ca NaN/Infinity/-0/mang thua; chi giam chi phi dieu khien vong (tang chi so/so sanh/nhanh) tren duong nong cua NM. Khong tham chieu bien ngoai moi (chi b0..a2/C1/S1/C2/S2/nmBase/errDb/W/n da co trong AE_WORKER_SRC) nen parity Worker giu nguyen. Lab Node tren ham that trich verbatim (extract2.py + harness.js + bench.js trong hidden_files/run_20261128_0024_A/lab/, 2 lan bench doc lap): parity 203/203 ca GIONG TUNG BIT (Object.is sau tren bands/total/fixedPoint; gom 10/20 band lanh/am, contBands, anchor/stepScale, null-mid, W=0/NaN/am/thua, err NaN/Infinity/cuc doan, fs 44100/96000/0/NaN/22050/Infinity, n=0/1/2/3/5/9/240/241, freqs NaN/Infinity, nBands 2/3, 30 fuzz, determinism); toc do paired-median xen ke 15 vong tren toan aeSolveSingle: lan 1 cold10-smooth 1,0771x (9/15), cold10-jag 1,0719x (10/15), cold20-smooth 1,0750x (11/15); lan 2 1,0697x (12/15), 1,0393x (13/15), 1,0640x (10/15) - cai thien on dinh moi workload ca 2 lan. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
     var s=0;
     /* V-P2b (SPEC plain-opt §2.3) — skip cặp điểm W=0 trong objectiveS: khi cả 2 trọng số đúng 0 thì mỗi số hạng đóng góp đúng +0 (0×e², e hữu hạn, e² hữu hạn) nên bỏ qua giữ s giống từng bit (s+=+0 là đồng nhất kể cả s=-0/NaN/±Inf). Guard bắt buộc vì bẫy 0×NaN=NaN: chỉ skip khi (a) W đúng 0 cả 2 điểm, (b) errDb/nmBase hữu hạn và |.|<1e150 cả 2 điểm — khi đó |e|<2e150+|cv|, e²<~4e300 hữu hạn, (c) tỉ số log _r=_num/_den hữu hạn và >0 cả 2 điểm — khi đó cv=log(_r)×4,34 hữu hạn (|cv|≤~3234; _r≤0/±Inf xảy ra khi trial là notch/lowpass có zero đúng trên điểm lưới — Roon trial chạy qua objectiveS nên phải kiểm tra, không giả định). Không đủ 1 điều kiện → tính đủ như cũ. Hoist _num/_den/_r giữ nguyên từng phép toán theo đúng thứ tự nên đường không-skip bit-identical. */
-    for (var k2=0;k2+2<n;k2+=4){
-      var k2b = k2+2;
-      var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
-      var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
-      var nr2 = b0 + b1*C1[k2b] + b2*C2[k2b], ni2 = b1*S1[k2b] + b2*S2[k2b];
-      var dr2 = 1 + a1*C1[k2b] + a2*C2[k2b], di2 = a1*S1[k2b] + a2*S2[k2b];
-      var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
-      var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
-      if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
-      var cv = Math.log(_r)*4.342944819032518;
-      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
-      var cv2 = Math.log(_r2)*4.342944819032518;
-      var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
-    }
-    for (var k2r=k2;k2r<n;k2r+=2){
-      var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
-      var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
-      var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
-      if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
-      var cvr = Math.log(_rr)*4.342944819032518;
-      var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+    var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
+    if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
+      for (var k2=0;k2+2<n;k2+=4){
+        var k2b = k2+2;
+        var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
+        var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
+        var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var _c1b=C1[k2b], _tbb=b1+_2b2*_c1b, _tab=a1+_2a2*_c1b;
+        var nr2 = _b0m2 + _c1b*_tbb, ni2 = S1[k2b]*_tbb;
+        var dr2 = _1ma2 + _c1b*_tab, di2 = S1[k2b]*_tab;
+        var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
+        var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
+        if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
+        var cv = Math.log(_r)*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cv2 = Math.log(_r2)*4.342944819032518;
+        var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
+      }
+      for (var k2r=k2;k2r<n;k2r+=2){
+        var _c1r=C1[k2r], _tbr=b1+_2b2*_c1r, _tar=a1+_2a2*_c1r;
+        var nrr = _b0m2 + _c1r*_tbr, nir = S1[k2r]*_tbr;
+        var drr = _1ma2 + _c1r*_tar, dir2 = S1[k2r]*_tar;
+        var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
+        if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
+        var cvr = Math.log(_rr)*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+      }
+    } else {
+      for (var k2=0;k2+2<n;k2+=4){
+        var k2b = k2+2;
+        var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
+        var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var nr2 = b0 + b1*C1[k2b] + b2*C2[k2b], ni2 = b1*S1[k2b] + b2*S2[k2b];
+        var dr2 = 1 + a1*C1[k2b] + a2*C2[k2b], di2 = a1*S1[k2b] + a2*S2[k2b];
+        var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
+        var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
+        if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
+        var cv = Math.log(_r)*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cv2 = Math.log(_r2)*4.342944819032518;
+        var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
+      }
+      for (var k2r=k2;k2r<n;k2r+=2){
+        var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
+        var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
+        var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
+        if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
+        var cvr = Math.log(_rr)*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+      }
     }
     var reg=0;
     for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
@@ -1675,27 +1705,56 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
     /* (vong tu dong 00:24, huong A - AP DUNG, va code): unroll x2 vong diem cua objectiveS trong aeSolveSingle - moi lan lap xu ly 2 diem chan lien tiep (k2 va k2+2) voi dung thu tu cong s (s+=diem k2 roi s+=diem k2+2, dung toan hang/bieu thuc nhu ban goc), phan du (chi so chan cuoi khi n le) xu ly bang vong rieng cung thu tu; moi so double cua s GIONG TUNG BIT theo cau truc ke ca NaN/Infinity/-0/mang thua; chi giam chi phi dieu khien vong (tang chi so/so sanh/nhanh) tren duong nong cua NM. Khong tham chieu bien ngoai moi (chi b0..a2/C1/S1/C2/S2/nmBase/errDb/W/n da co trong AE_WORKER_SRC) nen parity Worker giu nguyen. Lab Node tren ham that trich verbatim (extract2.py + harness.js + bench.js trong hidden_files/run_20261128_0024_A/lab/, 2 lan bench doc lap): parity 203/203 ca GIONG TUNG BIT (Object.is sau tren bands/total/fixedPoint; gom 10/20 band lanh/am, contBands, anchor/stepScale, null-mid, W=0/NaN/am/thua, err NaN/Infinity/cuc doan, fs 44100/96000/0/NaN/22050/Infinity, n=0/1/2/3/5/9/240/241, freqs NaN/Infinity, nBands 2/3, 30 fuzz, determinism); toc do paired-median xen ke 15 vong tren toan aeSolveSingle: lan 1 cold10-smooth 1,0771x (9/15), cold10-jag 1,0719x (10/15), cold20-smooth 1,0750x (11/15); lan 2 1,0697x (12/15), 1,0393x (13/15), 1,0640x (10/15) - cai thien on dinh moi workload ca 2 lan. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
     var s=0;
     /* V-P2b (SPEC plain-opt §2.3) — skip cặp điểm W=0 trong objectiveS: khi cả 2 trọng số đúng 0 thì mỗi số hạng đóng góp đúng +0 (0×e², e hữu hạn, e² hữu hạn) nên bỏ qua giữ s giống từng bit (s+=+0 là đồng nhất kể cả s=-0/NaN/±Inf). Guard bắt buộc vì bẫy 0×NaN=NaN: chỉ skip khi (a) W đúng 0 cả 2 điểm, (b) errDb/nmBase hữu hạn và |.|<1e150 cả 2 điểm — khi đó |e|<2e150+|cv|, e²<~4e300 hữu hạn, (c) tỉ số log _r=_num/_den hữu hạn và >0 cả 2 điểm — khi đó cv=log(_r)×4,34 hữu hạn (|cv|≤~3234; _r≤0/±Inf xảy ra khi trial là notch/lowpass có zero đúng trên điểm lưới — Roon trial chạy qua objectiveS nên phải kiểm tra, không giả định). Không đủ 1 điều kiện → tính đủ như cũ. Hoist _num/_den/_r giữ nguyên từng phép toán theo đúng thứ tự nên đường không-skip bit-identical. */
-    for (var k2=0;k2+2<n;k2+=4){
-      var k2b = k2+2;
-      var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
-      var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
-      var nr2 = b0 + b1*C1[k2b] + b2*C2[k2b], ni2 = b1*S1[k2b] + b2*S2[k2b];
-      var dr2 = 1 + a1*C1[k2b] + a2*C2[k2b], di2 = a1*S1[k2b] + a2*S2[k2b];
-      var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
-      var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
-      if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
-      var cv = Math.log(_r)*4.342944819032518;
-      var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
-      var cv2 = Math.log(_r2)*4.342944819032518;
-      var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
-    }
-    for (var k2r=k2;k2r<n;k2r+=2){
-      var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
-      var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
-      var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
-      if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
-      var cvr = Math.log(_rr)*4.342944819032518;
-      var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+    var _b0m2=b0-b2, _2b2=2*b2, _1ma2=1-a2, _2a2=2*a2;
+    if (isFinite(b0+b1+b2+a1+a2) && isFinite(_b0m2+_2b2+_1ma2+_2a2)){
+      for (var k2=0;k2+2<n;k2+=4){
+        var k2b = k2+2;
+        var _c1=C1[k2], _tb=b1+_2b2*_c1, _ta=a1+_2a2*_c1;
+        var nr = _b0m2 + _c1*_tb, ni = S1[k2]*_tb;
+        var dr = _1ma2 + _c1*_ta, di = S1[k2]*_ta;
+        var _c1b=C1[k2b], _tbb=b1+_2b2*_c1b, _tab=a1+_2a2*_c1b;
+        var nr2 = _b0m2 + _c1b*_tbb, ni2 = S1[k2b]*_tbb;
+        var dr2 = _1ma2 + _c1b*_tab, di2 = S1[k2b]*_tab;
+        var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
+        var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
+        if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
+        var cv = Math.log(_r)*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cv2 = Math.log(_r2)*4.342944819032518;
+        var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
+      }
+      for (var k2r=k2;k2r<n;k2r+=2){
+        var _c1r=C1[k2r], _tbr=b1+_2b2*_c1r, _tar=a1+_2a2*_c1r;
+        var nrr = _b0m2 + _c1r*_tbr, nir = S1[k2r]*_tbr;
+        var drr = _1ma2 + _c1r*_tar, dir2 = S1[k2r]*_tar;
+        var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
+        if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
+        var cvr = Math.log(_rr)*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+      }
+    } else {
+      for (var k2=0;k2+2<n;k2+=4){
+        var k2b = k2+2;
+        var nr = b0 + b1*C1[k2] + b2*C2[k2], ni = b1*S1[k2] + b2*S2[k2];
+        var dr = 1 + a1*C1[k2] + a2*C2[k2], di = a1*S1[k2] + a2*S2[k2];
+        var nr2 = b0 + b1*C1[k2b] + b2*C2[k2b], ni2 = b1*S1[k2b] + b2*S2[k2b];
+        var dr2 = 1 + a1*C1[k2b] + a2*C2[k2b], di2 = a1*S1[k2b] + a2*S2[k2b];
+        var _num = nr*nr+ni*ni, _den = Math.max(1e-30, dr*dr+di*di), _r = _num/_den;
+        var _num2 = nr2*nr2+ni2*ni2, _den2 = Math.max(1e-30, dr2*dr2+di2*di2), _r2 = _num2/_den2;
+        if (W[k2]===0 && W[k2b]===0 && _r>0 && _r2>0 && Number.isFinite(_r) && Number.isFinite(_r2) && Number.isFinite(errDb[k2]) && Number.isFinite(errDb[k2b]) && Number.isFinite(nmBase[k2]) && Number.isFinite(nmBase[k2b]) && Math.abs(errDb[k2])<1e150 && Math.abs(errDb[k2b])<1e150 && Math.abs(nmBase[k2])<1e150 && Math.abs(nmBase[k2b])<1e150) continue;
+        var cv = Math.log(_r)*4.342944819032518;
+        var e = errDb[k2]-(nmBase[k2]+cv); s += W[k2]*e*e;
+        var cv2 = Math.log(_r2)*4.342944819032518;
+        var e2 = errDb[k2b]-(nmBase[k2b]+cv2); s += W[k2b]*e2*e2;
+      }
+      for (var k2r=k2;k2r<n;k2r+=2){
+        var nrr = b0 + b1*C1[k2r] + b2*C2[k2r], nir = b1*S1[k2r] + b2*S2[k2r];
+        var drr = 1 + a1*C1[k2r] + a2*C2[k2r], dir2 = a1*S1[k2r] + a2*S2[k2r];
+        var _numr = nrr*nrr+nir*nir, _denr = Math.max(1e-30, drr*drr+dir2*dir2), _rr = _numr/_denr;
+        if (W[k2r]===0 && _rr>0 && Number.isFinite(_rr) && Number.isFinite(errDb[k2r]) && Number.isFinite(nmBase[k2r]) && Math.abs(errDb[k2r])<1e150 && Math.abs(nmBase[k2r])<1e150) continue;
+        var cvr = Math.log(_rr)*4.342944819032518;
+        var er = errDb[k2r]-(nmBase[k2r]+cvr); s += W[k2r]*er*er;
+      }
     }
     var reg=0;
     for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
