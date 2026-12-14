@@ -1,3 +1,4 @@
+/* (vong tu dong 02:15 2026-12-15, nhom B - AP DUNG v452): qaThdN + qaThdNFit cache cos/sin vong LSQ 1 vao Float64Array, vong du dung lai thay tinh lai Math.cos/sin(w*i) - cung double luu tru nen thdnDb/residDbfs bit-identical. Lab flat single-realm x2 process (hidden_files/run_20261215_0215_B/lab/lab2.js): parity 30/30 (fs 8k-192k, N 24000/96000, a0 0/4224/32768 + rong/nguoc/NaN/Inf/w NaN); bench ABBA 15 vong toan ham median N=96000/a0=32768 1,488x/1,347x thang 14-15/15, N=24000/a0=4224 1,603x/1,704x thang 14/15. Ung vien bac cung luot: wasmTrig/wasmTrigF64 pow->exp (trig64 0,844-0,868x) va buildFirTaps Math.max->ternary giu NaN (0,781-0,815x). aeV3 khong doi theo cau truc (QA THD+N ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 01:46 2026-12-15, nhóm B — ÁP DỤNG v448): 2 vòng lưới QA js/08-qa.js pow->exp: qaSegPeak 15*Math.pow(21000/15,k/47) -> 15*Math.exp(k*0.15413250033198617) (ln1400/47) và qaRunSuite chế độ 20 band 20*Math.pow(1000,k2/960) -> 20*Math.exp(k2*0.0071955784156063924) (ln1000/960). Lab flat single-realm x2 process (hidden_files/run_20261215_0144_B/lab/lab3.js): parity 801.031 ca (165.316 giống từng bit, lệch tương đối tối đa 3,04e-14 ở fuzz k rộng, trong miền sản xuất k 0..47/0..960 lệch tối đa 1,24e-15, 330/1009 giống từng bit, 0 mismatch phi hữu hạn); bench ABBA 15 vòng segment dựng 2 lưới 48+961 điểm median 1,491x/1,489x thắng 15/15 cả hai. Ứng viên bác cùng lượt: specBandDb/specBandRanges hằng pow(2,±1/48) (V8 fold sẵn, 0,989x/1,006x) và specYForFreq log/log1000->nhân hằng (1,040x/1,036x nhưng không caller thật). aeV3 không đổi theo cấu trúc (QA suite ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 01:06 2026-12-15, nhóm B — ÁP DỤNG v440): 14 biểu thức chỉ số QA trong js/08-qa.js 10*Math.log10(x) -> 4.342944819032518*Math.log(x) (10/ln10, 11 điểm) và 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, 3 điểm: outPeakDb/minGrDb/tpDb); kẹp max(1e-300/1e-12/1e-9,·) giữ nguyên. Lab flat single-realm x2 process (hidden_files/run_20261215_0106_B/lab/lab.js): parity 824.040 ca (311.203 giống từng bit, lệch tối đa 1,82e-12 dB ở cực trị 1e308, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/null/undefined/chuỗi + fuzz 400.000); bench ABBA 15 vòng segment lưới 481 (10log+20log) median 1,503x/1,508x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (chỉ số QA ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 00:01 2026-12-15, nhóm B — ÁP DỤNG v420): qaFirTapsFor re[k]=Math.pow(10,db/20) -> Math.exp(db*0.11512925464970229) (ln10/20). Lab flat single-realm x2 process (hidden_files/run_20261215_0001_B/lab/lab3.js): parity 402.072 ca (105.005 giống từng bit, lệch tương đối tối đa 5,92e-15, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal + fuzz 400.000); bench ABBA 15 vòng vòng 2049 điểm median 1,655x/1,627x thắng 15/15 cả hai. Ứng viên bác cùng lượt: makeSweepBuffer gộp pow/exp (js/01-engine.js) median 1,002x/1,024-1,043x, sin chiếm ưu thế + V8 CSE. aeV3 không đổi theo cấu trúc (qaFirTapsFor ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -495,8 +496,9 @@ function qaThdN(levelDb, fs){
   var y = out[0], a0 = 32768;
   /* Bình phương tối thiểu: khớp y ≈ A·cos(wn) + B·sin(wn) + C trên cửa sổ đo */
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0;
+  var _m = N - a0, _ca = _m > 0 ? new Float64Array(_m) : null, _sa = _m > 0 ? new Float64Array(_m) : null; /* vong tu dong 02:15 nhom B: cache cos/sin vong LSQ 1, dung lai vong du - cung double nen bit-identical */
   for (i = a0; i < N; i++){
-    var c = Math.cos(w*i), s = Math.sin(w*i);
+    var c = Math.cos(w*i), s = Math.sin(w*i); _ca[i - a0] = c; _sa[i - a0] = s;
     Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s;
     Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++;
   }
@@ -510,7 +512,7 @@ function qaThdN(levelDb, fs){
   for (k = 2; k >= 0; k--){ var sm = v[k]; for (j = k + 1; j < 3; j++) sm -= M[k][j]*sol[j]; sol[k] = sm/M[k][k]; }
   var resP = 0;
   for (i = a0; i < N; i++){
-    var fit = sol[0]*Math.cos(w*i) + sol[1]*Math.sin(w*i) + sol[2];
+    var fit = sol[0]*_ca[i - a0] + sol[1]*_sa[i - a0] + sol[2];
     var r = y[i] - fit; resP += r*r;
   }
   resP /= cnt;
@@ -608,7 +610,8 @@ function qaQ32(v){ return new Float32Array([v])[0]; }
    thức với qaThdN, tách ra để cả đường worklet và đường gương dùng chung. */
 function qaThdNFit(y, w, a0, N){
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0, i;
-  for (i = a0; i < N; i++){ var c = Math.cos(w*i), s = Math.sin(w*i); Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; }
+  var _m = N - a0, _ca = _m > 0 ? new Float64Array(_m) : null, _sa = _m > 0 ? new Float64Array(_m) : null; /* vong tu dong 02:15 nhom B: cache cos/sin vong LSQ 1, dung lai vong du - cung double nen bit-identical */
+  for (i = a0; i < N; i++){ var c = Math.cos(w*i), s = Math.sin(w*i); _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; }
   var M = [[Scc, Scs, Sc], [Scs, Sss, Ss], [Sc, Ss, cnt]], v = [Syc, Sys, Sy], k, j, p;
   for (k = 0; k < 3; k++){
     p = k; for (j = k + 1; j < 3; j++) if (Math.abs(M[j][k]) > Math.abs(M[p][k])) p = j;
@@ -618,7 +621,7 @@ function qaThdNFit(y, w, a0, N){
   var sol = [0, 0, 0];
   for (k = 2; k >= 0; k--){ var sm = v[k]; for (j = k + 1; j < 3; j++) sm -= M[k][j]*sol[j]; sol[k] = sm/M[k][k]; }
   var resP = 0;
-  for (i = a0; i < N; i++){ var fit = sol[0]*Math.cos(w*i) + sol[1]*Math.sin(w*i) + sol[2]; var r = y[i] - fit; resP += r*r; }
+  for (i = a0; i < N; i++){ var fit = sol[0]*_ca[i - a0] + sol[1]*_sa[i - a0] + sol[2]; var r = y[i] - fit; resP += r*r; }
   resP /= cnt;
   var fundP = (sol[0]*sol[0] + sol[1]*sol[1])/2;
   return { thdnDb: 4.342944819032518*Math.log(Math.max(resP, 1e-300)/fundP), residDbfs: 4.342944819032518*Math.log(Math.max(resP, 1e-300)) };
