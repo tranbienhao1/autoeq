@@ -1,3 +1,4 @@
+/* vong tu dong 19:54 2026-12-14 nhom A (v382): _A=Math.pow(10,_tg/40)->Math.exp(_tg*ln10/40) ca 4 diem objective/objectiveS aeSolveSingle+aeSolveSingleB2 - lab flat single-realm: parity 600001 ca gain -30..30 lech tuong doi toi da 7,05e-16, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA median nhanh 1,19-1,32x x2 process; ung vien bac cung luot: bell aeTargetCurve pow(u,2)->u*u ~1,0x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-14 nhom A (v378): toBand (ca 2 ban aeSolveSingle/aeSolveSingleB2) Math.pow(2,x)->Math.exp(x*ln2) cho freq va q - lab flat single-realm: parity 200.000 ca lech tuong doi toi da 1,29e-15, bien NaN/+-Inf/-0/subnormal giong het, bench ABBA 15 vong x3 process median 1,357/1,380/1,376x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 16:28 nhom A 2026-12-14 - AP DUNG v359: hoist he so _cb/_cp/_ct va luong giac _rC1/_rS1/_rC2/_rS2 ra bien cuc bo trong 6 vong RLS aeSolveSingle+B2 (zero/else/tot), bieu thuc giu nguyen tung toan hang nen giong tung bit; lab vong co lap parity 143663/143663, nhanh median 1,219-1,241x n240/481 ca 2 process thang 29-30/31. aeV3 khong doi theo cau truc.) */
 /* (vòng tự động 15:35 nhóm A, 2026-12-14): rút gọn đại số nr/ni/dr/di trong 2 vòng objectiveS (aeSolveSingle + aeSolveSingleB2) — nr=(b0-b2)+c1*(b1+2b2*c1), ni=s1*(b1+2b2*c1), tương tự mẫu, nối tiếp v331 (objective); guard hệ số không hữu hạn rơi về vòng gốc nguyên vẹn, điều kiện skip W=0 giữ nguyên. Lab flat single-realm 2 process: fuzz 12.800 cấu hình lệch s tối đa 9,73e-8, biên fallback 6/6 giống từng bit; bench ABBA median 1,14-1,22x (n=241/481, W thường/có 0). --- */
@@ -854,7 +855,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
@@ -1082,7 +1083,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
@@ -1556,7 +1557,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
@@ -1784,7 +1785,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
           var _alpha = _sw0/(2*_tq);
-          var _A = Math.pow(10, _tg/40);
+          var _A = Math.exp(_tg*0.05756462732485115);
           var _b0, _b1, _b2, _a0, _a1, _a2;
           if (_tt === "peaking") {
             _b0=1+_alpha*_A; _b1=-2*_cw0; _b2=1-_alpha*_A; _a0=1+_alpha/_A; _a1=-2*_cw0; _a2=1-_alpha/_A;
