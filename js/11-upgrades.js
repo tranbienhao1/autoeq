@@ -1,3 +1,4 @@
+/* vong tu dong 04:58 nhom A (2026-12-15) - AP DUNG v475: rut gon dai so + scalar unroll 5 section vong fallback h13RmsOnPts (js/11-upgrades.js, nhanh khong _sAcc: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; tien tinh scalar 5 section mot lan khi khong co section-cache, bo nap thuoc tinh object cc[j] va doc cw2/sw2 moi section-diem; tong |he so| >1e4/section (gom NaN/Inf/undefined) roi ve vong goc nguyen ven. cc luon dung 5 section theo cau dung phia tren. Lab flat single-realm x2 process, rbjCoeffs that: parity 79.300 diem (400 bo 5 section lowshelf/3 peaking/highshelf, fs 44,1-192k, n 22/49/241/481) lech toi da 2,66e-9 dB, 0 mismatch phi huu han; bien cuc doan fallback 7.350/7.350 giong tung bit; bench ABBA 15 vong doan fallback median n22 3,001x/2,953x, n241 3,114x/3,094x, n481 3,099x/3,171x thang 15/15 ca hai. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
 /* vong tu dong 04:33 nhom A (2026-12-15) - AP DUNG v471: rut gon dai so nr/ni/dr/di vong section-cache h13RmsOnPts (js/11-upgrades.js, dang v323/v339: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; bo doc cw2/sw2 va 4 phep nhan moi section-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven) - lab flat single-realm x2 process, rbjCoeffs that: parity 288.600 diem (600 cau hinh peaking/lowshelf/highshelf, fs 44,1-192k, luoi 481) lech toi da 2,17e-8 dB, 0 mismatch phi huu han; bien coeff NaN/Inf/1e308/-0/subnormal + trig NaN/Inf giong tung bit 2.886/2.886; bench ABBA 15 vong doan 5 section median n241 1,037x/1,054x, n481 1,049x/1,062x thang 10-12/15 ca hai. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
 /* vong tu dong 03:46 nhom C (2026-12-15) - AP DUNG v465: upBiquadPhaseRad + upDecrampedPeakingCoeffs c2/s2 Math.cos(2w)/Math.sin(2w) -> 2cw*cw-1 / 2sw*cw (goc doi, bo 2 trig/ham), js/11-upgrades.js; lab flat single-realm x2 process: parity tong 650.484 ca 0 mismatch phi huu han, mien thuc te (coeff on dinh) phase 300.000 ca lech toi da 3,55e-15 rad (hieu chinh wrap), mag 300.000 ca lech tuong doi toi da 5,58e-15; bench ABBA 15 vong median phase 1,088x/1,094x thang 13-14/15, doan mag 1,325x/1,367x thang 14/15 ca hai. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:27 nhom C (2026-12-15) - AP DUNG v461: upPersonalKnots adj 3x Math.log(f/180|3000|6000) -> chia se 1 Math.log(f) tru ln180/ln3000/ln6000 (guard f>=1e-6, duoi do fallback cong thuc cu), js/11-upgrades.js; lab flat single-realm x2 process: parity 672.210 ca (578.518 giong tung bit, lech toi da 5,55e-15 dB, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true), bench ABBA 15 vong median grid481 1,773x/1,763x, knots31 1,772x/1,771x thang 15/15 moi muc ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -1802,6 +1803,26 @@ function h13RmsOnPts(p, pts){
       for (var _sa = 0; _sa < pts.length; _sa++) _sAcc[_sa] += _sv[_sa];
     }
   }
+  /* (vong tu dong 04:58 nhom A 2026-12-15 - AP DUNG v475: tien tinh scalar rut gon 5 section cho vong fallback duoi day, chi khi khong co _sAcc; chi tiet o comment dau file.) */
+  var _fbFin = false;
+  var _fbB10 = 0, _fbA10 = 0, _fbB0m20 = 0, _fb2b20 = 0, _fb1ma20 = 0, _fb2a20 = 0;
+  var _fbB11 = 0, _fbA11 = 0, _fbB0m21 = 0, _fb2b21 = 0, _fb1ma21 = 0, _fb2a21 = 0;
+  var _fbB12 = 0, _fbA12 = 0, _fbB0m22 = 0, _fb2b22 = 0, _fb1ma22 = 0, _fb2a22 = 0;
+  var _fbB13 = 0, _fbA13 = 0, _fbB0m23 = 0, _fb2b23 = 0, _fb1ma23 = 0, _fb2a23 = 0;
+  var _fbB14 = 0, _fbA14 = 0, _fbB0m24 = 0, _fb2b24 = 0, _fb1ma24 = 0, _fb2a24 = 0;
+  if (!_sAcc){
+    var _fc0 = cc[0], _fc1 = cc[1], _fc2 = cc[2], _fc3 = cc[3], _fc4 = cc[4];
+    _fbB10 = _fc0.b1; _fbA10 = _fc0.a1; _fbB0m20 = _fc0.b0 - _fc0.b2; _fb2b20 = 2*_fc0.b2; _fb1ma20 = 1 - _fc0.a2; _fb2a20 = 2*_fc0.a2;
+    _fbB11 = _fc1.b1; _fbA11 = _fc1.a1; _fbB0m21 = _fc1.b0 - _fc1.b2; _fb2b21 = 2*_fc1.b2; _fb1ma21 = 1 - _fc1.a2; _fb2a21 = 2*_fc1.a2;
+    _fbB12 = _fc2.b1; _fbA12 = _fc2.a1; _fbB0m22 = _fc2.b0 - _fc2.b2; _fb2b22 = 2*_fc2.b2; _fb1ma22 = 1 - _fc2.a2; _fb2a22 = 2*_fc2.a2;
+    _fbB13 = _fc3.b1; _fbA13 = _fc3.a1; _fbB0m23 = _fc3.b0 - _fc3.b2; _fb2b23 = 2*_fc3.b2; _fb1ma23 = 1 - _fc3.a2; _fb2a23 = 2*_fc3.a2;
+    _fbB14 = _fc4.b1; _fbA14 = _fc4.a1; _fbB0m24 = _fc4.b0 - _fc4.b2; _fb2b24 = 2*_fc4.b2; _fb1ma24 = 1 - _fc4.a2; _fb2a24 = 2*_fc4.a2;
+    _fbFin = (Math.abs(_fc0.b0) + Math.abs(_fc0.b1) + Math.abs(_fc0.b2) + Math.abs(_fc0.a1) + Math.abs(_fc0.a2) <= 1e4)
+      && (Math.abs(_fc1.b0) + Math.abs(_fc1.b1) + Math.abs(_fc1.b2) + Math.abs(_fc1.a1) + Math.abs(_fc1.a2) <= 1e4)
+      && (Math.abs(_fc2.b0) + Math.abs(_fc2.b1) + Math.abs(_fc2.b2) + Math.abs(_fc2.a1) + Math.abs(_fc2.a2) <= 1e4)
+      && (Math.abs(_fc3.b0) + Math.abs(_fc3.b1) + Math.abs(_fc3.b2) + Math.abs(_fc3.a1) + Math.abs(_fc3.a2) <= 1e4)
+      && (Math.abs(_fc4.b0) + Math.abs(_fc4.b1) + Math.abs(_fc4.b2) + Math.abs(_fc4.a1) + Math.abs(_fc4.a2) <= 1e4);
+  }
   for (var idx = 0; idx < pts.length; idx++){
     if (!(idx in pts)) continue;
     var pt = pts[idx];
@@ -1816,6 +1837,29 @@ function h13RmsOnPts(p, pts){
     }
     var s;
     if (_sAcc){ s = _sAcc[idx]; }
+    else if (_fbFin){
+      s = 0;
+      { var _tb = _fbB10 + _fb2b20*_cw, _ta = _fbA10 + _fb2a20*_cw;
+        var _nr = _fbB0m20 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _fb1ma20 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _fbB11 + _fb2b21*_cw, _ta = _fbA11 + _fb2a21*_cw;
+        var _nr = _fbB0m21 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _fb1ma21 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _fbB12 + _fb2b22*_cw, _ta = _fbA12 + _fb2a22*_cw;
+        var _nr = _fbB0m22 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _fb1ma22 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _fbB13 + _fb2b23*_cw, _ta = _fbA13 + _fb2a23*_cw;
+        var _nr = _fbB0m23 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _fb1ma23 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+      { var _tb = _fbB14 + _fb2b24*_cw, _ta = _fbA14 + _fb2a24*_cw;
+        var _nr = _fbB0m24 + _cw*_tb, _ni = -(_sw*_tb);
+        var _dr = _fb1ma24 + _cw*_ta, _di = -(_sw*_ta);
+        s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
+    }
     else {
       s = 0;
       for (var j = 0; j < cc.length; j++){
