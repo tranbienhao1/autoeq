@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 19:57, nhóm B — ÁP DỤNG v383): fft() tách giai đoạn len=16 (8 twiddle truy hồi gốc, giống từng bit), parity 200.396/200.396, paired median 1,013–1,032x n256–32768. Chi tiết tại fft(). */
 /* (vòng tự động 17:40, nhóm B — ÁP DỤNG v368): wasmDspJsCascade trích hệ số ra Float64Array phẳng (guard typeof number, fallback vòng gốc), parity 148.114/148.114 giống từng bit, bench median 2,37–3,81× thắng 15/15 (2 process). Chi tiết tại wasmDspJsCascade(). */
 /* (vòng tự động 16:36, nhóm B — ÁP DỤNG v360): fft() tách giai đoạn len=2 (w=(1,0), vR=_rb-_ib*0/vI=_rb*0+_ib giống từng bit kể cả -0/NaN/±Inf) + unroll x4 vòng chuẩn hoá IFFT; parity 1.098.800/1.098.800, bench paired median 1,021-1,065x n1024-8192. Chi tiết tại fft(). */
 /* (vòng tự động 10:57, nhóm D — ÁP DỤNG v334): làm phẳng lists bin→band RTA thành flat Int32Array + starts Int32Array(nbins+1) trong specBinBands (giữ lists cho tương thích) + biên lo/hi bỏ đuôi bin rỗng; vòng bin RTA của specDraw đọc flat[starts[j]..starts[j+1]) thay mảng-của-mảng lists[j], thứ tự cộng dồn bin tăng dần/band giữ nguyên nên sums/cnts giống từng bit. Lab Node hàm thật trích verbatim flat single-realm, mock canvas/analyser, 3 cặp process old/new: parity hash fillRect+fillStyle giống hệt 3485c2c3 (90 khung, 5 combo fft/fs × 6 fixture gồm NaN/±Inf/-200/+50, 21.600 rect, 1.325 cặp bin-band); bench khung RTA fixture nhạc median 15 vòng ×10.000 khung: old 0,02936/0,02913/0,02909 → new 0,02851/0,02838/0,02847 ms/khung (1,030/1,026/1,022×). Giới hạn: mock canvas no-op, lợi ích thực nhỏ hơn vì lệnh canvas thật chiếm phần lớn khung. aeV3 không đổi theo cấu trúc. */
@@ -873,7 +874,41 @@ function fft(re, im, invert){
       uR=re[_a8]; uI=im[_a8]; _rb8=re[_b8]; _ib8=im[_b8];
       vR=_rb8*_w3R-_ib8*_w3I; vI=_rb8*_w3I+_ib8*_w3R;
       re[_a8]=uR+vR; im[_a8]=uI+vI; re[_b8]=uR-vR; im[_b8]=uI-vI; } }
-  for(len=16; len<=n; len<<=1){
+  /* (vòng tự động 19:57, nhóm B — ÁP DỤNG v383): tách riêng giai đoạn len=16 của fft() như len=2/4/8 (v360/v375/v379) — 8 twiddle k=0..7 tính một lần bằng đúng biểu thức truy hồi gốc (w1 từ (1,0), wk từ w(k-1)) nên vR/vI giống từng bit kể cả -0/NaN/±Inf và n không lũy thừa 2; bỏ vòng k/cập nhật twiddle của giai đoạn này, vòng tổng quát bắt đầu len=32. Lab flat single-realm hàm thật verbatim: parity 200.396/200.396 Object.is (n 0..8192 gồm không lũy thừa 2, cực đoan, mảng thường + Float64Array, fwd+inv); bench paired-chunk xen kẽ 200 cặp ×3 process median n256 1,018x, n1024 1,025–1,032x, n4096 1,024–1,029x, n8192 1,023x, n32768 1,013x (thắng 121–170/200, gồm cả copy mảng). aeV3 không đổi theo cấu trúc (fft ngoài đường aeSolve ≤10 band). */
+  if(n>=16){ var _ang16=2*Math.PI/16*(invert?1:-1), _wl16R=Math.cos(_ang16), _wl16I=Math.sin(_ang16);
+    var _x1R=1*_wl16R-0*_wl16I, _x1I=1*_wl16I+0*_wl16R;
+    var _x2R=_x1R*_wl16R-_x1I*_wl16I, _x2I=_x1R*_wl16I+_x1I*_wl16R;
+    var _x3R=_x2R*_wl16R-_x2I*_wl16I, _x3I=_x2R*_wl16I+_x2I*_wl16R;
+    var _x4R=_x3R*_wl16R-_x3I*_wl16I, _x4I=_x3R*_wl16I+_x3I*_wl16R;
+    var _x5R=_x4R*_wl16R-_x4I*_wl16I, _x5I=_x4R*_wl16I+_x4I*_wl16R;
+    var _x6R=_x5R*_wl16R-_x5I*_wl16I, _x6I=_x5R*_wl16I+_x5I*_wl16R;
+    var _x7R=_x6R*_wl16R-_x6I*_wl16I, _x7I=_x6R*_wl16I+_x6I*_wl16R;
+    for(i=0;i<n;i+=16){ var _a16=i, _b16=i+8, _rb16, _ib16;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16-_ib16*0; vI=_rb16*0+_ib16;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x1R-_ib16*_x1I; vI=_rb16*_x1I+_ib16*_x1R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x2R-_ib16*_x2I; vI=_rb16*_x2I+_ib16*_x2R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x3R-_ib16*_x3I; vI=_rb16*_x3I+_ib16*_x3R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x4R-_ib16*_x4I; vI=_rb16*_x4I+_ib16*_x4R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x5R-_ib16*_x5I; vI=_rb16*_x5I+_ib16*_x5R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x6R-_ib16*_x6I; vI=_rb16*_x6I+_ib16*_x6R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; _a16++; _b16++;
+      uR=re[_a16]; uI=im[_a16]; _rb16=re[_b16]; _ib16=im[_b16];
+      vR=_rb16*_x7R-_ib16*_x7I; vI=_rb16*_x7I+_ib16*_x7R;
+      re[_a16]=uR+vR; im[_a16]=uI+vI; re[_b16]=uR-vR; im[_b16]=uI-vI; } }
+  for(len=32; len<=n; len<<=1){
     ang = 2*Math.PI/len*(invert?1:-1);
     wlenR=Math.cos(ang); wlenI=Math.sin(ang);
     /* (vòng tự động 16:54, hướng B — ÁP DỤNG, vá code): vòng bướm fft() — hoist halfLen=len/2 ra khỏi vòng k, chỉ số a tăng dần thay cho i+k (cùng dãy chỉ số nguyên chính xác), và đọc re[b]/im[b] MỘT lần vào _rb/_ib thay vì 2 lần mỗi điểm; cùng toán hạng/thứ tự phép tính nên GIỐNG TỪNG BIT theo cấu trúc. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_1654_B/, 2 lần bench độc lập): parity 343/343 GIỐNG TỪNG BIT; bench paired-median 15 vòng: n4096 inv mag 1,1005x/1,1050x thắng 13-15/15, n4096 inv rand 1,1271x/1,1118x thắng 15/15, n8192 inv 1,1386x/1,0874x thắng 13-15/15 — cải thiện ổn định mọi workload. Không chạm solver/WASM/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
