@@ -1,3 +1,4 @@
+/* (vòng tự động 08:59 nhóm D (2026-12-14) — ÁP DỤNG v314: dbNormStr đường ASCII một lượt (hạ A-Z + gộp [^a-z0-9]+ + trim) thay chuỗi toLowerCase+normalize NFD+3 regex, ký tự >= 128 rơi về đúng chuỗi cũ; parity 85.053/85.053 giống từng bit x2, ABBA 5.020 tên thật 1,536-1,590x, truy vấn 1,802-1,812x. Chi tiết trong hàm. aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 08:01 nhóm D (2026-12-14) — ÁP DỤNG v307: dbMakeKnots hoist _n=DB_GRID.length một lần thay tra ở cấp phát + mỗi vòng 121 điểm (5.000 mục lúc nạp kho + mỗi mục import); biểu thức [rg[i],vals[i]] giữ nguyên. Lab hàm thật flat single-realm, process riêng old/new luân phiên 5 cặp, median 9 vòng ×200.000 lần gọi: old 129,90–185,19 ms (median 144,67) → new 127,99–129,12 ms (median 128,17), ~1,13× theo median, acc khớp tuyệt đối; parity 516/516 giống từng bit (fuzz 500 + biên/thưa/NaN/-0/non-array/getter ném lỗi/preset rg lệch độ dài). Ứng viên cùng lượt đã bác: hoist vals.length dbValidateVals ~1,00×, tiền cấp phát dbBandCoeffs chậm hơn (88–93→96–97 ms). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:35 nhóm D (2026-12-14) — ÁP DỤNG v303: dbScoreBase bỏ String(name||"") khi name đã là chuỗi khác rỗng (khóa cache _nk giống từng bit: chuỗi khác rỗng giữ nguyên, còn lại đi đúng biểu thức cũ) + hoist _qt=_qe.qtoks/_nt=_ce.toks thành biến cục bộ trước vòng token (pha 1 dbRenderResults gọi dbScoreBase cho ~5.000 tên mỗi lần gõ tìm kiếm); thứ tự cộng điểm +30/+18/+8 và mọi biểu thức giữ nguyên. Lab hàm thật flat single-realm: parity 180532/180532 giống từng bit ×3 process (5.000 tên thật × 16 truy vấn lạnh/ấm + biên non-string/BigInt/toString ném lỗi + fuzz 20.000), ABBA paired-median 15 vòng min-of-5 quét 5.000 tên: W1 1,011–1,018×, W2 1,006–1,012×, W3 1,009–1,016×, W4 1,008–1,012×, thắng 9–15/15. Biến thể tokStr indexOf đệm đã bác trong lab (0,78–0,86×). aeV3 không đổi theo cấu trúc.) */
 /* (vòng tự động 07:08 nhóm D (2026-12-14) — ÁP DỤNG v300: dbLevCap8/dbLevCapN gộp 3 kẹp INF từng nhánh thành 1 kẹp sau min (mọi ô prev/cur đã ghi đều <= INF nên del/ins/sub <= INF+1, min rồi kẹp cho đúng giá trị cũ) + hoist _ai=a[i-1] khỏi vòng j; nhanh 1,086–1,168× ABBA paired-median 15 vòng ×3 process thắng 12–15/15, parity 1994330/1994330 giống từng bit. Biến thể gộp quét _allInf vào min hàng đã bác trong lab: chậm 0,86–0,99×.) */
@@ -36,7 +37,17 @@ function dlBlob(name, blob){
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 function dbNormStr(s){
-  return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
+  /* (vòng tự động 08:59 nhóm D (2026-12-14) — ÁP DỤNG v314: đường ASCII một lượt thay chuỗi toLowerCase+normalize NFD+3 regex — với chuỗi toàn ASCII, NFD/bỏ dấu/đ là identity nên kết quả chỉ còn hạ chữ A-Z, gộp [^a-z0-9]+ thành một khoảng trắng và trim, đúng biểu thức cũ từng ký tự; gặp ký tự >= 128 rơi về đúng chuỗi regex cũ trên cùng _str đã String() nên giống từng bit. Lab hàm thật flat single-realm: parity 85.053/85.053 giống từng bit x2 process (5.020 tên thật + biên unicode/đ/İ/ligature/fullwidth/tổ hợp + non-string/BigInt/Symbol/toString ném lỗi + fuzz 80.000), ABBA paired-median 15 vòng: 5.020 tên thật 1,536-1,590x (14-15/15), ASCII 1,590-1,611x, truy vấn ngắn 1,802-1,812x; 15 tên phi-ASCII 0,884-0,895x (0,3% kho, fallback regex). Biến thể quét regex phi-ASCII trước đã bác (truy vấn 1,616x, phi-ASCII vẫn 0,921x); dbEncodeV join/unroll-2/unroll-4 đã bác cùng lượt (chậm hơn gốc). aeV3 không đổi theo cấu trúc.) */
+  var _str = String(s || ""), _out = "", _lastSpace = true;
+  for (var _i = 0; _i < _str.length; _i++){
+    var _c = _str.charCodeAt(_i);
+    if (_c >= 128) return _str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0111/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
+    if (_c >= 65 && _c <= 90) _c += 32;
+    if ((_c >= 97 && _c <= 122) || (_c >= 48 && _c <= 57)){ _out += String.fromCharCode(_c); _lastSpace = false; }
+    else if (!_lastSpace){ _out += " "; _lastSpace = true; }
+  }
+  if (_lastSpace && _out.length) _out = _out.slice(0, -1);
+  return _out;
 }
 function expSlug(s){ var r = dbNormStr(s).replace(/ /g, "-").slice(0, 42); return r || "web-autoeq-preset"; }
 function dbBandDb(bandList, f, fs){
