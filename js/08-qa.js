@@ -1,3 +1,4 @@
+/* (vòng tự động 03:44 2026-12-15, nhóm B — ÁP DỤNG v464): 6 điểm biến Math.pow(10,db/20) còn lại trong js/08-qa.js (qaChain pre, qaThdN/qaThdNWorklet/qaThdNMirror amp, qaNullIirWithLimiter preampLin/invGain) -> Math.exp(db*0.11512925464970229) (ln10/20); hằng số pow(10,-20/20) v.v. giữ nguyên (V8 fold). Lab flat single-realm x2 process (hidden_files/run_20261215_0341_B/lab/lab.js): parity 500.075 ca (123.836 giống từng bit, lệch tương đối tối đa 6,02e-14 ở miền cực đoan ±4000 dB, lệch tối đa 5,23e-13 dB, 0 mismatch phi hữu hạn gồm 0/-0/NaN/±Inf/1e308/subnormal/null/undefined/chuỗi/true/mảng, ngữ nghĩa (o.preampDb||0) giữ nguyên); bench ABBA 15 vòng segment 6 biểu thức lưới 481 median 1,652x/1,652x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (QA suite ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vong tu dong 03:15 2026-12-15, nhom B - AP DUNG v460): qaRunSuite dung ESS sweep 2s (Ns=2*fs mau) exp+sin moi mau -> e=exp(tt/T*K) nhan tang luong _ee*=_se (step exp(K/Ns)), neo lai bang exp goc moi 1024 mau, he so pha _sc hoist. Lab flat single-realm x2 process (hidden_files/run_20261215_0313_B/lab/lab.js): parity 42.701.360 mau (fs 0/0.5/1/8k-384k/le/fuzz 200 fs + NaN/Inf nem dung), 202.525 giong tung bit, lech mau toi da 1,03e-9, RMS lech 2,3e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong dung sweep median fs44100 2,523/2,654x, fs48000 2,507/2,656x, fs96000 2,513/2,702x. aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 02:15 2026-12-15, nhom B - AP DUNG v452): qaThdN + qaThdNFit cache cos/sin vong LSQ 1 vao Float64Array, vong du dung lai thay tinh lai Math.cos/sin(w*i) - cung double luu tru nen thdnDb/residDbfs bit-identical. Lab flat single-realm x2 process (hidden_files/run_20261215_0215_B/lab/lab2.js): parity 30/30 (fs 8k-192k, N 24000/96000, a0 0/4224/32768 + rong/nguoc/NaN/Inf/w NaN); bench ABBA 15 vong toan ham median N=96000/a0=32768 1,488x/1,347x thang 14-15/15, N=24000/a0=4224 1,603x/1,704x thang 14/15. Ung vien bac cung luot: wasmTrig/wasmTrigF64 pow->exp (trig64 0,844-0,868x) va buildFirTaps Math.max->ternary giu NaN (0,781-0,815x). aeV3 khong doi theo cau truc (QA THD+N ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 01:46 2026-12-15, nhóm B — ÁP DỤNG v448): 2 vòng lưới QA js/08-qa.js pow->exp: qaSegPeak 15*Math.pow(21000/15,k/47) -> 15*Math.exp(k*0.15413250033198617) (ln1400/47) và qaRunSuite chế độ 20 band 20*Math.pow(1000,k2/960) -> 20*Math.exp(k2*0.0071955784156063924) (ln1000/960). Lab flat single-realm x2 process (hidden_files/run_20261215_0144_B/lab/lab3.js): parity 801.031 ca (165.316 giống từng bit, lệch tương đối tối đa 3,04e-14 ở fuzz k rộng, trong miền sản xuất k 0..47/0..960 lệch tối đa 1,24e-15, 330/1009 giống từng bit, 0 mismatch phi hữu hạn); bench ABBA 15 vòng segment dựng 2 lưới 48+961 điểm median 1,491x/1,489x thắng 15/15 cả hai. Ứng viên bác cùng lượt: specBandDb/specBandRanges hằng pow(2,±1/48) (V8 fold sẵn, 0,989x/1,006x) và specYForFreq log/log1000->nhân hằng (1,040x/1,036x nhưng không caller thật). aeV3 không đổi theo cấu trúc (QA suite ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -442,7 +443,7 @@ function qaLimiter(xL, xR){
 }
 /* Chuỗi đầy đủ: pre-amp → cascade EQ(+psycho) → crossfeed → limiter (đúng thứ tự worklet) */
 function qaChain(xL, xR, fs, o){
-  var pre = Math.pow(10, (o.preampDb || 0)/20), N = xL.length, i;
+  var pre = Math.exp((o.preampDb || 0)*0.11512925464970229), N = xL.length, i;
   var aL = new Float64Array(N), aR = new Float64Array(N);
   for (i = 0; i < N; i++){ aL[i] = xL[i]*pre; aR[i] = xR[i]*pre; }
   var out = qaCascade(aL, aR, qaCoeffsFor(o.bandList, fs, o));
@@ -490,7 +491,7 @@ function qaThdN(levelDb, fs){
      (probe hidden_files/run_20261207_1258_thdn_probe/lab/). Không đổi
      công thức LSQ, không đổi chuỗi qaChain — chỉ đổi cửa sổ đo; số THD+N
      lịch sử đều tốt lên mạnh sau sửa này. */
-  var N = 96000, amp = Math.pow(10, levelDb/20), w = 2*Math.PI*1000/fs, i;
+  var N = 96000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
   for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i);
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
@@ -635,7 +636,7 @@ function qaNullIirWithLimiter(fs){
   var maxPos = 0, i;
   QA_TEST_BANDS.forEach(function(b){ if (b.gain > maxPos) maxPos = b.gain; });
   var preampDb = -(maxPos + 1.0);
-  var preampLin = Math.pow(10, preampDb/20);
+  var preampLin = Math.exp(preampDb*0.11512925464970229);
   var x = qaNoise(16384, 0.15, 135792468);
   var proc = qaWorkletProc(fs);
   proc.port.onmessage({ data: { type: "coeffs", coeffs: qaCoeffsFor(QA_TEST_BANDS, fs, {}) } });
@@ -643,7 +644,7 @@ function qaNullIirWithLimiter(fs){
   qaRunWorklet(proc, new Float64Array(64*128), 64);
   var minGr = 1;
   var y = qaRunWorklet(proc, x, 128, function(pr){ if (pr.gr < minGr) minGr = pr.gr; });
-  var LA = 128, invGain = Math.pow(10, -preampDb/20);
+  var LA = 128, invGain = Math.exp(-preampDb*0.11512925464970229);
   var yShift = new Float64Array(16384);
   for (i = 0; i < 16384; i++) yShift[i] = (i + LA < 16384) ? y[i + LA]*invGain : 0;
   var invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
@@ -657,7 +658,7 @@ function qaNullIirWithLimiter(fs){
 /* Bước 1.2a — THD+N trên worklet thật: sine 1 kHz qua processor thật
    (EQ phẳng, limiter BẬT), 32 block warm-up 0, khớp từ mẫu 4096+128. */
 function qaThdNWorklet(levelDb, fs){
-  var N = 24000, amp = Math.pow(10, levelDb/20), w = 2*Math.PI*1000/fs, i;
+  var N = 24000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
   for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i);
   var proc = qaWorkletProc(fs);
@@ -671,7 +672,7 @@ function qaThdNWorklet(levelDb, fs){
    đầu vào/ra về Float32 tại đúng biên AudioWorklet, để lệch đo được là
    lệch DSP thật chứ không phải lệch sàn mẫu. */
 function qaThdNMirror(levelDb, fs){
-  var N = 24000, amp = Math.pow(10, levelDb/20), w = 2*Math.PI*1000/fs, i;
+  var N = 24000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
   for (i = 0; i < N; i++) x[i] = qaQ32(amp*Math.sin(w*i));
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
