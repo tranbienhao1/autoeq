@@ -1,3 +1,4 @@
+/* vong tu dong 03:27 nhom C (2026-12-15) - AP DUNG v461: upPersonalKnots adj 3x Math.log(f/180|3000|6000) -> chia se 1 Math.log(f) tru ln180/ln3000/ln6000 (guard f>=1e-6, duoi do fallback cong thuc cu), js/11-upgrades.js; lab flat single-realm x2 process: parity 672.210 ca (578.518 giong tung bit, lech toi da 5,55e-15 dB, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/true), bench ABBA 15 vong median grid481 1,773x/1,763x, knots31 1,772x/1,771x thang 15/15 moi muc ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 01:54 nhom C (2026-12-15) - AP DUNG v449: upSelfCheck4 rmsErr luoi 61 diem 14000*Math.pow(20000/14000,_gi/60) -> 14000*Math.exp(_gi*0.005944582398978873) (ln(10/7)/60) + upSelfCheck5 Math.pow(10,0.03*phon) -> Math.exp(phon*0.06907755278982138) (0.03*ln10) 2 diem; lab flat single-realm x2 process parity 800.009 ca (57/67 mien san xuat giong tung bit, lech tuong doi toi da 1,01e-15 mien san xuat / 1,82e-14 fuzz, 0 mismatch phi huu han), bench ABBA 15 vong segment 67 diem median 2,811x/2,766x thang 15/15 ca hai. aeV3 khong doi theo cau truc (upSelfCheck4/5 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 00:50 nhom A (2026-12-15) - AP DUNG v435: onePass trial Hz Math.pow(steps,dir) -> nhan/chia truc tiep (dir=+-1), js/11-upgrades.js; parity 1.200.288 ca lech tuong doi toi da 2,22e-16, bench doan sweep 6,530x/6,545x thang 15/15 x2 process. aeV3 khong doi theo cau truc. Luot ke: nhom B. */
 /* vòng tự động 00:42 nhóm C (2026-12-15) — ÁP DỤNG v433: upErbWidthOct + upErbWidthOct3 Math.log2(hi/lo) -> Math.log(hi/lo)*1.4426950408889634 (1/ln2), cả 2 bản trùng; parity 454.021 ca (337.878 giống từng bit, lệch tối đa 2,22e-16 oct, 0 mismatch phi hữu hạn), bench ABBA 15 vòng median 1,050x/1,042x thắng 14/15 và 13/15 (lab run_20261215_0042_C). aeV3 không đổi theo cấu trúc. */
@@ -561,9 +562,12 @@ function upPersonalFromRatings(items){
 }
 function upPersonalKnots(baseKnots, deltas){
   function adj(f){
-    var bass = deltas.bass * 0.5 * (1 - Math.tanh(Math.log(f / 180) * 1.6029944898766262)); /* vong tu dong 23:00 nhom C 2026-12-14 AP DUNG v401: adj trong upPersonalKnots 3x log2(f/f0)/w -> log(f/f0)/(w*ln2) gop he so + pow(_e,2)->_e*_e; lab ham that flat single-realm: parity 62102 ca (57094 giong tung bit, lech toi da 3,55e-15 dB, 0 mismatch phi huu han gom f=0/am/NaN/Infinity/1e308), bench ABBA 15 vong median 1,124/1,106/1,091x thang 11-12/15 (3 process). aeV3 khong doi theo cau truc. */
-    var _e = Math.log(f / 3000) * 2.6230818925253883; var ear = deltas.ear * Math.exp(-0.5 * _e * _e);
-    var treble = deltas.treble * 0.5 * (1 + Math.tanh(Math.log(f / 6000) * 1.6029944898766262));
+    var _l180, _l3000, _l6000;
+    if (f >= 1e-6){ var _lf = Math.log(f); _l180 = _lf - 5.19295685089021; _l3000 = _lf - 8.006367567650247; _l6000 = _lf - 8.699514748210192; } /* ln180/ln3000/ln6000: chia se 1 Math.log(f) thay 3 Math.log(f/hang); f<1e-6 fallback cong thuc cu */
+    else { _l180 = Math.log(f / 180); _l3000 = Math.log(f / 3000); _l6000 = Math.log(f / 6000); }
+    var bass = deltas.bass * 0.5 * (1 - Math.tanh(_l180 * 1.6029944898766262));
+    var _e = _l3000 * 2.6230818925253883; var ear = deltas.ear * Math.exp(-0.5 * _e * _e);
+    var treble = deltas.treble * 0.5 * (1 + Math.tanh(_l6000 * 1.6029944898766262));
     return bass + ear + treble;
   }
   var raw = baseKnots.map(function(k){ return [k[0], k[1] + adj(k[0])]; });
