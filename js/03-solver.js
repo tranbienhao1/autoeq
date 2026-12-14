@@ -1,3 +1,4 @@
+/* vong tu dong 22:54 2026-12-14 nhom A (v399): aeTargetCurve adj + cac nhanh chuyen biet log2(f/1000|180|3000)->log(f/...)*1.4426950408889634 (1/ln2), 12 diem (tilt x4, shelf x4, bell x4) - lab flat single-realm bieu thuc that x2 process: parity 408.775 ca lech toi da 2,27e-13 dB, 0 mismatch phi huu han, bench ABBA 15 vong adj day du luoi 481 diem median 1,039/1,041x thang 13/15 ca hai. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:37 2026-12-14 nhom A (v395): seed peaking aeSolveSingle+aeSolveSingleB2 200*Math.pow(8000/200,i/(nP-1))->200*Math.exp(i*ln40/(nP-1)) ca 2 diem - lab flat single-realm x2 process: parity 402.079 ca (nP 2..64 + fuzz 400.000) lech tuong doi toi da 7,09e-16, 0 phi huu han, bench ABBA 15 vong median 1,161/1,157x. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:24 2026-12-14 nhom A (v391): aeWeight log2->log gop he so (0.45/ln2.5, ln4000; 0.25/ln2, ln10000) - lab flat single-realm x2 process: parity 400.017 ca lech toi da 6,66e-16, 0 mismatch phi huu han/throw, bench ABBA 15 vong median grid481 1,064/1,066x, mid 1,211/1,190x, high 1,130/1,121x. Khac hoist hang log2 da bac (V8 fold). aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:07 2026-12-14 nhom A (v386): Math.pow(2,x)->Math.exp(x*ln2) ca 5 diem trial Roon __toTrial/evalTrial/evalPass/evalNotch - lab flat single-realm: parity 400.016 ca lech tuong doi mien thuc (log2 freq/Q) toi da 1,4e-15, bien x=1024 Inf vs 1,79e308 deu bi kep freq/Q ve gioi han nhu nhau, bench ABBA 15 vong x3 process median 1,425/1,433/1,442x thang 15/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -261,9 +262,9 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
   var _tiltZero = (tilt===0 && 1/tilt===Infinity), _bassZero = (bassDb===0 && 1/bassDb===Infinity), _earZero = (earDb===0 && 1/earDb===Infinity);
   function adj(f){
     if (_adjZero && f>0 && isFinite(f) && f/3000>0) return 0;
-    var tiltDb = tilt*Math.log2(f/1000);
-    var shelf = bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9));
-    var bell = earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    var tiltDb = tilt*(Math.log(f/1000)*1.4426950408889634);
+    var shelf = bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9));
+    var bell = earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
     return tiltDb + shelf + bell;
   }
   var _adjUse = adj;
@@ -272,27 +273,27 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
     return adj(f);
   };
   else if (_tiltZero && _bassZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
     return adj(f);
   };
   else if (_tiltZero && _earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + 0;
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + 0;
     return adj(f);
   };
   else if (_bassZero && _earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + 0 + 0;
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + 0 + 0;
     return adj(f);
   };
   else if (_tiltZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0) return 0 + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
     return adj(f);
   };
   else if (_bassZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log2(f/3000)/0.55, 2));
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + 0 + earDb * Math.exp(-0.5*Math.pow(Math.log(f/3000)*1.4426950408889634/0.55, 2));
     return adj(f);
   };
   else if (_earZero) _adjUse = function(f){
-    if (f>0 && isFinite(f) && f/3000>0) return tilt*Math.log2(f/1000) + bassDb * 0.5*(1 - Math.tanh(Math.log2(f/180)/0.9)) + 0;
+    if (f>0 && isFinite(f) && f/3000>0) return tilt*(Math.log(f/1000)*1.4426950408889634) + bassDb * 0.5*(1 - Math.tanh(Math.log(f/180)*1.4426950408889634/0.9)) + 0;
     return adj(f);
   };
 
