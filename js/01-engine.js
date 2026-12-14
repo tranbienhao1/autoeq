@@ -1,3 +1,4 @@
+/* (vòng tự động 23:50 2026-12-14, nhóm B — ÁP DỤNG v416): specBandDb vòng bin Math.pow(10,freqData[i]/10) -> Math.exp(freqData[i]*0.23025850929940458) (ln10/10, cùng hằng số specPowLut v408). Lab flat single-realm x2 process (hidden_files/run_20261214_2350_B/lab/lab.js): parity 800.013 ca 67.997 giống từng bit, lệch tương đối tối đa 1,36e-14, hạ nguồn 10log10(sum/n) lệch tối đa 2,84e-14 dB, 0 mismatch phi hữu hạn; bench ABBA 15 vòng 1024 bin median 1,636x/1,317x thắng 15/15 và 14/15. aeV3 không đổi theo cấu trúc (specBandDb ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
 /* (vòng tự động 23:24 2026-12-14, nhóm B — ÁP DỤNG v408): specPowLut dựng lạnh 4001 mục Math.pow(10,(-120+i*0.05)/10) -> Math.exp((-120+i*0.05)*0.23025850929940458) (ln10/10). Lab flat single-realm x2 process (hidden_files/run_20261214_2324_B/lab/lab2.js): parity 4001 mục 383 giống từng bit, lệch tương đối tối đa 5,15e-15 (LUT lượng tử 0,05 dB nên không đáng kể), fuzz 400.000 lệch tối đa 5,36e-15, 0 phi hữu hạn; bench ABBA 15 vòng dựng lạnh median 1,430/1,361x thắng 15/15 và 14/15. Ứng viên specBandRanges pow hằng số cùng lượt bác (parity giống từng bit nhưng 1,009/0,969x). Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (specPowLut ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 23:10 2026-12-14, nhóm B — ÁP DỤNG v404): specBandCenters dựng lạnh 239 tâm RTA 1/24-octave 1000*Math.pow(2,k/24) -> 1000*Math.exp(k*ln2/24). Lab flat single-realm x3 process (hidden_files/run_20261214_2310_B/lab/lab.js): parity 239/239 tâm (98 giống từng bit, lệch tương đối tối đa 7,43e-16, tối đa 1,46e-11 Hz, biên lọc 20-20000 Hz không đổi) + fuzz 200.000 lệch tương đối tối đa 1,11e-14, 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lạnh median 1,495/1,504/1,503x thắng 15/15 cả ba. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (specBandCenters ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -2914,7 +2915,7 @@ function specBandDb(freqData, fftSize, sampleRate, fc){
   var sum=0, n=0;
   for (var i=i0;i<=i1;i++){
     if (!isFinite(freqData[i])) continue;
-    sum+=Math.pow(10, freqData[i]/10); n++;
+    sum+=Math.exp(freqData[i]*0.23025850929940458); n++; /* vong tu dong 23:50 nhom B: pow(10,db/10)->exp(db*ln10/10) */
   }
   if (!n) return null;
   return 10*Math.log10(sum/n);
