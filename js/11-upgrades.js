@@ -1,3 +1,4 @@
+/* vòng tự động 09:14 nhóm C (2026-12-14) — ÁP DỤNG v317: iso2003Spl inline iso2003SplIdxX cho hai đầu fi/fi+1, gộp _Xm dùng chung; parity 205392/205392 giống từng bit, nhanh 1,23x lưới ISO / 1,06x nội suy. Chi tiết ở comment trong iso2003Spl. */
 /* vòng tự động 07:41 nhóm A — harmanIe13EvalGrid inline harmanIe13Sections, ghi thẳng hệ số vào Float64Array phẳng (parity 1197/1197, nhanh 1,015–1,134×) */
 /* (vòng tự động 07:13 nhóm A (2026-12-14) — ÁP DỤNG v301: h13NmPolish cache _isHz một lần thay indexOf(\"Hz\") mỗi khóa trong toU/toP/steps — toP chạy mỗi obj eval (tới 2200 eval/polish) nên bỏ 13 lần quét chuỗi/eval; _isHz tính từ chính H13_KEYS tại đầu polish, biểu thức log10/pow10 và thứ tự giữ nguyên nên giống từng bit. Lab hidden_files/run_20261214_0713_A/: parity 51/51 x3 process, ABBA paired-median 15 vòng min-of-2 nhanh knots22 1,006–1,031x, grid241 1,004–1,018x.) */
 /* Web AutoEQ split module: 11-upgrades.js (nguon: khoi script L22905, L23310, L23642, L23958, L24110, L24254 cua ban 1 file) */
@@ -1357,10 +1358,31 @@ function iso2003Spl(phon, f){
     while (_lo < _hi){ var _m = (_lo + _hi) >> 1; if (ISO_FREQS[_m] < f) _lo = _m + 1; else _hi = _m; }
     fi = _lo - 1; if (fi < 0) fi = 0; if (fi > ISO_FREQS.length - 2) fi = ISO_FREQS.length - 2; } /* (vòng tự động 11:51, hướng C — ÁP DỤNG, vá code): tìm nhị phân fi trên lưới ISO_FREQS 29 điểm thay vì quét tuyến tính — fi = (chỉ số đầu tiên có ISO_FREQS[idx] >= f) − 1, kẹp [0, len−2], cho đúng cùng fi với vòng while cũ (ISO_FREQS[fi+1] < f) ở mọi f đã kẹp [20, 12500] kể cả f trùng điểm lưới (ft===0/1 giữ nguyên); ft và mọi biểu thức sau đó không đổi nên kết quả giống từng bit. Áp dụng cho isoSpl, isoPhonFromSpl và iso2003Spl (cùng mẫu, cùng bảng). Lab Node trên hàm thật trích verbatim (extract.py + probe.js + probe2003.js + bench.js/bench2.js trong hidden_files/run_20261123_1151/, 2 lần chạy độc lập): parity 20.520/20.520 (isoSpl+isoPhonFromSpl) + 7.634/7.634 (iso2003Spl) GIỐNG TỪNG BIT (Object.is; gồm lưới 1/48-oct 20–12.500 Hz, 29 tần số ISO ± epsilon, biên kẹp/NaN/Infinity/cực đoan); khứ hồi max 4,26e-14 phon; tốc độ paired-median xen kẽ 15 vòng: isoSpl 1,46–1,71× thắng 14–15/15 cả 2 lần, isoPhonFromSpl tại tần số lưới 1,61–1,64× thắng 15/15, tại 440 Hz ~1,0–1,06× (chia đôi áp đảo, trung tính); không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
   var ft = Math.log(f/ISO_FREQS[fi])/ISO_LOG_SPAN_R03[fi];
-  var X03 = Math.pow(10, 0.025*phon);
-  if (ft === 0) return iso2003SplIdxX(fi, X03);
-  if (ft === 1) return iso2003SplIdxX(fi+1, X03);
-  return iso2003SplIdxX(fi, X03)*(1-ft) + iso2003SplIdxX(fi+1, X03)*ft; /* (vòng tự động 13:29, hướng C — ÁP DỤNG, vá code): gập X03 = 10^(0.025*phon) tính MỘT lần trong iso2003Spl thay vì tính lại trong cả hai lần gọi iso2003SplIdx (cùng phon nên Math.pow thuần xác định cho đúng cùng một double); helper mới iso2003SplIdxX(i, X) giữ nguyên đúng biểu thức Af/log10/kẹp của iso2003SplIdx, chỉ nhận X đã tính sẵn — iso2003SplIdx giữ nguyên cho UP.pure5 và các caller khác. Lab Node trên hàm thật trích verbatim (extract.py + harness.js + harness2.js trong hidden_files/run_20261123_1328/, 2 lần chạy độc lập): parity 19.980/19.980 GIỐNG TỪNG BIT cả 2 lần (Object.is; lưới phon biên/NaN/Infinity/cực đoan × tần số ISO ± epsilon, neo 60 phon @1kHz 60,011588 dB không đổi); tốc độ paired-median xen kẽ 15 vòng: lần 1 grid91x29 1,0433x (11/15) + grid91x200log 1,0502x (11/15), lần 2 xen kẽ thứ tự grid91x29 1,0432x (13/15) + grid91x200log 1,0356x (12/15) — ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
+  /* (vòng tự động 09:14 nhóm C 2026-12-14 — ÁP DỤNG v317): inline iso2003SplIdxX
+     cho hai đầu fi/fi+1, gộp _Xm = 4.47e-3*(10^(0.025*phon)-1.15) dùng chung
+     (trước đây 1-2 lần gọi hàm, mỗi lần tính lại 4.47e-3*(X-1.15)); biểu thức
+     Af/(10/af)*log10-lu+94, kẹp Af và thứ tự nội suy (1-ft)/ft giữ nguyên từng
+     toán hạng nên giống từng bit. Lab Node hàm thật trích verbatim, flat
+     single-realm không vm/eval, 2 process: parity 205392/205392 giống từng
+     bit (Object.is; phon biên/NaN/+-Inf/-0 x lưới ISO +-epsilon + 241 điểm +
+     biên f + fuzz 200000); ABBA paired-median 15 vòng: lưới ISO 29 điểm
+     1,238/1,226x, nội suy 241 điểm 1,066/1,061x, thắng 14-15/15, acc khớp
+     tuyệt đối. iso2003SplIdxX giữ nguyên. aeV3 không đổi theo cấu trúc
+     (gần nhất 468/482 ms ngày 2026-11-11). Lượt kế: nhóm D. */
+  var _Xm = 4.47e-3*(Math.pow(10, 0.025*phon) - 1.15);
+  var _Af;
+  if (ft === 0){
+    _Af = _Xm + ISO03_POW[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    return (10/AF03[fi])*Math.log10(_Af) - LU03[fi] + 94;
+  }
+  if (ft === 1){
+    _Af = _Xm + ISO03_POW[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+    return (10/AF03[fi+1])*Math.log10(_Af) - LU03[fi+1] + 94;
+  }
+  _Af = _Xm + ISO03_POW[fi]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+  var _s0 = ((10/AF03[fi])*Math.log10(_Af) - LU03[fi] + 94)*(1-ft);
+  _Af = _Xm + ISO03_POW[fi+1]; if (!(_Af > 0) || !isFinite(_Af)) _Af = 1e-12;
+  return _s0 + ((10/AF03[fi+1])*Math.log10(_Af) - LU03[fi+1] + 94)*ft; /* (vòng tự động 13:29, hướng C — ÁP DỤNG, vá code): gập X03 = 10^(0.025*phon) tính MỘT lần trong iso2003Spl thay vì tính lại trong cả hai lần gọi iso2003SplIdx (cùng phon nên Math.pow thuần xác định cho đúng cùng một double); helper mới iso2003SplIdxX(i, X) giữ nguyên đúng biểu thức Af/log10/kẹp của iso2003SplIdx, chỉ nhận X đã tính sẵn — iso2003SplIdx giữ nguyên cho UP.pure5 và các caller khác. Lab Node trên hàm thật trích verbatim (extract.py + harness.js + harness2.js trong hidden_files/run_20261123_1328/, 2 lần chạy độc lập): parity 19.980/19.980 GIỐNG TỪNG BIT cả 2 lần (Object.is; lưới phon biên/NaN/Infinity/cực đoan × tần số ISO ± epsilon, neo 60 phon @1kHz 60,011588 dB không đổi); tốc độ paired-median xen kẽ 15 vòng: lần 1 grid91x29 1,0433x (11/15) + grid91x200log 1,0502x (11/15), lần 2 xen kẽ thứ tự grid91x29 1,0432x (13/15) + grid91x200log 1,0356x (12/15) — ổn định cả 2 lần. Không chạm solver/WASM/FIR/QA; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
 }
 UP.pure5.ISO_2003 = { AF: AF03, LU: LU03, TF: TF03 };
 UP.pure5.iso2003SplIdx = iso2003SplIdx;
