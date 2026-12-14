@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 10:45, nhóm B — ÁP DỤNG v332): rbjCoeffs A=10^(gainDb/40) tính bằng Math.exp(gainDb*ln(10)/40) thay Math.pow(10,gainDb/40) ở cả 2 nhánh peaking/shelf — gainDb đã kẹp ±30 dB trước đó nên đối số exp bị chặn ±1,727, không tràn; lab Node hàm thật trích verbatim flat single-realm: parity 82.284 ca (fuzz 60.000 × 8 họ + cực đoan NaN/±Inf/1e308/subnormal/slopeS) lệch hệ số tối đa 7,1e-14, 73.553 giống từng bit, 0 lệch NaN; bench ABBA 15 vòng ×2 process toàn hàm peaking/shelf nhanh 1,215/1,176× thắng 14/15, cả 8 họ 1,061/1,028×. Ứng viên qaPhaseGdData rút gọn đại số cùng lượt chỉ 1,042× cô lập (atan2 chiếm ưu thế), để dành. */
 /* (vòng tự động 10:16, nhóm B — ÁP DỤNG v328): wasmBandMagDbArray vòng vá f64 <100 Hz rút gọn đại số nr/ni/dr/di, bỏ cw2/sw2 + 4 phép nhân/điểm, guard isFinite rơi về vòng gốc (cùng mẫu wasmJsArray v316/biquadMagDb v324); parity 944.729 điểm lệch tối đa 1,48e-6 dB, vòng vá cô lập nhanh 1,089–1,092× thắng 15/15 (2 process). */
 /* (vòng tự động 09:58, nhóm B — ÁP DỤNG v324): biquadMagDb rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 + 4 phép nhân/lần gọi, không guard (guard làm mất inline, chậm 0,79–0,84× trong lab; hệ số rbjCoeffs hữu hạn/bị chặn); parity fuzz 240.000 điểm lệch tối đa 4,3e-6 dB, nhanh 1,05–1,07× (3 process). */
 /* (vòng tự động 09:36, nhóm B — ÁP DỤNG v320): buildFirTaps rút gọn đại số nr/ni/dr/di trong vòng bin×band+psycho ((b0-b2)+cw*(b1+2*b2*cw) v.v., tiền tính actBm2/act2B2/act1mA2/act2A2 + psy*), bỏ cw2/sw2 mỗi bin; guard _firFin hệ số không hữu hạn rơi về vòng gốc nguyên vẹn; parity 246/246, lệch taps tối đa 1,2e-10, nhanh g10 ~1,02×/g20+psy ~1,03×/g31 ~1,05× (3 cặp process), flat ~1,00×. */
@@ -98,11 +99,11 @@ function rbjCoeffs(type, freq, gainDb, Q, fs, slopeS){
   var alpha = sw/(2*Q);
   var b0,b1,b2,a0,a1,a2;
   if(type==="peaking"){
-    var A = Math.pow(10, gainDb/40);
+    var A = Math.exp(gainDb*0.05756462732485115) /* ln(10)/40 */;
     b0=1+alpha*A;  b1=-2*cw;  b2=1-alpha*A;
     a0=1+alpha/A;  a1=-2*cw;  a2=1-alpha/A;
   } else if(type==="lowshelf" || type==="highshelf"){
-    var A = Math.pow(10, gainDb/40);
+    var A = Math.exp(gainDb*0.05756462732485115) /* ln(10)/40 */;
     /* NÂNG CẤP KHỐI 4: shelf có thêm độ dốc S (slopeS thuộc [0.25, 2.0]);
        không truyền slopeS thì giữ đúng công thức Q cổ điển như trước. */
     var alS = alpha;
