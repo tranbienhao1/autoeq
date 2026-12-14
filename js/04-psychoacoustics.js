@@ -318,7 +318,7 @@ function isoPhonFromSpl(splDb, f){
   var _Bp0 = B0 - A0*ISO_POW_0072, _Bp1 = B1 - A1*ISO_POW_0072;
   var _d0 = _c0*0.4342944819032518, _d1 = _c1*0.4342944819032518; /* (vòng tự động 14:54 nhóm C — ÁP DỤNG v344): splAt trong isoPhonFromSpl đổi log10->log với hệ số log10(e) gộp sẵn vào _d0/_d1 (splAt gọi ~35 lần/lần tra chia đôi, mỗi lần 2 log10); lab Node hàm thật trích verbatim flat single-realm 2 process: parity 134.483 ca lệch tối đa 5,68e-14 phon, 0 lệch nonfinite, bench ABBA 15 vòng median 1,129-1,136x thắng 14-15/15. aeV3 không đổi theo cấu trúc. */
   function splAt(p){
-    var X = Math.pow(10, 0.03*p);
+    var X = Math.exp(p*0.06907755278982138); /* vong tu dong 23:52 nhom C 2026-12-14 AP DUNG v417: splAt trong isoPhonFromSpl pow(10,0.03*p)->exp(p*0.03*ln10); lab flat single-realm 2 process: parity 1000013 ca lech tuong doi toi da 2,33e-15, ha nguong splAt lech toi da 2,84e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong than splAt 1024 p median 1,081/1,125x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (gan nhat 468/482 ms 2026-11-11). */
     var Af0 = A0*X+_Bp0; if (!(Af0>0)||!isFinite(Af0)) Af0=1e-12;
     var Af1 = A1*X+_Bp1; if (!(Af1>0)||!isFinite(Af1)) Af1=1e-12;
     return _d0*Math.log(Af0) + _d1*Math.log(Af1) - _cLu;
