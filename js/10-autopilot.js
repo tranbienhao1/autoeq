@@ -105,7 +105,13 @@ function qaGdMaxLowOnly(){
       }
       var _hb0 = _ccm0.b0, _hb1 = _ccm0.b1, _hb2 = _ccm0.b2, _ha1 = _ccm0.a1, _ha2 = _ccm0.a2;
       var _hcw = grid.lowCw, _hsw = grid.lowSw, _hcw2 = grid.lowCw2, _hsw2 = grid.lowSw2;
-      for (k = 0; k <= K1; k++) _pa0[k] = Math.atan2(-(_hb1*_hsw[k] + _hb2*_hsw2[k]), _hb0 + _hb1*_hcw[k] + _hb2*_hcw2[k]) - Math.atan2(-(_ha1*_hsw[k] + _ha2*_hsw2[k]), 1 + _ha1*_hcw[k] + _ha2*_hcw2[k]);
+      /* vong tu dong 11:24 2026-12-14, nhom B (v340): rut gon dai so 2 vong pha qaGdMaxLowOnly (dang v323/v339: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; cw2=2cw^2-1, sw2=2sw*cw) - bo doc lowCw2/lowSw2 va 4 phep nhan moi band-diem; he so b0=0/khong huu han/dai luong rut gon khong huu han roi ve vong goc nguyen ven. Lab Node vong that + rbjCoeffs that flat single-realm: parity fuzz 2.400 cau hinh (fs 44100/48000/96000, 8 loai filter) 136.800 diem lech pha toi da 1,31e-9 rad, 0 lech NaN, fallback NaN/Inf/1e308/+-0 giong tung bit; bench inline ABBA 15 vong median process 2: 1 band 1,049x, 10 band 1,071x, 20 band 1,057x, 31 band 1,059x (process 1: 1,044/1,045/1,073/0,932x - 31 band nhieu tai). aeV3 khong doi theo cau truc (qaGdMaxLowOnly khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var _hb0m2 = _hb0 - _hb2, _h2b2 = 2*_hb2, _h1ma2 = 1 - _ha2, _h2a2 = 2*_ha2;
+      if (_hb0 !== 0 && isFinite(_hb0 + _hb1 + _hb2 + _ha1 + _ha2) && isFinite(_hb0m2 + _h2b2 + _h1ma2 + _h2a2)){
+        for (k = 0; k <= K1; k++){ var _cw = _hcw[k], _tb = _hb1 + _h2b2*_cw, _ta = _ha1 + _h2a2*_cw; _pa0[k] = Math.atan2(-(_hsw[k]*_tb), _hb0m2 + _cw*_tb) - Math.atan2(-(_hsw[k]*_ta), _h1ma2 + _cw*_ta); }
+      } else {
+        for (k = 0; k <= K1; k++) _pa0[k] = Math.atan2(-(_hb1*_hsw[k] + _hb2*_hsw2[k]), _hb0 + _hb1*_hcw[k] + _hb2*_hcw2[k]) - Math.atan2(-(_ha1*_hsw[k] + _ha2*_hsw2[k]), 1 + _ha1*_hcw[k] + _ha2*_hcw2[k]);
+      }
       if (typeof QA_PHASE_LOW !== "undefined"){
         if (QA_PHASE_LOW_N > 400){ QA_PHASE_LOW = {}; QA_PHASE_LOW_N = 0; }
         if (QA_PHASE_LOW[missKeys[0]] === undefined) QA_PHASE_LOW_N++;
@@ -128,8 +134,13 @@ function qaGdMaxLowOnly(){
         var ccm = coeffs[missIdx[mi]];
         var pa = new Float64Array(K1 + 1);
         var _hb0 = ccm.b0, _hb1 = ccm.b1, _hb2 = ccm.b2, _ha1 = ccm.a1, _ha2 = ccm.a2;
-        for (k = 0; k <= K1; k++){
-          pa[k] = Math.atan2(-(_hb1*swA[k] + _hb2*sw2A[k]), _hb0 + _hb1*cwA[k] + _hb2*cw2A[k]) - Math.atan2(-(_ha1*swA[k] + _ha2*sw2A[k]), 1 + _ha1*cwA[k] + _ha2*cw2A[k]);
+        var _hb0m2 = _hb0 - _hb2, _h2b2 = 2*_hb2, _h1ma2 = 1 - _ha2, _h2a2 = 2*_ha2;
+        if (_hb0 !== 0 && isFinite(_hb0 + _hb1 + _hb2 + _ha1 + _ha2) && isFinite(_hb0m2 + _h2b2 + _h1ma2 + _h2a2)){
+          for (k = 0; k <= K1; k++){ var _cw = cwA[k], _tb = _hb1 + _h2b2*_cw, _ta = _ha1 + _h2a2*_cw; pa[k] = Math.atan2(-(swA[k]*_tb), _hb0m2 + _cw*_tb) - Math.atan2(-(swA[k]*_ta), _h1ma2 + _cw*_ta); }
+        } else {
+          for (k = 0; k <= K1; k++){
+            pa[k] = Math.atan2(-(_hb1*swA[k] + _hb2*sw2A[k]), _hb0 + _hb1*cwA[k] + _hb2*cw2A[k]) - Math.atan2(-(_ha1*swA[k] + _ha2*sw2A[k]), 1 + _ha1*cwA[k] + _ha2*cw2A[k]);
+          }
         }
         if (typeof QA_PHASE_LOW !== "undefined"){
           if (QA_PHASE_LOW_N > 400){ QA_PHASE_LOW = {}; QA_PHASE_LOW_N = 0; }
