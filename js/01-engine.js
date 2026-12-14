@@ -1,4 +1,5 @@
 /* Web AutoEQ split module: 01-engine.js (nguon: khoi script L1422 cua ban 1 file) */
+/* (vòng tự động 09:36, nhóm B — ÁP DỤNG v320): buildFirTaps rút gọn đại số nr/ni/dr/di trong vòng bin×band+psycho ((b0-b2)+cw*(b1+2*b2*cw) v.v., tiền tính actBm2/act2B2/act1mA2/act2A2 + psy*), bỏ cw2/sw2 mỗi bin; guard _firFin hệ số không hữu hạn rơi về vòng gốc nguyên vẹn; parity 246/246, lệch taps tối đa 1,2e-10, nhanh g10 ~1,02×/g20+psy ~1,03×/g31 ~1,05× (3 cặp process), flat ~1,00×. */
 /* (vòng tự động 09:09, nhóm B — ÁP DỤNG v316): wasmJsArray rút gọn đại số nr/ni/dr/di ((b0-b2)+cw*(b1+2*b2*cw) v.v.), bỏ cw2/sw2 mỗi điểm, guard hệ số hữu hạn rơi về vòng gốc; lệch tối đa 1,7e-8 dB/660.750 điểm, nhanh 1,04–1,10× (3 process). */
 /* (vòng tự động 08:46, nhóm B — ÁP DỤNG v312): buildFirTaps re.fill(1) khi không band/psycho hoạt động (lin=1 mọi bin), bỏ vòng 2049 bin; parity giống từng bit, flat 10/31 band nhanh 1,087–1,169× (4 process), control gain+psycho ~1,00×. */
 /* (vòng tự động 07:45, nhóm B — ÁP DỤNG v305): totalDbAt hoist _bd=bands[i] + _nB=bands.length và inline đường cache-hit BAND_CC (so === fs/type/freq/gain/q như bandCoeffs, miss rơi về bandCoeffs(i,fs) nguyên vẹn); parity 1216/1216 giống từng bit, nhanh 1,021–1,072× (10/20/31 band + psycho + all-off, 3 process). */
@@ -1014,9 +1015,11 @@ function buildFirTaps(fs, L){
   /* (vong tu dong 03:14, huong B - AP DUNG, va code): tien cap phat 5 mang he so phang actB0..actA2 (va psyB0..psyA2) bang new Array(n) + ghi chi so thay vi [] + push tung phan tu trong buildFirTaps - cung gia tri sao chep nguyen ven, cung thu tu, vong bin doc so thuan nhu cu nen taps GIONG TUNG BIT theo cau truc. Lab Node ham that trich verbatim flat single-realm (hidden_files/run_20261214_0314_B/lab/, 2 process): parity 247/247 + psy 6/6 Object.is tung tap (0/1/10/20/31 band x fs 8000..96000/0/NaN/Inf x L 0..4097 chan/le, band tat/gain 0, cuc doan, fuzz 40, cache-hit identity); ABBA paired-median 15 vong x2: 20band L1023 1,0018x/1,0060x, 31band 1,0244x/1,0136x, 10band 1,0093x/1,0243x, 20band L4095 1,0143x/1,0045x - thang ca 8 o. Ung vien rbjCoeffs locals cung luot bi bac (parity 61904/61904 nhung toc do ~0,95-1,07x khong on dinh). Khong cham solver/WASM/QA logic; aeV3 khong doi theo cau truc (gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom C. */
   var _nAct=actCc.length;
   var actB0=new Array(_nAct),actB1=new Array(_nAct),actB2=new Array(_nAct),actA1=new Array(_nAct),actA2=new Array(_nAct),_fi,_fc;
-  for(_fi=0;_fi<_nAct;_fi++){ _fc=actCc[_fi]; actB0[_fi]=_fc.b0; actB1[_fi]=_fc.b1; actB2[_fi]=_fc.b2; actA1[_fi]=_fc.a1; actA2[_fi]=_fc.a2; }
+  var actBm2=new Array(_nAct),act2B2=new Array(_nAct),act1mA2=new Array(_nAct),act2A2=new Array(_nAct),_firFin=true;
+  for(_fi=0;_fi<_nAct;_fi++){ _fc=actCc[_fi]; actB0[_fi]=_fc.b0; actB1[_fi]=_fc.b1; actB2[_fi]=_fc.b2; actA1[_fi]=_fc.a1; actA2[_fi]=_fc.a2; actBm2[_fi]=_fc.b0-_fc.b2; act2B2[_fi]=2*_fc.b2; act1mA2[_fi]=1-_fc.a2; act2A2[_fi]=2*_fc.a2; if(!isFinite(_fc.b0+_fc.b1+_fc.b2+_fc.a1+_fc.a2)) _firFin=false; }
   var psyB0=null,psyB1=null,psyB2=null,psyA1=null,psyA2=null;
-  if (hasPsy){ var _nPsy=psyAct.length; psyB0=new Array(_nPsy);psyB1=new Array(_nPsy);psyB2=new Array(_nPsy);psyA1=new Array(_nPsy);psyA2=new Array(_nPsy); for(_fi=0;_fi<_nPsy;_fi++){ _fc=psyAct[_fi]; psyB0[_fi]=_fc.b0; psyB1[_fi]=_fc.b1; psyB2[_fi]=_fc.b2; psyA1[_fi]=_fc.a1; psyA2[_fi]=_fc.a2; } }
+  var psyBm2=null,psy2B2=null,psy1mA2=null,psy2A2=null;
+  if (hasPsy){ var _nPsy=psyAct.length; psyB0=new Array(_nPsy);psyB1=new Array(_nPsy);psyB2=new Array(_nPsy);psyA1=new Array(_nPsy);psyA2=new Array(_nPsy); psyBm2=new Array(_nPsy);psy2B2=new Array(_nPsy);psy1mA2=new Array(_nPsy);psy2A2=new Array(_nPsy); for(_fi=0;_fi<_nPsy;_fi++){ _fc=psyAct[_fi]; psyB0[_fi]=_fc.b0; psyB1[_fi]=_fc.b1; psyB2[_fi]=_fc.b2; psyA1[_fi]=_fc.a1; psyA2[_fi]=_fc.a2; psyBm2[_fi]=_fc.b0-_fc.b2; psy2B2[_fi]=2*_fc.b2; psy1mA2[_fi]=1-_fc.a2; psy2A2[_fi]=2*_fc.a2; if(!isFinite(_fc.b0+_fc.b1+_fc.b2+_fc.a1+_fc.a2)) _firFin=false; } }
   var _dw = 2*Math.PI/N, _cdw = Math.cos(_dw), _sdw = Math.sin(_dw);
   var _rcw = 0, _rsw = 0, _recBad = false; /* (vòng tự động 15:54, hướng B — ÁP DỤNG, vá code): sửa lệch pha truy hồi lượng giác ở fs<40960 — khi fs/4096<10 (fs<40960) điểm k=1 rơi vào nhánh else (fq=10) đặt _rcw/_rsw theo cos/sin(2π·10/fs) thay vì cos/sin(2π/N), khiến mọi k≥2 dùng truy hồi bị lệch pha hằng δw=2π(10/fs−1/N) (đáp tuyến FIR dịch ~10−fs/4096 Hz; đo oracle parity lệch tới 5,9e-3 tại fs=22050). Cờ _recBad khóa truy hồi khi k=1 đã rơi vào else → dùng cos/sin trực tiếp mọi k (đúng hợp đồng). Đường fs≥40960 (gồm mặc định 48000) không bao giờ đặt cờ nên GIỐNG TỪNG BIT. Lab single-realm (hidden_files/run_20261205_1554_B/lab/): oracle parity 108/108 lưới + fuzz 200 trước vá 12 fail toàn fs<40960, sau vá PASS toàn bộ; bit-identity old/new 100% tại fs≥40960. */
   var _fCap = fs*0.499;
@@ -1032,18 +1035,30 @@ function buildFirTaps(fs, L){
       else { var _ncw = _rcw*_cdw - _rsw*_sdw; sw = _rsw*_cdw + _rcw*_sdw; cw = _ncw; }
       _rcw = cw; _rsw = sw;
     } else { var w=2*Math.PI*fq/fs; cw=Math.cos(w); sw=Math.sin(w); _rcw=cw; _rsw=sw; if (k === 1) _recBad = true; }
-    var cw2=2*cw*cw-1, sw2=2*sw*cw, lin=1; /* P3a 20:20: tich tuyen tinh thay tong log — 10^(S 10*log10(c)/20) = sqrt(Pi c) */
+    var lin=1; /* P3a 20:20: tich tuyen tinh thay tong log — 10^(S 10*log10(c)/20) = sqrt(Pi c) */
+    if (_firFin) for (i=0;i<actCc.length;i++){
+      var _tb=actB1[i]+act2B2[i]*cw, _ta=actA1[i]+act2A2[i]*cw;
+      var nr=actBm2[i]+cw*_tb, ni=-(sw*_tb);
+      var dr=act1mA2[i]+cw*_ta, di=-(sw*_ta);
+      var _num=nr*nr+ni*ni, _den=dr*dr+di*di; var _denC=Math.max(1e-24,_den); var _r=_num/_denC; lin*=Math.max(1e-18,_r);
+    } else { var cw2=2*cw*cw-1, sw2=2*sw*cw;
     for (i=0;i<actCc.length;i++){
       var nr=actB0[i]+actB1[i]*cw+actB2[i]*cw2, ni=-(actB1[i]*sw+actB2[i]*sw2);
       var dr=1+actA1[i]*cw+actA2[i]*cw2, di=-(actA1[i]*sw+actA2[i]*sw2);
       var _num=nr*nr+ni*ni, _den=dr*dr+di*di; var _denC=Math.max(1e-24,_den); var _r=_num/_denC; lin*=Math.max(1e-18,_r);
-    }
+    } }
     if(hasPsy){
+      if (_firFin) for(var pi=0;pi<psyAct.length;pi++){
+          var _ptb=psyB1[pi]+psy2B2[pi]*cw, _pta=psyA1[pi]+psy2A2[pi]*cw;
+          var pnr=psyBm2[pi]+cw*_ptb, pni=-(sw*_ptb);
+          var pdr=psy1mA2[pi]+cw*_pta, pdi=-(sw*_pta);
+          var _pnum=pnr*pnr+pni*pni, _pden=pdr*pdr+pdi*pdi; var _pdenC=Math.max(1e-24,_pden); var _pr=_pnum/_pdenC; lin*=Math.max(1e-18,_pr);
+      } else { var cw2=2*cw*cw-1, sw2=2*sw*cw;
       for(var pi=0;pi<psyAct.length;pi++){
           var pnr=psyB0[pi]+psyB1[pi]*cw+psyB2[pi]*cw2, pni=-(psyB1[pi]*sw+psyB2[pi]*sw2);
           var pdr=1+psyA1[pi]*cw+psyA2[pi]*cw2, pdi=-(psyA1[pi]*sw+psyA2[pi]*sw2);
           var _pnum=pnr*pnr+pni*pni, _pden=pdr*pdr+pdi*pdi; var _pdenC=Math.max(1e-24,_pden); var _pr=_pnum/_pdenC; lin*=Math.max(1e-18,_pr);
-      }
+      } }
     }
     re[k]=Math.sqrt(lin); im[k]=0;
     if(k>0 && k<N/2){ re[N-k]=re[k]; im[N-k]=0; }
