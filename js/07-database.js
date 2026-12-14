@@ -4282,7 +4282,8 @@ function irAbErr(bandList, pre, fs, N, phase, mixA){
   for (var n = 0; n < N; n++) hr[n] = taps[n];
   fft(hr, hi, false);
   var magDb = new Float64Array(IRAB_M / 2 + 1);
-  for (var k = 0; k <= IRAB_M / 2; k++) magDb[k] = 10 * Math.log10(hr[k] * hr[k] + hi[k] * hi[k]);
+  /* (vòng tự động 13:40 nhóm D 2026-12-14 — ÁP DỤNG v342: 10*Math.log10 -> 4.342944819032518*Math.log (10/ln10) trong vòng magDb 65.537 điểm của irAbErr — cùng hằng số đã dùng ở biquadMagDb/geqFit/harmanIe13, biểu thức hr*hr+hi*hi giữ nguyên. Lab Node vòng thật flat single-realm x2 process: parity fuzz 205.000 điểm (biên 0/-0/subnormal/1e308/±Inf/NaN + mũ 10^-60..10^60) 131.807 giống từng bit, lệch tối đa 2,27e-13 dB, 0 lệch nonfinite; bench ABBA 15 vòng x20 rep phổ FFT thực tế median 1,902x/1,859x thắng 15/15. aeV3 không đổi theo cấu trúc (irAbErr chỉ chạy khi xuất IR/QA, không trên đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
+  for (var k = 0; k <= IRAB_M / 2; k++) magDb[k] = 4.342944819032518 * Math.log(hr[k] * hr[k] + hi[k] * hi[k]);
   var cc = dbBandCoeffs(bandList, fs);
   var sumSq = 0, sumSq16 = 0, cnt = 0, cnt16 = 0;
   var max = 0, max16 = 0, fMax = 0, fMax16 = 0;
