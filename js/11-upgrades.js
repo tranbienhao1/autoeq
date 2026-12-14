@@ -1,3 +1,4 @@
+/* vong tu dong 05:40 nhom A (2026-12-15) - AP DUNG v483: gop tich luy _sAcc h13RmsOnPts vao vong diem cuoi (js/11-upgrades.js; duong section-cache giu 5 mang _sv0.._sv4 scalar thay cap phat Float64Array + 5 vong cong _sAcc[_sa]+=_sv[_sa], vong diem tinh s=0 roi += _sv0.._sv4[idx] dung thu tu cong cu nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim: parity 14.340/14.340 giong tung bit ca hai (chuoi lam nong trig/section cache n=2..481, fuzz 3.000 bo, bien NaN/+-Inf/1e308/subnormal/null/undefined/mang thua/mutation tan so), 0 mismatch; bench ABBA 15 vong duong nong median n22 vary1 1,193x/1,280x, same 1,532x/1,523x; n49 vary1 1,122x/1,124x, same 1,320x/1,355x; n241 vary1 1,040x/1,026x, same 1,030x/1,095x; fresh n49 trung tinh 1,028x/0,995x. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 05:24 nhom A (2026-12-15) - AP DUNG v479: vong centroid h13NmPolish chia /n moi phan tu -> nhan _invN=1/n tinh mot lan + hoist hang simplex[i3] (js/11-upgrades.js; thu tu cong cen[j] theo i3 tang dan giu nguyen, chi doi chia thanh nhan nghich dao nen lech muc ulp. Ung vien bac cung luot: rut gon dai so harmanIe13EvalAt ca 2 bien the guard (parity 29.400 diem lech toi da 3,12e-8 dB, bien 4.032/4.032 giong tung bit nhung bench xen ke 0,88-0,91x thang 0-1/40 ca hai process - khong thu lai) va gop spread+cen mot luot (0,88-0,96x do cap phat 2 mang mn/mx). Lab flat single-realm x2 process: parity cen 260.000 phan tu (20.000 simplex fuzz) 149.430 giong tung bit, lech tuong doi toi da 7,11e-15, 0 mismatch phi huu han; bien NaN/Inf/1e308/-0/subnormal/undefined/null 130/130 giong tung bit; bench xen ke tich luy 40 chunk x2 trial median segment cen 1,148-1,162x thang 37-40/40 ca hai process (bien the cong don roi chia 1,132-1,205x nhung lech lon hon + nguy co tran tong nen khong dung). aeV3 khong doi theo cau truc (h13NmPolish ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
 /* vong tu dong 04:58 nhom A (2026-12-15) - AP DUNG v475: rut gon dai so + scalar unroll 5 section vong fallback h13RmsOnPts (js/11-upgrades.js, nhanh khong _sAcc: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; tien tinh scalar 5 section mot lan khi khong co section-cache, bo nap thuoc tinh object cc[j] va doc cw2/sw2 moi section-diem; tong |he so| >1e4/section (gom NaN/Inf/undefined) roi ve vong goc nguyen ven. cc luon dung 5 section theo cau dung phia tren. Lab flat single-realm x2 process, rbjCoeffs that: parity 79.300 diem (400 bo 5 section lowshelf/3 peaking/highshelf, fs 44,1-192k, n 22/49/241/481) lech toi da 2,66e-9 dB, 0 mismatch phi huu han; bien cuc doan fallback 7.350/7.350 giong tung bit; bench ABBA 15 vong doan fallback median n22 3,001x/2,953x, n241 3,114x/3,094x, n481 3,099x/3,171x thang 15/15 ca hai. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
 /* vong tu dong 04:33 nhom A (2026-12-15) - AP DUNG v471: rut gon dai so nr/ni/dr/di vong section-cache h13RmsOnPts (js/11-upgrades.js, dang v323/v339: nr=(b0-b2)+cw*(b1+2*b2*cw), ni=-(sw*(b1+2*b2*cw)), tuong tu mau; bo doc cw2/sw2 va 4 phep nhan moi section-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven) - lab flat single-realm x2 process, rbjCoeffs that: parity 288.600 diem (600 cau hinh peaking/lowshelf/highshelf, fs 44,1-192k, luoi 481) lech toi da 2,17e-8 dB, 0 mismatch phi huu han; bien coeff NaN/Inf/1e308/-0/subnormal + trig NaN/Inf giong tung bit 2.886/2.886; bench ABBA 15 vong doan 5 section median n241 1,037x/1,054x, n481 1,049x/1,062x thang 10-12/15 ca hai. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom B. */
@@ -1770,9 +1771,8 @@ function h13RmsOnPts(p, pts){
     base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
   /* (vong tu dong 08:31, huong A): cache duong cong tung section trong h13RmsOnPts - trong leo doc tung tham so (onePass) moi trial chi doi MOT tham so nen 4/5 section khong doi, nhung vong diem van tinh lai log cho ca 5 section moi lan goi. Nay cache mang gia tri log tung diem cua tung section (Float64Array, gia tri double giu nguyen tung bit) theo (fs, doi tuong trig da xac minh tan so khop, n, f/g/q da kep cua section); chi dung khi _tc ton tai (trig cache da doi chieu freqs tung diem va pts dense) nen mang thua/null/nan-freq roi ve duong goc. Tong tich luy _sAcc cong theo dung thu tu section 0..4 voi dung toan hang nen GIONG TUNG BIT. */
   var _secOk = !!(_tc && _dense);
-  var _sAcc = null;
+  var _sv0 = null, _sv1 = null, _sv2 = null, _sv3 = null, _sv4 = null;
   if (_secOk){
-    _sAcc = new Float64Array(pts.length);
     var _secF = [_rf0, _rf1, _rf2, _rf3, _rf4], _secG = [_rg0, _rg1, _rg2, _rg3, _rg4], _secQ = [_rq0, _rq1, _rq2, _rq3, _rq4];
     for (var _sj = 0; _sj < 5; _sj++){
       var _se = H13_SEC_CACHE[_sj];
@@ -1801,7 +1801,7 @@ function h13RmsOnPts(p, pts){
         }
         _se.fs = fs; _se.trig = _tc; _se.n = pts.length; _se.f = _secF[_sj]; _se.g = _secG[_sj]; _se.q = _secQ[_sj]; _se.vals = _sv;
       }
-      for (var _sa = 0; _sa < pts.length; _sa++) _sAcc[_sa] += _sv[_sa];
+      if (_sj === 0) _sv0 = _sv; else if (_sj === 1) _sv1 = _sv; else if (_sj === 2) _sv2 = _sv; else if (_sj === 3) _sv3 = _sv; else _sv4 = _sv;
     }
   }
   /* (vong tu dong 04:58 nhom A 2026-12-15 - AP DUNG v475: tien tinh scalar rut gon 5 section cho vong fallback duoi day, chi khi khong co _sAcc; chi tiet o comment dau file.) */
@@ -1811,7 +1811,7 @@ function h13RmsOnPts(p, pts){
   var _fbB12 = 0, _fbA12 = 0, _fbB0m22 = 0, _fb2b22 = 0, _fb1ma22 = 0, _fb2a22 = 0;
   var _fbB13 = 0, _fbA13 = 0, _fbB0m23 = 0, _fb2b23 = 0, _fb1ma23 = 0, _fb2a23 = 0;
   var _fbB14 = 0, _fbA14 = 0, _fbB0m24 = 0, _fb2b24 = 0, _fb1ma24 = 0, _fb2a24 = 0;
-  if (!_sAcc){
+  if (!_secOk){
     var _fc0 = cc[0], _fc1 = cc[1], _fc2 = cc[2], _fc3 = cc[3], _fc4 = cc[4];
     _fbB10 = _fc0.b1; _fbA10 = _fc0.a1; _fbB0m20 = _fc0.b0 - _fc0.b2; _fb2b20 = 2*_fc0.b2; _fb1ma20 = 1 - _fc0.a2; _fb2a20 = 2*_fc0.a2;
     _fbB11 = _fc1.b1; _fbA11 = _fc1.a1; _fbB0m21 = _fc1.b0 - _fc1.b2; _fb2b21 = 2*_fc1.b2; _fb1ma21 = 1 - _fc1.a2; _fb2a21 = 2*_fc1.a2;
@@ -1837,7 +1837,7 @@ function h13RmsOnPts(p, pts){
       if (_build){ _build.fr[idx] = f; _build.cw[idx] = _cw; _build.sw[idx] = _sw; _build.cw2[idx] = _cw2; _build.sw2[idx] = _sw2; }
     }
     var s;
-    if (_sAcc){ s = _sAcc[idx]; }
+    if (_secOk){ s = 0; s += _sv0[idx]; s += _sv1[idx]; s += _sv2[idx]; s += _sv3[idx]; s += _sv4[idx]; }
     else if (_fbFin){
       s = 0;
       { var _tb = _fbB10 + _fb2b20*_cw, _ta = _fbA10 + _fb2a20*_cw;
