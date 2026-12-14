@@ -763,7 +763,21 @@ function gridTotalDb(N, fs){
       /* (vòng tự động 05:35, hướng B — ÁP DỤNG, vá code): phẳng hoá hệ số section psycho _act thành 5 mảng số song song _pB0.._pA2 MỘT lần trước vòng lưới trong gridTotalDb — trước đây mỗi điểm k × mỗi section nạp lại _c.b0.._c.a2 qua thuộc tính object; nay vòng trong đọc số thuần theo chỉ số, cùng toán hạng/thứ tự biểu thức nr/ni/dr/di + log + kẹp nên pa/total giống từng bit. Chỉ phẳng hoá khi N>=0 để giữ nguyên hành vi N âm (không đọc hệ số). Lab Node flat single-realm đoạn vòng thật (hidden_files/run_20261214_0535_B/lab/seg_psy.js, 2 process): parity 11424/11424 giống từng bit (0/1/2/5/13/29 section × N 220/240/480/960, coeff NaN/Inf/-0/1e308/subnormal); ABBA paired-median 15 vòng: N960 1,050–1,111×, N240 1,045–1,069×. Biến thể cache A+1/A-1 trong rbjCoeffs cùng lượt bị bác (parity 310304/310304 nhưng 0,995–1,008×, V8 đã CSE). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm C. */
       var _nAct = _act.length, _pB0 = new Array(_nAct), _pB1 = new Array(_nAct), _pB2 = new Array(_nAct), _pA1 = new Array(_nAct), _pA2 = new Array(_nAct), _fi, _fc;
       if (N >= 0) for (_fi = 0; _fi < _nAct; _fi++){ _fc = _act[_fi]; _pB0[_fi] = _fc.b0; _pB1[_fi] = _fc.b1; _pB2[_fi] = _fc.b2; _pA1[_fi] = _fc.a1; _pA2[_fi] = _fc.a2; }
-      for (k = 0; k <= N; k++){
+      /* vong tu dong 05:04 2026-12-15 nhom B (v476): rut gon dai so vong psycho gridTotalDb - nr=(b0-b2)+cw*(b1+2b2*cw), ni=-(sw*(b1+2b2*cw)), tuong tu mau; tien tinh 4 mang rut gon mot lan, bo doc cw2/sw2 va 4 phep nhan/section-diem; he so/dai luong rut gon khong huu han roi ve vong goc nguyen ven. Lab flat single-realm x2 process: parity 129482 diem (0-29 section, N 0-960, fs 44,1k-Inf/NaN + bien NaN/Inf/1e308/subnormal/undefined) lech toi da 2,37e-10 dB, 0 mismatch phi huu han; bench ABBA 15 vong median 1-13 section N240/880/960 1,121-1,280x thang 10-15/15. aeV3 khong doi theo cau truc (vong psycho gridTotalDb ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var _pBm = new Array(_nAct), _p2b = new Array(_nAct), _pAm = new Array(_nAct), _p2a = new Array(_nAct), _pOk = N >= 0;
+      if (_pOk) for (_fi = 0; _fi < _nAct; _fi++){ _pBm[_fi] = _pB0[_fi] - _pB2[_fi]; _p2b[_fi] = 2*_pB2[_fi]; _pAm[_fi] = 1 - _pA2[_fi]; _p2a[_fi] = 2*_pA2[_fi]; if (!isFinite(_pB0[_fi] + _pB1[_fi] + _pB2[_fi] + _pA1[_fi] + _pA2[_fi]) || !isFinite(_pBm[_fi] + _p2b[_fi] + _pAm[_fi] + _p2a[_fi])) _pOk = false; }
+      if (_pOk) for (k = 0; k <= N; k++){
+        var _s = 0, _pi;
+        var _cw = _pt.cw[k], _sw = _pt.sw[k];
+        for (_pi = 0; _pi < _nAct; _pi++){
+          var _tb = _pB1[_pi] + _p2b[_pi]*_cw, _ta = _pA1[_pi] + _p2a[_pi]*_cw;
+          var _nr = _pBm[_pi] + _cw*_tb, _ni = -(_sw*_tb);
+          var _dr = _pAm[_pi] + _cw*_ta, _di = -(_sw*_ta);
+          _s += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
+        }
+        pa[k] = _s;
+      }
+      else for (k = 0; k <= N; k++){
         var _s = 0, _pi;
         var _cw = _pt.cw[k], _sw = _pt.sw[k], _cw2 = _pt.cw2[k], _sw2 = _pt.sw2[k];
         for (_pi = 0; _pi < _nAct; _pi++){
