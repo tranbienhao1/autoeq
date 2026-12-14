@@ -1,3 +1,4 @@
+/* vòng tự động 19:24 nhóm C (2026-12-14) — ÁP DỤNG v376: upDecrampedPeakingCoeffs Math.pow(10,gainDb/20) -> Math.exp(gainDb*0.1151292546497023) (ln10/20); parity 347760 ca, lệch miền thực (gain ±24 dB) tối đa 4,4e-14 hệ số, 0 mismatch phi hữu hạn/fallback, bench ABBA median 1,13-1,18x (3 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 16:11 nhóm C (2026-12-14) — ÁP DỤNG v358: upSmoothWidth thu hẹp biên nhị phân theo cửa sổ điểm trước (_pLoB/_pHiB/_pL/_pR; _loB tăng thì L>=_pL, _hiB giảm thì R<=_pR, biên còn lại kẹp i/i+1; reset khi half âm/NaN/Infinity) — parity 180960/180960 giống từng bit, bench ABBA 15 vòng x2 process median 1,027-1,097x (erb1024 process1 0,999x), aeV3 không đổi theo cấu trúc. */
 /* vòng tự động 15:06 nhóm C (2026-12-14) — ÁP DỤNG v348: iso2003Spl + iso2003SplIdx Math.pow(10,0.025*phon) -> Math.exp(phon*0.05756462732485115) (0.025*ln10); parity 313515 ca lệch tối đa 2,27e-13 dB, 0 mismatch phi hữu hạn, bench xen kẽ median iso2003Spl 1,033-1,048x / iso2003SplIdx 1,065-1,068x thắng 13-14/15 (2 process). aeV3 không đổi theo cấu trúc. Lượt kế: nhóm D. */
 /* vòng tự động 15:01 2026-12-14, nhóm A (v346): harmanIe13EvalGrid unroll 5 section nhánh _fin thành scalar — giống từng bit, lab hidden_files/run_20261214_1501_A/. */
@@ -1163,7 +1164,7 @@ function upDecrampedPeakingCoeffs(freq, gainDb, Q, fs){
   if (Math.abs(gainDb) < 1e-9) return ID;
   freq = Math.max(10, Math.min(freq, 0.495 * fs));
   Q = Math.max(0.1, Math.min(Q, 40));
-  var w0 = 2 * Math.PI * freq / fs, G = Math.pow(10, gainDb / 20);
+  var w0 = 2 * Math.PI * freq / fs, G = Math.exp(gainDb * 0.1151292546497023); /* vòng tự động 19:24 nhóm C v376: pow(10,gainDb/20)->exp(gainDb*ln10/20) */
   var rp = Math.exp(-w0 / (2 * Q * Math.sqrt(G)));
   var wp = w0 * Math.sqrt(Math.max(0, 1 - 1 / (4 * Q * Q * G)));
   var rz = Math.exp(-w0 * Math.sqrt(G) / (2 * Q));
