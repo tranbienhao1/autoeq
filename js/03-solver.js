@@ -1,3 +1,4 @@
+/* vong tu dong 08:35 2026-12-15 nhom A (v508): hoist hang _Ai=A[i] trong vong Gram RLS aeSolveSingle + aeSolveSingleB2 (ca nhanh m>=8 dung _Jt lan nhanh m<8 dung Jm truc tiep, 4 diem) - bo tra cuu A[i] hai cap moi phan tu vong trong j2, thu tu cong A/rhs giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm x2 process segment transpose+Gram: parity 660 ca (n 0..961, m 8..31, NaN/+-Inf/-0/1e308/subnormal, W<=0) 0 mismatch Object.is; bench ABBA 15 vong median n481 m10 1,296/1,456x, m20 1,580/1,787x, m31 1,718/1,754x thang 14-15/15, nhanh m<8 m5 1,121x m7 1,180x. Ung vien bac cung luot: _Jt Float64Array phang n*m (parity 600 ca 0 mismatch nhung bench 0,89-1,09x khong on dinh). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:16 2026-12-15 nhom A (v499): aeSmooth luoi san xuat 481 diem (<512) truoc day khong bao gio dung prefix-sum da co o nhanh n>=512; nay uoc luong be rong cua so tai 3 diem (dau/giua/cuoi, chi khi n>=128) - trung binh >6 thi roi xuong nhanh prefix (van kiem _prefOk huu han va _totW>6n moi dung, khong dat thi vong truc tiep nhu cu), cua so hep (twelfth) giu vong cu nguyen ven tranh cap phat fallback. Lab flat single-realm x2 process: parity 371.040 diem (n 0..961 x 4 mode x 30 trial gom NaN/Inf/1e308) 314.879 giong tung bit, lech toi da 3,11e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong n481 median psycho 1,050/1,055x, third 1,470/1,460x, sixth 1,059/1,061x, twelfth 1,089/1,093x thang 12-15/15. Ung vien bac cung luot: reg (g/12)^2 -> g*g/144 objectiveS (nhieu, chia hang so da toi uu) va gop he so aePreservedTarget.raw (median 1,02-1,17x thang 9-10/15, khong on dinh). aeV3 khong doi theo cau truc (aeSmooth dung sm truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:53 2026-12-15 nhom A (v495): aeComputeFinish 9 vong res.bands/prep.nulls.forEach(closure) -> vong for + hoist nguong range (_rLo/_rHi), cap gainCap 2 muc, deadband/gainRound va AE_LIMITS (warnings/viol tien tinh +0.001/-0.001 1 lan), lo thua bo qua nhu forEach (undefined tuong minh van nem nhu cu), thu tu canh bao/ghi gain giu nguyen nen giong tung bit - lab flat single-realm x2 process, ham that trich verbatim: parity 3.138 ca (10 bo options x 0-31 band, sparse/null/undefined/42, fuzz 3.000 freq/gain/q bien NaN/+-Inf/-0/1e308/subnormal/chuoi/null, total null/ngan, fs bien) 0 mismatch ca hai; bench ABBA 15 vong toan ham median all-opts (range+gainCap+deadband+gainRound+roon) n20 1,115/1,112x, n31 1,144/1,095x thang 12-15/15, plain ~1,00x (aeRms 481 chiem uu the). Ung vien bac cung luot: toP pow(10,u)->exp h13NmPolish pilot khong thang on dinh (V8 toi uu pow(10,x)). aeV3 khong doi theo cau truc (aeComputeFinish hau kiem sau solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:30 2026-12-15 nhom A (v491): aeComputeSetup vong null prep.nulls.forEach(closure) -> vong for hoist _fLo/_fHi/_nf + _nfq, vong range hoist _nf/_rgf; thu tu ghi W[i]=0 va warnings giu nguyen, lo thua nulls bo qua nhu forEach (undefined tuong minh van nem nhu cu) nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim (aeWeight that, aeTargetCurve/preserve stub xac dinh): parity 2.132 ca, 1.527.003 truong, 0 mismatch (nulls 0/1/3/NaN/dao/Infinity/sparse/null/undefined/chuoi, range hop le/dao/full, gainCap/cutOnly/deadband/gainRound/roon, preserve bat/tat, fuzz 2.000); bench ABBA 15 vong toan ham median nulls1 1,146/1,150x, nulls3 1,269/1,274x, nulls3+range 1,262/1,283x thang 14-15/15. Ung vien bac cung luot: curves.forEach tot aeSolveSingle (m20 0,914x nhieu GC) va rut gon dai so harmanIe13EvalAt (0,986-0,997x). aeV3 khong doi theo cau truc (aeComputeSetup dung W/err truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -817,7 +818,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
         for (i=0;i<m;i++){
           var _wji = wk*_Jk[i];
           rhs[i]+=_wji*r;
-          for (var j2=i;j2<m;j2++) A[i][j2]+=_wji*_Jk[j2];
+          var _Ai=A[i]; for (var j2=i;j2<m;j2++) _Ai[j2]+=_wji*_Jk[j2];
         }
       }
     } else {
@@ -826,7 +827,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
         for (i=0;i<m;i++){
           var _wji = wk*Jm[i][k];
           rhs[i]+=_wji*r;
-          for (var j2=i;j2<m;j2++) A[i][j2]+=_wji*Jm[j2][k];
+          var _Ai=A[i]; for (var j2=i;j2<m;j2++) _Ai[j2]+=_wji*Jm[j2][k];
         }
       /* (vòng tự động 16:13, hướng A — ÁP DỤNG, vá code): hoist tích wk*Jm[i][k] trong vòng dựng ma trận chuẩn RLS của aeSolveSingle — trước đây mỗi điểm lưới k và mỗi band i tính lại wk*Jm[i][k] cho rhs và cho MỌI j2 trong vòng trong (tổng m(m+1)/2 lần tính thừa mỗi (k,i)); nay tính MỘT lần thành _wji rồi dùng lại: rhs[i]+=_wji*r và A[i][j2]+=_wji*Jm[j2][k] — cùng thứ tự kết hợp trái (wk*Jm[i][k])*r và (wk*Jm[i][k])*Jm[j2][k] nên mọi số double của A/rhs giống hệt bản gốc từng bit, kể cả NaN/Infinity/-0 (cây biểu thức giống hệt, chỉ bớt tính lại); không tham chiếu biến ngoài mới nên parity Worker giữ nguyên. Lab Node trên khối trích verbatim (harness.js trong hidden_files/run_20261123_1611_A/, 2 lần chạy độc lập): parity 62 ca / 13.212 kiểm tra GIỐNG TỪNG BIT cả 2 lần (Object.is trên A/rhs; gồm m=0/1/2/10/20, n=0/1/3/240, W=0/âm/NaN/Infinity, Jm/tot/errDb NaN/±Infinity/-0/1e308/subnormal, 40 fuzz); tốc độ paired-median xen kẽ 15 vòng: lần 1 W10 1,2228x (15/15), W20 1,2856x (15/15), W10z 1,2084x (15/15); lần 2 W10 1,2443x (14/15), W20 1,2750x (15/15), W10z 1,2046x (15/15) — cải thiện ổn định mọi workload cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. */
       }
@@ -1550,7 +1551,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
         for (i=0;i<m;i++){
           var _wji = wk*_Jk[i];
           rhs[i]+=_wji*r;
-          for (var j2=i;j2<m;j2++) A[i][j2]+=_wji*_Jk[j2];
+          var _Ai=A[i]; for (var j2=i;j2<m;j2++) _Ai[j2]+=_wji*_Jk[j2];
         }
       }
     } else {
@@ -1559,7 +1560,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
         for (i=0;i<m;i++){
           var _wji = wk*Jm[i][k];
           rhs[i]+=_wji*r;
-          for (var j2=i;j2<m;j2++) A[i][j2]+=_wji*Jm[j2][k];
+          var _Ai=A[i]; for (var j2=i;j2<m;j2++) _Ai[j2]+=_wji*Jm[j2][k];
         }
       /* (vòng tự động 16:13, hướng A — ÁP DỤNG, vá code): hoist tích wk*Jm[i][k] trong vòng dựng ma trận chuẩn RLS của aeSolveSingle — trước đây mỗi điểm lưới k và mỗi band i tính lại wk*Jm[i][k] cho rhs và cho MỌI j2 trong vòng trong (tổng m(m+1)/2 lần tính thừa mỗi (k,i)); nay tính MỘT lần thành _wji rồi dùng lại: rhs[i]+=_wji*r và A[i][j2]+=_wji*Jm[j2][k] — cùng thứ tự kết hợp trái (wk*Jm[i][k])*r và (wk*Jm[i][k])*Jm[j2][k] nên mọi số double của A/rhs giống hệt bản gốc từng bit, kể cả NaN/Infinity/-0 (cây biểu thức giống hệt, chỉ bớt tính lại); không tham chiếu biến ngoài mới nên parity Worker giữ nguyên. Lab Node trên khối trích verbatim (harness.js trong hidden_files/run_20261123_1611_A/, 2 lần chạy độc lập): parity 62 ca / 13.212 kiểm tra GIỐNG TỪNG BIT cả 2 lần (Object.is trên A/rhs; gồm m=0/1/2/10/20, n=0/1/3/240, W=0/âm/NaN/Infinity, Jm/tot/errDb NaN/±Infinity/-0/1e308/subnormal, 40 fuzz); tốc độ paired-median xen kẽ 15 vòng: lần 1 W10 1,2228x (15/15), W20 1,2856x (15/15), W10z 1,2084x (15/15); lần 2 W10 1,2443x (14/15), W20 1,2750x (15/15), W10z 1,2046x (15/15) — cải thiện ổn định mọi workload cả 2 lần. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. */
       }
