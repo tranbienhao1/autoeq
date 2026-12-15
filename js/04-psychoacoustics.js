@@ -1,3 +1,4 @@
+/* vong tu dong 15:14 2026-12-15 nhom C (v577): blindSnapCurrent bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined tuong minh van nem cung TypeError, thu tu doc freq/type/gain/q/on giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process parity 2005/2005 0 bad, bench toan ham ABBA 15 vong median n10 1.451/1.458x, n20 1.438/1.453x, n31 1.419/1.388x thang 14-15/15. Ung vien bac cung luot: blindRankPairs filter->nen tai cho (parity 3011/3011 nhung 0.81-0.99x). aeV3 khong doi theo cau truc (snapshot Blind ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:28 2026-12-15 nhom C (v569): syncLoudReadouts psLoudSections PSY.loud.cur.map(fmtDb).join -> vong for cong chuoi truc tiep (cur da duoc ep Array.isArray ngay tren, lo thua cho doan rong + dau phan cach nhu map/join, chi kiem in khi undefined, undefined tuong minh van qua fmtDb, snapshot do dai). Lab flat single-realm x2 process parity 3006/3006 0 bad, bench segment median n6 1.444/1.441x, n10 1.334/1.338x, n60 1.211/1.208x thang 15/15. */
 /* vong tu dong 14:03 2026-12-15 nhom C (v565): blindReveal rank.forEach+map/join -> 2 vong for khi mang that (lo thua bo qua sum + doan rong nhu map/join, chi kiem in khi undefined, snapshot do dai, non-array giu duong cu ke ca throw, thu tu sum truoc chuoi giu nguyen). Lab parity 3006/3006, bench n4 1.477/1.518x, n10 1.409/1.441x, n60 1.502/1.517x thang 15/15. */
 /* vong tu dong 08:10 nhom C (2026-12-15) - AP DUNG v506: psychoDbAt gop log tung section thanh 1 log tich ti so (sum 4,3429*log(r_k) = 4,3429*log(prod r_k), kep tung ti so max(1e-18,...) giu nguyen, tich >=1e-126 khong underflow, _pr===1 tra 0), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 10150 ca (7 cau hinh x 481 diem x 3 fs + bien NaN/Inf/subnormal/1e308) 7995 giong tung bit, lech toi da 5,33e-15 dB, 0 ca >1e-9; bench ABBA 15 vong 7 section 481 diem median 1,713x/1,895x thang 15/15 ca hai, 1 section 1,020x/1,090x. Ung vien ISO_K tien tinh 4,3429/ISO_AF cung luot BAC (parity 181352 giong tung bit nhung bench 0,99-1,03x khong on dinh). aeV3 khong doi theo cau truc (psychoDbAt ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -5841,6 +5842,15 @@ function blindRankPairs(pairs){
   return a;
 }
 function blindSnapCurrent(){
+  if (Array.isArray(bands)){ /* vong tu dong 15:14 nhom C: bands.map(closure) -> vong for tien cap phat khi mang that, lo thua bo qua nhu map (chi kiem in khi undefined, undefined tuong minh van nem cung TypeError), thu tu doc truong giu nguyen, non-array giu duong map cu ke ca throw */
+    var _n = bands.length, _out = new Array(_n);
+    for (var _i = 0; _i < _n; _i++){
+      var b = bands[_i];
+      if (b === undefined && !(_i in bands)) continue;
+      _out[_i] = { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on };
+    }
+    return { count: bandCount, bands: _out };
+  }
   return { count: bandCount, bands: bands.map(function(b){ return { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on }; }) };
 }
 function blindApplySnap(snap){
