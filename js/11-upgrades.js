@@ -1,3 +1,4 @@
+/* vong tu dong 11:18 2026-12-15 nhom C (v534): upPersonalKnots inline adj + baseKnots.map(closure) -> vong for tien cap phat khi baseKnots la mang that, hoist _db=deltas.bass*0.5/_de=deltas.ear/_dt=deltas.treble*0.5 lazy o phan tu dau tien (mang rong/toan lo thua + deltas null khong throw nhu cu), lo thua bo qua nhu map, non-array giu nguyen duong map+adj cu ke ca throw; moi toan hang bass/ear/treble giu nguyen thu tu nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1118_C/lab/lab.js): parity 2062 ca 0 bad (fuzz 2000 n=0/1/2/5/22/49/100, bien f 0/-0/1e-9/1e-6/NaN/Inf/chuoi/null, sparse, deltas NaN/Inf/chuoi/null, 6 ca ca hai cung throw cung loai); bench ABBA 15 vong toan ham median process1 n5 1,052/n22 1,026/n49 1,022/n200 1,029x, process2 1,113/1,093/1,090/1,082x, thang >=11/15 moi workload ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:54 2026-12-15 nhom C (v530): upParseMicCal count dedupe chuyen tu phan tu thu 3 cua ded[i] sang bien _dedCnt, ded chua thang [f,v] nen return points: ded thay ded.map sao chep toan bo diem; bieu thuc trung binh co trong so giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1054_C/lab/lab.js, ham that trich verbatim): parity 407/407 giong tung bit (4 delimiter, cot thua, trung freq/gan trung <1e-9, unsorted, comment, loi/rong/null/42/undefined, fuzz 300); bench ABBA 21 vong segment dedupe median n121 1,534/1,581x, n500 1,542/1,527x, n2000 1,523/1,477x, n5000 1,469/1,476x, n2000-dup 1,444/1,484x; toan ham median n500 1,022/1,034x, n2000 1,021/1,024x. aeV3 khong doi theo cau truc (upParseMicCal ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:40 2026-12-15 nhom A (v528): onePass/harmanIe13FitToCurve bo 3 H13_KEYS.forEach(closure) + [1,-1].forEach(closure) cap phat moi sweep (toi da 60 sweep/vong, 13 khoa x2 huong) -> vong for chi so, lo thua bo qua nhu forEach (kiem undefined+in), dir=1 roi -1 dung thu tu, moi toan hang trial/clamp/rms/best/improved/steps giu nguyen nen giong tung bit. Lab flat single-realm (hidden_files/run_20261215_1040_A/lab/lab2.js, clamp that trich verbatim, rms stub xac dinh): parity 300 ca fuzz trong bounds 0 bad (p/steps/best Object.is); bench ABBA 11 vong segment x2 process median 1,036/1,016x thang 10/11 va 8/11. Ung vien loai cung luot: toP Math.pow(10,u)->Math.exp(u*ln10) parity maxRel 1,9e-15 nhung median 0,996/0,992x thang 4/11 ca hai process. aeV3 khong doi theo cau truc (harmanIe13FitToCurve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:33 nhom C (2026-12-15) - AP DUNG v526: weights trong wrappedCompute (erbWeight) freqs.map(closure + typeof aeWeight moi phan tu) -> vong for tien cap phat + hoist typeof, lo thua bo qua nhu map (chi kiem in khi undefined); lab flat single-realm x2 process parity 2013 ca 0 bad (luoi 0/1/10/120/241/481, bien 4000/10000, sparse, NaN/Inf/chuoi/null/undefined throw giong nhau, fuzz 2000), bench ABBA 31 vong segment 481 diem median 1,346x/1,352x thang 29/31 ca hai. Ung vien loai cung luot: dau upAverageRuns forEach long + Object.keys.map(parseFloat) -> for thu cong chi ~1,01x (Object.keys+sort ap dao). aeV3 khong doi theo cau truc (wrappedCompute sau aeCompute, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -609,7 +610,23 @@ function upPersonalKnots(baseKnots, deltas){
     var treble = deltas.treble * 0.5 * (1 + Math.tanh(_l6000 * 1.6029944898766262));
     return bass + ear + treble;
   }
-  var raw = baseKnots.map(function(k){ return [k[0], k[1] + adj(k[0])]; });
+  var raw;
+  if (Array.isArray(baseKnots)){ /* vong tu dong 11:18 nhom C: inline adj + map->for tien cap phat, hoist he so deltas lazy o phan tu dau (mang rong/thua + deltas null giu nguyen), lo thua bo qua nhu map, non-array giu duong map cu */
+    var _kn = baseKnots.length; raw = new Array(_kn);
+    var _db, _de, _dt, _init = false, _ki;
+    for (_ki = 0; _ki < _kn; _ki++){
+      if (!(_ki in baseKnots)) continue;
+      var _k = baseKnots[_ki], _f = _k[0], _g = _k[1];
+      if (!_init){ _db = deltas.bass * 0.5; _de = deltas.ear; _dt = deltas.treble * 0.5; _init = true; }
+      var _l180, _l3000, _l6000;
+      if (_f >= 1e-6){ var _lf = Math.log(_f); _l180 = _lf - 5.19295685089021; _l3000 = _lf - 8.006367567650247; _l6000 = _lf - 8.699514748210192; }
+      else { _l180 = Math.log(_f / 180); _l3000 = Math.log(_f / 3000); _l6000 = Math.log(_f / 6000); }
+      var _bass = _db * (1 - Math.tanh(_l180 * 1.6029944898766262));
+      var _e = _l3000 * 2.6230818925253883; var _ear = _de * Math.exp(-0.5 * _e * _e);
+      var _treble = _dt * (1 + Math.tanh(_l6000 * 1.6029944898766262));
+      raw[_ki] = [_f, _g + (_bass + _ear + _treble)];
+    }
+  } else raw = baseKnots.map(function(k){ return [k[0], k[1] + adj(k[0])]; });
   var at1k = up2Interp(raw, 1000);
   for (var _ri = 0; _ri < raw.length; _ri++) if (_ri in raw) raw[_ri][1] -= at1k; return raw; /* vong tu dong 08:46 nhom C: bo luot map thu hai + cap phat lai tung knot, tru at1k tai cho tren raw (mang moi tu map dau, giu lo sparse) */
 }
