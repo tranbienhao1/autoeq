@@ -2207,10 +2207,10 @@ function geqFit(bands, fixedFreqs, fs){
   var _gwLogF = _gwFast ? fixedFreqs.map(function(_f){ return Math.log(_f); }) : null;
   var _gwGridLog = _gwFast ? new Array(grid.length) : null; /* (vòng tự động 09:32 nhóm A): cache log2(grid[g]) tính ở vòng trọng số để vòng RMS cuối geqFit dùng lại, bỏ 240 lần Math.log2 trùng + map log2 fixedFreqs lần hai (_logF tái dùng _gwLogF); giá trị cache đúng double Math.log2 cũ nên gains/rms/max giống từng bit. */
   var _gwP = 0, _gwM = fixedFreqs.length;
-  var _tgCw = new Float64Array(grid.length), _tgSw = new Float64Array(grid.length), _tgCw2 = new Float64Array(grid.length), _tgSw2 = new Float64Array(grid.length);
+  var _tgCw = new Float64Array(grid.length), _tgSw = new Float64Array(grid.length), _tgCw2 = null, _tgSw2 = null; /* (vong tu dong 08:04 nhom A 2026-12-15 - AP DUNG v505: _tgCw2/_tgSw2 trong geqFit chi duoc doc o nhanh fallback he so khong huu han, nay cap phat/tinh lazy dung bieu thuc cu 2*cw*cw-1 / 2*sw*cw tu _tgCw/_tgSw da luu nen targets/gains/rms giong tung bit; duong huu han bo 2 cap phat Float64Array + 4 phep tinh/diem luoi. Lab ham that flat single-realm x2 process: parity 408 ca 0 mismatch, bench toan ham median 10band/GEQ10 1,034/1,025x, 20band/GEQ31 1,015/1,022x, 31band 1,014/1,009x. Ung vien bac cung luot: unroll x4 aeSolveObjective cham 0,86-0,92x. aeV3 khong doi theo cau truc (geqFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
   for (g = 0; g < grid.length; g++){
     var _tw = 2*Math.PI*grid[g]/fs, _tcw = Math.cos(_tw), _tsw = Math.sin(_tw);
-    _tgCw[g] = _tcw; _tgSw[g] = _tsw; _tgCw2[g] = 2*_tcw*_tcw - 1; _tgSw2[g] = 2*_tsw*_tcw;
+    _tgCw[g] = _tcw; _tgSw[g] = _tsw;
   }
   for (i = 0; i < bands.length; i++) if (co[i]) {
     var _c = co[i];
@@ -2225,6 +2225,7 @@ function geqFit(bands, fixedFreqs, fs){
         targets[g] += 4.342944819032518*Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))));
       }
     } else {
+      if (!_tgCw2){ _tgCw2 = new Float64Array(grid.length); _tgSw2 = new Float64Array(grid.length); for (var _tgj = 0; _tgj < grid.length; _tgj++){ var _tgc = _tgCw[_tgj]; _tgCw2[_tgj] = 2*_tgc*_tgc - 1; _tgSw2[_tgj] = 2*_tgSw[_tgj]*_tgc; } }
       for (g = 0; g < grid.length; g++){
         var _cw = _tgCw[g], _sw = _tgSw[g], _cw2 = _tgCw2[g], _sw2 = _tgSw2[g];
         var _nr = _b0 + _b1*_cw + _b2*_cw2, _ni = -(_b1*_sw + _b2*_sw2);
