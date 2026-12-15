@@ -1,3 +1,4 @@
+/* vong tu dong 14:54 2026-12-15 nhom D (v574): P.types map/join nhan filter hwRenderSpec -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-15 nhom D (v570): viol map/join danh sach vi pham validator -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-15 nhom D (v566): r.added map/join ten tai nghe -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:42 2026-12-15 nhom D (v562): dvRender vong for cong chuoi thay forEach + 3 map/join (js/07-database.js) - chi tiet tai diem va. */
@@ -2094,9 +2095,31 @@ function hwErrAndWeights(prep, targetId, adj){
 function hwRenderSpec(){
   var P = HW_PROFILES[$("hwProfile").value];
   function step(v, unit){ return v ? " · bước " + v + " " + unit : " · liên tục"; }
+  /* (vong tu dong 14:54 2026-12-15 nhom D - AP DUNG v574): P.types.map(closure).join(", ")
+     dung danh sach nhan filter -> vong for cong chuoi truc tiep khi mang that, snapshot
+     do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem `in` khi
+     undefined, nhan null/undefined cho doan rong nhu join), non-array giu duong map cu
+     ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1454_D/lab/lab.js):
+     parity 3015/3015 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/60/200, thua, bien
+     NaN/Inf/-0/null/undefined/bool/1e308/Symbol/BigInt/object, non-array/custom map);
+     bench ABBA 15 vong segment median n1 4,224/4,189x, n3 2,552/2,565x, n5 2,314/2,293x,
+     n10 1,988/1,928x, n60 1,827/1,772x thang 15/15 moi o. aeV3 khong doi theo cau truc
+     (chi dung chuoi spec khi doi profile phan cung, ngoai duong aeSolve <=10 band;
+     gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _hwTy;
+  if (Array.isArray(P.types)){
+    _hwTy = "";
+    for (var _hwTi = 0, _hwTn = P.types.length; _hwTi < _hwTn; _hwTi++){
+      if (_hwTi) _hwTy += ", ";
+      var _hwT = P.types[_hwTi];
+      if (_hwT === undefined && !(_hwTi in P.types)) continue;
+      var _hwL = AE_TYPLBL[_hwT] || _hwT;
+      if (_hwL !== null && _hwL !== undefined) _hwTy += _hwL;
+    }
+  } else _hwTy = P.types.map(function(t){ return AE_TYPLBL[t] || t; }).join(", ");
   $("hwSpec").innerHTML =
     '<div class="kv"><span>Số band tối đa</span><b>' + P.maxBands + '</b></div>' +
-    '<div class="kv"><span>Loại filter cho phép</span><b>' + P.types.map(function(t){ return AE_TYPLBL[t] || t; }).join(", ") + '</b></div>' +
+    '<div class="kv"><span>Loại filter cho phép</span><b>' + _hwTy + '</b></div>' +
     '<div class="kv"><span>Fc</span><b>' + P.fcMin + " – " + P.fcMax + " Hz" + step(P.fcStep, "Hz") + '</b></div>' +
     '<div class="kv"><span>Gain</span><b>' + P.gainMin + " … +" + P.gainMax + " dB" + step(P.gainStep, "dB") + '</b></div>' +
     '<div class="kv"><span>Q</span><b>' + P.qMin + " – " + P.qMax + step(P.qStep, "") + '</b></div>' +
