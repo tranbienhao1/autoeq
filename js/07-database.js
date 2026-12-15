@@ -1,4 +1,5 @@
 /* vong tu dong 22:35 2026-12-15 nhom D (v641): dbExtSelfCheck knots.map+vals.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
+/* vong tu dong 22:48 2026-12-15 nhom D (v645): res.rejected.map join -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:11 2026-12-15 nhom D (v637): geqFit 2 diem fixedFreqs.map(Math.log) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:40 2026-12-15 nhom D (v633): expRender easyeffects vong for + eeBand 1 lan/band dung chung left/right (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:05 2026-12-15 nhom D (v629): expRender wavelet/poweramp vong for thay B.filter+wOn/paOn.forEach (js/07-database.js) - chi tiet tai diem va. */
@@ -881,8 +882,21 @@ function dbExtSetInfo(t){ try { var el = $("dbExtInfo"); if (el) el.textContent 
         var entry = { n: decodeURIComponent(base), b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "github-autoeq", v: dbEncodeV(vals) };
         var res = dbExtAddEntries([entry], DB_PHONES, dbExtSeenFromPhones(DB_PHONES), { register: true });
         if (res.added.length) dbExtSaveImported([entry]);
-        dbExtSetInfo(res.added.length ? ("Đã tải từ GitHub AutoEq: thêm “" + entry.n + "” vào kho (chuẩn hoá 0 dB @ 1 kHz, nội suy lên lưới 121 điểm, đã qua dbValidateEntry).")
-          : ("Không thêm được “" + entry.n + "”: " + res.rejected.map(function(r){ return r.r; }).join("; ")));
+        /* (vong tu dong 22:48 2026-12-15 nhom D - AP DUNG v645): res.rejected.map(closure).join("; ") dung chuoi ly do loai khi tai GitHub -> vong for cong chuoi truc tiep khi mang that, snapshot do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, r null/undefined cho doan rong nhu join), entry.n doc truoc vong nhu cu, non-array giu duong map cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2248_D/lab/lab.js): parity 3005/3005 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/60 thua, r bien undefined/null/NaN/Inf/-0/1e308/subnormal/chuoi/bool/object/BigInt/Symbol, non-array/custom/getter nem); bench ABBA 15 vong segment median n1 2,843/3,098x, n2 2,720/2,732x, n10 2,086/2,141x, n60 2,045/2,046x thang 13-15/15. aeV3 khong doi theo cau truc (chuoi thong bao tai GitHub ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        if (res.added.length) dbExtSetInfo("Đã tải từ GitHub AutoEq: thêm “" + entry.n + "” vào kho (chuẩn hoá 0 dB @ 1 kHz, nội suy lên lưới 121 điểm, đã qua dbValidateEntry).");
+        else {
+          var _rjEn = entry.n, _rj = "";
+          if (Array.isArray(res.rejected)){
+            for (var _rjI = 0, _rjN = res.rejected.length; _rjI < _rjN; _rjI++){
+              if (_rjI) _rj += "; ";
+              var _rjX = res.rejected[_rjI];
+              if (_rjX === undefined && !(_rjI in res.rejected)) continue;
+              var _rjV = _rjX.r;
+              _rj += (_rjV === null || _rjV === undefined) ? "" : _rjV;
+            }
+          } else _rj = res.rejected.map(function(r){ return r.r; }).join("; ");
+          dbExtSetInfo("Không thêm được “" + _rjEn + "”: " + _rj);
+        }
       } catch (e){
         dbExtSetInfo("Tải từ GitHub thất bại (" + e.message + ") — kiểm tra lại đường dẫn results/... hoặc mạng/CORS, kho không đổi.");
       }
