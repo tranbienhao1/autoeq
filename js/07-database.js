@@ -1,3 +1,4 @@
+/* vong tu dong 13:42 2026-12-15 nhom D (v562): dvRender vong for cong chuoi thay forEach + 3 map/join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-15 nhom D (v558): dbExtRejText vong for cong chuoi thay map(closure).join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-15 nhom D (v551): totalObjective vong for thay bands.forEach(closure) tinh reg (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:21 2026-12-15 nhom D (v547): hwValidate vong for + tag luoi thay forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
@@ -1408,15 +1409,44 @@ function dvRender(){
   $("dvTargets").textContent = Object.keys(AE_TARGETS).length + " target";
   $("dvRuntime").textContent = DB_PHONES.length + " đạt / " + DB_RUNTIME_REJECTED.length + " bị loại thêm";
   var rows = "<tr><th>Nguồn đo (trong AutoEq)</th><th>Đạt &amp; đã nhúng</th><th>Bị loại lúc đóng gói</th></tr>";
-  Object.keys(B.perSource).sort().forEach(function(k){
+  /* (vong tu dong 13:42 2026-12-15 nhom D - AP DUNG v562): dvRender bo Object.keys(perSource).sort().forEach + 3 map(closure).join (rk, DB_RUNTIME_REJECTED.slice(0,8), rejectExamples.slice(0,10)) - vong for cong chuoi truc tiep, snapshot do dai, lo thua sau slice cho doan rong + dau phan cach nhu map/join (chi kiem `in` khi undefined, undefined tuong minh van nem nhu cu), slice khong tra mang giu duong map cu ke ca throw (cung TypeError, khac ten bieu thuc), thu tu truong/chuoi giu nguyen. Lab flat single-realm x3 process (hidden_files/run_20261215_1342_D/lab/lab.js): parity 3005/3006, 1 ca chi khac ten bieu thuc TypeError (fuzz 3000, thua, bien NaN/Inf/-0/null/chuoi, non-array); bench ABBA 15 vong segment median src10/rk8/rt8/ex10 1,306-1,361x, src20/rk15 1,135-1,263x, small 1,184-1,472x. aeV3 khong doi theo cau truc (dvRender chi dung panel kiem dinh luc nap, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _dvKeys = Object.keys(B.perSource).sort();
+  for (var _dvI = 0, _dvN = _dvKeys.length; _dvI < _dvN; _dvI++){
+    var k = _dvKeys[_dvI];
     rows += "<tr><td style=\"text-align:left\">" + k + "</td><td>" + B.perSource[k].pass + "</td><td>" + B.perSource[k].reject + "</td></tr>";
-  });
+  }
   $("dvPerSource").innerHTML = rows;
   var rk = Object.keys(B.rejectReasons);
-  var rj = "<b>Lý do loại lúc đóng gói:</b> " + (rk.length ? rk.map(function(k){ return k + ": " + B.rejectReasons[k] + " mục"; }).join(" · ") : "không có mục nào bị loại");
+  var rj = "<b>Lý do loại lúc đóng gói:</b> ";
+  if (rk.length){
+    for (var _dvJ = 0, _dvM = rk.length; _dvJ < _dvM; _dvJ++){
+      var _dvK = rk[_dvJ];
+      rj += (_dvJ ? " · " : "") + _dvK + ": " + B.rejectReasons[_dvK] + " mục";
+    }
+  } else rj += "không có mục nào bị loại";
   if (B.quotaCut) rj += "<br>Ngoài ra " + B.quotaCut + " mục đã ĐẠT kiểm định nhưng không nhúng vì giới hạn dung lượng trang (quota 1.600 mục — ưu tiên toàn bộ oratory1990, các nguồn còn lại lấy dàn trải khắp danh mục của nguồn).";
-  if (DB_RUNTIME_REJECTED.length) rj += "<br><b>Loại thêm khi app kiểm định lại lúc nạp:</b> " + DB_RUNTIME_REJECTED.slice(0, 8).map(function(x){ return x.n + " (" + x.r + ")"; }).join(" · ");
-  rj += "<br><b>Ví dụ mục bị loại:</b> " + B.rejectExamples.slice(0, 10).map(function(x){ return x.n + " — " + x.s + ": " + x.r; }).join(" · ");
+  if (DB_RUNTIME_REJECTED.length){
+    var _dvRt = DB_RUNTIME_REJECTED.slice(0, 8);
+    rj += "<br><b>Loại thêm khi app kiểm định lại lúc nạp:</b> ";
+    if (Array.isArray(_dvRt)){
+      for (var _dvA = 0, _dvAN = _dvRt.length; _dvA < _dvAN; _dvA++){
+        if (_dvA) rj += " · ";
+        var _dvX = _dvRt[_dvA];
+        if (_dvX === undefined && !(_dvA in _dvRt)) continue;
+        rj += _dvX.n + " (" + _dvX.r + ")";
+      }
+    } else rj += _dvRt.map(function(x){ return x.n + " (" + x.r + ")"; }).join(" · ");
+  }
+  var _dvEx = B.rejectExamples.slice(0, 10);
+  rj += "<br><b>Ví dụ mục bị loại:</b> ";
+  if (Array.isArray(_dvEx)){
+    for (var _dvB = 0, _dvBN = _dvEx.length; _dvB < _dvBN; _dvB++){
+      if (_dvB) rj += " · ";
+      var _dvY = _dvEx[_dvB];
+      if (_dvY === undefined && !(_dvB in _dvEx)) continue;
+      rj += _dvY.n + " — " + _dvY.s + ": " + _dvY.r;
+    }
+  } else rj += _dvEx.map(function(x){ return x.n + " — " + x.s + ": " + x.r; }).join(" · ");
   $("dvRejects").innerHTML = rj;
   $("dvNote").innerHTML = "Nguồn dữ liệu: <b>" + B.repo + "</b> · ngày lấy dữ liệu: <b>" + B.date + "</b> · " + B.gridNote + ". Đây là <b>toàn bộ phần dữ liệu đo công khai mà app đã lấy được từ các nguồn trên</b> tại ngày lấy (sau kiểm định và quota dung lượng) — <b>không phải mọi tai nghe từng sản xuất trên thị trường</b>: nhiều mẫu không có dữ liệu đo công khai, và thư mục crinacle trong repo AutoEq không kèm file đáp tuyến thô (chỉ có preset EQ / IR) nên dữ liệu đo của Crinacle không nằm trong kho này.";
 }
