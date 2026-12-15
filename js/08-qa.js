@@ -1,3 +1,4 @@
+/* (vong tu dong 17:58 2026-12-15, nhom B - AP DUNG v608): qaBuildReport context bo bands.map(closure) -> IIFE vong for tien cap phat khi mang that (giu thu tu danh gia generatedAt truoc bands, lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc freq/type/gain/q/on va lam tron giu nguyen, non-array giu duong map cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1754_B/lab/lab.js): parity 3010/3010 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thua lo, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom map/throw); bench ABBA 15 vong segment median n10 1,084/1,069x, n20 1,055/1,063x, n31 1,057/1,046x, n60 1,058/1,047x thang 11-15/15. aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 17:14 2026-12-15, nhom B - AP DUNG v600): qaNullIirWithLimiter bo QA_TEST_BANDS.forEach(closure) tinh maxPos -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1714_B/lab/lab.js): parity 3008/3008 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua lo, undefined/null, gain NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom forEach); bench ABBA 15 vong segment median n10 1,736/1,840x, n20 1,592/1,614x, n31 1,548/1,613x, n60 1,633/1,574x thang 15/15. aeV3 khong doi theo cau truc (qaNullIirWithLimiter ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 17:02 2026-12-15, nhom B - AP DUNG v596): handler btnQaMutation bo QA6.results.filter(closure) -> vong for push khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, non-array giu duong filter cu ke ca throw), dieu kien kind giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1657_B/lab/lab2.js): parity 3.010/3.010 0 bad ca hai (fuzz 3.000 n0/1/2/3/5/10/60/200/1000 thua lo, kind bien, undefined/null, non-array/custom filter); bench ABBA 15 vong segment median n60 1,122/1,324x, n200 1,229/1,178x, n1000 1,292/1,217x. Ung vien bac cung luot: qaCollectStageRows map.forEach->for (parity 3.003/3.003 nhung bench 0,963-1,016x). aeV3 khong doi theo cau truc (handler mutation QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 16:42 2026-12-15, nhom B - AP DUNG v592): vaultReadList bo a.filter(closure) -> vong for push khi a la mang that (a tu JSON.parse nen dac, khong lo/getter; dieu kien it object khong mang giu nguyen, non-array/JSON hong/store nem van tra [] nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261215_1640_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/3/5/10/20/60/200 muc object/mang/null/chuoi/so/bool, store null/thieu get/nem, JSON hong/non-array); bench ABBA 15 vong segment median n10 1,229/1,232x, n60 1,335/1,357x, n200 1,302/1,302x thang 14-15/15, toan ham (gom JSON.parse) 1,006-1,062x. aeV3 khong doi theo cau truc (vaultReadList kho ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -2036,7 +2037,18 @@ function qaBuildReport(){
     report: "Web AutoEQ — Báo cáo QA tổng hợp (cổng hồi quy tương đương `pnpm qa` của bản web)",
     generatedAt: new Date().toISOString(),
     context: { mode: mode, sampleRate: displayFs, firTaps: firLen, bypass: bypass, limiterOn: limiterOn,
-      bands: bands.map(function(b){ return { freq: Math.round(b.freq), type: b.type, gain: +b.gain.toFixed(2), q: +b.q.toFixed(2), on: b.on }; }) },
+      bands: (function(){
+        if (Array.isArray(bands)){
+          var _cb = new Array(bands.length);
+          for (var _ci = 0, _cn = bands.length; _ci < _cn; _ci++){
+            var b = bands[_ci];
+            if (b === undefined && !(_ci in bands)) continue;
+            _cb[_ci] = { freq: Math.round(b.freq), type: b.type, gain: +b.gain.toFixed(2), q: +b.q.toFixed(2), on: b.on };
+          }
+          return _cb;
+        }
+        return bands.map(function(b){ return { freq: Math.round(b.freq), type: b.type, gain: +b.gain.toFixed(2), q: +b.q.toFixed(2), on: b.on }; });
+      })() },
     totals: { tests: QA6.results.length, pass: _passN, realFails: fails.length,
       notMeasuredEnvironment: qaConditionals().length,
       mutationFailsAsDesigned: _mutN },
