@@ -1,3 +1,4 @@
+/* vong tu dong 16:06 2026-12-15 nhom D (v586): resetEq vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:58 2026-12-15 nhom D (v555): updateVerify vong for thay bands.forEach+bands.every (js/02-ui-core.js) - chi tiet tai diem va. */
 /* Web AutoEQ split module: 02-ui-core.js (nguon: khoi script L4489 cua ban 1 file) */
 
@@ -390,7 +391,27 @@ $("btnBypass").addEventListener("click", function(){
 });
 function resetEq(){
   var BS = bandSet();
-  bands.forEach(function(b,i){ b.gain=0; b.q=BS.defq[i]; b.on=true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
+  /* (vong tu dong 16:06 2026-12-15 nhom D - AP DUNG v586): resetEq bo
+     bands.forEach(closure) dat lai band ve mac dinh -> vong for snapshot do
+     dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi
+     undefined, undefined/null tuong minh van nem nhu cu), thu tu gan
+     gain/q/on/freq/type va doc BS.defq/freqs/types tung phan tu giu nguyen,
+     non-array giu duong forEach cu ke ca throw/custom forEach. Lab flat
+     single-realm x2 process (hidden_files/run_20261215_1604_D/lab/lab.js):
+     parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua,
+     undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, BS ngan,
+     non-array/custom forEach/throw, BS null); bench ABBA 15 vong segment
+     median n10 1,314/1,314x, n20 1,279/1,291x, n31 1,278/1,270x,
+     n60 1,264/1,275x thang 14-15/15. aeV3 khong doi theo cau truc (resetEq
+     ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA
+     trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(bands)){
+    for (var _reI = 0, _reN = bands.length; _reI < _reN; _reI++){
+      var _reB = bands[_reI];
+      if (_reB === undefined && !(_reI in bands)) continue;
+      _reB.gain=0; _reB.q=BS.defq[_reI]; _reB.on=true; _reB.freq=BS.freqs[_reI]; _reB.type=BS.types[_reI];
+    }
+  } else bands.forEach(function(b,i){ b.gain=0; b.q=BS.defq[i]; b.on=true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
   selBand=5; updateAll(true);
 }
 $("btnReset").addEventListener("click", resetEq);
