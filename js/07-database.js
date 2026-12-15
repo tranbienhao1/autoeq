@@ -1,3 +1,4 @@
+/* vong tu dong 02:00 2026-12-16 nhom D (v681): escape "<" q dbRenderResults indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:38 2026-12-16 nhom D (v677): batchFinish rows.forEach + escape "<" ten -> vong for + indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:57 2026-12-16 nhom D (v669): dbLoadMeasurement 3x String(...).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
@@ -1161,7 +1162,8 @@ function dbRenderResults(){
   var box = $("dbResults");
   box.innerHTML = "";
   if (!list.length){
-    box.innerHTML = '<p class="note" style="margin:4px 0">Không thấy tai nghe khớp “' + q.replace(/</g, "&lt;") + '” trong kho tích hợp — hãy import file đo của bạn ở mục dưới.</p>';
+    /* (vong tu dong 02:00 2026-12-16 nhom D - AP DUNG v681): q.replace(/</g,"&lt;") dung thong bao "Khong thay tai nghe khop" trong dbRenderResults -> indexOf("<") shortcut tra thang chuoi khi khong co "<" (q luon la chuoi tu $("dbSearch").value, truy van that khong chua "<"), chuoi innerHTML giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0200_D/lab/lab.js): parity 60009/60009 0 bad ca hai (fuzz 60000 chuoi chua <>&/surrogate/NUL/unicode); bench ABBA 15 vong toan doan median typical 2,508/2,621x, long 2,438/2,572x, short 2,477/2,623x thang 14-15/15, co "<" 0,930/0,932x (khong xay ra voi truy van that). aeV3 khong doi theo cau truc (thong bao khong khop UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    box.innerHTML = '<p class="note" style="margin:4px 0">Không thấy tai nghe khớp “' + (q.indexOf("<") < 0 ? q : q.replace(/</g, "&lt;")) + '” trong kho tích hợp — hãy import file đo của bạn ở mục dưới.</p>';
     return;
   }
   list.forEach(function(x){
