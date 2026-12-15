@@ -1,3 +1,4 @@
+/* vong tu dong 15:22 2026-12-15 nhom D (v578): expSource nhanh engine bands.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-15 nhom D (v574): P.types map/join nhan filter hwRenderSpec -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-15 nhom D (v570): viol map/join danh sach vi pham validator -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-15 nhom D (v566): r.added map/join ten tai nghe -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -2225,7 +2226,28 @@ function expSource(){
     return { bands: HW.last.bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: true }; }),
              preamp: HW.last.preamp, profile: HW.last.profile.name, target: HW.last.target, headphone: HW.last.headphone, rig: HW.last.rig };
   }
-  return { bands: bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on }; }),
+  /* (vong tu dong 15:22 2026-12-15 nhom D - AP DUNG v578): expSource nhanh engine bo
+     bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map,
+     chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu
+     doc type/freq/gain/q/on va thu tu danh gia bands truoc appliedPreDb giu nguyen,
+     non-array giu duong map cu ke ca throw/custom map). Nhanh hw giu map: lab do vong for
+     cham hon 0,73-0,82x (push/direct cung thua) nen khong doi. Lab flat single-realm x2
+     process (hidden_files/run_20261215_1518_D/lab/lab.js): parity 6016/6016 0 bad ca hai
+     (fuzz 3000 x2 nhanh n0/1/2/4/10/20/31/60, thua, undefined/null/so, bien NaN/-0/Inf/
+     1e308/subnormal/chuoi, non-array/custom map, getter order); bench ABBA 15 vong segment
+     engine median n10 1,193/1,198x, n20 1,167/1,168x, n31 1,165/1,164x thang 13-15/15.
+     aeV3 khong doi theo cau truc (expSource ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _esB;
+  if (Array.isArray(bands)){
+    _esB = new Array(bands.length);
+    for (var _esI = 0, _esN = bands.length; _esI < _esN; _esI++){
+      var _esBand = bands[_esI];
+      if (_esBand === undefined && !(_esI in bands)) continue;
+      _esB[_esI] = { type: _esBand.type, freq: _esBand.freq, gain: _esBand.gain, q: _esBand.q, on: _esBand.on };
+    }
+  } else _esB = bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on }; });
+  return { bands: _esB,
            preamp: appliedPreDb(), profile: "Engine trực tiếp — " + bands.length + " band, không qua Hardware Solver",
            target: $("aeTarget").value, headphone: AE.name || (DB.cur ? DB.cur.headphone : ""), rig: AE.rig || "other" };
 }
