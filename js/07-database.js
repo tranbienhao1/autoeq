@@ -1,3 +1,4 @@
+/* vong tu dong 09:00 2026-12-15 nhom D (v511): p5IrMaxErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:31 2026-12-15 nhom D (v507): irAbErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:57 2026-12-15 nhom D (v504): p5IrMaxErr yr/yi on-demand theo bin AE.freqs thay vong 131.072 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:29 2026-12-15 nhom D (v502): wrms grid-search expBoseTwoLayer hoist hang curves + tien tinh trong so _bW (js/07-database.js) - chi tiet tai diem va. */
@@ -4468,7 +4469,7 @@ function p5IrMaxErr(bandList, pre, fs, N, phase, mixA){
   var M = 131072;
   var xr = new Float64Array(M), xi = new Float64Array(M); xr.set(x);
   var hr = new Float64Array(M), hi = new Float64Array(M);
-  for (n = 0; n < N; n++) hr[n] = taps[n];
+  if (taps.length === N && N <= M) hr.set(taps); else for (n = 0; n < N; n++) hr[n] = taps[n]; /* (vong tu dong 09:00 nhom D 2026-12-15 - AP DUNG v511: p5IrMaxErr copy taps->hr (N san xuat 4096-65536, M=131072) vong tung phan tu -> hr.set(taps) co guard taps.length===N && N<=M, ngoai guard (N phan so/NaN/chuoi/>131072, taps lech do dai) giu vong cu tung bit ke ca ghi ngoai bien bi bo qua va taps[n] undefined->NaN; cung idiom irAbErr v507. Lab ham that flat single-realm x2 process: segment parity 147 ca (taps Float64/Float32/plain/sparse/undefined/null/chuoi, N 0..200000 + 2.5/NaN/-1/chuoi/null/true) 0 mismatch tung bit, toan ham parity 107 ca (N 0..200000 + 2.5/NaN/-1/chuoi/null/undefined, 0/5/10 band, min/lin/mix, fs 8k-192k/0/am/NaN) 0 mismatch Object.is, 5 ca ca hai cung throw; bench ABBA 15 vong segment copy median N4096 5,466/5,177x, N32768 7,866/7,758x, N65536 5,547/5,008x thang 15/15 ca hai, toan ham N4096 1,014/1,010x, N32768 0,985/1,006x (FFT 131072 + sweep 65536 chiem uu the). aeV3 khong doi theo cau truc (p5IrMaxErr chi QA IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
   fft(xr, xi, false); fft(hr, hi, false);
   var maxE = 0;
   var p5Cc = dbBandCoeffs(bandList, fs);
