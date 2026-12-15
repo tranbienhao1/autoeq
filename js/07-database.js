@@ -1,3 +1,4 @@
+/* vong tu dong 07:29 2026-12-15 nhom D (v502): wrms grid-search expBoseTwoLayer hoist hang curves + tien tinh trong so _bW (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:10 2026-12-15 nhom D (v498): irBuild Hann pha tuyen tinh quay truy hoi cos neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:46 2026-12-15 nhom D (v494): irAbErr magDb on-demand 2 bin/diem thay vong 65.537 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:15 2026-12-15 nhom D (v490): p5IrMaxErr vong sweep truy hoi exp neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
@@ -2479,12 +2480,15 @@ function expBoseTwoLayer(errDb, freqs, weights, fs){
       curves[a].push(row);
     }
   }
+  /* (vong tu dong 07:29 nhom D 2026-12-15 - AP DUNG v502: wrms grid-search expBoseTwoLayer (21^3=9261 luot goi x n diem) hoist 3 hang curves[a][c+10] ra khoi vong diem + tien tinh trong so _bW 1 lan (weights khong doi trong grid-search, fallback 1 nhu cu) - thu tu cong e/s giu nguyen nen giong tung bit; guard n de n=0 khong nem nhu cu. Lab flat single-realm x2 process: parity 7224 ca (n 0-481, weights null/0/am/NaN/Inf, err NaN/Inf, toan luoi best) 0 mismatch; bench ABBA 15 vong toan grid median n121 2,173/2,086x, n481 2,170/2,257x thang 15/15 ca hai. aeV3 khong doi theo cau truc (expBoseTwoLayer ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+  var _bW = new Array(n);
+  for (i = 0; i < n; i++) _bW[i] = (weights && weights[i] > 0) ? weights[i] : 1;
   function wrms(c0, c1, c2){
     var s = 0;
+    var _r0 = n ? curves[0][c0 + 10] : null, _r1 = n ? curves[1][c1 + 10] : null, _r2 = n ? curves[2][c2 + 10] : null;
     for (i = 0; i < n; i++){
-      var w = (weights && weights[i] > 0) ? weights[i] : 1;
-      var e = errDb[i] - (curves[0][c0 + 10][i] + curves[1][c1 + 10][i] + curves[2][c2 + 10][i]);
-      s += w * e * e;
+      var e = errDb[i] - (_r0[i] + _r1[i] + _r2[i]);
+      s += _bW[i] * e * e;
     }
     return Math.sqrt(s / wSum);
   }
