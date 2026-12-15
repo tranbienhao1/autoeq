@@ -1,3 +1,4 @@
+/* vong tu dong 21:05 2026-12-15 nhom D (v629): expRender wavelet/poweramp vong for thay B.filter+wOn/paOn.forEach (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:31 2026-12-15 nhom D (v625): expMelodyApoText/expK13ApoText vong for tien cap phat thay padded.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:04 2026-12-15 nhom D (v621): batchStep/tgtCmpStep vong for thay out.res.total.forEach(closure) quet max (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:56 2026-12-15 nhom D (v613): dbRenderResults nhanh rong vong for tien cap phat thay DB_PHONES.slice(0,24).map(closure) (js/07-database.js) - chi tiet tai diem va. */
@@ -3353,10 +3354,27 @@ function expRender(kind, src, meta){
        Moi gia tri hop le trong dai RBJ va truong hop chi co band OFF deu
        cho file byte-identical voi ban cu. */
     function wvClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
-    var wOn = B.filter(function(b){ return b.on !== false; });
+    /* (vong tu dong 21:05 2026-12-15 nhom D - AP DUNG v629): expRender wavelet/poweramp bo B.filter(closure)+wOn/paOn.forEach(closure) -> 2 vong for giu nguyen 2 pha (loc on truoc, clamp/push sau) khi mang that, snapshot do dai, lo thua bo qua nhu filter/forEach (chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu), thu tu doc on/freq/gain/q/type va push giu nguyen, non-array giu duong filter/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2103_D/lab/lab.js): parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/null/undefined, non-array/custom filter/throw); bench ABBA 15 vong segment median n10 1,109/1,126x, n20 1,218/1,114x, n31 1,082/1,090x thang 14-15/15. aeV3 khong doi theo cau truc (xuat Wavelet/Poweramp ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    var wOn;
+    if (Array.isArray(B)){
+      wOn = [];
+      for (var _wvI = 0, _wvN = B.length; _wvI < _wvN; _wvI++){
+        var _wvB = B[_wvI];
+        if (_wvB === undefined && !(_wvI in B)) continue;
+        if (_wvB.on !== false) wOn.push(_wvB);
+      }
+    } else wOn = B.filter(function(b){ return b.on !== false; });
     var wInvalid = 0;
     var wBands = [];
-    wOn.forEach(function(b){
+    if (Array.isArray(wOn)){
+      for (var _wvJ = 0, _wvM = wOn.length; _wvJ < _wvM; _wvJ++){
+        var _wvB2 = wOn[_wvJ];
+        if (_wvB2 === undefined && !(_wvJ in wOn)) continue;
+        var f = wvClamp(_wvB2.freq, 10, 22000), g = wvClamp(_wvB2.gain, -30, 30), q = wvClamp(_wvB2.q, 0.1, 30);
+        if (f === null || g === null || q === null){ wInvalid++; continue; }
+        wBands.push({ type: WAV_T[_wvB2.type] || "PEAKING", frequency: Math.round(f * 10) / 10, gain: r2(g), Q: r2(q) });
+      }
+    } else wOn.forEach(function(b){
       var f = wvClamp(b.freq, 10, 22000), g = wvClamp(b.gain, -30, 30), q = wvClamp(b.q, 0.1, 30);
       if (f === null || g === null || q === null){ wInvalid++; return; }
       wBands.push({ type: WAV_T[b.type] || "PEAKING", frequency: Math.round(f * 10) / 10, gain: r2(g), Q: r2(q) });
@@ -3388,10 +3406,26 @@ function expRender(kind, src, meta){
        khong huu han ve 0. Moi gia tri hop le trong dai RBJ va truong hop
        chi co band OFF deu cho file byte-identical voi ban cu. */
     function paClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
-    var paOn = B.filter(function(b){ return b.on !== false; });
+    var paOn;
+    if (Array.isArray(B)){
+      paOn = [];
+      for (var _paI = 0, _paN = B.length; _paI < _paN; _paI++){
+        var _paB = B[_paI];
+        if (_paB === undefined && !(_paI in B)) continue;
+        if (_paB.on !== false) paOn.push(_paB);
+      }
+    } else paOn = B.filter(function(b){ return b.on !== false; });
     var paInvalid = 0;
     var paBands = [];
-    paOn.forEach(function(b){
+    if (Array.isArray(paOn)){
+      for (var _paJ = 0, _paM = paOn.length; _paJ < _paM; _paJ++){
+        var _paB2 = paOn[_paJ];
+        if (_paB2 === undefined && !(_paJ in paOn)) continue;
+        var f = paClamp(_paB2.freq, 10, 22000), g = paClamp(_paB2.gain, -30, 30), q = paClamp(_paB2.q, 0.1, 30);
+        if (f === null || g === null || q === null){ paInvalid++; continue; }
+        paBands.push({ type: _paB2.type, freq: Math.round(f * 10) / 10, gain: r2(g), q: r2(q) });
+      }
+    } else paOn.forEach(function(b){
       var f = paClamp(b.freq, 10, 22000), g = paClamp(b.gain, -30, 30), q = paClamp(b.q, 0.1, 30);
       if (f === null || g === null || q === null){ paInvalid++; return; }
       paBands.push({ type: b.type, freq: Math.round(f * 10) / 10, gain: r2(g), q: r2(q) });
