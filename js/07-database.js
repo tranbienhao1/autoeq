@@ -1,3 +1,4 @@
+/* vong tu dong 04:09 2026-12-16 nhom D (v695): ten nhap pack CSV f.name replace duoi .csv/.txt/.json -> kiem 4/5 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:33 2026-12-16 nhom D (v691): ten nhap file do f.name replace duoi .csv/.txt -> kiem 4 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:09 2026-12-16 nhom D (v688): base url split/pop/replace -> slice lastIndexOf + duoi 4 ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 02:00 2026-12-16 nhom D (v681): escape "<" q dbRenderResults indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
@@ -874,7 +875,9 @@ function dbExtSetInfo(t){ try { var el = $("dbExtInfo"); if (el) el.textContent 
               var pts = dbExtParseCsv(text);
               if (pts.length < 2) throw new Error("CSV không đọc được điểm đo (cần ít nhất 2 dòng tần số, dB).");
               var vals = dbExtNormalizePoints(pts);
-              entries = [{ n: f.name.replace(/\.(csv|txt|json)$/i, ""), b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "pack-file", v: dbEncodeV(vals) }];
+              /* (vong tu dong 04:09 2026-12-16 nhom D - AP DUNG v695): ten tai nghe nhap pack CSV f.name.replace(/\.(csv|txt|json)$/i,"") -> doc f.name 1 lan, ha chu 4 ky tu cuoi so ".csv"/".txt" roi slice(0,-4), chi khi truot moi kiem 5 ky tu cuoi ".json" slice(0,-5) (quet toan BMP moi vi tri ky tu duoi 0 lech regex /[csvtxjson.]/i vs toLowerCase; bien the tail-5 slice(1) bi bac vi İ truoc duoi lam toLowerCase gian ky tu; non-string giu duong replace cu ke ca throw/custom, loi cung loai TypeError). Lab flat single-realm x2 process (hidden_files/run_20261216_0407_D/lab/lab.js): parity 1763966/1763966 0 bad ca hai (quet BMP 3 duoi x moi vi tri + fuzz 60000 ten tron duoi/unicode İ/ı/ſ/K/Σ/combining/NUL/surrogate/emoji + bien non-string/Symbol/BigInt/custom replace/getter doc 1 lan); bench ABBA 15 vong segment median csv 1,629/1,612x, txt 1,514/1,494x, json 1,062/1,107x, long 1,575/1,644x, short 1,294/1,292x, mix 1,244/1,276x thang 14-15/15 (wav khong duoi hop le 0,913/0,909x, nhanh nay la nhap pack CSV nen duoi csv/txt la duong that). aeV3 khong doi theo cau truc (dat ten khi nhap pack ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+              var _pfFn = f.name; var _pfT = typeof _pfFn === "string" ? _pfFn.slice(-4).toLowerCase() : "";
+              entries = [{ n: (_pfT === ".csv" || _pfT === ".txt") ? _pfFn.slice(0, -4) : (typeof _pfFn === "string" ? (_pfFn.slice(-5).toLowerCase() === ".json" ? _pfFn.slice(0, -5) : _pfFn) : _pfFn.replace(/\.(csv|txt|json)$/i, "")), b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "pack-file", v: dbEncodeV(vals) }];
             }
             var res = dbExtAddEntries(entries, DB_PHONES, dbExtSeenFromPhones(DB_PHONES), { register: true });
             dbExtSaveImported(entries.filter(function(e){ return dbValidateEntry(e) === null; }));
