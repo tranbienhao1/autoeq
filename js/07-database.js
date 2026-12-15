@@ -1,3 +1,4 @@
+/* vong tu dong 16:29 2026-12-15 nhom D (v590): _hwSnap cuoi hwSolve vong for tien cap phat thay bands.map(closure) chup [type,freq,gain,q] (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:44 2026-12-15 nhom D (v582): geqText 2 map (fit.gains.map + fit.freqs.map/join) -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:22 2026-12-15 nhom D (v578): expSource nhanh engine bands.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-15 nhom D (v574): P.types map/join nhan filter hwRenderSpec -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -2033,7 +2034,29 @@ function objectiveS(bi, trial){
     if (pass < 2) lsRebalance();
   }
   /* (vòng tự động 12:54, hướng A — ÁP DỤNG, vá code): bỏ tính lại tot cuối hwSolve khi vòng kẹp cuối không đổi band nào — trước đây luôn gọi aeTotalCurve(bands, freqs) = m lần rbjCoeffs + m×n lần log10 dù các band đã được kẹp+quy tròn trong toBand/lsGainStep/nmBand nên vòng kẹp cuối gần như luôn no-op; nay chụp [type,freq,gain,q] trước vòng kẹp, so sánh === từng trường sau vòng kẹp (bỏ lỗ thưa như forEach gốc), chỉ tính lại tot khi có band đổi; khi không đổi, tot hiện tại đã GIỐNG TỪNG BIT với aeTotalCurve(bands) theo bất biến đồng bộ (tot luôn bằng tổng cộng dồn curves theo thứ tự band 0..m-1 từ fill(0), curves[i]=aeBandCurve(bands[i]) cùng rbjCoeffs/cache lượng giác/fs AE_FS như aeTotalCurve; band gain 0 cộng +0 không đổi tot vì tot không bao giờ -0, khớp nhánh bỏ qua band identity của aeTotalCurve khi cache hữu hạn). Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js trong hidden_files/run_20261127_1254_A/lab/, 2 lần chạy độc lập): parity 98/98 GIỐNG TỪNG BIT cả 2 lần (Object.is sâu trên bands/total + loại lỗi; 95 ca thành công gồm 4 profile × 5 dạng err + lưới nhỏ 9/3/1/0 + cực đoan NaN/±Infinity/1e308/subnormal + W toàn 0/NaN/âm/thưa + tần số NaN/Infinity/thưa + biến thể profile maxBands 0/1/2/24, notch/bandpass/lowpass-only, gainStep, gain chặt + 40 fuzz; 2 ca lỗi P null/undefined khớp loại lỗi; determinism OK; đường bỏ qua kích hoạt 13/13 ca đo); tốc độ khối aeTotalCurve bỏ qua ~1,78–1,88 ms/lần gọi (20 band × 240 điểm), toàn hwSolve paired-median xen kẽ 15 vòng trung tính không hồi quy (1,0008–1,0078× lần 1; 0,9955–1,0072× lần 2) đúng kỳ vọng vì khối cuối chỉ là phần nhỏ của hàm. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không chạm aeSolve; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261127_1254_A/lab/. */
-  var _hwSnap = bands.map(function(b){ return [b.type, b.freq, b.gain, b.q]; });
+  /* (vong tu dong 16:29 2026-12-15 nhom D - AP DUNG v590): _hwSnap cuoi hwSolve bo
+     bands.map(closure) chup [type,freq,gain,q] truoc vong kep cuoi -> vong for tien
+     cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined,
+     undefined/null tuong minh van nem cung TypeError, thu tu doc type/freq/gain/q
+     giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat
+     single-realm x2 process (hidden_files/run_20261215_1624_D/lab/lab3.js): parity
+     12018/12018 0 bad ca hai (fuzz 3000 x saved/snap/trial/restore n0/1/2/3/5/10/20/
+     31/60, thua, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool,
+     non-array/custom map); bench ABBA 15 vong segment snap median n10 1,560/1,538x,
+     n20 1,383/1,389x, n31 1,479/1,483x thang 15/15. Ung vien bac cung luot: preset
+     click bands.forEach->for js/02 (0,984-1,065x, hoist con 0,97-0,99x); restore
+     lsRebalance forEach->for (n10 0,92x). aeV3 khong doi theo cau truc (_hwSnap trong
+     hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA
+     trinh duyet day du chua chay duoc tren VM. */
+  var _hwSnap;
+  if (Array.isArray(bands)){
+    _hwSnap = new Array(bands.length);
+    for (var _hwSi = 0, _hwSn = bands.length; _hwSi < _hwSn; _hwSi++){
+      var _hwSb = bands[_hwSi];
+      if (_hwSb === undefined && !(_hwSi in bands)) continue;
+      _hwSnap[_hwSi] = [_hwSb.type, _hwSb.freq, _hwSb.gain, _hwSb.q];
+    }
+  } else _hwSnap = bands.map(function(b){ return [b.type, b.freq, b.gain, b.q]; });
   bands.forEach(function(b){ hwClampBand(b, P); });
   var _hwClamped = false;
   for (var _hci = 0; _hci < bands.length; _hci++){
