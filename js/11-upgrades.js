@@ -1,3 +1,4 @@
+/* vong tu dong 21:29 2026-12-15 nhom C (v632): h13ClampParams duong cham (params ngoai dai/NaN/thieu khoa, duong nong harmanIe13FitToCurve khi trial vuot bounds) H13_KEYS.forEach(closure) + doc p[k] 3 lan/khoa -> vong for + hoist _pv=p[k] 1 lan khi p truthy, nhanh !p rieng chi kep defaults; thu tu khoa/Math.max/min giong tung bit tren params phang, fast-path hop le (tra thang p) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_2124_C/lab/run_flat.js, run_flat2.js, run_parity_c.js): parity 3013/3013 0 bad ca hai (fuzz 3000 thieu khoa/bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object/array, null/undefined/rong/primitive, valid identity); bench ABBA 15 vong segment median oob-1key 1.373/1.363x, nan+string 1.365/1.334x thang 14-15/15, null 0.985/0.991x va empty 1.001/0.970x (duong hiem, trung tinh trong nhieu). Ung vien loai cung luot: for-only giu nguyen bieu thuc doc 3 lan chi 0.98-1.01x. aeV3 khong doi theo cau truc (clamp 13 tham so ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:20 2026-12-15 nhom C (v624): upAverageRuns dau ham runs.forEach(closure) long r.forEach(closure) + Object.keys(freqSet).map(parseFloat) -> vong for snapshot do dai khi mang that + for tien cap phat parseFloat, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu chen freqSet/parseFloat/sort giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2018_C/lab/lab.js): parity 3010/3010 0 bad ca hai (fuzz 3000 runs 0-10 x diem 0-241 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined/object/mang, non-array/custom forEach/null/string/number); bench ABBA 15 vong segment median 1x60 1.061/1.079x, 2x241 1.053/1.050x, 4x481 1.039/1.039x, 8x481 0.950/1.025x (sort chi phoi o luoi lon). aeV3 khong doi theo cau truc (trung binh do lap khi bam nut, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:00 2026-12-15 nhom C (v620): persKnots khoi phuc target ca nhan (sp tu JSON.parse localStorage) bo (Array.isArray(sp.knots)?sp.knots:[]).forEach(closure) + parseFloat(k[0])/parseFloat(k[1]) lap 2 lan moi knot -> vong for chi so + parseFloat x1 (pf/pg dung lai cho isFinite va push), lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu loc k/isFinite(pf)/isFinite(pg)/range 20..20000 va thu tu push giu nguyen nen giong tung bit tren du lieu phang JSON. Lab flat single-realm x2 process (hidden_files/run_20261215_1954_C/lab/lab.js): parity 3010/3010 0 bad ca hai (fuzz 3000 n0/1/2/5/22/49/100 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object/mang, non-array/null/undefined); bench ABBA 15 vong segment median process1 n22 1.840/n49 1.772/n200 1.814x, process2 1.807/1.765/1.807x thang 14-15/15. Ung vien bac cung luot: blindRankPairs filter->for (n4 1.016-1.031x, n32/200 khong on dinh), h13FillTargets Object.keys.forEach->for (0.994-1.004x). aeV3 khong doi theo cau truc (khoi phuc target ca nhan luc khoi dong, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:07 2026-12-15 nhom C (v609): harmanIe13SolveAutoEq out.res.total.forEach(closure) quet maxPos -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, thu tu so sanh/gan maxPos giu nguyen, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1803_C/lab/lab.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60/241/481 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined, non-array/custom forEach/throw/thieu); bench ABBA 15 vong segment median n60 1.977/2.137x, n241 2.289/2.292x, n481 2.262/2.263x, n1000 2.299/2.237x thang 15/15. aeV3 khong doi theo cau truc (quet maxPos sau aeCompute, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1661,11 +1662,22 @@ function h13ClampParams(p){
     if (_ok) return p;
   }
   var out = {};
-  H13_KEYS.forEach(function(k){
-    var v = (p && typeof p[k] === "number" && isFinite(p[k])) ? p[k] : HARMAN_IE_13_DEFAULTS[k];
-    var b = H13_BOUNDS[k];
-    out[k] = Math.max(b[0], Math.min(b[1], v));
-  });
+  /* vong tu dong 21:29 nhom C: duong cham h13ClampParams H13_KEYS.forEach(closure) + doc p[k] 3 lan/khoa -> vong for + hoist _pv=p[k] doc 1 lan khi p truthy, nhanh !p rieng chi kep defaults (khong doc p[k]); thu tu khoa/Math.max/min va gia tri giong tung bit tren params phang, fast-path hop le giu nguyen */
+  if (p){
+    for (var _ki = 0; _ki < H13_KEYS.length; _ki++){
+      var k = H13_KEYS[_ki];
+      var _pv = p[k];
+      var v = (typeof _pv === "number" && isFinite(_pv)) ? _pv : HARMAN_IE_13_DEFAULTS[k];
+      var b = H13_BOUNDS[k];
+      out[k] = Math.max(b[0], Math.min(b[1], v));
+    }
+  } else {
+    for (var _kj = 0; _kj < H13_KEYS.length; _kj++){
+      var k2 = H13_KEYS[_kj];
+      var b2 = H13_BOUNDS[k2];
+      out[k2] = Math.max(b2[0], Math.min(b2[1], HARMAN_IE_13_DEFAULTS[k2]));
+    }
+  }
   return out;
 }
 function harmanIe13Sections(p){
