@@ -1,3 +1,4 @@
+/* (vong tu dong 15:05 2026-12-15, nhom B - AP DUNG v576): qaRespDb bo FREQS.map(closure) + coeffs.forEach(closure) -> vong for khi mang that (lo thua bo qua nhu map/forEach, chi kiem `in` khi undefined, non-array giu duong map/forEach cu ke ca throw, thu tu truong/gain i===5/biquadMagDb giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1505_B/lab/lab.js): parity 3006/3006 0 bad, bench ABBA 15 vong median 1,366/1,339x thang 13-14/15. aeV3 khong doi theo cau truc (qaRespDb QA ngoai duong aeSolve <=10 band). */
 /* (vong tu dong 14:43 2026-12-15, nhom B - AP DUNG v572): vaultRenderLists bo 2 diem ps/qs.map(closure).join("") -> vong for cong chuoi khi mang that (lo thua bo qua nhu map/join, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, snapshot do dai, non-array giu duong map cu ke ca throw, thu tu truong/qaEsc/data-vault-* giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1443_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, name/bands/savedAt/timestamp bien, truncated, non-array/custom map), bench ABBA 15 vong toan ham median n10 1,186/1,151x, n60 1,184/1,173x, n200 1,210/1,202x thang 10-15/15. aeV3 khong doi theo cau truc (vaultRenderLists UI kho ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 14:26 2026-12-15, nhom B - AP DUNG v568): qaApplyGate bo QA_EXPORT_BTNS.forEach + fails.map(closure).join(" \u00b7 ") + [qaGateNote,qaGateNote2].forEach -> vong for khi mang that (lo thua cho doan rong + dau phan cach nhu map/join, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, snapshot do dai, non-array fails giu duong map cu ke ca throw, thu tu $(id)/qaEsc giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1424_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/3/5/10/60/200, thua lo, undefined/null, name bien, thieu nut/note, ack, non-array/custom map), bench ABBA 15 vong toan ham median n1 1,350/1,391x, n5 1,432/1,428x, n20 1,333/1,316x, n60 1,293/1,305x, n200 1,293/1,283x thang 14-15/15. aeV3 khong doi theo cau truc (qaApplyGate QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:59 2026-12-15, nhom B - AP DUNG v564): handler btnQaSuite bo QA6.results.filter(closure).concat(rows) -> vong for dung mang moi khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, rows thua giu lo nhu concat, rows non-array push nhu concat, non-array results giu duong filter/concat cu ke ca throw), dieu kien stage giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1359_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, stage bien, rows null/chuoi/object/thua, non-array/custom filter), bench ABBA 15 vong segment median n60+m10 1,418/1,403x, n200+m20 1,391/1,377x, n1000+m60 1,347/1,343x thang 15/15. aeV3 khong doi theo cau truc (handler QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1385,10 +1386,24 @@ function qaSegPeak(y, start, len, fs){
   return bf;
 }
 function qaRespDb(mutate, fs){
-  var bl = FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: i === 5 ? 6 : 0, q: i === 5 ? 1.41 : DEFQ[i], on: true }; });
+  var bl;
+  if (Array.isArray(FREQS)){
+    bl = new Array(FREQS.length);
+    for (var _i = 0; _i < FREQS.length; _i++){
+      var f = FREQS[_i];
+      if (f === undefined && !(_i in FREQS)) continue;
+      bl[_i] = { freq: f, type: TYPES[_i], gain: _i === 5 ? 6 : 0, q: _i === 5 ? 1.41 : DEFQ[_i], on: true };
+    }
+  } else bl = FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: i === 5 ? 6 : 0, q: i === 5 ? 1.41 : DEFQ[i], on: true }; });
   var coeffs = qaCoeffsFor(bl, fs, { mutate: mutate });
   var s = 0;
-  coeffs.forEach(function(c){ s += biquadMagDb(c, 1000, fs); });
+  if (Array.isArray(coeffs)){
+    for (var _j = 0; _j < coeffs.length; _j++){
+      var c = coeffs[_j];
+      if (c === undefined && !(_j in coeffs)) continue;
+      s += biquadMagDb(c, 1000, fs);
+    }
+  } else coeffs.forEach(function(c){ s += biquadMagDb(c, 1000, fs); });
   return s;
 }
 function qaRunSuite(){
