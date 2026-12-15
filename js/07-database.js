@@ -1,3 +1,4 @@
+/* vong tu dong 14:07 2026-12-15 nhom D (v566): r.added map/join ten tai nghe -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:42 2026-12-15 nhom D (v562): dvRender vong for cong chuoi thay forEach + 3 map/join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-15 nhom D (v558): dbExtRejText vong for cong chuoi thay map(closure).join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-15 nhom D (v551): totalObjective vong for thay bands.forEach(closure) tinh reg (js/07-database.js) - chi tiet tai diem va. */
@@ -776,7 +777,18 @@ function dbExtSetInfo(t){ try { var el = $("dbExtInfo"); if (el) el.textContent 
     if (loadBtn) loadBtn.addEventListener("click", function(){
       var r = dbExtLoadCached();
       if (r.note === "empty") dbExtSetInfo("Chưa có gói nào được lưu — nhập file pack hoặc tải từ GitHub rồi bấm lại (gói sẽ được lưu vào localStorage của trình duyệt này, không gửi máy chủ).");
-      else dbExtSetInfo("Đã nạp gói mở rộng từ bộ nhớ máy khách: thêm " + r.added.length + " tai nghe mới vào kho (" + r.added.map(function(p){ return p.name; }).join(", ") + ") · bỏ qua " + (r.stored - r.added.length - r.rejected.length) + " mục đã có · loại " + r.rejected.length + " mục hỏng." + (r.rejected.length ? " (" + dbExtRejText(r.rejected) + ")" : ""));
+      else {
+        /* (vong tu dong 14:07 2026-12-15 nhom D - AP DUNG v566): r.added.map(closure).join(", ") dung danh sach ten tai nghe nap tu cache -> vong for cong chuoi truc tiep khi mang that, snapshot do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, name null/undefined cho doan rong nhu join), non-array giu duong map cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1407_D/lab/lab.js): parity 3015/3015 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/60/200, thua, name bien undefined/null/0/NaN/-0/bool/1e308/Symbol/BigInt, non-array/custom map); bench ABBA 15 vong segment median n2 2,957/2,972x, n10 1,833/1,760x, n60 1,881/1,852x, n500 1,932/1,934x thang 14-15/15. aeV3 khong doi theo cau truc (chi dung chuoi thong bao nap goi, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var _an = "";
+        if (Array.isArray(r.added)){
+          for (var _ai = 0, _an2 = r.added.length; _ai < _an2; _ai++){
+            var _ap = r.added[_ai];
+            var _as = (_ap === undefined && !(_ai in r.added)) ? "" : _ap.name;
+            _an += (_ai ? ", " : "") + (_as == null ? "" : _as);
+          }
+        } else _an = r.added.map(function(p){ return p.name; }).join(", ");
+        dbExtSetInfo("Đã nạp gói mở rộng từ bộ nhớ máy khách: thêm " + r.added.length + " tai nghe mới vào kho (" + _an + ") · bỏ qua " + (r.stored - r.added.length - r.rejected.length) + " mục đã có · loại " + r.rejected.length + " mục hỏng." + (r.rejected.length ? " (" + dbExtRejText(r.rejected) + ")" : ""));
+      }
     });
     var fileInput = $("dbPackFileInput");
     if (fileInput) fileInput.addEventListener("change", function(){
