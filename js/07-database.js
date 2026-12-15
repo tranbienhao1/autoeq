@@ -1,3 +1,4 @@
+/* vong tu dong 06:10 2026-12-16 nhom D (v711): dbParseMeasurement charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:35 2026-12-16 nhom D (v707): hwInit Object.keys(HW_PROFILES).forEach -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:08 2026-12-16 nhom D (v703): nhan dien pack JSON text.trim() x2 -> quet ky tu khong-trang dau (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:42 2026-12-16 nhom D (v699): expProfileApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
@@ -199,9 +200,10 @@ function dbParseMeasurement(text, filename){
         if (_tok.length > 0) toks.push(_tok);
       }
     } else {
-      var _start = 0;
+      /* (vong tu dong 06:10 2026-12-16 nhom D - AP DUNG v711): vong tach token dbParseMeasurement raw.charAt(_ci) so chuoi delim -> _dc=delim.charCodeAt(0) tinh 1 lan + raw.charCodeAt(_ci)===_dc (delim noi bo chi tab/;/, ma 9/59/44; _ci==raw.length cho NaN khong phai delim nhu "" cu; surrogate/NBSP/BOM khong phai delim ca hai, diem dbExtParseCsv tuong tu de luot D sau). Lab flat single-realm x2 process (hidden_files/run_20261216_0604_D/lab/lab.js+seg.js): parity 60005/60005 0 bad ca hai (fuzz 60000 tron delim/comment/unicode/surrogate/NBSP/BOM/ZWSP + fixture csv/semi/tab/space 121+481); bench ABBA 15 vong segment median csv121 1,121/1,180x, semi121 0,998/1,062x, tab121 1,042/1,016x, csv481 1,068/1,060x thang 7-14/15; toan ham nhieu VM tai nang csv121 1,054/1,046x, semi121 1,040x, tab121 1,122x (csv481 0,976x, space121 khong cham code 1,021x lam moc nhieu). aeV3 khong doi theo cau truc (parser nhap file do ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var _start = 0, _dc = delim.charCodeAt(0);
       for (var _ci = 0; _ci <= raw.length && toks.length < 2; _ci++){
-        if (_ci === raw.length || raw.charAt(_ci) === delim){
+        if (_ci === raw.length || raw.charCodeAt(_ci) === _dc){
           var _tok2 = _dbTokClean(raw.slice(_start, _ci));
           if (_tok2.length > 0) toks.push(_tok2);
           _start = _ci + 1;
