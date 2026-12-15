@@ -1,3 +1,4 @@
+/* vong tu dong 15:44 2026-12-15 nhom D (v582): geqText 2 map (fit.gains.map + fit.freqs.map/join) -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:22 2026-12-15 nhom D (v578): expSource nhanh engine bands.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-15 nhom D (v574): P.types map/join nhan filter hwRenderSpec -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-15 nhom D (v570): viol map/join danh sach vi pham validator -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -3088,13 +3089,38 @@ function geqText(fit, meta, preamp){
   var geqRms = isFinite(fit.rms) ? fit.rms : 0;
   var geqMax = isFinite(fit.max) ? fit.max : 0;
   var geqMaxFreq = isFinite(fit.maxFreq) ? Math.round(fit.maxFreq) : 0;
-  var geqGains = fit.gains.map(geqClampGain);
+  /* (vong tu dong 15:44 2026-12-15 nhom D - AP DUNG v582): geqText bo 2 map -
+     fit.gains.map(geqClampGain) -> vong for tien cap phat khi mang that (lo thua
+     bo qua nhu map, chi kiem `in` khi undefined), fit.freqs.map(closure).join("; ")
+     -> vong for cong chuoi truc tiep (lo thua cho doan rong + dau phan cach nhu
+     map/join, undefined/null tuong minh giu nguyen toan hang isFinite/toFixed),
+     snapshot fit.gains/fit.freqs mot lan nhu cu, thu tu expHead -> cac dong ->
+     doc freqs giu nguyen (lines.push sau khi dung chuoi), non-array giu duong map
+     cu ke ca throw/custom map. Lab flat single-realm x2 process
+     (hidden_files/run_20261215_1541_D/lab/lab.js): parity 3017/3017 0 bad ca hai
+     (fuzz 3000 gains/freqs lech do dai n0/1/2/3/5/10/15/31/60, thua, bien
+     NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/Symbol/BigInt,
+     non-array/custom map); bench ABBA 15 vong toan ham median n10 1,155/1,168x,
+     n15 1,127/1,135x, n31 1,131/1,154x, n60 1,129/1,139x thang 12-15/15.
+     aeV3 khong doi theo cau truc (geqText xuat GraphicEQ ngoai duong aeSolve
+     <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay
+     duoc tren VM. */
+  var _ggSrc = fit.gains, geqGains;
+  if (Array.isArray(_ggSrc)){
+    var _ggN = _ggSrc.length; geqGains = new Array(_ggN);
+    for (var _ggI = 0; _ggI < _ggN; _ggI++){ var _ggV = _ggSrc[_ggI]; if (_ggV === undefined && !(_ggI in _ggSrc)) continue; geqGains[_ggI] = geqClampGain(_ggV); }
+  } else geqGains = _ggSrc.map(geqClampGain);
   var lines = [expHead(geqMeta, "#"),
     "# Graphic EQ — tan so co dinh, khop binh phuong toi thieu tu dap tuyen parametric nguon.",
     "# Mo hinh khop: noi suy log-tuyen tinh giua cac diem co dinh, tren luoi solver 1/24 octave.",
     "# Sai so khop: RMS " + geqRms.toFixed(3) + " dB · lech lon nhat " + geqMax.toFixed(3) + " dB tai " + geqMaxFreq + " Hz.",
-    "Preamp: " + geqPre.toFixed(2) + " dB",
-    "GraphicEQ: " + fit.freqs.map(function(f, k){ return (isFinite(f) ? f : 0) + " " + geqGains[k].toFixed(2); }).join("; ")];
+    "Preamp: " + geqPre.toFixed(2) + " dB"];
+  var _gfSrc = fit.freqs, _geqFreqStr;
+  if (Array.isArray(_gfSrc)){
+    _geqFreqStr = ""; var _gfN = _gfSrc.length;
+    for (var _gfK = 0; _gfK < _gfN; _gfK++){ if (_gfK) _geqFreqStr += "; "; var _gfF = _gfSrc[_gfK]; if (_gfF === undefined && !(_gfK in _gfSrc)) continue; _geqFreqStr += (isFinite(_gfF) ? _gfF : 0) + " " + geqGains[_gfK].toFixed(2); }
+  } else _geqFreqStr = _gfSrc.map(function(f, k){ return (isFinite(f) ? f : 0) + " " + geqGains[k].toFixed(2); }).join("; ");
+  lines.push("GraphicEQ: " + _geqFreqStr);
   return lines.join("\n") + "\n";
 }
 var GEQ_LAST = null;
