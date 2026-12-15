@@ -1,3 +1,4 @@
+/* (vong tu dong 21:17 2026-12-15, nhom B - AP DUNG v631): uxInitCompact/uxMarkStyle bo 3 diem forEach mang literal (moveIds 13 id, uxStyle 4 id, psMix/psItd 2 id) -> vong for (mang literal dac, thu tu $(id)/appendChild/classList.remove/addEventListener va handler cross giu nguyen, diem pairs forEach giu nguyen vi closure capture pair). Lab flat single-realm x2 process (hidden_files/run_20261215_2114_B/lab/lab.js, lab2.js): parity 3002/3002 0 bad ca hai (fuzz 3000 hien/thieu tung id, $(id)/appendChild/remove/addEventListener nem tung diem, handler cross); bench ABBA 15 vong segment stub nhe median 1,097/1,098x thang 13-15/15. aeV3 khong doi theo cau truc (khoi tao UX ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 17:29 2026-12-15, nhom B - AP DUNG v604): handler uxExportApo bo bands.map(closure) clone band -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc freq/type/gain/q/on va thu tu danh gia truoc appliedPreDb giu nguyen, non-array giu duong map cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1728_B/lab/lab2.js): parity 3005/3005 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua lo, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom map); bench ABBA 15 vong segment median n10 1,623/1,614x, n20 1,459/1,452x, n31 1,484/1,469x thang 14-15/15. Ung vien bac cung luot: qaDrawSmall 2 forEach ticks (js/08-qa.js, parity 3011/3011 nhung bench toan ham n3 1,072x thang 9/15, n10 0,980x, n60 0,946x). aeV3 khong doi theo cau truc (handler xuat APO ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 15:54 2026-12-15, nhom B - AP DUNG v584): qaGdMaxLowOnly nhanh full bo dFull.freqs.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, non-array giu duong forEach cu ke ca throw, doc dFull.gdMs[i] hai lan nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261215_1554_B/lab/lab.js): parity 3.006/3.006 0 bad ca hai (fuzz 3.000 n0/1/2/5/57/241/1000 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, non-array/custom forEach/throw, getter gdMs), bench ABBA 15 vong segment median n241 1,501/1,537x, n1000 1,563/1,546x, n57 1,428/1,453x thang 13-15/15. aeV3 khong doi theo cau truc (qaGdMaxLowOnly guard ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* Web AutoEQ split module: 10-autopilot.js (nguon: khoi script L22624 cua ban 1 file) */
@@ -323,9 +324,9 @@ function uxAutoPilotSelfCheck(){
       var sum = document.createElement("summary"); sum.textContent = "Công cụ ít dùng: Loop A–B · Âm thanh hệ thống · Đo Mic · DAC/DSP";
       var row = document.createElement("div"); row.className = "ux-tp-row";
       det.appendChild(sum); det.appendChild(row); tp.appendChild(det);
-      moveIds.forEach(function(id){
-        var b = $(id); if (b) row.appendChild(b);
-      });
+      for (var _mi = 0; _mi < moveIds.length; _mi++){
+        var b = $(moveIds[_mi]); if (b) row.appendChild(b);
+      }
     }
     var compact = true;
     try { var cv = window.localStorage.getItem("webAutoEq.compactUx.v1"); if (cv === "0") compact = false; } catch (e) {}
@@ -338,9 +339,10 @@ function uxAutoPilotSelfCheck(){
     }
     uxSyncToggle();
     function uxMarkStyle(key){
-      ["uxStyleAuto", "uxStyleWarm", "uxStyleVocal", "uxStylePreserve"].forEach(function(id){
-        var b = $(id); if (b) b.classList.remove("on");
-      });
+      var _sids = ["uxStyleAuto", "uxStyleWarm", "uxStyleVocal", "uxStylePreserve"];
+      for (var _si = 0; _si < _sids.length; _si++){
+        var b = $(_sids[_si]); if (b) b.classList.remove("on");
+      }
       var map = { auto: "uxStyleAuto", warm: "uxStyleWarm", vocal: "uxStyleVocal", preserve: "uxStylePreserve" };
       var cur = $(map[key] || "uxStyleAuto"); if (cur) cur.classList.add("on");
     }
@@ -378,9 +380,10 @@ function uxAutoPilotSelfCheck(){
       uxSyncToggle();
     });
     if (typeof AUTO !== "undefined"){
-      ["psMix", "psItd"].forEach(function(id){
-        var el = $(id); if (el) el.addEventListener("input", function(){ AUTO.manual.cross = true; });
-      });
+      var _pids = ["psMix", "psItd"];
+      for (var _pi = 0; _pi < _pids.length; _pi++){
+        var el = $(_pids[_pi]); if (el) el.addEventListener("input", function(){ AUTO.manual.cross = true; });
+      }
     }
   } catch (e) { /* khối UX không được làm hỏng app: lỗi thì giao diện giữ nguyên */ }
 })();
