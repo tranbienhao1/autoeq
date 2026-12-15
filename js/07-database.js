@@ -1,3 +1,4 @@
+/* vong tu dong 12:04 2026-12-15 nhom D (v543): aug lsGainStep/hwSolve noi cot rhs tai cho thay A.map+concat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:45 2026-12-15 nhom D (v539): dbExtReadStore vong for thay a.filter(closure) loc muc ban (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:24 2026-12-15 nhom D (v535): errAfterArr (hw handler) tien cap phat + vong for thay ew.err.map(closure) co guard Array.isArray (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:00 2026-12-15 nhom D (v531): dbExtPackFromJson kiem chung values bang vong for thay vals.forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
@@ -1617,7 +1618,9 @@ function hwSolve(freqs, errDb, W, P){
     meanDiag /= Math.max(1, m);
     var lambda = Math.max(0.35, relLambda * meanDiag);
     for (i = 0; i < m; i++) A[i][i] += lambda;
-    var x = new Array(m).fill(0), aug = A.map(function(row, i2){ return row.concat([rhs[i2]]); });
+    /* (vong tu dong 12:04 2026-12-15 nhom D - AP DUNG v543): aug cua lsGainStep/hwSolve bo A.map(closure)+row.concat([rhs]) (m closure + m mang sao chep moi lan goi) - A la ma tran cuc bo m x m dung trong ham va chet ngay sau khi aug dung xong (vong Gauss chi doc aug, khong noi nao doc lai A), nen noi truc tiep cot tang cuong A[i][m]=rhs[i] roi aug=A; gia tri aug tung phan tu va nghiem x Gauss giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1204_D/lab/lab.js): parity 3000 ca 0 bad ca hai (m 0/1/2/3/5/8/10/20/24/31, NaN/Inf/-0/1e308/subnormal, so ca nghiem x sau Gauss Object.is); bench ABBA 15 vong segment (gom dung lai A ca hai phia) median m5 3,137/3,136x, m10 2,817/2,910x, m20 2,412/2,366x, m31 2,118/2,092x thang 14-15/15. aeV3 khong doi theo cau truc (hwSolve ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    var x = new Array(m).fill(0), aug = A;
+    for (var _augI = 0; _augI < m; _augI++) A[_augI][m] = rhs[_augI];
     for (var col = 0, row2 = 0; col < m && row2 < m; col++, row2++){
       var piv = row2; for (var r2 = row2 + 1; r2 < m; r2++) if (Math.abs(aug[r2][col]) > Math.abs(aug[piv][col])) piv = r2;
       var tmp = aug[piv]; aug[piv] = aug[row2]; aug[row2] = tmp;
