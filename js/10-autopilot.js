@@ -1,3 +1,4 @@
+/* (vong tu dong 05:24 2026-12-16, nhom B - AP DUNG v705): autoApplySoundStyle 3 toFixed(2/1/1) tren gia tri co dinh cua 4 phong cach -> chuoi tiltTxt/bassTxt/earTxt tinh san trong literal styles (guard !==undefined giu duong toFixed cu cho khoa ke thua __proto__/constructor/toString von nem TypeError nhu cu; thu tu $/gan value/textContent/aeUpdateTarget/autoMaybeSolve giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_0520_B/lab/lab.js): parity 60462/60462 0 bad ca hai (fuzz 60000 khoa hop le/la/ke thua/null/NaN/Symbol/BigInt/object + throw tung vi tri $ + thieu aePreserveChar); bench ABBA 15 vong toan ham stub $ median 2,351/2,605x thang 15/15 (DOM that + aeUpdateTarget nang hon nen ti le thuc nho hon). aeV3 khong doi theo cau truc (autoApplySoundStyle ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 01:26 2026-12-16, nhom B - AP DUNG v675): autoPickCrossfeed bo String(entry.type||"").toLowerCase().indexOf("in-ear") -> /in-ear/i.test(...) tren chuoi goc (entry falsy van short-circuit, getter type + String dung 1 lan, regex khong co g/y nen khong trang thai lastIndex). Lab flat single-realm x2 process (hidden_files/run_20261216_0124_B/lab/lab.js): parity 60237/60237 0 bad ca hai (fuzz 60000 chuoi bang chu i/n/e/a/r/- + bien the unicode İ/ı/ſ/K/fullwidth/combining/NUL, entry/type bien null/NaN/Symbol/BigInt/String object/toString nem, getter dem=1 + getter nem); bench ABBA 15 vong toan ham median ie 1,340/1,350x, oe 1,394/1,423x, mix 1,376/1,395x thang 14-15/15. aeV3 khong doi theo cau truc (autoPickCrossfeed chon crossfeed ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 01:04 2026-12-16, nhom B - AP DUNG v671): autoPickTarget bo String(entry.type||"").toLowerCase() + 2 indexOf("in-ear"/"inear") -> /in-?ear/i.test(t) tren chuoi goc (String type/rig dung 1 lan, thu tu doc getter type truoc rig giu nguyen; regex khong co co g/y nen khong trang thai lastIndex). Lab flat single-realm x2 process (hidden_files/run_20261216_0102_B/lab/lab.js): parity 60021/60021 0 bad ca hai (fuzz 60000 chuoi bang chu i/n/e/a/r/- + bien the unicode İ/ı/Ñ/fullwidth/combining, rig bien, entry null/non-string/Symbol/BigInt/toString nem, getter order + getter nem); bench ABBA 15 vong toan ham median mix 1,331/1,329x, ie 1,182/1,151x, oe 1,529/1,516x thang 10-15/15. aeV3 khong doi theo cau truc (autoPickTarget chon target ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 23:16 2026-12-15, nhom B - AP DUNG v651): uxAutoPilotSelfCheck bo notes mang + 8 push + join(" \u00b7 ") -> cong chuoi truc tiep notes="" (doan target dau khong dau phan cach, moi doan sau tien to " \u00b7 " co dinh; luon dung 4 doan target/crossfeed/phong cach/guard theo thu tu push cu nen detail giong tung ky tu, thu tu danh gia toan hang giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_2316_B/lab/lab.js): parity 3001/3001 0 bad ca hai (fuzz 3000 doan rong/dau phan cach/unicode/dai + fixture that); bench ABBA 15 vong segment dung chuoi median 4,559/4,565x thang 15/15, ep flatten JSON.stringify median 1,053/1,055x thang 10-13/15. aeV3 khong doi theo cau truc (uxAutoPilotSelfCheck ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -239,15 +240,15 @@ function autoPickCrossfeed(entry){
 }
 function autoApplySoundStyle(styleKey){
   var styles = {
-    auto:     { tilt: 0.00, bass: 0.0, ear: 0.0, preserve: false },
-    warm:     { tilt: -0.15, bass: 2.5, ear: 0.0, preserve: false },
-    vocal:    { tilt: 0.10, bass: -0.5, ear: 1.5, preserve: false },
-    preserve: { tilt: 0.00, bass: 0.0, ear: 0.0, preserve: true }
+    auto:     { tilt: 0.00, bass: 0.0, ear: 0.0, preserve: false, tiltTxt: "0.00 dB/oct", bassTxt: "0.0 dB", earTxt: "0.0 dB" },
+    warm:     { tilt: -0.15, bass: 2.5, ear: 0.0, preserve: false, tiltTxt: "-0.15 dB/oct", bassTxt: "2.5 dB", earTxt: "0.0 dB" },
+    vocal:    { tilt: 0.10, bass: -0.5, ear: 1.5, preserve: false, tiltTxt: "0.10 dB/oct", bassTxt: "-0.5 dB", earTxt: "1.5 dB" },
+    preserve: { tilt: 0.00, bass: 0.0, ear: 0.0, preserve: true, tiltTxt: "0.00 dB/oct", bassTxt: "0.0 dB", earTxt: "0.0 dB" }
   };
   var s = styles[styleKey] || styles.auto;
-  $("aeTilt").value = s.tilt; $("aeTiltOut").textContent = s.tilt.toFixed(2) + " dB/oct";
-  $("aeBass").value = s.bass; $("aeBassOut").textContent = s.bass.toFixed(1) + " dB";
-  $("aeEar").value  = s.ear;  $("aeEarOut").textContent  = s.ear.toFixed(1) + " dB";
+  $("aeTilt").value = s.tilt; $("aeTiltOut").textContent = s.tiltTxt !== undefined ? s.tiltTxt : s.tilt.toFixed(2) + " dB/oct";
+  $("aeBass").value = s.bass; $("aeBassOut").textContent = s.bassTxt !== undefined ? s.bassTxt : s.bass.toFixed(1) + " dB";
+  $("aeEar").value  = s.ear;  $("aeEarOut").textContent  = s.earTxt !== undefined ? s.earTxt : s.ear.toFixed(1) + " dB";
   if ($("aePreserveChar")) $("aePreserveChar").checked = !!s.preserve;
   aeUpdateTarget();
   autoMaybeSolve("phong cách " + styleKey);
