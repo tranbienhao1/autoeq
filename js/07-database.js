@@ -1,3 +1,4 @@
+/* vong tu dong 17:09 2026-12-15 nhom D (v598): trial/trial2 host Bose vong for tien cap phat thay host.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:49 2026-12-15 nhom D (v594): saved lsRebalance/hwSolve vong for tien cap phat thay bands.map(closure) chup {type,freq,gain,q} (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:29 2026-12-15 nhom D (v590): _hwSnap cuoi hwSolve vong for tien cap phat thay bands.map(closure) chup [type,freq,gain,q] (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:44 2026-12-15 nhom D (v582): geqText 2 map (fit.gains.map + fit.freqs.map/join) -> vong for (js/07-database.js) - chi tiet tai diem va. */
@@ -2811,7 +2812,10 @@ function expBoseTwoLayer(errDb, freqs, weights, fs){
       /* gain */
       var bg = b0.gain, br = bestHostRms;
       for (var dg = -1; dg <= 1.0001; dg += steps[0]){
-        var trial = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        /* (vong tu dong 17:09 2026-12-15 nhom D - AP DUNG v598): trial/trial2 host Bose (expBoseTwoLayer) bo host.map(closure) clone 10 band moi trial coordinate descent -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc type/freq/gain/q giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1708_D/lab/lab.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/7/10/20/31/60, thua, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom map); bench ABBA 15 vong segment median n7 1,934/1,847x, n10 1,774/1,802x, n20 1,615/1,610x, n31 1,594/1,602x thang 14-15/15. aeV3 khong doi theo cau truc (expBoseTwoLayer ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var trial;
+        if (Array.isArray(host)){ trial = new Array(host.length); for (var _btI = 0, _btN = host.length; _btI < _btN; _btI++){ var _btX = host[_btI]; if (_btX === undefined && !(_btI in host)) continue; trial[_btI] = { type: _btX.type, freq: _btX.freq, gain: _btX.gain, q: _btX.q, on: true }; } }
+        else trial = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
         trial[hi].gain = Math.max(-6, Math.min(6, bg + dg));
         var tr = hostRms(trial);
         if (tr < br){ br = tr; b0.gain = trial[hi].gain; }
@@ -2820,7 +2824,9 @@ function expBoseTwoLayer(errDb, freqs, weights, fs){
       /* Q */
       var bq = b0.q; br = bestHostRms;
       for (var dq = -0.5; dq <= 0.5001; dq += steps[1]){
-        var trial2 = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        var trial2;
+        if (Array.isArray(host)){ trial2 = new Array(host.length); for (var _bt2I = 0, _bt2N = host.length; _bt2I < _bt2N; _bt2I++){ var _bt2X = host[_bt2I]; if (_bt2X === undefined && !(_bt2I in host)) continue; trial2[_bt2I] = { type: _bt2X.type, freq: _bt2X.freq, gain: _bt2X.gain, q: _bt2X.q, on: true }; } }
+        else trial2 = host.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
         trial2[hi].q = Math.max(0.5, Math.min(4, bq + dq));
         var tr2 = hostRms(trial2);
         if (tr2 < br){ br = tr2; b0.q = trial2[hi].q; }
