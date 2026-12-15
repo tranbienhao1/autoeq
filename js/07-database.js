@@ -1,3 +1,4 @@
+/* vong tu dong 16:49 2026-12-15 nhom D (v594): saved lsRebalance/hwSolve vong for tien cap phat thay bands.map(closure) chup {type,freq,gain,q} (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:29 2026-12-15 nhom D (v590): _hwSnap cuoi hwSolve vong for tien cap phat thay bands.map(closure) chup [type,freq,gain,q] (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:44 2026-12-15 nhom D (v582): geqText 2 map (fit.gains.map + fit.freqs.map/join) -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:22 2026-12-15 nhom D (v578): expSource nhanh engine bands.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -2016,7 +2017,29 @@ function objectiveS(bi, trial){
   }
   function lsRebalance(){
     var before = totalObjective();
-    var saved = bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q }; });
+    /* (vong tu dong 16:49 2026-12-15 nhom D - AP DUNG v594): saved cua
+       lsRebalance (hwSolve) bo bands.map(closure) chup {type,freq,gain,q}
+       truoc lsGainStep -> vong for tien cap phat khi mang that (lo thua bo
+       qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh
+       van nem cung TypeError, thu tu doc type/freq/gain/q giu nguyen,
+       non-array giu duong map cu ke ca throw/custom map). Lab flat
+       single-realm x2 process (hidden_files/run_20261215_1648_D/lab/lab.js):
+       parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua,
+       undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool,
+       non-array/custom map); bench ABBA 15 vong segment median n10
+       1,534/1,534x, n20 1,356/1,346x, n31 1,330/1,343x thang 15/15. aeV3
+       khong doi theo cau truc (saved trong hwSolve, ngoai duong aeSolve
+       <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du
+       chua chay duoc tren VM. */
+    var saved;
+    if (Array.isArray(bands)){
+      saved = new Array(bands.length);
+      for (var _svBi = 0, _svBn = bands.length; _svBi < _svBn; _svBi++){
+        var _svBb = bands[_svBi];
+        if (_svBb === undefined && !(_svBi in bands)) continue;
+        saved[_svBi] = { type: _svBb.type, freq: _svBb.freq, gain: _svBb.gain, q: _svBb.q };
+      }
+    } else saved = bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q }; });
     /* (vong tu dong 17:05, huong A - AP DUNG, va code): khoi phuc tham chieu tot/curves khi lsRebalance bi tu choi thay vi tinh lai aeTotalCurve + curves.map - truoc day moi lan bi tu choi (do ~13,5% so lan goi trong lab) deu goi aeTotalCurve (m lan rbjCoeffs + m x n log10) va curves.map (m lan aeBandCurve) du tot/curves truoc lsGainStep da dong bo tung bit voi bands (bat bien duy tri tu khoi tao va moi lan nmBand chap nhan/tot recompute); lsGainStep khong dung toi curves va chi gan lai tot = mang moi (khong sua mang cu tai cho) nen luu tham chieu _svTot/_svCurves truoc khi goi va khoi phuc thang khi bi tu choi cho GIONG TUNG BIT theo cau truc (cung toan hang, cung thu tu cong tu +0 nhu aeTotalCurve; cache luong giac da duoc lsGainStep dung o guard dau vong). Lab Node tren ham that trich verbatim (extract.py + make_new.py + harness.js + bench.js trong hidden_files/run_20261127_1705_A/lab/, 2 lan bench doc lap): parity 93/93 GIONG TUNG BIT (Object.is sau tren bands/total + loai loi; gom 4 profile x 6 dang err, luoi 9/3/1/0, NaN/Infinity err/freq/W, W/P null, maxBands 0/1/2/24/32, notch/bandpass/lowpass-only, gainMin>0, tight gain, 30 fuzz) + determinism 4/4 + kiem chung bitwise identity tot/curves [true,true]; toc do khoi duong bi tu choi 4134,22 us -> 7,46 us/lan (~550x); ty le kich hoat bi tu choi 7/52 lan goi (13,5%); toan ham hwSolve trung tinh trong nhieu may chia se (file-bench rand median 1,0038x, control old-vs-old 0,9996x cho thay nhieu do +-40% nuot chuong loi ich ~1% toan ham) dung ky vong vi khoi chi ~4,1 ms/lan bi tu choi. Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong cham aeSolve; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
     var _svTot = tot, _svCurves = curves;
     lsGainStep(0.6);
