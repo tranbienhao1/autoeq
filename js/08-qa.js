@@ -1,3 +1,4 @@
+/* (vong tu dong 05:50 2026-12-16, nhom B - AP DUNG v709): qaDrawSmall hoist opt.yMax/opt.yMin/(yMax-yMin) thanh _yMax/_yMin/_yRange tinh 1 lan (Y(v) truoc day tinh lai hieu yMax-yMin + doc opt.yMax moi diem, 241 diem x 2 bieu do pha/GD moi lan ve; guard opt? de giu nguyen thu tu throw khi opt null/primitive va return som khi W=0, 2 call-site duy nhat truyen opt literal + yFmt thuan nen gia tri giong tung bit). Lab flat single-realm x2 process (hidden_files/run_20261216_0544_B/lab/lab.js, ham that trich verbatim): parity 6019/6019 0 bad ca hai (fixture pha/GD that + fuzz 6000 yMin/yMax/vals/thresh/ticks bien NaN/Inf/-0/chuoi/null/sparse/WM bat-tat + opt null/primitive/rong), ghi log canvas giong tung lenh; bench ABBA 15 vong toan ham stub canvas 241 diem median 1,104/1,142x thang 14-15/15 (canvas that se pha loang ti le). Ung vien bac cung luot: Math.max.apply gdMs (0,96-1,01x), micDbRel hoist (1,005x), specColor toFixed->round (chi self-check goi, dead), fmtTime (0,998x). aeV3 khong doi theo cau truc (ve bieu do QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 04:27 2026-12-16, nhom B - AP DUNG v697): qaDrawSmall opt.yTicks.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, thu tu Y/strokeStyle/beginPath/moveTo/lineTo/stroke/fillStyle/yFmt/fillText giu nguyen, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261216_0424_B/lab/lab.js): parity 5000/5000 0 bad ca hai (bands20 fuzz 3000 + yTicks 2000 ghi log canvas, bien NaN/Inf/-0/thua lo); bench ABBA 15 vong segment yTicks9 median 1,247/1,189x thang 15/15 va 14/15. Ung vien bac cung luot: bands.forEach setup 20-band qaRunSuite (median 0,979/0,967x). aeV3 khong doi theo cau truc (ve tick Y QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 03:58 2026-12-16, nhom B - AP DUNG v693): qaDrawSmall unroll 5 tick X [20,100,1000,10000,20000].forEach(closure) -> 5 khoi thang voi hang so t=Math.log(f/20)*0.14476482730108392 tinh san dung double (kiem chung Object.is 5/5), nhan "20"/"100"/"1k"/"10k"/"20k" co dinh, thu tu thao tac canvas giu nguyen, _tx=padL+gw*t ke ca gw vo han/NaN (tick 20 giu gw*0). Lab flat single-realm x2 process (hidden_files/run_20261216_0342_B/lab/lab2.js, lab3.js): parity 3088/3088 0 bad ca hai (chuoi thao tac canvas mock giong tung ky tu, fuzz 3000 freqs/vals/opt thua lo/NaN/Inf, W/H/dpr bien, freqs null/chuoi/sparse); bench ABBA 15 vong segment median 21,6-24,9x thang 14-15/15 (canvas mock no-op, chi phi JS), toan ham 241 diem mock re 1,075-1,181x thang 8-13/15. Ung vien bac cung luot: Math.max.apply(null,d.gdMs) qaDrawPhaseGd -> vong for (bench 0,038x, apply builtin V8 nhanh hon). aeV3 khong doi theo cau truc (qaDrawSmall ve do thi QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 03:02 2026-12-16, nhom B - AP DUNG v686): qaBuildReport tinh _condN = qaConditionals().length mot lan truoc khi dung rep, thay 5 lan goi qaConditionals() (totals.notMeasuredEnvironment + exportGate x2 + verdict x2) moi lan quet toan bo QA6.results va cap phat mang; gia tri/chuoi bao cao giu nguyen tung ky tu (duong co FAIL truoc day goi 1 lan, nay van 1 lan; duong khong FAIL 5 lan -> 1 lan). Lab flat single-realm x2 process (hidden_files/run_20261216_0254_B/lab/lab.js, qaConditionals verbatim): parity 4012/4012 0 bad ca hai (fuzz 4000 n0/1/2/5/10/60/200, lo thua, kind bien, ack/fails hai chieu, non-array nem cung loai); bench ABBA 15 vong segment median khong FAIL n60 co conditional 4,738/4,470/4,795x, n200 5,191/5,173/5,116x, n60 khong conditional 3,145x, co FAIL 1,067/1,036/1,065x thang 11-15/15. aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -256,8 +257,9 @@ function qaDrawSmall(cv, freqs, vals, opt){
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   var padL = 44, padR = 12, padT = 8, padB = 18, gw = W - padL - padR, gh = H - padT - padB;
+  var _yMax = opt ? opt.yMax : undefined, _yMin = opt ? opt.yMin : undefined, _yRange = _yMax - _yMin;
   function X(f){ return padL + gw*(Math.log(f/20)*0.14476482730108392); }
-  function Y(v){ return padT + gh*((opt.yMax - v)/(opt.yMax - opt.yMin)); }
+  function Y(v){ return padT + gh*((_yMax - v)/_yRange); }
   g.font = "10px 'IBM Plex Mono', monospace"; g.textAlign = "center";
   var _tx;
   _tx = padL + gw*0; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("20", _tx, H - 5);
@@ -281,7 +283,7 @@ function qaDrawSmall(cv, freqs, vals, opt){
     g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + gw, y); g.stroke();
     g.fillStyle = "#5f6a78"; g.fillText(opt.yFmt(v), padL - 5, y + 3);
   });
-  if (opt.thresh != null && opt.thresh >= opt.yMin && opt.thresh <= opt.yMax){
+  if (opt.thresh != null && opt.thresh >= _yMin && opt.thresh <= _yMax){
     var ty = Y(opt.thresh);
     g.strokeStyle = "rgba(255,93,93,.75)"; g.setLineDash([4, 4]);
     g.beginPath(); g.moveTo(padL, ty); g.lineTo(padL + gw, ty); g.stroke(); g.setLineDash([]);
@@ -302,11 +304,11 @@ function qaDrawSmall(cv, freqs, vals, opt){
   }
   if (_xt){
     for (var _xj = 0; _xj < freqs.length; _xj++){
-      var x = padL + gw*_xt[_xj], y = Y(Math.max(opt.yMin, Math.min(opt.yMax, vals[_xj])));
+      var x = padL + gw*_xt[_xj], y = Y(Math.max(_yMin, Math.min(_yMax, vals[_xj])));
       _xj ? g.lineTo(x, y) : g.moveTo(x, y);
     }
   } else freqs.forEach(function(f, i){
-    var x = X(f), y = Y(Math.max(opt.yMin, Math.min(opt.yMax, vals[i])));
+    var x = X(f), y = Y(Math.max(_yMin, Math.min(_yMax, vals[i])));
     i ? g.lineTo(x, y) : g.moveTo(x, y);
   });
   g.strokeStyle = opt.color; g.lineWidth = 1.8; g.stroke();
