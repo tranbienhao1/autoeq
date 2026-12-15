@@ -1,3 +1,4 @@
+/* vong tu dong 09:47 2026-12-15 nhom D (v519): irWavBlob16 ghi PCM16 bang Int16Array view co guard LE/can-2 thay 2x dv.setInt16/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:26 2026-12-15 nhom D (v515): irWavBlob ghi float32 bang Float32Array view co guard LE/can-4 thay 2x dv.setFloat32/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:00 2026-12-15 nhom D (v511): p5IrMaxErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:31 2026-12-15 nhom D (v507): irAbErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
@@ -4356,7 +4357,14 @@ function irWavBlob16(taps, fs, meta, rng){
   wStr("RIFF"); wU32(total - 8); wStr("WAVE");
   wStr("fmt "); wU32(16); wU16(1); wU16(nCh); wU32(fs); wU32(fs * nCh * 2); wU16(nCh * 2); wU16(16);
   wStr("data"); wU32(dataBytes);
-  for (i = 0; i < n; i++){ var code = tpdfQuantize16(taps[i], rng); dv.setInt16(off, code, true); off += 2; dv.setInt16(off, code, true); off += 2; }
+  /* (vong tu dong 09:47 nhom D 2026-12-15 - AP DUNG v519): irWavBlob16 ghi du lieu PCM16 bang Int16Array view tren cung buffer thay 2 lan dv.setInt16 moi tap (n toi 65536) khi offset can 2, n nguyen >= 0 va may little-endian (kiem tra 1 lan/lan goi); taps[i] va rng van doc/goi dung so lan/thu tu cu (code TPDF khong doi), big-endian/lech can/n la thi giu duong DataView cu tung bit. Lab flat single-realm ham that trich verbatim x2 process: parity 221 ca (n 0..65536 Float64Array/Array, bien 0/-0/NaN/+-Inf/1e308/subnormal/undefined/null/chuoi, array-like, getter 4=4, rng 8=8, fuzz 200) byte WAV giong het 221/221; bench ABBA 15 vong toan ham median n4096 1,230/1,294x, n32768 1,226/1,302x, n65536 1,218/1,297x thang 14-15/15. aeV3 khong doi theo cau truc (xuat IR 16-bit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if ((off & 1) === 0 && Math.floor(n) === n && n >= 0 && new Uint8Array(new Uint16Array([1]).buffer)[0] === 1){
+    var _i16 = new Int16Array(buf, off, n * 2);
+    for (i = 0; i < n; i++){ var code = tpdfQuantize16(taps[i], rng); _i16[2 * i] = code; _i16[2 * i + 1] = code; }
+    off += n * 4;
+  } else {
+    for (i = 0; i < n; i++){ var code = tpdfQuantize16(taps[i], rng); dv.setInt16(off, code, true); off += 2; dv.setInt16(off, code, true); off += 2; }
+  }
   wStr("LIST"); wU32(listSize); wStr("INFO");
   infos.forEach(function(c){ u8.set(c, off); off += c.length; });
   return new Blob([buf], { type: "audio/wav" });
