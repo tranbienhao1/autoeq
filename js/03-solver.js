@@ -1,3 +1,4 @@
+/* vong tu dong 11:50 2026-12-15 nhom A (v540): aeBuildSeed12 bo 4 .map(closure)+slice+concat+push (grid/scored/extraFreqs/seed) -> tien cap phat new Array(10/10/12) + vong for chi so, comparator sort va moi toan hang/thu tu doc bands10 giu nguyen nen seed giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1150_A/lab/lab.js): parity 3009 ca 0 bad ca hai (fuzz 3000 freq bien 0/-0/NaN/Inf/1e308/subnormal/chuoi/null, sparse/null/length sai throw giong nhau); bench ABBA 15 vong toan ham median 1,353/1,365x va 1,339/1,356x thang 14-15/15. aeV3 khong doi theo cau truc (aeBuildSeed12 dung seed 12 band sau pick10, ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:32 2026-12-15 nhom A (v536): 3 khoi err/W/nulls con lai trong js/03 (aeWorkerParityCheck, aeV4 finP/wP, aeV7 err7/w7) bo .map(closure)+nulls.forEach(closure) tren luoi 240 diem -> vong for tien cap phat khi mang that, lo thua bo qua nhu map/forEach (chi kiem in khi undefined, undefined tuong minh van nem nhu cu), thu tu goi tf/aeWeight va moi toan hang giu nguyen, non-array giu duong cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1132_A/lab/lab.js): parity 4004/4004 0 bad ca hai (fuzz 2000 n0/1/2/10/240/481, sparse freqs/sm/nulls, undefined tuong minh, bien NaN/Inf/-0/chuoi/null, sm ngan, typed-array/null/object-forEach); bench ABBA 15 vong segment (ca 2 khoi) median n240 1,356/1,364x, n481 1,412/1,403x, n121 1,424/1,416x thang 15/15 moi o ca hai. aeV3 khong doi theo cau truc (parity-check/QA handler ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:06 2026-12-15 nhom A (v532): aeParseMeasurement count dedupe chuyen tu phan tu thu 3 cua ded[i] sang bien _dedCnt, ded chua thang [f,v] nen return points: ded thay ded.map sao chep toan bo diem; bieu thuc trung binh co trong so giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm (hidden_files/run_20261215_1106_A/lab/lab.js, lab2.js): parity 321/321 x2 process (4 delimiter, trung/near-trung <1e-9, unsorted, comment, loi/rong/null/42/undefined, fuzz 300); bench ABBA 21 vong segment dedupe x2 process median n121 1,628/1,697x, n500 1,643/1,638x, n2000 1,521/1,550x, n5000 1,488/1,490x, n2000-dup 1,393/1,377x thang 17-21/21; toan ham n500 median 1,017x (parse ap dao). aeV3 khong doi theo cau truc (aeParseMeasurement ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:17 2026-12-15 nhom A (v524): bo snap=bands.map(closure) cap phat m mang con moi vong NM + vong so sanh rieng trong aeSolveSingle + aeSolveSingleB2 (2 diem) - chup 3 scalar freq/gain/q cua tung band ngay truoc nmBand(bi3) roi so sanh ngay sau (nmBand chi gan bands[bi]=best, khong sua band khac - da grep ca 2 ban), tien quet null/undefined tuong minh nem TypeError truoc moi nmBand nhu snap cu, lo thua goi nmBand roi bo qua nhu cu; dong thoi bands.forEach(closure) chieu null cuoi ham -> vong for (lo thua bo qua, undefined tuong minh van nem). Lab flat single-realm segment (hidden_files/run_20261215_1017_A/lab/lab3.js): parity 3.006 ca 0 mismatch x2 process (fuzz 3.000 m 0-31 bien NaN/+-Inf/-0/1e308/subnormal, thay object band, sparse/undefined/null/primitive, so lan goi nmBand + trang thai khi nem giong het); bench ABBA 15 vong segment x2 process median m10 1,091-1,193x, m20 1,095-1,167x, m31 1,083-1,138x thang 11-15/15. Ung vien loai cung luot: map->for tien cap phat + forEach->for don thuan (median ~1,00-1,05x khong on dinh). aeV3 nhanh hon theo cau truc (vong NM trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5573,18 +5574,22 @@ function aeSolveSeededCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBa
 }
 function aeBuildSeed12(bands10){
   if (!bands10 || bands10.length !== 10) throw new Error("aeBuildSeed12: pick10 length unexpected: " + (bands10 && bands10.length));
-  var grid = [];
-  for (var i = 0; i < 10; i++) grid.push(200 * Math.exp(i * 3.6888794541139363 / 9));
-  var _logB = [], _useLog = true;
-  for (var _bj = 0; _bj < bands10.length; _bj++){ var _bf = bands10[_bj].freq; if (!(_bf >= 1 && _bf <= 1e6)) _useLog = false; _logB.push(Math.log(_bf)); }
-  var scored = grid.map(function(g){
-    var d = Infinity, _lg = Math.log(g);
+  var grid = new Array(10); /* vong tu dong 11:50 nhom A: tien cap phat + vong for thay 4 .map/slice/concat, moi toan hang/thu tu doc giu nguyen */
+  for (var i = 0; i < 10; i++) grid[i] = 200 * Math.exp(i * 3.6888794541139363 / 9);
+  var _logB = new Array(10), _useLog = true;
+  for (var _bj = 0; _bj < bands10.length; _bj++){ var _bf = bands10[_bj].freq; if (!(_bf >= 1 && _bf <= 1e6)) _useLog = false; _logB[_bj] = Math.log(_bf); }
+  var scored = new Array(10);
+  for (var _gi = 0; _gi < 10; _gi++){
+    var g = grid[_gi], d = Infinity, _lg = Math.log(g);
     for (var j = 0; j < bands10.length; j++) d = Math.min(d, Math.abs((_useLog ? (_lg - _logB[j]) : Math.log(g / bands10[j].freq)) * 1.4426950408889634));
-    return { g: g, d: d };
-  }).sort(function(a, b){ return b.d - a.d || a.g - b.g; });
-  var extraFreqs = scored.slice(0, 2).map(function(s){ return s.g; });
-  var seed = bands10.concat(extraFreqs.map(function(f){ return { type: "peaking", freq: f, gain: 0, q: 1.1 }; }))
-    .map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q }; });
+    scored[_gi] = { g: g, d: d };
+  }
+  scored.sort(function(a, b){ return b.d - a.d || a.g - b.g; });
+  var _extra = [{ type: "peaking", freq: scored[0].g, gain: 0, q: 1.1 }, { type: "peaking", freq: scored[1].g, gain: 0, q: 1.1 }];
+  var seed = new Array(12);
+  for (var _si = 0; _si < 10; _si++){ var _b = bands10[_si]; seed[_si] = { type: _b.type, freq: _b.freq, gain: _b.gain, q: _b.q }; }
+  seed[10] = { type: _extra[0].type, freq: _extra[0].freq, gain: _extra[0].gain, q: _extra[0].q };
+  seed[11] = { type: _extra[1].type, freq: _extra[1].freq, gain: _extra[1].gain, q: _extra[1].q };
   return seed;
 }
 
