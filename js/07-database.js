@@ -1,3 +1,4 @@
+/* vong tu dong 14:33 2026-12-15 nhom D (v570): viol map/join danh sach vi pham validator -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-15 nhom D (v566): r.added map/join ten tai nghe -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:42 2026-12-15 nhom D (v562): dvRender vong for cong chuoi thay forEach + 3 map/join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-15 nhom D (v558): dbExtRejText vong for cong chuoi thay map(closure).join (js/07-database.js) - chi tiet tai diem va. */
@@ -2150,9 +2151,18 @@ $("btnHwSolve").addEventListener("click", function(){
         '<div class="kv"><span>Pre-amp của preset theo profile (luật Giai đoạn 1)</span><b class="amber">' + fmtDb(pre) + ' dB</b></div>' +
         '<div class="kv"><span>Thời gian chạy lại solver</span><b>' + Math.round(sol.ms) + ' ms</b></div>' +
         '<div class="kv"><span>Validator của profile</span><b class="' + (viol.length ? "red" : "green") + '">' + (viol.length ? viol.length + " vi phạm" : "HỢP LỆ — 0 vi phạm") + '</b></div>';
-      wl.innerHTML = viol.length
-        ? viol.map(function(s){ return "<li>" + s.replace(/</g, "&lt;") + "</li>"; }).join("")
-        : '<li class="ok">Preset ' + sol.bands.length + ' band cho ' + P.name + ' hợp lệ 100% qua validator: đúng số band, đúng loại filter, Fc/gain/Q trong khoảng và đúng bước của profile. Nguồn band để xuất đã tự chuyển sang kết quả solver này.</li>';
+      /* (vong tu dong 14:33 2026-12-15 nhom D - AP DUNG v570): viol.map(closure).join("") dung danh sach vi pham validator -> vong for cong chuoi truc tiep khi mang that, snapshot do dai, lo thua bo qua nhu map/join("") (chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError nho bien s), non-array giu duong map cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1433_D/lab/lab.js): parity 3010/3010 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua, undefined/null/so/bool/object, non-array/custom map); bench ABBA 15 vong segment median n1 1,559/1,670x, n3 1,842/1,952x, n10 1,641/1,664x, n31 1,568/1,602x, n60 1,544/1,558x thang 14-15/15. aeV3 khong doi theo cau truc (chi dung chuoi ket qua validator sau hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      if (viol.length){
+        if (Array.isArray(viol)){
+          var _violHtml = "";
+          for (var _vi = 0, _vn = viol.length; _vi < _vn; _vi++){
+            var s = viol[_vi];
+            if (s === undefined && !(_vi in viol)) continue;
+            _violHtml += "<li>" + s.replace(/</g, "&lt;") + "</li>";
+          }
+          wl.innerHTML = _violHtml;
+        } else wl.innerHTML = viol.map(function(s){ return "<li>" + s.replace(/</g, "&lt;") + "</li>"; }).join("");
+      } else wl.innerHTML = '<li class="ok">Preset ' + sol.bands.length + ' band cho ' + P.name + ' hợp lệ 100% qua validator: đúng số band, đúng loại filter, Fc/gain/Q trong khoảng và đúng bước của profile. Nguồn band để xuất đã tự chuyển sang kết quả solver này.</li>';
       $("btnHwPreview").disabled = false;
       $("expSrc").value = "hw";
       expMetaLine();
