@@ -1,3 +1,4 @@
+/* vong tu dong 20:00 2026-12-15 nhom C (v620): persKnots khoi phuc target ca nhan (sp tu JSON.parse localStorage) bo (Array.isArray(sp.knots)?sp.knots:[]).forEach(closure) + parseFloat(k[0])/parseFloat(k[1]) lap 2 lan moi knot -> vong for chi so + parseFloat x1 (pf/pg dung lai cho isFinite va push), lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu loc k/isFinite(pf)/isFinite(pg)/range 20..20000 va thu tu push giu nguyen nen giong tung bit tren du lieu phang JSON. Lab flat single-realm x2 process (hidden_files/run_20261215_1954_C/lab/lab.js): parity 3010/3010 0 bad ca hai (fuzz 3000 n0/1/2/5/22/49/100 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object/mang, non-array/null/undefined); bench ABBA 15 vong segment median process1 n22 1.840/n49 1.772/n200 1.814x, process2 1.807/1.765/1.807x thang 14-15/15. Ung vien bac cung luot: blindRankPairs filter->for (n4 1.016-1.031x, n32/200 khong on dinh), h13FillTargets Object.keys.forEach->for (0.994-1.004x). aeV3 khong doi theo cau truc (khoi phuc target ca nhan luc khoi dong, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:07 2026-12-15 nhom C (v609): harmanIe13SolveAutoEq out.res.total.forEach(closure) quet maxPos -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, thu tu so sanh/gan maxPos giu nguyen, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1803_C/lab/lab.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60/241/481 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined, non-array/custom forEach/throw/thieu); bench ABBA 15 vong segment median n60 1.977/2.137x, n241 2.289/2.292x, n481 2.262/2.263x, n1000 2.299/2.237x thang 15/15. aeV3 khong doi theo cau truc (quet maxPos sau aeCompute, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:36 2026-12-15 nhom C (v605): upBandProfileGain (bands||[]).forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, thu tu doc on/gain/freq/type va thu tu cong tung vung giu nguyen, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1732_C/lab/lab.js): parity 3011/3011 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thua lo, undefined/null, band nguyen/chuoi, freq/gain bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom forEach/throw); bench ABBA 15 vong toan ham median n10 1,744/1,334x, n20 1,736/1,331x, n31 1,814/1,316x, n60 1,740/1,261x thang 14-15/15. aeV3 khong doi theo cau truc (upBandProfileGain ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:05 2026-12-15 nhom C (v597): upParseMicCal bo pts.sort(closure) khi pts da sap tang theo f (quet guard cap ke pts[i-1][0]<=pts[i][0]; pts dac do push, f huu han 10..24000 da loc truoc nen khong NaN, trung f giu thu tu nhu stable sort; bat ky cap giam nao giu native sort cu nguyen ven). Lab flat single-realm x2 process parity 3010/3010 0 bad ca hai (fuzz 3000 n0/1/7/8/9/20/60/121/481 sap/dao/ngau nhien/trung f, separator space/comma/semicolon/tab, CRLF, comment/garbage, null/undefined/so/object throw giong nhau); bench ABBA 15 vong segment median n121 8,151/9,384x, n481 8,145/8,076x, n2000 8,175/8,070x thang 15/15, toan ham text 481 dong sap tang 1,111/1,150x thang 14/15 va 13/15. aeV3 khong doi theo cau truc (parse file hieu chuan mic ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -794,12 +795,18 @@ if (typeof document !== "undefined"){
             ear: up2Clamp(parseFloat(pd.ear) || 0, -4, 4)
           };
           var persKnots = [];
-          (Array.isArray(sp.knots) ? sp.knots : []).forEach(function(k){
-            if (k && isFinite(parseFloat(k[0])) && isFinite(parseFloat(k[1]))){
-              var pf = parseFloat(k[0]), pg = parseFloat(k[1]);
-              if (pf >= 20 && pf <= 20000) persKnots.push([pf, pg]);
+          var _pkSrc = Array.isArray(sp.knots) ? sp.knots : []; /* vong tu dong nhom C: persKnots forEach(closure) + parseFloat(k[0]/k[1]) x2 -> vong for + parseFloat x1 (sp tu JSON.parse localStorage, du lieu phang), lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu loc isFinite/range giu nguyen */
+          for (var _pki = 0; _pki < _pkSrc.length; _pki++){
+            var k = _pkSrc[_pki];
+            if (k === undefined && !(_pki in _pkSrc)) continue;
+            if (k){
+              var pf = parseFloat(k[0]);
+              if (isFinite(pf)){
+                var pg = parseFloat(k[1]);
+                if (isFinite(pg) && pf >= 20 && pf <= 20000) persKnots.push([pf, pg]);
+              }
             }
-          });
+          }
           if (persKnots.length){
             var persBal = null;
             if (sp.balance && isFinite(parseFloat(sp.balance.offL)) && isFinite(parseFloat(sp.balance.offR)))
