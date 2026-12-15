@@ -1,3 +1,4 @@
+/* vong tu dong 03:09 2026-12-16 nhom D (v688): base url split/pop/replace -> slice lastIndexOf + duoi 4 ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 02:00 2026-12-16 nhom D (v681): escape "<" q dbRenderResults indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:38 2026-12-16 nhom D (v677): batchFinish rows.forEach + escape "<" ten -> vong for + indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
@@ -902,7 +903,9 @@ function dbExtSetInfo(t){ try { var el = $("dbExtInfo"); if (el) el.textContent 
         var pts = dbExtParseCsv(text);
         if (pts.length < 2) throw new Error("CSV tải về không đọc được điểm đo.");
         var vals = dbExtNormalizePoints(pts);
-        var base = url.split("/").pop().replace(/\.(csv|txt)$/i, "");
+        /* (vong tu dong 03:09 2026-12-16 nhom D - AP DUNG v688): base url.split("/").pop().replace(/\.(csv|txt)$/i,"") khi tai CSV GitHub -> slice sau dau "/" cuoi + ha chu 4 ky tu cuoi so ".csv"/".txt" (url luon la chuoi dung tu path trim/cong tien to; split/pop tuong duong slice(lastIndexOf+1) ke ca rong/dau "/" cuoi; quet toan BMP 0 ky tu lech regex /[csvtx.]/i vs toLowerCase). Lab flat single-realm x2 process (hidden_files/run_20261216_0307_D/lab/lab.js): parity 60032/60032 0 bad ca hai (fuzz 60000 url tron duoi csv/txt/wav/unicode/surrogate/NUL/query, bien rong/dau gach cuoi); bench ABBA 15 vong segment median typical 1,291/1,383x, txt 1,238/1,299x, short 1,329/1,470x, noext 1,225/1,311x, mix 1,363/1,328x thang 14-15/15. aeV3 khong doi theo cau truc (ten file tai GitHub ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var _bs = url.slice(url.lastIndexOf("/") + 1), _bt = _bs.slice(-4).toLowerCase();
+        var base = (_bt === ".csv" || _bt === ".txt") ? _bs.slice(0, -4) : _bs;
         var entry = { n: decodeURIComponent(base), b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "github-autoeq", v: dbEncodeV(vals) };
         var res = dbExtAddEntries([entry], DB_PHONES, dbExtSeenFromPhones(DB_PHONES), { register: true });
         if (res.added.length) dbExtSaveImported([entry]);
