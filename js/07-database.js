@@ -1,3 +1,4 @@
+/* vong tu dong 22:11 2026-12-15 nhom D (v637): geqFit 2 diem fixedFreqs.map(Math.log) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:40 2026-12-15 nhom D (v633): expRender easyeffects vong for + eeBand 1 lan/band dung chung left/right (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:05 2026-12-15 nhom D (v629): expRender wavelet/poweramp vong for thay B.filter+wOn/paOn.forEach (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:31 2026-12-15 nhom D (v625): expMelodyApoText/expK13ApoText vong for tien cap phat thay padded.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
@@ -2448,7 +2449,31 @@ function geqFit(bands, fixedFreqs, fs){
       if (!isFinite(grid[_wgi]) || (_wgi > 0 && !(grid[_wgi] >= grid[_wgi-1]))){ _gwFast = false; break; }
     }
   }
-  var _gwLogF = _gwFast ? fixedFreqs.map(function(_f){ return Math.log(_f); }) : null;
+  /* (vong tu dong 22:11 2026-12-15 nhom D - AP DUNG v637): geqFit bo 2 diem
+     fixedFreqs.map(closure Math.log) (_gwLogF duong trong so + _logF fallback
+     RMS) -> vong for tien cap phat khi mang that, snapshot do dai, lo thua bo
+     qua nhu map (chi kiem `in` khi undefined, undefined tuong minh van cho
+     Math.log(undefined)=NaN nhu cu), thu tu Math.log tung tan so giu nguyen
+     nen _gwLogF/_logF giong tung bit, non-array giu duong map cu ke ca
+     throw/custom. Lab flat single-realm x2 process
+     (hidden_files/run_20261215_2212_D/lab/lab.js+lab2.js): parity 3008/3008
+     0 bad ca hai (fuzz 3000 n0/1/2/5/10/20/31/60 thua lo, bien
+     NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object, non-array/custom
+     map/throw, getter nem); bench ABBA 15 vong segment inline median n10
+     1,611/1,625x, n20 1,422/1,395x, n31 1,386/1,373x thang 11-15/15.
+     aeV3 khong doi theo cau truc (geqFit ngoai duong aeSolve <=10 band; gan
+     nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _gwLogF = null;
+  if (_gwFast){
+    if (Array.isArray(fixedFreqs)){
+      _gwLogF = new Array(fixedFreqs.length);
+      for (var _gwLi = 0, _gwLn = fixedFreqs.length; _gwLi < _gwLn; _gwLi++){
+        var _gwLf = fixedFreqs[_gwLi];
+        if (_gwLf === undefined && !(_gwLi in fixedFreqs)) continue;
+        _gwLogF[_gwLi] = Math.log(_gwLf);
+      }
+    } else _gwLogF = fixedFreqs.map(function(_f){ return Math.log(_f); });
+  }
   var _gwGridLog = _gwFast ? new Array(grid.length) : null; /* (vòng tự động 09:32 nhóm A): cache log2(grid[g]) tính ở vòng trọng số để vòng RMS cuối geqFit dùng lại, bỏ 240 lần Math.log2 trùng + map log2 fixedFreqs lần hai (_logF tái dùng _gwLogF); giá trị cache đúng double Math.log2 cũ nên gains/rms/max giống từng bit. */
   var _gwP = 0, _gwM = fixedFreqs.length;
   var _tgCw = new Float64Array(grid.length), _tgSw = new Float64Array(grid.length), _tgCw2 = null, _tgSw2 = null; /* (vong tu dong 08:04 nhom A 2026-12-15 - AP DUNG v505: _tgCw2/_tgSw2 trong geqFit chi duoc doc o nhanh fallback he so khong huu han, nay cap phat/tinh lazy dung bieu thuc cu 2*cw*cw-1 / 2*sw*cw tu _tgCw/_tgSw da luu nen targets/gains/rms giong tung bit; duong huu han bo 2 cap phat Float64Array + 4 phep tinh/diem luoi. Lab ham that flat single-realm x2 process: parity 408 ca 0 mismatch, bench toan ham median 10band/GEQ10 1,034/1,025x, 20band/GEQ31 1,015/1,022x, 31band 1,014/1,009x. Ung vien bac cung luot: unroll x4 aeSolveObjective cham 0,86-0,92x. aeV3 khong doi theo cau truc (geqFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
@@ -2548,7 +2573,17 @@ function geqFit(bands, fixedFreqs, fs){
     }
   }
   if (_geqFast){
-    var _logF = _gwLogF || fixedFreqs.map(function(_f){ return Math.log(_f); });
+    var _logF = _gwLogF;
+    if (!_logF){
+      if (Array.isArray(fixedFreqs)){
+        _logF = new Array(fixedFreqs.length);
+        for (var _lgLi = 0, _lgLn = fixedFreqs.length; _lgLi < _lgLn; _lgLi++){
+          var _lgLf = fixedFreqs[_lgLi];
+          if (_lgLf === undefined && !(_lgLi in fixedFreqs)) continue;
+          _logF[_lgLi] = Math.log(_lgLf);
+        }
+      } else _logF = fixedFreqs.map(function(_f){ return Math.log(_f); });
+    }
     var _p = 0, _m = fixedFreqs.length;
     for (g = 0; g < grid.length; g++){
       var _fg = grid[g], _interp;
