@@ -1,3 +1,4 @@
+/* vong tu dong 12:43 2026-12-15 nhom A (v552): clone pick.bands 10 diem trong aeSolve+aeSolveB2 (t1Zero/t1Mod/t1c/t1d/t1e x2) bo pick.bands.map(closure) -> tien cap phat new Array(length) + vong for ghi chi so, lo thua bo qua nhu map (chi kiem in khi undefined, undefined tuong minh van nem nhu cu), thu tu truong type/freq/gain/q giu nguyen nen clone giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1243_A/lab/lab2.js): parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/5/10/20/31, thưa lo, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi; pick.bands la mang noi bo cua solver); bench ABBA 15 vong segment median n10 1,262/1,290x, n20 1,281/1,272x, n31 1,276/1,281x thang 13-15/15. Ung vien loai cung luot: out.res.total.forEach maxPos js/11 (huong da bac 11:41, khong lap). aeV3 khong doi theo cau truc (clone chi o nhanh T1 RMS>0,50 sau aeSolve, ngoai vong aeSolve <=10 band mau aeV3), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:08 2026-12-15 nhom A (v544): aug lsGainStep RLS aeSolveSingle+aeSolveSingleB2 (2 diem) noi cot rhs tai cho A[_ai][m]=rhs[_ai], aug=A thay A.map(row=>row.concat([rhs])) - A la ma tran cuc bo m x m dung moi vong RLS, chet ngay sau khi aug dung xong, vong Gauss chi doc/ghi aug, khong noi nao doc lai A; bo m closure + m mang sao chep moi vong RLS. Lab flat single-realm x2 process (hidden_files/run_20261215_1208_A/lab/lab.js): parity 3.000 ca 0 bad ca hai (m 0/1/2/3/5/8/10/20/24/31, NaN/Inf/-0/1e308/subnormal, gom nghiem x sau Gauss Object.is); bench ABBA 15 vong segment (gom dung lai A ca hai phia + Gauss) median m5 1,224/1,244x, m10 1,194/1,186x, m20 1,103/1,098x, m31 1,062/1,064x thang 13-15/15. aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:50 2026-12-15 nhom A (v540): aeBuildSeed12 bo 4 .map(closure)+slice+concat+push (grid/scored/extraFreqs/seed) -> tien cap phat new Array(10/10/12) + vong for chi so, comparator sort va moi toan hang/thu tu doc bands10 giu nguyen nen seed giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1150_A/lab/lab.js): parity 3009 ca 0 bad ca hai (fuzz 3000 freq bien 0/-0/NaN/Inf/1e308/subnormal/chuoi/null, sparse/null/length sai throw giong nhau); bench ABBA 15 vong toan ham median 1,353/1,365x va 1,339/1,356x thang 14-15/15. aeV3 khong doi theo cau truc (aeBuildSeed12 dung seed 12 band sau pick10, ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:32 2026-12-15 nhom A (v536): 3 khoi err/W/nulls con lai trong js/03 (aeWorkerParityCheck, aeV4 finP/wP, aeV7 err7/w7) bo .map(closure)+nulls.forEach(closure) tren luoi 240 diem -> vong for tien cap phat khi mang that, lo thua bo qua nhu map/forEach (chi kiem in khi undefined, undefined tuong minh van nem nhu cu), thu tu goi tf/aeWeight va moi toan hang giu nguyen, non-array giu duong cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1132_A/lab/lab.js): parity 4004/4004 0 bad ca hai (fuzz 2000 n0/1/2/10/240/481, sparse freqs/sm/nulls, undefined tuong minh, bien NaN/Inf/-0/chuoi/null, sm ngan, typed-array/null/object-forEach); bench ABBA 15 vong segment (ca 2 khoi) median n240 1,356/1,364x, n481 1,412/1,403x, n121 1,424/1,416x thang 15/15 moi o ca hai. aeV3 khong doi theo cau truc (parity-check/QA handler ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -3737,7 +3738,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
       var t1RepIdx = -1, t1RepCost = Infinity;
       if (AE_SHELF_CAP === 0){
         for (var t1BandJ=0;t1BandJ<pick.bands.length;t1BandJ++){
-          var t1ZeroBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+          var t1ZeroBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1ZeroBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
           t1ZeroBands[t1BandJ].gain = 0;
           var t1ZeroObj = aeSolveObjective(t1ZeroBands, aeTotalCurve(t1ZeroBands, freqs, fsv), errDb, weights, rc);
           if (t1ZeroObj < t1RepCost){ t1RepCost = t1ZeroObj; t1RepIdx = t1BandJ; }
@@ -3752,7 +3753,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
         var t1BestRes = null, t1BestObj = Infinity;
         var t1LamArr = [null, 0.3], t1ShelfArr = [105, 55];
         for (var t1LamI=0;t1LamI<2;t1LamI++) for (var t1ShelfI=0;t1ShelfI<2;t1ShelfI++){
-          var t1ModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+          var t1ModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1ModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
           t1ModBands[t1RepIdx] = { type:"peaking", freq:t1PeakF, gain:t1SeedGain, q:3 };
           var t1Cand = aeSolveSingle(freqs, errDb, weights, nBands, t1LamArr[t1LamI], 4, rc, t1ShelfArr[t1ShelfI], t1ModBands, anchorShelf, undefined, fsv);
           ms += t1Cand.ms;
@@ -3798,7 +3799,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
           for (var t1cLamI=0;t1cLamI<2;t1cLamI++) for (var t1cShelfI=0;t1cShelfI<2;t1cShelfI++){
             if (t1cStage===0 && t1cGateOn && (t1cLamI!==t1cWinLamI || t1cShelfI!==t1cWinShelfI)) continue;
             if (t1cStage===1 && t1cLamI===t1cWinLamI && t1cShelfI===t1cWinShelfI) continue;
-            var t1cModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1cModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1cModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1cModBands[t1cRepI] = { type:"peaking", freq:t1cPeakF, gain:t1cSeedGain, q:3 };
             var t1cCand = aeSolveSingle(freqs, errDb, weights, nBands, t1cLamArr[t1cLamI], 4, rc, t1cShelfArr[t1cShelfI], t1cModBands, anchorShelf, undefined, fsv);
             ms += t1cCand.ms;
@@ -3876,7 +3877,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
           for (var t1dLamI=0;t1dLamI<2;t1dLamI++) for (var t1dShelfI=0;t1dShelfI<2;t1dShelfI++){
             if (t1dStage===0 && t1dGateOn && (t1dLamI!==t1dWinLamI || t1dShelfI!==t1dWinShelfI)) continue;
             if (t1dStage===1 && t1dLamI===t1dWinLamI && t1dShelfI===t1dWinShelfI) continue;
-            var t1dModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1dModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1dModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1dModBands[t1dRepI] = { type:"peaking", freq:t1dSeeds[t1dS].f, gain:t1dSeedGain, q:t1dSeeds[t1dS].q };
             var t1dCand = aeSolveSingle(freqs, errDb, weights, nBands, t1dLamArr[t1dLamI], 4, rc, t1dShelfArr[t1dShelfI], t1dModBands, anchorShelf, undefined, fsv);
             ms += t1dCand.ms;
@@ -3960,7 +3961,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
           for (var t1eLamI=0;t1eLamI<2;t1eLamI++) for (var t1eShelfI=0;t1eShelfI<2;t1eShelfI++){
             if (t1eStage===0 && t1eGateOn && (t1eLamI!==t1eWinLamI || t1eShelfI!==t1eWinShelfI)) continue;
             if (t1eStage===1 && t1eLamI===t1eWinLamI && t1eShelfI===t1eWinShelfI) continue;
-            var t1eModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1eModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1eModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1eModBands[t1eRepI] = { type:"peaking", freq:t1eSeeds[t1eS].f, gain:t1eSeedGain, q:t1eSeeds[t1eS].q };
             var t1eCand = aeSolveSingle(freqs, errDb, weights, nBands, t1eLamArr[t1eLamI], 4, rc, t1eShelfArr[t1eShelfI], t1eModBands, anchorShelf, undefined, fsv);
             ms += t1eCand.ms;
@@ -5272,7 +5273,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
       var t1RepIdx = -1, t1RepCost = Infinity;
       if (AE_SHELF_CAP === 0){
         for (var t1BandJ=0;t1BandJ<pick.bands.length;t1BandJ++){
-          var t1ZeroBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+          var t1ZeroBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1ZeroBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
           t1ZeroBands[t1BandJ].gain = 0;
           var t1ZeroObj = aeSolveObjective(t1ZeroBands, aeTotalCurve(t1ZeroBands, freqs, fsv), errDb, weights, rc);
           if (t1ZeroObj < t1RepCost){ t1RepCost = t1ZeroObj; t1RepIdx = t1BandJ; }
@@ -5287,7 +5288,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
         var t1BestRes = null, t1BestObj = Infinity;
         var t1LamArr = [null, 0.3], t1ShelfArr = [105, 55];
         for (var t1LamI=0;t1LamI<2;t1LamI++) for (var t1ShelfI=0;t1ShelfI<2;t1ShelfI++){
-          var t1ModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+          var t1ModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1ModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
           t1ModBands[t1RepIdx] = { type:"peaking", freq:t1PeakF, gain:t1SeedGain, q:3 };
           var t1Cand = aeSolveSingleB2(freqs, errDb, weights, nBands, t1LamArr[t1LamI], 4, rc, t1ShelfArr[t1ShelfI], t1ModBands, anchorShelf, undefined, fsv, roonTrial);
           ms += t1Cand.ms;
@@ -5333,7 +5334,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
           for (var t1cLamI=0;t1cLamI<2;t1cLamI++) for (var t1cShelfI=0;t1cShelfI<2;t1cShelfI++){
             if (t1cStage===0 && t1cGateOn && (t1cLamI!==t1cWinLamI || t1cShelfI!==t1cWinShelfI)) continue;
             if (t1cStage===1 && t1cLamI===t1cWinLamI && t1cShelfI===t1cWinShelfI) continue;
-            var t1cModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1cModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1cModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1cModBands[t1cRepI] = { type:"peaking", freq:t1cPeakF, gain:t1cSeedGain, q:3 };
             var t1cCand = aeSolveSingleB2(freqs, errDb, weights, nBands, t1cLamArr[t1cLamI], 4, rc, t1cShelfArr[t1cShelfI], t1cModBands, anchorShelf, undefined, fsv, roonTrial);
             ms += t1cCand.ms;
@@ -5411,7 +5412,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
           for (var t1dLamI=0;t1dLamI<2;t1dLamI++) for (var t1dShelfI=0;t1dShelfI<2;t1dShelfI++){
             if (t1dStage===0 && t1dGateOn && (t1dLamI!==t1dWinLamI || t1dShelfI!==t1dWinShelfI)) continue;
             if (t1dStage===1 && t1dLamI===t1dWinLamI && t1dShelfI===t1dWinShelfI) continue;
-            var t1dModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1dModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1dModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1dModBands[t1dRepI] = { type:"peaking", freq:t1dSeeds[t1dS].f, gain:t1dSeedGain, q:t1dSeeds[t1dS].q };
             var t1dCand = aeSolveSingleB2(freqs, errDb, weights, nBands, t1dLamArr[t1dLamI], 4, rc, t1dShelfArr[t1dShelfI], t1dModBands, anchorShelf, undefined, fsv, roonTrial);
             ms += t1dCand.ms;
@@ -5495,7 +5496,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
           for (var t1eLamI=0;t1eLamI<2;t1eLamI++) for (var t1eShelfI=0;t1eShelfI<2;t1eShelfI++){
             if (t1eStage===0 && t1eGateOn && (t1eLamI!==t1eWinLamI || t1eShelfI!==t1eWinShelfI)) continue;
             if (t1eStage===1 && t1eLamI===t1eWinLamI && t1eShelfI===t1eWinShelfI) continue;
-            var t1eModBands = pick.bands.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+            var t1eModBands = new Array(pick.bands.length); for (var _clI=0;_clI<pick.bands.length;_clI++){ var _clB=pick.bands[_clI]; if (_clB===undefined && !(_clI in pick.bands)) continue; t1eModBands[_clI]={ type:_clB.type, freq:_clB.freq, gain:_clB.gain, q:_clB.q }; }
             t1eModBands[t1eRepI] = { type:"peaking", freq:t1eSeeds[t1eS].f, gain:t1eSeedGain, q:t1eSeeds[t1eS].q };
             var t1eCand = aeSolveSingleB2(freqs, errDb, weights, nBands, t1eLamArr[t1eLamI], 4, rc, t1eShelfArr[t1eShelfI], t1eModBands, anchorShelf, undefined, fsv, roonTrial);
             ms += t1eCand.ms;
