@@ -1,3 +1,4 @@
+/* vong tu dong 15:39 2026-12-15 nhom C (v581): capturePresetV2 bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc created/mode/preMode/manualPreDb/extraHeadDb/freq/type/gain/q/on va cac doc $/PSY sau giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1536_C/lab/lab.js): parity 6015/6015 0 bad ca hai (fuzz 3000 clone + 3000 blindComputeLufs doi chung, n0/1/2/4/8/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, non-array/custom map/throw); bench ABBA 15 vong segment clone median n10 1.584/2.317x, n20 1.293/1.424x, n31 1.418/1.256x. Ung vien blindComputeLufs 2 map cung luot khong chon (n8 1.105/1.106x, yeu hon clone). aeV3 khong doi theo cau truc (capture preset ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:14 2026-12-15 nhom C (v577): blindSnapCurrent bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined tuong minh van nem cung TypeError, thu tu doc freq/type/gain/q/on giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process parity 2005/2005 0 bad, bench toan ham ABBA 15 vong median n10 1.451/1.458x, n20 1.438/1.453x, n31 1.419/1.388x thang 14-15/15. Ung vien bac cung luot: blindRankPairs filter->nen tai cho (parity 3011/3011 nhung 0.81-0.99x). aeV3 khong doi theo cau truc (snapshot Blind ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:28 2026-12-15 nhom C (v569): syncLoudReadouts psLoudSections PSY.loud.cur.map(fmtDb).join -> vong for cong chuoi truc tiep (cur da duoc ep Array.isArray ngay tren, lo thua cho doan rong + dau phan cach nhu map/join, chi kiem in khi undefined, undefined tuong minh van qua fmtDb, snapshot do dai). Lab flat single-realm x2 process parity 3006/3006 0 bad, bench segment median n6 1.444/1.441x, n10 1.334/1.338x, n60 1.211/1.208x thang 15/15. */
 /* vong tu dong 14:03 2026-12-15 nhom C (v565): blindReveal rank.forEach+map/join -> 2 vong for khi mang that (lo thua bo qua sum + doan rong nhu map/join, chi kiem in khi undefined, snapshot do dai, non-array giu duong cu ke ca throw, thu tu sum truoc chuoi giu nguyen). Lab parity 3006/3006, bench n4 1.477/1.518x, n10 1.409/1.441x, n60 1.502/1.517x thang 15/15. */
@@ -6099,9 +6100,21 @@ $("psScFollow").addEventListener("click", function(){
 /* ---------- Preset schema v2 + migration v1 ---------- */
 var lastPreset = null;
 function capturePresetV2(){
-  return { version:2, name:"Web AutoEQ Preset", created:new Date().toISOString(),
-    eq:{ mode:mode, preMode:preMode, manualPreDb:manualPreDb, extraHeadDb:extraHeadDb,
-      bands: bands.map(function(b){ return { freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:b.on }; }) },
+  /* vong tu dong 15:39 2026-12-15 nhom C: bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc created -> mode/preMode/manualPreDb/extraHeadDb -> freq/type/gain/q/on -> cac doc $/PSY sau giu nguyen, non-array giu duong map cu ke ca throw/custom map). */
+  var _created = new Date().toISOString();
+  var _mode = mode, _preMode = preMode, _manualPreDb = manualPreDb, _extraHeadDb = extraHeadDb;
+  var _bands;
+  if (Array.isArray(bands)){
+    var _n = bands.length; _bands = new Array(_n);
+    for (var _i = 0; _i < _n; _i++){
+      var b = bands[_i];
+      if (b === undefined && !(_i in bands)) continue;
+      _bands[_i] = { freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:b.on };
+    }
+  } else _bands = bands.map(function(b){ return { freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:b.on }; });
+  return { version:2, name:"Web AutoEQ Preset", created:_created,
+    eq:{ mode:_mode, preMode:_preMode, manualPreDb:_manualPreDb, extraHeadDb:_extraHeadDb,
+      bands: _bands },
     autoeq:{ target:$("aeTarget").value, tilt:parseFloat($("aeTilt").value), bass:parseFloat($("aeBass").value),
       ear:parseFloat($("aeEar").value), nBands:parseInt($("aeBands").value,10) },
     psycho:{ loudness:{ on:PSY.loud.on, refPhon:PSY.loud.ref, listenPhon:PSY.loud.listen },
