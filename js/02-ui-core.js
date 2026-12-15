@@ -1,3 +1,4 @@
+/* vong tu dong 18:16 2026-12-15 nhom D (v610): syncBandUI vong for thay bandEls.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:39 2026-12-15 nhom D (v606): btnVerify handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:22 2026-12-15 nhom D (v602): preset handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:58 2026-12-15 nhom D (v555): updateVerify vong for thay bands.forEach+bands.every (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -229,7 +230,42 @@ if ($("aeBands")) $("aeBands").addEventListener("change", function(){
 });
 
 function syncBandUI(){
-  bandEls.forEach(function(e, i){
+  /* (vong tu dong 18:16 2026-12-15 nhom D - AP DUNG v610): syncBandUI bo
+     bandEls.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua
+     bo qua nhu forEach, chi kiem `in` khi undefined, undefined tuong minh van
+     nem nhu cu, thu tu doc/ghi DOM va cache e._off/e._sel giu nguyen, non-array
+     giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process
+     (hidden_files/run_20261215_1811_D/lab/lab.js): parity 3004/3004 0 bad ca
+     hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua, undefined, trang thai DOM
+     khop/lech, non-array/custom forEach/throw/null, band undefined); bench ABBA
+     15 vong segment median n10 1,082/1,055x, n20 1,085/1,045x, n31
+     1,103/1,030x, n60 1,107/1,043x thang 13-15/15. aeV3 khong doi theo cau
+     truc (syncBandUI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(bandEls)){
+    for (var _sbi = 0, _sbn = bandEls.length; _sbi < _sbn; _sbi++){
+      var e = bandEls[_sbi];
+      if (e === undefined && !(_sbi in bandEls)) continue;
+      var i = _sbi;
+    var b = bands[i];
+    /* Chỉ ghi khi giá trị thật sự đổi (kéo 1 band không còn chạm vào DOM của
+       9 band còn lại) — tránh làm bẩn layout/style thừa mỗi lần cập nhật. */
+    var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
+    var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
+    if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
+    if (document.activeElement !== e.gn && e.gn.value !== b.gain.toFixed(1)) e.gn.value = b.gain.toFixed(1);
+    if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
+    var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
+    var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
+    var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
+    var tgp = String(b.on); if (e.tg.getAttribute("aria-pressed") !== tgp) e.tg.setAttribute("aria-pressed", tgp);
+    /* (vòng tự động 16:54 nhóm D): gác classList.toggle trong syncBandUI bằng trạng thái cache theo từng phần tử band (e._off/e._sel) — toggle(token, force) với force đã đúng trạng thái hiện tại là no-op theo spec DOM (không đột biến), nên chỉ gọi khi trạng thái thật sự đổi; trạng thái class cuối giống hệt bản cũ cho mọi dãy thao tác (kiểm chứng lab: parity DOM 400/400 bước, đột biến thật 162/162, số lần gọi toggle 8000→463/555 trên 200 khung hình). Khác hướng đã bác: inline Y/bỏ specPts trong vòng phổ FFT (23:49), hoist W/bars trong meterLoop (17:54) — lượt này không đụng các hàm đó. */
+    var _off = !b.on;
+    if (e._off !== _off){ e.root.classList.toggle("off", _off); e._off = _off; }
+    var _sel = (i===selBand);
+    if (e._sel !== _sel){ e.root.classList.toggle("sel", _sel); e._sel = _sel; }
+    }
+  } else bandEls.forEach(function(e, i){
     var b = bands[i];
     /* Chỉ ghi khi giá trị thật sự đổi (kéo 1 band không còn chạm vào DOM của
        9 band còn lại) — tránh làm bẩn layout/style thừa mỗi lần cập nhật. */
