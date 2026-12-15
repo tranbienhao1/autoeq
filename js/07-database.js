@@ -1,3 +1,4 @@
+/* vong tu dong 12:40 2026-12-15 nhom D (v551): totalObjective vong for thay bands.forEach(closure) tinh reg (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:21 2026-12-15 nhom D (v547): hwValidate vong for + tag luoi thay forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:04 2026-12-15 nhom D (v543): aug lsGainStep/hwSolve noi cot rhs tai cho thay A.map+concat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:45 2026-12-15 nhom D (v539): dbExtReadStore vong for thay a.filter(closure) loc muc ban (js/07-database.js) - chi tiet tai diem va. */
@@ -1943,7 +1944,8 @@ function objectiveS(bi, trial){
     var s = 0;
     for (var k4 = 0; k4 < n; k4++){ var e4 = errDb[k4] - tot[k4]; s += W[k4] * e4 * e4; }
     var reg = 0;
-    bands.forEach(function(b){ reg += (b.gain / 12) * (b.gain / 12); var qp = Math.max(0, b.q - 4); reg += 0.15 * qp * qp; });
+    /* (vong tu dong 12:40 2026-12-15 nhom D - AP DUNG v551): totalObjective bo bands.forEach(closure) tinh reg - vong for snapshot do dai, lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu), moi toan hang/thu tu cong reg giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1240_D/lab/lab2.js): parity 3000/3000 0 bad ca hai (fuzz n0/1/2/5/10/20/31/40, thua, undefined/null, bien NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong segment median n10 1,178/1,188x, n20 1,230/1,247x, n31 1,287/1,332x thang 13-15/15. Ung vien bac cung luot: bands.forEach cuoi lsGainStep -> for (0,964-0,987x, than hwClampBand nang ap dao). aeV3 khong doi theo cau truc (totalObjective trong hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    for (var bi = 0; bi < bands.length; bi++){ var b = bands[bi]; if (b === undefined && !(bi in bands)) continue; reg += (b.gain / 12) * (b.gain / 12); var qp = Math.max(0, b.q - 4); reg += 0.15 * qp * qp; }
     return s / Math.max(1e-9, sumW) + 0.02 * reg;
   }
   function lsRebalance(){
