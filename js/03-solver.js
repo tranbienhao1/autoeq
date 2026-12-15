@@ -1,3 +1,4 @@
+/* vong tu dong 16:11 2026-12-15 nhom A (v587): 3 diem sort simplex NM-lite trong aeRoonTypeSwap (tryShelf/tryNotch [0,1,2].sort + tryPass [0,1].sort, comparator v[a]-v[c]) -> hoan vi insertion tay/so sanh truc tiep, comparator NaN/hòa/-0/Inf khong >0 nen giu nguyen thu tu nhu TimSort V8, hoan vi simp/vals/v giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1609_A/lab/lab.js): parity 6600/6600 0 bad ca hai (to hop dac biet NaN/Inf/-0/1e308/subnormal n2+n3 + fuzz 3000); bench ABBA 15 vong segment median n3 8,987/9,276x, n2 10,405/9,953x thang 15/15. aeV3 khong doi theo cau truc (aeRoonTypeSwap chi o duong Roon, ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:49 2026-12-15 nhom A (v583): __nmLite (Roon trial trong aeSolveSingleB2) bo simp.map(closure) khoi tao vals + idx push/sort(comparator NaN->0)/ns/nv push moi vong NM-lite (n=k+1=2..4) -> vong for tien cap phat + binary-insertion thu cong tai hien dung TimSort V8 nhu nmBand, hoan vi/thu tu goi objectiveS/nem loi giu nguyen nen simp/vals giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1546_A/lab/lab.js): parity 6001/6001 0 bad ca hai (fuzz 3000 n2/3/4 bien NaN/Inf/-0/1e308/subnormal/hoa + vals throw tung vi tri + k=0); bench ABBA 15 vong segment sort+hoan vi median n2 7,732/6,230x, n3 5,332/7,975x, n4 5,938/7,161x thang 12-15/15, vals khoi tao cheap n2 3,468/3,431x n4 3,728/6,652x. aeV3 khong doi theo cau truc (__nmLite chi o duong Roon trial, ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:28 2026-12-15 nhom A (v579): simp.map(closure)+vals.map(closure) o tryShelf/tryPass/tryNotch (simp luon dac co dinh 3/2/3 diem) -> mang literal eval*(simp[i]) va [vals[i].obj], thu tu danh gia trai->phai, nem loi tung vi tri va getter obj giu nguyen nen vals/v giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1524_A/lab/lab.js): parity 3012/3012 0 bad ca hai (fuzz 3000 bien NaN/Inf/-0/1e308/subnormal, eval throw tung vi tri, getter obj throw tung vi tri, log thu tu goi); bench ABBA 15 vong segment median cheap3 3,590/3,570x, cheap2 4,642/4,619x thang 15/15, heavy3 (481 diem) 1,032/1,022x. aeV3 khong doi theo cau truc (tryShelf/tryPass/tryNotch chi o duong Roon trial, ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:58 2026-12-15 nhom A (v575): vals=simp.map(closure) o nmBand (2 diem aeSolveSingle+aeSolveSingleB2, simp luon dung 4 diem dac x0+3 push) -> mang literal 4 phan tu objectiveS(bi,toBand(simp[i])), thu tu danh gia trai->phai va nem loi tung vi tri giu nguyen nen vals giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1458_A/lab/lab.js): parity 3009/3009 0 bad ca hai (fuzz 3000 bien NaN/Inf/-0/1e308/subnormal, toBand/objectiveS throw tung vi tri, log thu tu goi); bench ABBA 15 vong segment median cheap 1,458/1,432x thang 15/15, heavy481 1,005/1,059x. aeV3 nhanh hon theo cau truc (nmBand trong duong aeSolve <=10 band, bo 1 closure+map dispatch moi band polish), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6227,7 +6228,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
     var vals = [evalTrial(simp[0]), evalTrial(simp[1]), evalTrial(simp[2])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 3 diem) */
     var v = [vals[0].obj, vals[1].obj, vals[2].obj];
     for (var it = 0; it < 60; it++){
-      var o = [0, 1, 2].sort(function(a, c){ return v[a] - v[c]; });
+      var o = [0, 1, 2]; if (v[0] - v[1] > 0){ o[0] = 1; o[1] = 0; } if (v[o[1]] - v[2] > 0){ o[2] = o[1]; if (v[o[0]] - v[2] > 0){ o[1] = o[0]; o[0] = 2; } else o[1] = 2; } /* vong tu dong 16:11 nhom A: [0,1,2].sort(comparator v[a]-v[c]) -> hoan vi insertion tay (comparator NaN/hòa khong >0 nen giu thu tu nhu TimSort V8) */
       simp = [simp[o[0]], simp[o[1]], simp[o[2]]];
       vals = [vals[o[0]], vals[o[1]], vals[o[2]]];
       v = [v[o[0]], v[o[1]], v[o[2]]];
@@ -6286,7 +6287,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       var vals = [evalPass(simp[0]), evalPass(simp[1])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 2 diem) */
       var v = [vals[0].obj, vals[1].obj];
       for (var it = 0; it < 40; it++){
-        var o = [0, 1].sort(function(a, c){ return v[a] - v[c]; });
+        var o = (v[0] - v[1] > 0) ? [1, 0] : [0, 1]; /* vong tu dong 16:11 nhom A: [0,1].sort(comparator) -> so sanh truc tiep */
         simp = [simp[o[0]], simp[o[1]]]; vals = [vals[o[0]], vals[o[1]]]; v = [v[o[0]], v[o[1]]];
         if (Math.abs(v[1] - v[0]) < 1e-5) break;
         var xr = 2 * simp[0] - simp[1];
@@ -6332,7 +6333,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       var vals = [evalNotch(simp[0]), evalNotch(simp[1]), evalNotch(simp[2])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 3 diem) */
       var v = [vals[0].obj, vals[1].obj, vals[2].obj];
       for (var it = 0; it < 60; it++){
-        var o = [0, 1, 2].sort(function(a, c){ return v[a] - v[c]; });
+        var o = [0, 1, 2]; if (v[0] - v[1] > 0){ o[0] = 1; o[1] = 0; } if (v[o[1]] - v[2] > 0){ o[2] = o[1]; if (v[o[0]] - v[2] > 0){ o[1] = o[0]; o[0] = 2; } else o[1] = 2; } /* vong tu dong 16:11 nhom A: [0,1,2].sort(comparator v[a]-v[c]) -> hoan vi insertion tay (comparator NaN/hòa khong >0 nen giu thu tu nhu TimSort V8) */
         simp = [simp[o[0]], simp[o[1]], simp[o[2]]];
         vals = [vals[o[0]], vals[o[1]], vals[o[2]]];
         v = [v[o[0]], v[o[1]], v[o[2]]];
