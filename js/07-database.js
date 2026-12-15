@@ -1,3 +1,4 @@
+/* vong tu dong 20:31 2026-12-15 nhom D (v625): expMelodyApoText/expK13ApoText vong for tien cap phat thay padded.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:04 2026-12-15 nhom D (v621): batchStep/tgtCmpStep vong for thay out.res.total.forEach(closure) quet max (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:56 2026-12-15 nhom D (v613): dbRenderResults nhanh rong vong for tien cap phat thay DB_PHONES.slice(0,24).map(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:09 2026-12-15 nhom D (v598): trial/trial2 host Bose vong for tien cap phat thay host.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
@@ -2994,7 +2995,34 @@ function expMelodyApoText(bands, preamp){
   var v = expProfileValidate("melody", bands, preamp);
   if (!v.ok) return { ok: false, errs: v.errs, text: "" };
   var padded = expProfilePad("melody", bands);
-  var written = padded.map(function(b){
+  /* (vong tu dong 20:31 2026-12-15 nhom D - AP DUNG v625): expMelodyApoText +
+     expK13ApoText bo padded.map(closure) clone 10 band -> vong for tien cap
+     phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined,
+     undefined/null tuong minh van nem cung TypeError, thu tu doc
+     type/freq/gain/q/on va bieu thuc qComp giu nguyen, non-array giu duong
+     map cu ke ca throw/custom). Lab flat single-realm x2 process
+     (hidden_files/run_20261215_2024_D/lab/lab4.js+lab5.js): parity melody
+     3005/3005 + k13 3000/3000 0 bad (fuzz 3000 n0/1/2/5/10/20/31, thua,
+     undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, qComp
+     null/rong/0, non-array/custom map); bench ABBA 15 vong segment median
+     n7 1,464/1,374x, n10 1,566/1,112x, n20 1,328/1,306x (nhieu tai may,
+     thang 8-13/15). Ung vien bac cung luot: _top60.map->for batchCurrentList
+     (n60 0,94x), Object.keys(BATCH_SEL).filter->for (~1,00x), batchSelAll
+     list.forEach->for (1,000x), _preSigHit/Make offset (0,93-1,06x nhieu).
+     aeV3 khong doi theo cau truc (export Melody/K13 ngoai duong aeSolve
+     <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua
+     chay duoc tren VM. */
+  var written;
+  if (Array.isArray(padded)){
+    written = new Array(padded.length);
+    for (var _pmI = 0, _pmN = padded.length; _pmI < _pmN; _pmI++){
+      var b = padded[_pmI];
+      if (b === undefined && !(_pmI in padded)) continue;
+      var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
+      if ((b.type === "lowshelf" || b.type === "highshelf") && EXP_PROFILES.melody.qComp && EXP_PROFILES.melody.qComp.shelf) w.q = b.q * EXP_PROFILES.melody.qComp.shelf;
+      written[_pmI] = w;
+    }
+  } else written = padded.map(function(b){
     var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
     if ((b.type === "lowshelf" || b.type === "highshelf") && EXP_PROFILES.melody.qComp && EXP_PROFILES.melody.qComp.shelf) w.q = b.q * EXP_PROFILES.melody.qComp.shelf;
     return w;
@@ -3026,7 +3054,17 @@ function expK13ApoText(bands, preamp){
   var v = expProfileValidate("k13r2r", bands, preamp);
   if (!v.ok) return { ok: false, errs: v.errs, text: "" };
   var padded = expProfilePad("k13r2r", bands);
-  var written = padded.map(function(b){
+  var written;
+  if (Array.isArray(padded)){
+    written = new Array(padded.length);
+    for (var _pkI = 0, _pkN = padded.length; _pkI < _pkN; _pkI++){
+      var b = padded[_pkI];
+      if (b === undefined && !(_pkI in padded)) continue;
+      var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
+      if (b.type === "peaking" && EXP_PROFILES.k13r2r.qComp && EXP_PROFILES.k13r2r.qComp.peak) w.q = b.q * EXP_PROFILES.k13r2r.qComp.peak;
+      written[_pkI] = w;
+    }
+  } else written = padded.map(function(b){
     var w = { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on };
     if (b.type === "peaking" && EXP_PROFILES.k13r2r.qComp && EXP_PROFILES.k13r2r.qComp.peak) w.q = b.q * EXP_PROFILES.k13r2r.qComp.peak;
     return w;
