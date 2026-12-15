@@ -1,3 +1,4 @@
+/* (vong tu dong 08:42 2026-12-15, nhom B - AP DUNG v509): qaLimiter chi so ring %64/%128/%256 -> &63/&127/&255 + vong envelope 112 buoc dung _ci=oIdx&255 tang dan thay 2 lan %256 moi buoc (pos/tpPos trong [0,127]/[0,63] nen bieu thuc duong; count/oIdx nguyen nen ToInt32 &255 == mod 256 tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0840_B/lab/lab.js, ham that trich verbatim): parity 98 ca/273.744 mau (N 0..16384, amp 0..10, sine, NaN/Inf/subnormal/1e308, lech do dai, plain array) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,022x/1,015x, N16384 1,025x/1,022x thang 11-14/15. aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:39 2026-12-15, nhom B - AP DUNG v503): qaLimiter inline sample(buf,b) trong vong true-peak 16 pha x 34 tap + a0..a3: _sb=tpPos+127, chi so (_sb-b)&63 thay (tpPos-1-b+128)%64 (gia tri trong [94,190] duong nen %64 == &63 tung bit), bo 2*544+4 lan goi closure + modulo moi mau. Lab flat single-realm x2 process (hidden_files/run_20261215_0737_B/lab/lab2.js, ham that trich verbatim): parity 183.080 mau (N 0..16384, amp 0/0,1/0,95/2, NaN/Inf/subnormal) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,206x/1,207x, N16384 1,215x/1,210x thang 12-15/15. Ung vien cache limCoefTableMain cung luot loai (N1024 chi 1,015x, N that 16384-96000 con nho hon). aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:19 2026-12-15, nhom B - AP DUNG v500): qaSegPeak (48 tan x len 4096, 2 lan goi trong qaEssSweep) Math.cos/sin(w*n) moi mau -> quay truy hoi (c,s) buoc w, neo lai cos/sin(w*n) goc moi 1024 mau, guard 0<w<=2pi (fs>=~3342 cho f max 21000; ngoai guard vong goc nguyen ven tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0718_B/lab/lab.js): parity 564 ca (fs 8k-384k + bien 0/am/NaN/Inf/1/100/1e6, len 0..4096, y NaN/Inf/1e6 + sine burst 20-20000 Hz) bf giong het 564/564, 54144 diem sr/si lech tuong doi toi da 3,88e-10, 0 mismatch phi huu han; bench ABBA 15 vong 2 lan goi len4096 fs48000 median 8,291x/8,444x thang 15/15 ca hai. aeV3 khong doi theo cau truc (qaSegPeak chi QA ESS sweep, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 05:44 2026-12-15, nhom B - AP DUNG v484): 2 vong LSQ THD+N (qaThdN N=96000/a0=32768, qaThdNFit N=24000/a0=4224) Math.cos/sin(w*i) moi mau -> quay truy hoi (c,s) buoc w, neo lai cos/sin(w*i) goc moi 1024 mau, guard 0<w<=1 (fs>=6283; ngoai guard vong goc nguyen ven tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0542_B/lab/lab.js, qaThdNFit trich verbatim cu/moi): parity 597 ca (fs 8k-384k, N/a0 bien, w/y NaN/Inf/1e308/subnormal/undefined/null + fuzz 300) 401/1194 truong giong tung bit, 0 mismatch phi huu han; tin hieu co meo that (harm 1e-2..1e-5) lech thdnDb toi da 3,97e-10 dB; san thuan tuy dich do co so truy hoi khac hien thuc lam tron doi so w*i (qaThdN san -244,40->-258,97 dB @48k vi cung neo truy hoi voi bo sinh sine v480; co so lech true toi da 2,14e-12 vs cu 2,28e-12 @48k) - so THD+N lich su o san khong so truc tiep duoc, nguong QA xa tren san. Bench ABBA 15 vong toan ham median N96000 3,714x/3,810x, N24000 3,871x/3,956x thang 15/15 ca hai. aeV3 khong doi theo cau truc (QA THD+N ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -405,7 +406,7 @@ function qaLimiter(xL, xR){
     var xl = xL[n], xr = xR[n];
     if (!isFinite(xl)) xl = 0; else if (Math.abs(xl) < 1e-30) xl = 0;
     if (!isFinite(xr)) xr = 0; else if (Math.abs(xr) < 1e-30) xr = 0;
-    bufL[tpPos] = xl; bufR[tpPos] = xr; tpPos = (tpPos + 1) % 64; count++;
+    bufL[tpPos] = xl; bufR[tpPos] = xr; tpPos = (tpPos + 1) & 63; /* vong tu dong 08:42 nhom B v509: chi so ring qaLimiter %64/%128/%256 -> &63/&127/&255 (pos/tpPos trong [0,127]/[0,63], count/oIdx nguyen nen &255 == mod 256 tung bit) */ count++;
     if (count >= 17){
       var tp = 0;
       var _sb = tpPos + 127; /* vong tu dong 07:39 nhom B v503: inline sample() + &63 (tpPos+127-b trong [94,190] nen %64 == &63) */
@@ -423,20 +424,21 @@ function qaLimiter(xL, xR){
       if (a0 > tp) tp = a0; if (a1 > tp) tp = a1; if (a2 > tp) tp = a2; if (a3 > tp) tp = a3;
       var tg = (tp > CEIL_LIN) ? CEIL_LIN/tp : 1;
       if (tg < 0) tg = 0; if (tg > 1) tg = 1;
-      tgt[(pos - 16 + LA) % LA] = tg;
+      tgt[(pos + 112) & 127] = tg;
     }
     if (count >= 18){
-      var cT = Math.min(tgt[(pos - 17 + LA) % LA], tgt[(pos - 16 + LA) % LA]);
-      cRing[(count - 18 + 256) % 256] = cT;
+      var cT = Math.min(tgt[(pos + 111) & 127], tgt[(pos + 112) & 127]);
+      cRing[(count - 18) & 255] = cT;
     }
     var oPos = pos;
     var oL = dL[oPos], oR = dR[oPos];
-    dL[oPos] = xl; dR[oPos] = xr; pos = (oPos + 1) % LA;
+    dL[oPos] = xl; dR[oPos] = xr; pos = (oPos + 1) & 127;
     var oIdx = n - LA;
-    var capC = cRing[((oIdx % 256) + 256) % 256];
+    var _ci = oIdx & 255;
+    var capC = cRing[_ci];
     var aEnv = 1, ek, ecv;
     for (ek = 0; ek < 112; ek++){
-      ecv = cRing[((oIdx + ek) % 256 + 256) % 256]*rPow[ek];
+      ecv = cRing[_ci]*rPow[ek]; _ci = (_ci + 1) & 255;
       if (ecv < aEnv) aEnv = ecv;
     }
     if (aEnv < gr) gr = aEnv; /* hạ: bám đúng aEnv (đã tự giới hạn dốc) */
