@@ -1,3 +1,4 @@
+/* vong tu dong 05:35 2026-12-16 nhom D (v707): hwInit Object.keys(HW_PROFILES).forEach -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:08 2026-12-16 nhom D (v703): nhan dien pack JSON text.trim() x2 -> quet ky tu khong-trang dau (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:42 2026-12-16 nhom D (v699): expProfileApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:09 2026-12-16 nhom D (v695): ten nhap pack CSV f.name replace duoi .csv/.txt/.json -> kiem 4/5 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -2278,10 +2279,28 @@ function hwRenderSpec(){
 }
 (function hwInit(){
   var sel = $("hwProfile");
-  Object.keys(HW_PROFILES).forEach(function(k){
+  /* (vong tu dong 05:35 2026-12-16 nhom D - AP DUNG v707): hwInit
+     Object.keys(HW_PROFILES).forEach(closure) dung option profile phan
+     cung -> vong for tren mang khoa (Object.keys luon tra mang dac chuoi,
+     thu tu khoa/doc HW_PROFILES[k].name/maxBands/createElement/
+     appendChild giu nguyen, khoa them/xoa giua chung khong doi vi
+     Object.keys da chup danh sach o ca hai ban). Lab flat single-realm
+     x2 process (hidden_files/run_20261216_0530_D/lab/lab_hw.js):
+     parity 3004/3004 0 bad ca hai (fuzz 3000 profile 0/1/2/4/8/20,
+     name/maxBands bien null/undefined/NaN, __proto__, getter nem,
+     HW_PROFILES null/undefined); bench ABBA 15 vong segment stub DOM
+     median real4 1,083/1,047x thang 15/15 va 12/15, n20 1,018/1,011x.
+     Ung vien bac cung luot: dbExtPackFromJson raw.forEach->for (parity
+     6013/6013, v200 1,035-1,067x nhung vals50 0,922-1,000x khong on
+     dinh). aeV3 khong doi theo cau truc (hwInit dung select luc nap
+     trang ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _hwKeys = Object.keys(HW_PROFILES);
+  for (var _hwI = 0, _hwN = _hwKeys.length; _hwI < _hwN; _hwI++){
+    var k = _hwKeys[_hwI];
     var o = document.createElement("option"); o.value = k; o.textContent = HW_PROFILES[k].name + " — tối đa " + HW_PROFILES[k].maxBands + " band";
     sel.appendChild(o);
-  });
+  }
   sel.value = "moondropDsp";
   sel.addEventListener("change", hwRenderSpec);
   hwRenderSpec();
