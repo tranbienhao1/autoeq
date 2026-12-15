@@ -1,3 +1,4 @@
+/* vong tu dong 00:57 2026-12-16 nhom D (v669): dbLoadMeasurement 3x String(...).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:35 2026-12-16 nhom D (v665): tgtCmpEsc String(s).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:12 2026-12-16 nhom D (v661): expHead mang 8 phan tu + join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:44 2026-12-15 nhom D (v657): shareBandsStr list.map join -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -1183,10 +1184,12 @@ function dbLoadMeasurement(m){
     if (typeof aeRenderStepResults === "function") aeRenderStepResults();
   }
   $("dbErr").style.display = "none";
-  $("dbInfo").innerHTML = "Đã chọn tai nghe cho AutoEQ: <b>" + String(m.headphone).replace(/</g, "&lt;") + "</b> · rig <b>" + (AE_RIGLBL[m.rig] || m.rig) + "</b> · " + m.points.length + " điểm đo" +
+  /* (vong tu dong 00:57 2026-12-16 nhom D - AP DUNG v669): 3x String(...).replace(/</g,"&lt;") (headphone/source/attribution) dung dbInfo trong dbLoadMeasurement -> indexOf("<") shortcut tra thang chuoi khi khong co "<" (ten/nguon/attribution that khong chua "<"), String(...) van tinh dung thu tu doc m.headphone -> m.rig -> m.points.length -> m.format -> m.source -> m.attribution nhu cu, chuoi innerHTML giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0054_D/lab/lab.js): parity 3012/3012 0 bad ca hai (fuzz 3000 bien null/undefined/NaN/Inf/bool/mang/object toString/String object/Symbol/BigInt/surrogate/NUL, getter order + getter nem, m/points null); bench ABBA 15 vong segment median real 1,656/1,669x, long 1,624/1,634x, noattr 1,704/1,733x thang 15/15, co "<" 0,914/0,940x (khong xay ra voi du lieu that). aeV3 khong doi theo cau truc (render dbInfo ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _dbH, _dbS, _dbA;
+  $("dbInfo").innerHTML = "Đã chọn tai nghe cho AutoEQ: <b>" + ((_dbH = String(m.headphone)).indexOf("<") < 0 ? _dbH : _dbH.replace(/</g, "&lt;")) + "</b> · rig <b>" + (AE_RIGLBL[m.rig] || m.rig) + "</b> · " + m.points.length + " điểm đo" +
     (m.format ? " · định dạng: <b>" + (DB_FMTLBL[m.format] || m.format) + "</b>" : "") +
-    "<br>Nguồn: " + String(m.source).replace(/</g, "&lt;") +
-    "<br>Attribution: " + String(m.attribution || "—").replace(/</g, "&lt;") +
+    "<br>Nguồn: " + ((_dbS = String(m.source)).indexOf("<") < 0 ? _dbS : _dbS.replace(/</g, "&lt;")) +
+    "<br>Attribution: " + ((_dbA = String(m.attribution || "—")).indexOf("<") < 0 ? _dbA : _dbA.replace(/</g, "&lt;")) +
     "<br>Tai nghe này đã xuất hiện và đang được chọn trong danh sách Bước 1 của panel AutoEQ. Giờ bạn có thể bấm “Bước 3 — Chạy AutoEQ” ở panel AutoEQ, chạy Hardware Constraint Solver, hoặc xuất file ở panel Universal Export.";
   expMetaLine();
 }
