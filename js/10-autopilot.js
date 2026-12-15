@@ -1,3 +1,4 @@
+/* (vong tu dong 23:16 2026-12-15, nhom B - AP DUNG v651): uxAutoPilotSelfCheck bo notes mang + 8 push + join(" \u00b7 ") -> cong chuoi truc tiep notes="" (doan target dau khong dau phan cach, moi doan sau tien to " \u00b7 " co dinh; luon dung 4 doan target/crossfeed/phong cach/guard theo thu tu push cu nen detail giong tung ky tu, thu tu danh gia toan hang giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_2316_B/lab/lab.js): parity 3001/3001 0 bad ca hai (fuzz 3000 doan rong/dau phan cach/unicode/dai + fixture that); bench ABBA 15 vong segment dung chuoi median 4,559/4,565x thang 15/15, ep flatten JSON.stringify median 1,053/1,055x thang 10-13/15. aeV3 khong doi theo cau truc (uxAutoPilotSelfCheck ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:27 2026-12-15, nhom B - AP DUNG v639): uxInitCompact bo pairs literal forEach(closure capture pair) gan click 4 nut style -> unroll 4 cau truc tiep, handler capture literal key auto/warm/vocal/preserve, thu tu $(id)/addEventListener va throw giu nguyen, bo mang literal + closure. Lab flat single-realm x2 process (hidden_files/run_20261215_2224_B/lab/lab.js): parity 3400/3400 0 bad ca hai (16 tap con hien/thieu x throw $/addEventListener tung vi tri + fuzz 3000, handler goi nguoc kiem capture); bench ABBA 15 vong segment median co nut 2,819/2,779x, thieu nut 3,784/4,059x thang 14-15/15. aeV3 khong doi theo cau truc (gan nut style UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:17 2026-12-15, nhom B - AP DUNG v631): uxInitCompact/uxMarkStyle bo 3 diem forEach mang literal (moveIds 13 id, uxStyle 4 id, psMix/psItd 2 id) -> vong for (mang literal dac, thu tu $(id)/appendChild/classList.remove/addEventListener va handler cross giu nguyen, diem pairs forEach giu nguyen vi closure capture pair). Lab flat single-realm x2 process (hidden_files/run_20261215_2114_B/lab/lab.js, lab2.js): parity 3002/3002 0 bad ca hai (fuzz 3000 hien/thieu tung id, $(id)/appendChild/remove/addEventListener nem tung diem, handler cross); bench ABBA 15 vong segment stub nhe median 1,097/1,098x thang 13-15/15. aeV3 khong doi theo cau truc (khoi tao UX ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 17:29 2026-12-15, nhom B - AP DUNG v604): handler uxExportApo bo bands.map(closure) clone band -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc freq/type/gain/q/on va thu tu danh gia truoc appliedPreDb giu nguyen, non-array giu duong map cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1728_B/lab/lab2.js): parity 3005/3005 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua lo, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, non-array/custom map); bench ABBA 15 vong segment median n10 1,623/1,614x, n20 1,459/1,452x, n31 1,484/1,469x thang 14-15/15. Ung vien bac cung luot: qaDrawSmall 2 forEach ticks (js/08-qa.js, parity 3011/3011 nhung bench toan ham n3 1,072x thang 9/15, n10 0,980x, n60 0,946x). aeV3 khong doi theo cau truc (handler xuat APO ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -250,7 +251,7 @@ function autoApplySoundStyle(styleKey){
   autoMaybeSolve("phong cách " + styleKey);
 }
 function uxAutoPilotSelfCheck(){
-  var notes = [], ok = true;
+  var notes = "", ok = true;
   /* (vòng tự động 17:24, hướng C — ÁP DỤNG, vá code): cache 4 kết quả autoPickTarget trong uxAutoPilotSelfCheck — autoPickTarget thuần xác định theo (entry.type, entry.rig) nên tính MỘT lần vào _ap1.._ap4 rồi dùng lại cho cả 4 phép so sánh t1..t4 lẫn chuỗi notes.push, thay vì gọi lại 4 lần với đúng đối số (tổng 8 lần gọi + 8 object literal mỗi lần chạy tự kiểm). Cùng toán hạng/thứ tự nên kết quả và chuỗi detail giống từng bit. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_1724_C/, 1 lần chạy): parity 100/100 GIỐNG TỪNG BIT (Object.is trên ok + detail, 50 lần đường đầy đủ DOM giả + 50 lần đường null-path); tốc độ paired-median xen kẽ 15 vòng: full-fn 1,0774x thắng 14/15, khối target riêng 1,9487x thắng 15/15. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
   var _ap1 = autoPickTarget({ type: "In-ear", rig: "5128" });
   var _ap2 = autoPickTarget({ type: "In-ear", rig: "711" });
@@ -261,11 +262,11 @@ function uxAutoPilotSelfCheck(){
   var t3 = _ap3 === "harmanOE";
   var t4 = _ap4 === "harmanOE";
   if (!(t1 && t2 && t3 && t4)) ok = false;
-  notes.push("target: IE+5128→" + _ap1 + " · IE+711→" + _ap2 + " · OE→" + _ap3 + " · rỗng→" + _ap4);
+  notes += "target: IE+5128→" + _ap1 + " · IE+711→" + _ap2 + " · OE→" + _ap3 + " · rỗng→" + _ap4;
   var cI = autoPickCrossfeed({ type: "In-ear" }), cO = autoPickCrossfeed({ type: "Over-ear" });
   var cOk = cI.mix === 28 && cI.itdMs === 0.30 && cO.mix === 22 && cO.itdMs === 0.28;
   if (!cOk) ok = false;
-  notes.push("crossfeed: IE " + cI.mix + "%/" + cI.itdMs + " ms · OE " + cO.mix + "%/" + cO.itdMs + " ms");
+  notes += " · crossfeed: IE " + cI.mix + "%/" + cI.itdMs + " ms · OE " + cO.mix + "%/" + cO.itdMs + " ms";
   /* (vòng tự động 02:34, hướng C — ÁP DỤNG, vá code): uxAutoPilotSelfCheck cache 4 tham chiếu slider _elTilt/_elBass/_elEar/_elPreserve một lần thay vì gọi $(id) (getElementById) lặp lại ở kiểm tra tồn tại, lưu giá trị, vòng kiểm 4 phong cách và khôi phục — đường đầy đủ giảm 60 xuống 36 lần gọi $ mỗi lần tự kiểm (32 lần còn lại nằm trong autoApplySoundStyle, không đổi). $ trả cùng một element cho cùng id trong một lần chạy đồng bộ nên mọi phép đọc/ghi value/checked chạm đúng node như bản cũ; kết quả ok/detail và trạng thái slider sau kiểm giống từng bit, kể cả ca thiếu element/AUTO và ca autoApplySoundStyle ném lỗi (finally khôi phục qua ref cache). Lab Node hàm thật trích verbatim, flat single-realm không vm/eval (hidden_files/run_20261214_0234_C/lab/run_flat.js, 2 lần chạy): parity 12/12 (đầy đủ, thiếu từng slider/Out, giá trị lưu lạ, thiếu AUTO thật), tốc độ paired-median ABBA 15 vòng x 20000 lần đường đầy đủ: 1,1650x thắng 15/15 và 1,1464x thắng 14/15 (DOM giả rẻ hơn getElementById thật nên lợi ích trình duyệt thật không nhỏ hơn). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại trên VM; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
   var _elTilt = $("aeTilt"), _elBass = $("aeBass"), _elEar = $("aeEar"), _elPreserve = $("aePreserveChar");
   if (_elTilt && _elBass && _elEar && _elPreserve && typeof AUTO !== "undefined"){
@@ -285,27 +286,27 @@ function uxAutoPilotSelfCheck(){
       try { aeUpdateTarget(); } catch (e) {}
     }
     if (!sOk) ok = false;
-    notes.push("phong cách: 4/4 giá trị đúng (auto/warm/vocal/preserve), slider khôi phục sau kiểm");
+    notes += " · phong cách: 4/4 giá trị đúng (auto/warm/vocal/preserve), slider khôi phục sau kiểm";
   } else {
-    ok = false; notes.push("phong cách: thiếu slider DOM hoặc AUTO");
+    ok = false; notes += " · phong cách: thiếu slider DOM hoặc AUTO";
   }
   try {
     if (typeof mode !== "undefined" && mode !== "iir"){
-      notes.push("guard: bỏ qua (chế độ FIR, guard chỉ chạy ở IIR)");
+      notes += " · guard: bỏ qua (chế độ FIR, guard chỉ chạy ở IIR)";
     } else if (typeof qaDrawPhaseGd === "function" && typeof QA6 !== "undefined"){
       var bandsSnap = JSON.stringify(bands);
       var g = autoGuardLowGroupDelay(displayFs || 48000);
-      notes.push("guard: guarded=" + g.guarded + " · gdMaxLow=" + (g.gdMaxLow === null ? "—" : g.gdMaxLow.toFixed(2)) + " ms (ngưỡng 5,0 ms)");
+      notes += " · guard: guarded=" + g.guarded + " · gdMaxLow=" + (g.gdMaxLow === null ? "—" : g.gdMaxLow.toFixed(2)) + " ms (ngưỡng 5,0 ms)";
       if (g.guarded && !(g.gdMaxLow !== null && g.gdMaxLow <= 5.0)) ok = false;
       if (JSON.stringify(bands) !== bandsSnap){
         bands = JSON.parse(bandsSnap);
         try { updateAll(true); } catch (e) {}
       }
     } else {
-      ok = false; notes.push("guard: thiếu qaDrawPhaseGd/QA6");
+      ok = false; notes += " · guard: thiếu qaDrawPhaseGd/QA6";
     }
-  } catch (eG) { ok = false; notes.push("guard lỗi: " + eG.message); }
-  return { ok: ok, detail: notes.join(" · ") };
+  } catch (eG) { ok = false; notes += " · guard lỗi: " + eG.message; }
+  return { ok: ok, detail: notes };
 }
 (function uxInitCompact(){
   try {
