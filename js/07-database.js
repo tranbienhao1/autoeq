@@ -1547,6 +1547,7 @@ function hwSolve(freqs, errDb, W, P){
       }
       Jm[bi] = row;
     }
+    /* (vong tu dong 09:02 nhom A 2026-12-15 - AP DUNG v512: hoist _Ai=A[i] vong Gram lsGainStep/hwSolve ca 2 nhanh m>=8/m<8, cung idiom v508 aeSolveSingle - thu tu cong A/rhs giu nguyen tung toan hang nen giong tung bit; lab parity 660 ca 0 mismatch, bench ABBA 15 vong x2 process median m5 1,131/1,137x m10 1,097/1,130x m20 1,165/1,224x m31 1,170/1,228x thang 12-15/15.) */
     var A = [], rhs = new Array(m).fill(0);
     for (i = 0; i < m; i++) A.push(new Array(m).fill(0));
     /* (vòng tự động 19:01, hướng A — ÁP DỤNG, vá code): chuyển vị Jm trước vòng dựng ma trận chuẩn của lsGainStep trong hwSolve khi m>=8 (port kỹ thuật aeSolveSingle 18:33 sang hwSolve) — trước đây vòng A/rhs đọc Jm[i][k] và Jm[j2][k] theo cột (bước nhảy giữa các hàng Jm) cho mọi điểm lưới; nay khi m>=8 (đường hwSolve thật tới 20-24 band) tính MỘT lần mảng chuyển vị _Jt (n hàng × m cột, _Jt[k][i]=Jm[i][k] — phép gán sao chép đúng từng double) rồi vòng A/rhs đọc _Jt[k][i]/_Jt[k][j2] tuần tự trong cùng hàng; thứ tự vòng k/i/j2, biểu thức _wji=wk*Jm[i][k], rhs[i]+=_wji*r và A[i][j2]+=_wji*Jm[j2][k] giữ nguyên từng toán hạng/thứ tự nên A/rhs GIỐNG TỪNG BIT theo cấu trúc (kể cả NaN/Infinity/-0, mảng thưa); m<8 giữ nguyên vòng gốc. Không tham chiếu biến ngoài mới. Lab Node trên khối trích verbatim (harness.js + bench2.js trong hidden_files/run_20261123_1859_A/, 2 lần chạy độc lập): parity 256 ca / 25.104 kiểm tra GIỐNG TỪNG BIT cả 2 lần (Object.is trên A/rhs; gồm m=0/1/2/3/5/8/10/13/20 × n=0/1/3/9/64/240, W=0/âm/NaN/Infinity, Jm/tot/errDb NaN/±Infinity/-0/1e308/subnormal, mảng thưa, 40 fuzz); tốc độ paired-median xen kẽ 15 vòng (bench2, warmup 30): lần 1 W10 1,0718x (10/15), W20 1,2119x (13/15), W10z 1,0588x (14/15), W12 1,1313x (15/15), W8 1,0429x (14/15); lần 2 (flip thứ tự) W10 1,0446x (12/15), W20 1,2095x (15/15), W10z 1,0593x (14/15), W12 1,1062x (15/15), W8 1,0473x (15/15) — cải thiện ổn định mọi workload m>=8 cả 2 lần; m<8 giữ nguyên vòng gốc nên không áp chuyển vị (bench2 chuyển vị vô điều kiện cho m=5/6 chậm 0,93-0,97x như kỳ vọng). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. */
@@ -1563,7 +1564,7 @@ function hwSolve(freqs, errDb, W, P){
         for (i = 0; i < m; i++){
           var _wji = wk * _Jk[i];
           rhs[i] += _wji * r;
-          for (var j2 = i; j2 < m; j2++) A[i][j2] += _wji * _Jk[j2];
+          var _Ai = A[i]; for (var j2 = i; j2 < m; j2++) _Ai[j2] += _wji * _Jk[j2];
         }
       }
     } else {
@@ -1572,7 +1573,7 @@ function hwSolve(freqs, errDb, W, P){
         for (i = 0; i < m; i++){
           var _wji = wk * Jm[i][k];
           rhs[i] += _wji * r;
-          for (var j2 = i; j2 < m; j2++) A[i][j2] += _wji * Jm[j2][k];
+          var _Ai = A[i]; for (var j2 = i; j2 < m; j2++) _Ai[j2] += _wji * Jm[j2][k];
         }
       }
     }
