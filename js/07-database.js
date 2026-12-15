@@ -1,3 +1,4 @@
+/* vong tu dong 08:31 2026-12-15 nhom D (v507): irAbErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:57 2026-12-15 nhom D (v504): p5IrMaxErr yr/yi on-demand theo bin AE.freqs thay vong 131.072 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:29 2026-12-15 nhom D (v502): wrms grid-search expBoseTwoLayer hoist hang curves + tien tinh trong so _bW (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:10 2026-12-15 nhom D (v498): irBuild Hann pha tuyen tinh quay truy hoi cos neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
@@ -4499,7 +4500,7 @@ function irAbErr(bandList, pre, fs, N, phase, mixA){
   var built = irBuild(bandList, pre, fs, N, phase, mixA);
   var taps = built.taps;
   var hr = new Float64Array(IRAB_M), hi = new Float64Array(IRAB_M);
-  for (var n = 0; n < N; n++) hr[n] = taps[n];
+  if (taps.length === N && N <= IRAB_M) hr.set(taps); else for (var n = 0; n < N; n++) hr[n] = taps[n]; /* (vong tu dong 08:31 nhom D 2026-12-15 - AP DUNG v507: irAbErr copy taps->hr (N san xuat 4096-65536) vong tung phan tu -> hr.set(taps) co guard taps.length===N && N<=IRAB_M, ngoai guard (N phan so/NaN/chuoi/>131072) giu vong cu tung bit ke ca ghi ngoai bien bi bo qua va taps[n] undefined->NaN. Lab ham that flat single-realm x2 process: parity toan ham 486 ca (N 0..200000 + 2.5/NaN/-1/chuoi/null, 0/5/10 band, min/lin/mix, mixA 0/0.5/1) 0 mismatch, 27 ca ca hai cung throw; bench ABBA 15 vong segment copy median N4096 5,64/5,65x, N32768 7,48/8,17x, N65536 4,91/4,83x thang 15/15 ca hai, toan ham ~1,00x (FFT 131072 + irBuild chiem uu the). Ung vien bac cung luot: gop vong guong lien hop pha mix irBuild vao vong chinh (parity 864 ca bit-identical nhung segment 0,97-1,01x khong on dinh). aeV3 khong doi theo cau truc (irAbErr chi chay khi xuat IR Roon/QA, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
   fft(hr, hi, false);
   /* (vòng tự động 13:40 nhóm D 2026-12-14 — ÁP DỤNG v342: 10*Math.log10 -> 4.342944819032518*Math.log (10/ln10) trong vòng magDb 65.537 điểm của irAbErr — cùng hằng số đã dùng ở biquadMagDb/geqFit/harmanIe13, biểu thức hr*hr+hi*hi giữ nguyên. Lab Node vòng thật flat single-realm x2 process: parity fuzz 205.000 điểm (biên 0/-0/subnormal/1e308/±Inf/NaN + mũ 10^-60..10^60) 131.807 giống từng bit, lệch tối đa 2,27e-13 dB, 0 lệch nonfinite; bench ABBA 15 vòng x20 rep phổ FFT thực tế median 1,902x/1,859x thắng 15/15. aeV3 không đổi theo cấu trúc (irAbErr chỉ chạy khi xuất IR/QA, không trên đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
   var cc = dbBandCoeffs(bandList, fs);
