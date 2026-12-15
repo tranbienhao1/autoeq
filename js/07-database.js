@@ -2313,7 +2313,8 @@ $("btnHwSolve").addEventListener("click", function(){
           for (var _vi = 0, _vn = viol.length; _vi < _vn; _vi++){
             var s = viol[_vi];
             if (s === undefined && !(_vi in viol)) continue;
-            _violHtml += "<li>" + s.replace(/</g, "&lt;") + "</li>";
+            /* (vong tu dong 02:27 2026-12-16 nhom D - AP DUNG v685): escape "<" chuoi vi pham validator trong vong viol them indexOf shortcut co guard typeof string - chuoi vi pham hwValidate thuong khong chua "<" (chi b.type noi suy moi co the) nen bo regex replace; s khong phai string giu nguyen bieu thuc s.replace cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_0224_D/lab/lab.js): parity 6020/6020 0 bad ca hai (bien undefined/null/so/bool/object/mang/String object/Symbol/BigInt/custom replace+indexOf, thua, fuzz 6000); bench ABBA 15 vong segment median n1 2,016/2,033x, n3 2,334/2,327x, n10 2,393/2,297x, n31 2,501/2,353x thang 15/15, ca chua "<" hiem 0,872/0,888x. aeV3 khong doi theo cau truc (dung chuoi ket qua validator sau hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+            _violHtml += "<li>" + (typeof s === "string" && s.indexOf("<") < 0 ? s : s.replace(/</g, "&lt;")) + "</li>";
           }
           wl.innerHTML = _violHtml;
         } else wl.innerHTML = viol.map(function(s){ return "<li>" + s.replace(/</g, "&lt;") + "</li>"; }).join("");
