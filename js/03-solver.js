@@ -1,3 +1,4 @@
+/* vong tu dong 10:17 2026-12-15 nhom A (v524): bo snap=bands.map(closure) cap phat m mang con moi vong NM + vong so sanh rieng trong aeSolveSingle + aeSolveSingleB2 (2 diem) - chup 3 scalar freq/gain/q cua tung band ngay truoc nmBand(bi3) roi so sanh ngay sau (nmBand chi gan bands[bi]=best, khong sua band khac - da grep ca 2 ban), tien quet null/undefined tuong minh nem TypeError truoc moi nmBand nhu snap cu, lo thua goi nmBand roi bo qua nhu cu; dong thoi bands.forEach(closure) chieu null cuoi ham -> vong for (lo thua bo qua, undefined tuong minh van nem). Lab flat single-realm segment (hidden_files/run_20261215_1017_A/lab/lab3.js): parity 3.006 ca 0 mismatch x2 process (fuzz 3.000 m 0-31 bien NaN/+-Inf/-0/1e308/subnormal, thay object band, sparse/undefined/null/primitive, so lan goi nmBand + trang thai khi nem giong het); bench ABBA 15 vong segment x2 process median m10 1,091-1,193x, m20 1,095-1,167x, m31 1,083-1,138x thang 11-15/15. Ung vien loai cung luot: map->for tien cap phat + forEach->for don thuan (median ~1,00-1,05x khong on dinh). aeV3 nhanh hon theo cau truc (vong NM trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:58 2026-12-15 nhom A (v520): gop _preBands=bands.map(closure) + bands.forEach(closure) cap nhat gain RLS thanh MOT vong for trong aeSolveSingle + aeSolveSingleB2 (2 diem) - chup [type,freq,gain,q] tung band ngay truoc khi cap nhat chinh band do (aeClampBand/aeInNull chi cham band do nen snapshot giong ban chup tat ca truoc), lo thua bo qua nhu map/forEach (kiem undefined+in chi o duong undefined, undefined tuong minh van nem TypeError nhu cu, null/primitive giu nguyen duong), bieu thuc ng/changed/aeClampBand/aeInNull giu nguyen tung toan hang nen bands/_preBands/changed giong tung bit. Lab flat single-realm, aeClampBand that trich verbatim: parity 3.010 ca 0 mismatch (fuzz 3.000 m 0-31 bien NaN/+-Inf/-0/1e308/subnormal, sparse/undefined/null/primitive, notch-null); bench ABBA 15 vong segment sach x4 process median m10 1,051-1,129x, m20 0,981-1,070x, m31 1,046-1,088x. Ung vien bac cung luot: gop map+forEach voi kiem in moi phan tu (0,85-0,91x) va aug=A.map(concat)->for (da bac truoc, khong lap). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:35 2026-12-15 nhom A (v508): hoist hang _Ai=A[i] trong vong Gram RLS aeSolveSingle + aeSolveSingleB2 (ca nhanh m>=8 dung _Jt lan nhanh m<8 dung Jm truc tiep, 4 diem) - bo tra cuu A[i] hai cap moi phan tu vong trong j2, thu tu cong A/rhs giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm x2 process segment transpose+Gram: parity 660 ca (n 0..961, m 8..31, NaN/+-Inf/-0/1e308/subnormal, W<=0) 0 mismatch Object.is; bench ABBA 15 vong median n481 m10 1,296/1,456x, m20 1,580/1,787x, m31 1,718/1,754x thang 14-15/15, nhanh m<8 m5 1,121x m7 1,180x. Ung vien bac cung luot: _Jt Float64Array phang n*m (parity 600 ca 0 mismatch nhung bench 0,89-1,09x khong on dinh). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:16 2026-12-15 nhom A (v499): aeSmooth luoi san xuat 481 diem (<512) truoc day khong bao gio dung prefix-sum da co o nhanh n>=512; nay uoc luong be rong cua so tai 3 diem (dau/giua/cuoi, chi khi n>=128) - trung binh >6 thi roi xuong nhanh prefix (van kiem _prefOk huu han va _totW>6n moi dung, khong dat thi vong truc tiep nhu cu), cua so hep (twelfth) giu vong cu nguyen ven tranh cap phat fallback. Lab flat single-realm x2 process: parity 371.040 diem (n 0..961 x 4 mode x 30 trial gom NaN/Inf/1e308) 314.879 giong tung bit, lech toi da 3,11e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong n481 median psycho 1,050/1,055x, third 1,470/1,460x, sixth 1,059/1,061x, twelfth 1,089/1,093x thang 12-15/15. Ung vien bac cung luot: reg (g/12)^2 -> g*g/144 objectiveS (nhieu, chia hang so da toi uu) va gop he so aePreservedTarget.raw (median 1,02-1,17x thang 9-10/15, khong on dinh). aeV3 khong doi theo cau truc (aeSmooth dung sm truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1333,10 +1334,16 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
      <=10 hay >10 band) vi ly do la tinh xac dinh cua nmBand, khong phu thuoc
      tieu chi thich ung 0,2% (tieu chi do chi chay khi passCap > nmPasses). */
   for (var pass=0; pass<passCap; pass++){
-    var snap = bands.map(function(b){ return [b.freq, b.gain, b.q]; });
-    for (var bi3=0; bi3<bands.length; bi3++) nmBand(bi3);
+    for (var _sni=0; _sni<bands.length; _sni++){ var _sn0=bands[_sni]; if (_sn0===null || (_sn0===undefined && _sni in bands)) _sn0.freq; }
     var same = true;
-    for (var si=0; si<bands.length; si++){ if (bands[si].freq!==snap[si][0] || bands[si].gain!==snap[si][1] || bands[si].q!==snap[si][2]){ same=false; break; } }
+    for (var bi3=0; bi3<bands.length; bi3++){
+      var _snb=bands[bi3];
+      if (_snb===undefined && !(bi3 in bands)){ nmBand(bi3); continue; }
+      var _snf=_snb.freq, _sng=_snb.gain, _snq=_snb.q;
+      nmBand(bi3);
+      var _nnb=bands[bi3];
+      if (_nnb.freq!==_snf || _nnb.gain!==_sng || _nnb.q!==_snq) same=false;
+    }
     if (same){ fixedPoint = true; break; }
     if (!contBands && pass + 1 >= nmPasses && passCap > nmPasses){
       var mse = 0;
@@ -1350,7 +1357,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
      viên được chọn theo tổng đã chiếu và hậu kiểm không bao giờ phải nổ). */
   /* (vòng tự động 03:54, hướng A — ÁP DỤNG, vá code): bỏ lần tính lại tot cuối aeSolveSingle khi không có band nào bị chiếu về null — trước đây luôn gọi aeTotalCurve(bands, freqs, fsv) = m lần rbjCoeffs + m×n lần log10 dù curves[bi] đã đồng bộ từng bit với aeBandCurve(bands[bi]) (tạo mới ngay trước vòng NM, cập nhật đồng thời khi nmBand chấp nhận band); nay đặt cờ _proj đúng tại điểm chiếu (cùng điều kiện b.gain>0.5 && aeInNull(b.freq) như cũ) — không chiếu và curves.length===bands.length thì tot = tổng cộng dồn curves theo thứ tự band 0..m-1 như aeTotalCurve (cùng điểm bắt đầu fill(0), cùng thứ tự cộng, cùng biểu thức biquad nên GIỐNG TỪNG BIT theo cấu trúc, kể cả NaN/Infinity/cực đoan); có chiếu hoặc độ dài lệch thì giữ nguyên aeTotalCurve gốc. Không tham chiếu biến ngoài mới (chỉ bands/curves/n/aeTotalCurve/aeInNull đã có trong AE_WORKER_SRC) nên parity Worker giữ nguyên. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261124_0354_A/, 2 lần chạy độc lập): parity toàn hàm aeSolveSingle 22/22 GIỐNG TỪNG BIT (Object.is trên bands/total/fixedPoint; gồm 10/20 band, contBands + rỗng, nullMid/nullHi, flat/big/NaN/W=0, fs 44100/0/NaN, anchor, stepScale, n=0/1/3, nBands 2/3) + tương đương khối 218/218 (gồm fuzz 200 ca, NaN/±Inf/cực đoan/subnormal, fs 0/NaN/96000) + nhánh chiếu 5/5 (gồm ca band trong null kích hoạt _proj=true rơi về aeTotalCurve gốc); tốc độ paired-median xen kẽ 15 vòng trên khối tính tot (10 band × 240 điểm): 1,0936 ms → 0,0032 ms (346,6×, thắng mọi vòng); toàn hàm aeSolveSingle trung tính trong nhiễu máy chia sẻ (median 0,9882×, 9 vòng) đúng kỳ vọng vì khối này chỉ ~0,14% thời gian hàm (~1,1 ms/lần gọi, ~11 lần gọi/lần aeSolve 10 band ≈ 12 ms). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm B. Lab: hidden_files/run_20261124_0354_A/. */
   var _proj = false;
-  bands.forEach(function(b){ if (b.gain>0.5 && aeInNull(b.freq)){ b.gain=0; _proj=true; } });
+  for (var _pji=0; _pji<bands.length; _pji++){ var _pjb=bands[_pji]; if (_pjb===undefined && !(_pji in bands)) continue; if (_pjb.gain>0.5 && aeInNull(_pjb.freq)){ _pjb.gain=0; _proj=true; } }
   if (!_proj && curves.length === bands.length){
     tot = new Array(n).fill(0);
     for (var _fb = 0; _fb < curves.length; _fb++){
@@ -2071,10 +2078,16 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
      <=10 hay >10 band) vi ly do la tinh xac dinh cua nmBand, khong phu thuoc
      tieu chi thich ung 0,2% (tieu chi do chi chay khi passCap > nmPasses). */
   for (var pass=0; pass<passCap; pass++){
-    var snap = bands.map(function(b){ return [b.freq, b.gain, b.q]; });
-    for (var bi3=0; bi3<bands.length; bi3++) nmBand(bi3);
+    for (var _sni=0; _sni<bands.length; _sni++){ var _sn0=bands[_sni]; if (_sn0===null || (_sn0===undefined && _sni in bands)) _sn0.freq; }
     var same = true;
-    for (var si=0; si<bands.length; si++){ if (bands[si].freq!==snap[si][0] || bands[si].gain!==snap[si][1] || bands[si].q!==snap[si][2]){ same=false; break; } }
+    for (var bi3=0; bi3<bands.length; bi3++){
+      var _snb=bands[bi3];
+      if (_snb===undefined && !(bi3 in bands)){ nmBand(bi3); continue; }
+      var _snf=_snb.freq, _sng=_snb.gain, _snq=_snb.q;
+      nmBand(bi3);
+      var _nnb=bands[bi3];
+      if (_nnb.freq!==_snf || _nnb.gain!==_sng || _nnb.q!==_snq) same=false;
+    }
     if (same){ fixedPoint = true; break; }
     if (!contBands && pass + 1 >= nmPasses && passCap > nmPasses){
       var mse = 0;
@@ -2183,7 +2196,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       }
     }
   }  var _proj = false;
-  bands.forEach(function(b){ if (b.gain>0.5 && aeInNull(b.freq)){ b.gain=0; _proj=true; } });
+  for (var _pji=0; _pji<bands.length; _pji++){ var _pjb=bands[_pji]; if (_pjb===undefined && !(_pji in bands)) continue; if (_pjb.gain>0.5 && aeInNull(_pjb.freq)){ _pjb.gain=0; _proj=true; } }
   if (!_proj && curves.length === bands.length){
     tot = new Array(n).fill(0);
     for (var _fb = 0; _fb < curves.length; _fb++){
