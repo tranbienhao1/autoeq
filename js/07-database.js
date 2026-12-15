@@ -1,3 +1,4 @@
+/* vong tu dong 23:44 2026-12-15 nhom D (v657): shareBandsStr list.map join -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:24 2026-12-15 nhom D (v653): bad.slice(0,8).join(", ") dbParseMeasurement -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:10 2026-12-15 nhom D (v649): atBound bands.filter length -> vong for dem (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:35 2026-12-15 nhom D (v641): dbExtSelfCheck knots.map+vals.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -4205,10 +4206,18 @@ function shareBandStr(b){
   return shareFmt(b.freq, 1) + "," + shareFmt(b.gain, 2) + "," + shareFmt(b.q, 2) + "," + shareTypeChar(b.type) + "," + (b.on !== false ? "1" : "0");
 }
 function shareBandsStr(list){
-  return list.map(function(b){
+  /* (vong tu dong 23:44 2026-12-15 nhom D - AP DUNG v657): list.map(closure).join(";") dung chuoi band chia se URL -> vong for cong chuoi truc tiep khi mang that, snapshot do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError qua autoSanitizeBand/shareBandStr), kiem typeof autoSanitizeBand tung phan tu nhu closure cu, non-array giu duong map cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2340_D/lab/lab.js): parity 3005/3005 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thua lo, band bien undefined/null/NaN/Inf/-0/1e308/chuoi/bool/object, non-array/custom/frozen); bench ABBA 15 vong median n10 1,156/1,083x, n20 1,135/1,087x, n31 1,138/1,143x, n60 1,143/1,136x thang 10-15/15. aeV3 khong doi theo cau truc (shareBandsStr dung link chia se ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (!Array.isArray(list)) return list.map(function(b){
     var bb = (typeof autoSanitizeBand === "function") ? autoSanitizeBand(b) : b;
     return shareBandStr(bb);
   }).join(";");
+  var _s = "";
+  for (var _i = 0, _n = list.length; _i < _n; _i++){
+    var _b = list[_i];
+    var _seg = (_b === undefined && !(_i in list)) ? "" : shareBandStr((typeof autoSanitizeBand === "function") ? autoSanitizeBand(_b) : _b);
+    _s += (_i ? ";" : "") + _seg;
+  }
+  return _s;
 }
 function shareStateString(){
   var b10 = (typeof BAND_STORE !== "undefined" && BAND_STORE[10]) ? BAND_STORE[10] : [];
