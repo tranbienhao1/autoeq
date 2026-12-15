@@ -1,3 +1,4 @@
+/* vong tu dong 07:10 2026-12-15 nhom D (v498): irBuild Hann pha tuyen tinh quay truy hoi cos neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:46 2026-12-15 nhom D (v494): irAbErr magDb on-demand 2 bin/diem thay vong 65.537 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:15 2026-12-15 nhom D (v490): p5IrMaxErr vong sweep truy hoi exp neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:58 2026-12-15 nhom D (v486): cache hang band hostRms expBoseTwoLayer (js/07-database.js) - chi tiet tai diem va. */
@@ -4182,7 +4183,13 @@ function irBuild(bandList, pre, fs, N, phase, mixA){
     var half = N / 2;
     /* (vong tu dong 14:57 nhom D 2026-12-14 - AP DUNG v345: idx vong cua so Hann pha tuyen tinh irBuild doi ((i-half)%N+N)%N thanh i>=half?i-half:i+half - N chan (4096-65536) idx nguyen nhu cu, N le ca hai deu cho idx phan so -> NaN nhu cu, bieu thuc cos giu nguyen nen taps giong tung bit. Lab Node vong that flat single-realm x2 process: parity N=1,2,3,5,1023,4096,8192,32768,65536 (re chua 0/-0/NaN/+-Inf/1e308/subnormal) giong tung bit 100%; bench ABBA 15 vong N=8192/32768 median 1,101-1,139x. Bac cung luot: tach 2 vong 0,64-0,67x + lech parity N le; guong cua so 1,18-1,21x nhung lech toi da 6,1e-16. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, khong tren duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     var _hStep = 2 * Math.PI / (N - 1);
-    for (i = 0; i < N; i++){
+    if (N === Math.floor(N) && _hStep > 0 && _hStep <= 1){ /* (vong tu dong 07:10 nhom D 2026-12-15 - AP DUNG v498: vong cua so Hann pha tuyen tinh irBuild (N san xuat 4096-65536) Math.cos(_hStep*i) moi mau -> quay truy hoi cap (cos,sin) buoc _hStep, neo lai cos/sin goc moi khoi 1024 mau chan sai so tich luy; guard N nguyen va 0<_hStep<=1 (N>=8), ngoai guard giu vong goc tung bit (N=0/1/le/phan so/NaN/Inf nhu cu). Lab flat single-realm x2 process: parity 618.354 ca (N bien 0..65537 + phan so/NaN/Inf, re chua 0/-0/NaN/+-Inf/1e308/subnormal) 0 mismatch phi huu han, lech cua so toi da 2,71e-14 tren 228.117 ca; bench ABBA 15 vong segment N=4096/32768/65536 median 2,38/2,40/2,22x va 2,39/2,35/2,31x thang 14-15/15. aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+      var _hc = Math.cos(_hStep), _hs = Math.sin(_hStep), _hC, _hS, _hBlk, _hEnd, _hNc;
+      for (_hBlk = 0; _hBlk < N; _hBlk += 1024){
+        _hC = Math.cos(_hStep * _hBlk); _hS = Math.sin(_hStep * _hBlk); _hEnd = Math.min(_hBlk + 1024, N);
+        for (i = _hBlk; i < _hEnd; i++){ var idx = i >= half ? i - half : i + half; taps[i] = re[idx] * (0.5 - 0.5 * _hC); _hNc = _hC * _hc - _hS * _hs; _hS = _hS * _hc + _hC * _hs; _hC = _hNc; }
+      }
+    } else for (i = 0; i < N; i++){
       var idx = i >= half ? i - half : i + half;
       taps[i] = re[idx] * (0.5 - 0.5 * Math.cos(_hStep * i)); /* (vong tu dong 01:16 nhom D 2026-12-15 - AP DUNG v442: hoist buoc Hann pha tuyen tinh irBuild 2*pi/(N-1) ra khoi vong (truoc day chia moi i) thanh _hStep*i; N=1 ca hai deu NaN (0/0 vs Inf*0), N=0 vong khong chay. Lab flat single-realm x2 process: parity 111.642 ca (N=0,1,2,3,5,16,1023,4096,8192,32768,65536, re chua 0/-0/NaN/Inf/subnormal) 83.810 giong tung bit, lech tuyet doi toi da 4,44e-16, 0 mismatch phi huu han; bench ABBA 15 vong median N8192 1,090/1,085x, N32768 1,119/1,101x, N65536 1,080/1,084x thang >=13/15 moi muc ca hai. Ung vien bac cung luot: geqWeights legacy log2->log (geq31 median 1,021/0,975x khong on dinh, khong caller). aeV3 khong doi theo cau truc (irBuild chi chay khi xuat IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     }
