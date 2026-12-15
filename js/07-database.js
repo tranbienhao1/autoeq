@@ -1,3 +1,4 @@
+/* vong tu dong 22:35 2026-12-15 nhom D (v641): dbExtSelfCheck knots.map+vals.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:11 2026-12-15 nhom D (v637): geqFit 2 diem fixedFreqs.map(Math.log) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:40 2026-12-15 nhom D (v633): expRender easyeffects vong for + eeBand 1 lan/band dung chung left/right (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:05 2026-12-15 nhom D (v629): expRender wavelet/poweramp vong for thay B.filter+wOn/paOn.forEach (js/07-database.js) - chi tiet tai diem va. */
@@ -735,7 +736,25 @@ function dbExtSelfCheck(){
   var hd = null;
   for (var hi = 0; hi < DB_PHONES.length; hi++) if (DB_PHONES[hi].name === "Sennheiser HD 600"){ hd = DB_PHONES[hi]; break; }
   if (!hd) hd = DB_PHONES[0];
-  var vals = hd.knots.map(function(k){ return k[1]; });
+  /* (vong tu dong 22:35 2026-12-15 nhom D - AP DUNG v641): dbExtSelfCheck bo
+     hd.knots.map(closure k[1]) va vals.map(closure v+1) (121 diem) -> vong
+     for tien cap phat khi mang that, snapshot do dai, lo thua bo qua nhu map
+     (chi kiem `in` khi undefined, undefined tuong minh van nem/NaN nhu cu),
+     thu tu doc phan tu giu nguyen, non-array giu duong map cu ke ca
+     throw/custom. Lab flat single-realm x2 process
+     (hidden_files/run_20261215_2235_D/lab/lab.js): parity 3026/3026 0 bad ca
+     hai (fuzz 3000 n0/1/2/3/5/10/31/60/121/241 thua, bien
+     NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/BigInt/Symbol, non-array/custom
+     map/throw, getter nem, push khi duyet); bench ABBA 15 vong segment median
+     knots n121 2,078/1,949x, vals n121 2,346/2,325x thang 14-15/15. aeV3 khong
+     doi theo cau truc (dbExtSelfCheck ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var vals;
+  if (Array.isArray(hd.knots)){
+    var _kn = hd.knots.length;
+    vals = new Array(_kn);
+    for (var _ki = 0; _ki < _kn; _ki++){ var _k = hd.knots[_ki]; if (_k === undefined && !(_ki in hd.knots)) continue; vals[_ki] = _k[1]; }
+  } else vals = hd.knots.map(function(k){ return k[1]; });
   var enc = dbEncodeV(vals), dec = dbDecodeV(enc), maxErr = 0, i;
   for (i = 0; i < vals.length; i++){ var d = Math.abs(dec[i] - vals[i]); if (d > maxErr) maxErr = d; }
   if (dec.length !== DB_GRID.length || maxErr > 0.05){ ok = false; notes.push("round-trip HD 600 lệch " + maxErr.toFixed(3) + " dB (ngưỡng 0,05)"); }
@@ -746,7 +765,13 @@ function dbExtSelfCheck(){
   /* 2. Nạp thử vào bản sao: 2 hợp lệ, 3 hỏng (lệch lưới, NaN, trùng). */
   var testList = [], testSeen = {};
   var validA = { n: "Kiểm tra On-Demand A", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: enc };
-  var validB = { n: "Kiểm tra On-Demand B", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: dbEncodeV(vals.map(function(v){ return v + 1; })) };
+  var _vals1;
+  if (Array.isArray(vals)){
+    var _vn = vals.length;
+    _vals1 = new Array(_vn);
+    for (var _vi = 0; _vi < _vn; _vi++){ var _v = vals[_vi]; if (_v === undefined && !(_vi in vals)) continue; _vals1[_vi] = _v + 1; }
+  } else _vals1 = vals.map(function(v){ return v + 1; });
+  var validB = { n: "Kiểm tra On-Demand B", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: dbEncodeV(_vals1) };
   var badGrid = { n: "Hỏng lưới", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: dbEncodeV(vals.slice(0, 100)) };
   var badNaN = { n: "Hỏng NaN", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: new Array(121 + 1).join("!!") };
   var dup = { n: "Kiểm tra On-Demand A", b: "", t: "", r: "other", rl: "Rig khác / chưa xác định", s: "selfcheck", v: enc };
