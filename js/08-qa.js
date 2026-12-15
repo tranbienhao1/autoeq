@@ -1,3 +1,4 @@
+/* (vong tu dong 12:12 2026-12-15, nhom B - AP DUNG v545): qaRealFails/qaConditionals bo QA6.results.filter(closure) -> vong for push khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, non-array giu duong filter cu ke ca throw), dieu kien pass/kind giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1212_B/lab/lab2.js): parity 3.005/3.005 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, undefined/null, kind bien, non-array), bench ABBA 15 vong ca hai ham median n60 1,888/1,976x, n200 1,910/1,918x, n1000 1,942/1,952x thang 15/15. Ung vien rbjCoeffs bo dead-check cung luot bac (lab.js: parity 60.000/60.000 nhung bench median ~0,99-1,01x khong on dinh). aeV3 khong doi theo cau truc (qaRealFails/qaConditionals QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 11:54 2026-12-15, nhom B - AP DUNG v541): qaCoeffsFor bo bandList.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, non-array giu duong map cu ke ca throw), toan hang/thu tu rbjCoeffs giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1154_B/lab/lab.js): parity 3.006/3.006 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/20/31, thua lo, null/undefined, bien NaN/Inf/-0/1e308, mutate/psycho, non-array), bench ABBA 15 vong toan ham median n10 1,217/1,238x, n20 1,247/1,223x, n31 1,186/1,178x, n20 gain0 1,322/1,323x thang 13-15/15. aeV3 khong doi theo cau truc (qaCoeffsFor QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 11:36 2026-12-15, nhom B - AP DUNG v537): qaFlatBands/qaCurBands + 4 diem invBands bo .map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, non-array giu duong map cu ke ca throw), thu tu truong/toan hang giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1136_B/lab/lab.js): parity 1.815/1.815 0 bad ca hai (fuzz 600 trang thai n0/1/2/10/20/31, thua lo, bien NaN/Inf/-0/null/chuoi, non-array), bench ABBA 15 vong segment 3 ham median n10 1,761/1,738x, n20 1,638/1,688x, n31 1,595/1,584x thang 14-15/15. aeV3 khong doi theo cau truc (qaFlatBands/qaCurBands/invBands QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 11:12 2026-12-15, nhóm B — ÁP DỤNG v533): qaPhaseGdData vòng pha miss (241 điểm/band) 2 atan2 -> 1 atan2(ni*dr-di*nr, nr*dr+ni*di) + unwrap liên tục theo band (đồng dạng v517 qaGdMaxLowOnly; có lowPart 57 điểm thì neo offset bội 2pi theo pArr[56] bằng Math.round một lần ở k=57), guard |b| trong [1e-140,1e140], b0!=0, 1+|a1|+|a2|<=1e140, ngoài guard vòng gốc nguyên vẹn. Lab flat single-realm x2 process (hidden_files/run_20261215_1112_B/lab/lab3.js, hàm thật trích verbatim): parity 63 ca (0/1/2/10/20/31 band, fs 44,1-192k, lowPart principal/continuous/không, cực đoan b0=0/1e200/1e-200/NaN/a1=1e200, FIR) bad 0, gdMs lệch tối đa 2,42e-13 ms, phU lệch tối đa 2,13e-14 rad (mod 2pi); bench ABBA 15 vòng toàn hàm miss median n10 1,293/1,272x, n20 1,270/1,257x, n31 1,291/1,278x thắng 15/15 cả hai. Ứng viên loại cùng lượt: qaCoeffsFor map/forEach->for (flat10 0,963/0,869x), rbjCoeffs bỏ if(!bands.length){} chết (1,009/1,020x, để dành). aeV3 không đổi theo cấu trúc (qaPhaseGdData ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -1831,8 +1832,30 @@ function qaRunSuite(){
 }
 /* ---------------- Dashboard + cổng xuất file ---------------- */
 function qaEsc(s){ return String(s).replace(/</g, "&lt;"); }
-function qaRealFails(){ return QA6.results.filter(function(r){ return !r.pass && r.kind !== "mutation" && r.kind !== "conditional"; }); }
-function qaConditionals(){ return QA6.results.filter(function(r){ return r.kind === "conditional"; }); }
+function qaRealFails(){
+  if (Array.isArray(QA6.results)){
+    var _out = [];
+    for (var _i = 0; _i < QA6.results.length; _i++){
+      var _r = QA6.results[_i];
+      if (_r === undefined && !(_i in QA6.results)) continue;
+      if (!_r.pass && _r.kind !== "mutation" && _r.kind !== "conditional") _out.push(_r);
+    }
+    return _out;
+  }
+  return QA6.results.filter(function(r){ return !r.pass && r.kind !== "mutation" && r.kind !== "conditional"; });
+}
+function qaConditionals(){
+  if (Array.isArray(QA6.results)){
+    var _out = [];
+    for (var _i = 0; _i < QA6.results.length; _i++){
+      var _r = QA6.results[_i];
+      if (_r === undefined && !(_i in QA6.results)) continue;
+      if (_r.kind === "conditional") _out.push(_r);
+    }
+    return _out;
+  }
+  return QA6.results.filter(function(r){ return r.kind === "conditional"; });
+}
 function qaRenderDashboard(){
   var tb = $("qaRows");
   if (!QA6.results.length){
