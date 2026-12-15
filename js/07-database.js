@@ -1,3 +1,4 @@
+/* vong tu dong 00:12 2026-12-16 nhom D (v661): expHead mang 8 phan tu + join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:44 2026-12-15 nhom D (v657): shareBandsStr list.map join -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:24 2026-12-15 nhom D (v653): bad.slice(0,8).join(", ") dbParseMeasurement -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:10 2026-12-15 nhom D (v649): atBound bands.filter length -> vong for dem (js/07-database.js) - chi tiet tai diem va. */
@@ -3362,14 +3363,28 @@ function geqDownload(){
 }
 
 function expHead(meta, prefix){
-  return [prefix + " Web AutoEQ — Universal Export",
-    prefix + " Headphone: " + meta.headphone,
-    prefix + " Rig: " + (AE_RIGLBL[meta.rig] || meta.rig),
-    prefix + " Target: " + meta.targetName,
-    prefix + " Profile: " + meta.profile,
-    prefix + " Date: " + meta.dateISO,
-    prefix + " App: " + meta.app,
-    prefix + " Preamp: " + meta.preamp.toFixed(2) + " dB"].join("\n");
+  /* (vong tu dong 00:12 2026-12-16 nhom D - AP DUNG v661): expHead bo mang
+     8 phan tu + join("\n") -> cong chuoi truc tiep kem "\n" giua cac dong.
+     Moi phan tu mang cu von la ket qua cong chuoi (prefix + ... + truong meta)
+     nen thu tu doc meta/prefix, ep kieu tung truong va chuoi ket qua giong
+     tung ky tu ke ca null/undefined/NaN/Symbol nem loi, chi bo cap phat mang
+     + join. Lab flat single-realm x2 process (hidden_files/run_20261216_0010_D/lab/lab2.js):
+     parity 3006/3006 0 bad ca hai (fuzz 3000 headphone/rig/target/profile/date/app
+     bien null/undefined/0/NaN/-0/1e308/bool/__proto__, preamp NaN/+-Inf/-0,
+     prefix null/undefined/0, meta null, Symbol, object toString, preamp chuoi/thieu);
+     bench ABBA 15 vong toan ham median prefix "#" 2,245/2,119x, "//" 2,167/2,169x
+     thang 15/15. Ung vien bac cung luot: dbExtSeenFromPhones list.forEach->for
+     (bench chi 1,015-1,042x, toLowerCase+seen chi phoi). aeV3 khong doi theo cau
+     truc (expHead dung header xuat file ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  return prefix + " Web AutoEQ — Universal Export\n" +
+    prefix + " Headphone: " + meta.headphone + "\n" +
+    prefix + " Rig: " + (AE_RIGLBL[meta.rig] || meta.rig) + "\n" +
+    prefix + " Target: " + meta.targetName + "\n" +
+    prefix + " Profile: " + meta.profile + "\n" +
+    prefix + " Date: " + meta.dateISO + "\n" +
+    prefix + " App: " + meta.app + "\n" +
+    prefix + " Preamp: " + meta.preamp.toFixed(2) + " dB";
 }
 function expRender(kind, src, meta){
   var B = src.bands, pre = src.preamp, i;
