@@ -1,3 +1,4 @@
+/* vong tu dong 23:47 2026-12-15 nhom A (v658): inNull sC.bands.some(closure prepC.nulls.some) + sC.warnings.some(closure) trong upSelfCheck6 (js/11-upgrades.js) -> vong for snapshot do dai + break som khi mang that, lo thua bo qua nhu some (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), prepC.nulls chi doc khi gain>0.5 tung band va dung khi gap inNull, sC.warnings chi doc khi !inNull, non-array giu duong some cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2344_A/lab/lab.js): parity 3012/3012 0 bad (fuzz 3000 bands/nulls/warnings thưa lo/bien NaN/Inf/-0/1e308/chuoi/null/bool/object, non-array/custom some, getter nem/khong doc warnings khi inNull, push khi duyet, frozen); bench ABBA 15 vong segment median n13 nulls1 warnFirst 1,230/1,273x, n13 nulls3 warnLast 1,075/1,051x, n13 nulls0 warnNone 1,381/1,348x, n20 nulls2 warnMid 1,083/1,080x thang 10-15/15. Ung vien bac: H13_FIELDS.forEach h13ReadUI pilot 1,007/0,996x, AE.freqs.map(tf) da bac truoc ~1,01x. aeV3 khong doi theo cau truc (upSelfCheck6 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:31 2026-12-15 nhom A (v654): bad.slice(0,8).join(", ") dung chuoi loi trong upParseMicCal (js/11-upgrades.js) -> cong chuoi vong for toi da 8 phan tu dau, dau ", " chi giua cac so (bad noi bo chi chua so dong li+1 tu 2 diem push nen dac/khong getter, chuoi loi giong tung ky tu). Lab flat single-realm x2 process (hidden_files/run_20261215_2328_A/lab/lab.js): parity 3000/3000 0 bad ca hai (n0/1/2/3/7/8/9/20/100/1000); bench ABBA 15 vong median n1 3,863/4,095x, n8 1,958/1,926x, n20 1,922/1,970x, n100 2,005/2,005x thang 15/15. aeV3 khong doi theo cau truc (parser hieu chuan mic ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:20 2026-12-15 nhom C (v652): garbage H13_KEYS.forEach(closure) trong upSelfCheck6 -> vong for chi so, snapshot do dai, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu khoa/gia tri [NaN,Infinity,-99999][k.length%3] giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_2320_C/lab/lab.js): parity 3001/3001 0 bad ca hai (fuzz 3000 n0/1/2/3/5/13/20/60 thưa lo, khoa __proto__/constructor/rong/unicode/phi chuoi, getter nem); bench ABBA 15 vong median 1,084/1,071x thang 14/15 va 13/15. aeV3 khong doi theo cau truc (upSelfCheck6 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:46 2026-12-15 nhom C (v644): H13_FIELDS.map(closure).join("") dung 13 inputs panel Harman13 (js/11-upgrades.js) -> vong for cong chuoi truc tiep khi mang that, snapshot do dai, lo thua cho doan rong nhu map/join (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), non-array giu duong map cu ke ca throw/custom, thu tu doc fd[1]/fd[2]/fd[0] giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_2245_C/lab/lab.js): parity 3011/3011 0 bad ca hai (fuzz 3000 n0/1/2/3/5/13/20/60 thua lo, gia tri NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object, non-array/custom/throw, getter nem, push khi duyet); bench ABBA 15 vong segment median n13 1.764/1.802x, n60 2.055/1.919x thang 15/15. aeV3 khong doi theo cau truc (dung panel UI luc khoi tao ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2272,8 +2273,39 @@ function upSelfCheck6(){
     ck("pre-amp đúng luật -(maxPos + 1)", isFinite(sA.preAmpDb) && sA.preAmpDb <= -1.0, sA.preAmpDb.toFixed(2) + " dB");
     var prepC = aePrepare(aeSamplePoints(AE_SAMPLES[2]));
     var sC = harmanIe13SolveAutoEq(aeSamplePoints(AE_SAMPLES[2]), HARMAN_IE_13_DEFAULTS, { nBands: 13 });
-    var inNull = sC.bands.some(function(b){ return b.gain > 0.5 && prepC.nulls.some(function(nl){ return b.freq >= nl.fLo && b.freq <= nl.fHi; }); });
-    ck("Mẫu C: 0 band boost vào null + có cảnh báo", !inNull && sC.warnings.some(function(w){ return w.indexOf("Null") === 0 || w.indexOf("null") >= 0; }));
+    var inNull, _inBands = sC.bands; /* vong tu dong 23:47 nhom A: inNull bands.some(nulls.some) + warnings.some trong upSelfCheck6 -> vong for snapshot do dai + break som khi mang that, lo thua bo qua nhu some (chi kiem in khi undefined), prepC.nulls chi doc khi gain>0.5 tung band, sC.warnings chi doc khi !inNull, non-array giu duong some cu ke ca throw/custom */
+    if (Array.isArray(_inBands)){
+      inNull = false;
+      var _inBn = _inBands.length;
+      for (var _inBi = 0; _inBi < _inBn && !inNull; _inBi++){
+        var _inB = _inBands[_inBi];
+        if (_inB === undefined && !(_inBi in _inBands)) continue;
+        if (_inB.gain > 0.5){
+          var _inNulls = prepC.nulls;
+          if (Array.isArray(_inNulls)){
+            var _inNn = _inNulls.length;
+            for (var _inNi = 0; _inNi < _inNn; _inNi++){
+              var _inNl = _inNulls[_inNi];
+              if (_inNl === undefined && !(_inNi in _inNulls)) continue;
+              if (_inB.freq >= _inNl.fLo && _inB.freq <= _inNl.fHi){ inNull = true; break; }
+            }
+          } else if (_inNulls.some(function(nl){ return _inB.freq >= nl.fLo && _inB.freq <= nl.fHi; })) inNull = true;
+        }
+      }
+    } else inNull = _inBands.some(function(b){ return b.gain > 0.5 && prepC.nulls.some(function(nl){ return b.freq >= nl.fLo && b.freq <= nl.fHi; }); });
+    var _hasNullWarn = false;
+    if (!inNull){
+      var _inWarn = sC.warnings;
+      if (Array.isArray(_inWarn)){
+        var _wn2 = _inWarn.length;
+        for (var _wi2 = 0; _wi2 < _wn2; _wi2++){
+          var w = _inWarn[_wi2];
+          if (w === undefined && !(_wi2 in _inWarn)) continue;
+          if (w.indexOf("Null") === 0 || w.indexOf("null") >= 0){ _hasNullWarn = true; break; }
+        }
+      } else _hasNullWarn = _inWarn.some(function(w){ return w.indexOf("Null") === 0 || w.indexOf("null") >= 0; });
+    }
+    ck("Mẫu C: 0 band boost vào null + có cảnh báo", !inNull && _hasNullWarn);
     var garbage = {}; for (var _gi = 0, _gn = H13_KEYS.length; _gi < _gn; _gi++){ var _gk = H13_KEYS[_gi]; if (_gk === undefined && !(_gi in H13_KEYS)) continue; garbage[_gk] = [NaN, Infinity, -99999][_gk.length % 3]; } /* vong tu dong 23:20 nhom C: H13_KEYS.forEach(closure) -> vong for, snapshot do dai, lo thua bo qua nhu forEach */
     var secs = harmanIe13Sections(garbage), allStable = secs.every(function(sec){
       var c = rbjCoeffs(sec.type, sec.freq, sec.gain, sec.q, 48000);
