@@ -1,4 +1,4 @@
-/* vong tu dong 16:06 2026-12-15 nhom D (v586): resetEq vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
+/* vong tu dong 17:22 2026-12-15 nhom D (v602): preset handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:58 2026-12-15 nhom D (v555): updateVerify vong for thay bands.forEach+bands.every (js/02-ui-core.js) - chi tiet tai diem va. */
 /* Web AutoEQ split module: 02-ui-core.js (nguon: khoi script L4489 cua ban 1 file) */
 
@@ -427,7 +427,14 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset"), function(btn)
     var p = PRESETS[btn.dataset.p], BS = bandSet();
     /* preset mẫu có 10 giá trị gain: ở chế độ 20 band, 10 band đầu nhận gain
        của preset, các band còn lại giữ phẳng 0 dB */
-    bands.forEach(function(b,i){ b.gain = i < p.length ? p[i] : 0; b.on = true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
+    /* (vong tu dong 17:22 2026-12-15 nhom D - AP DUNG v602): handler preset bo bands.forEach(closure) gan gain/on/freq/type -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc p.length/p[i]/BS.freqs/BS.types va thu tu gan giu nguyen, p/BS hong van nem cung loai loi, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1723_D/lab/lab3.js): parity 3128/3128 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua, undefined/null, gain/freq bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, p/BS ngan/hong, non-array/custom forEach); bench ABBA 15 vong segment median n10 1,217/1,171x, n20 1,282/1,279x, n31 1,176/1,248x, n60 1,229/1,180x thang 12-15/15. Ung vien bac cung luot: trial clone StreamMagic bands.map->for (js/07, guard 0,85-0,96x, plain 0,99-1,05x nhieu). aeV3 khong doi theo cau truc (handler preset ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    if (Array.isArray(bands)){
+      for (var _prI = 0, _prN = bands.length; _prI < _prN; _prI++){
+        var _prB = bands[_prI];
+        if (_prB === undefined && !(_prI in bands)) continue;
+        _prB.gain = _prI < p.length ? p[_prI] : 0; _prB.on = true; _prB.freq=BS.freqs[_prI]; _prB.type=BS.types[_prI];
+      }
+    } else bands.forEach(function(b,i){ b.gain = i < p.length ? p[i] : 0; b.on = true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
     updateAll(true);
   });
 });
