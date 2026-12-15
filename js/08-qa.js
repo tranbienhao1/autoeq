@@ -1,3 +1,4 @@
+/* (vong tu dong 14:43 2026-12-15, nhom B - AP DUNG v572): vaultRenderLists bo 2 diem ps/qs.map(closure).join("") -> vong for cong chuoi khi mang that (lo thua bo qua nhu map/join, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, snapshot do dai, non-array giu duong map cu ke ca throw, thu tu truong/qaEsc/data-vault-* giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1443_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, name/bands/savedAt/timestamp bien, truncated, non-array/custom map), bench ABBA 15 vong toan ham median n10 1,186/1,151x, n60 1,184/1,173x, n200 1,210/1,202x thang 10-15/15. aeV3 khong doi theo cau truc (vaultRenderLists UI kho ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 14:26 2026-12-15, nhom B - AP DUNG v568): qaApplyGate bo QA_EXPORT_BTNS.forEach + fails.map(closure).join(" \u00b7 ") + [qaGateNote,qaGateNote2].forEach -> vong for khi mang that (lo thua cho doan rong + dau phan cach nhu map/join, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, snapshot do dai, non-array fails giu duong map cu ke ca throw, thu tu $(id)/qaEsc giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1424_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/3/5/10/60/200, thua lo, undefined/null, name bien, thieu nut/note, ack, non-array/custom map), bench ABBA 15 vong toan ham median n1 1,350/1,391x, n5 1,432/1,428x, n20 1,333/1,316x, n60 1,293/1,305x, n200 1,293/1,283x thang 14-15/15. aeV3 khong doi theo cau truc (qaApplyGate QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:59 2026-12-15, nhom B - AP DUNG v564): handler btnQaSuite bo QA6.results.filter(closure).concat(rows) -> vong for dung mang moi khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, rows thua giu lo nhu concat, rows non-array push nhu concat, non-array results giu duong filter/concat cu ke ca throw), dieu kien stage giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1359_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, stage bien, rows null/chuoi/object/thua, non-array/custom filter), bench ABBA 15 vong segment median n60+m10 1,418/1,403x, n200+m20 1,391/1,377x, n1000+m60 1,347/1,343x thang 15/15. aeV3 khong doi theo cau truc (handler QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:30 2026-12-15, nhom B - AP DUNG v560): qaBuildReport totals bo 2 lan QA6.results.filter(closure) (dem pass + dem mutationFails) -> 1 vong for dem ca hai khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, non-array giu 2 duong filter cu ke ca throw), gia tri totals giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1330_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, undefined/null, pass/kind bien, non-array/custom filter), bench ABBA 15 vong segment median n60 2,822/3,309x, n200 3,222/2,815x, n1000 3,605/3,434x thang 30/30 moi o. Ung vien loai cung luot: rbjCoeffs shelf hoist A+1/A-1 (pilot segment ~1,00-1,03x khong on dinh), qaPhaseGdData dw0 tach dau mut bo Math.max/min (pilot 0,90-1,04x). aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1130,7 +1131,21 @@ function vaultRenderLists(){
     var ul = $("psStoreList");
     if (ul){
       var ps = vaultListPresets();
-      ul.innerHTML = ps.length ? ps.map(function(it, i){
+      if (Array.isArray(ps)){
+        if (ps.length){
+          var _ph = "";
+          for (var _pi = 0, _pn = ps.length; _pi < _pn; _pi++){
+            var _pit = ps[_pi];
+            if (_pit === undefined && !(_pi in ps)) continue;
+            _ph += "<li>" + qaEsc(_pit.name) + " · " + _pit.bands + " band · " + new Date(_pit.savedAt).toLocaleString("vi-VN") +
+              ' <button class="btn small" data-vault-apply="' + _pi + '">Áp dụng</button>' +
+              ' <button class="btn small" data-vault-dl="' + _pi + '">Tải JSON</button>' +
+              ' <button class="btn small" data-vault-rename="' + _pi + '">Đổi tên</button>' +
+              ' <button class="btn small" data-vault-del="' + _pi + '">Xoá</button></li>';
+          }
+          ul.innerHTML = _ph;
+        } else ul.innerHTML = "<li>Chưa có preset nào trong thư viện máy khách.</li>";
+      } else ul.innerHTML = ps.length ? ps.map(function(it, i){
         return "<li>" + qaEsc(it.name) + " · " + it.bands + " band · " + new Date(it.savedAt).toLocaleString("vi-VN") +
           ' <button class="btn small" data-vault-apply="' + i + '">Áp dụng</button>' +
           ' <button class="btn small" data-vault-dl="' + i + '">Tải JSON</button>' +
@@ -1141,7 +1156,20 @@ function vaultRenderLists(){
     var ql = $("qaHistList");
     if (ql){
       var qs = vaultListQa();
-      ql.innerHTML = qs.length ? qs.map(function(it, i){
+      if (Array.isArray(qs)){
+        if (qs.length){
+          var _qh = "";
+          for (var _qi = 0, _qn = qs.length; _qi < _qn; _qi++){
+            var _qit = qs[_qi];
+            if (_qit === undefined && !(_qi in qs)) continue;
+            _qh += "<li>" + new Date(_qit.timestamp).toLocaleString("vi-VN") + " · " + _qit.passCount + "/" + _qit.totalCount + " PASS · " + _qit.realFails + " FAIL thật" +
+              (_qit.truncated ? " · (báo cáo đầy đủ đã lược vì đầy bộ nhớ)" : "") +
+              ' <button class="btn small" data-vault-qa-dl="' + _qi + '">Tải JSON</button>' +
+              ' <button class="btn small" data-vault-qa-del="' + _qi + '">Xoá</button></li>';
+          }
+          ql.innerHTML = _qh;
+        } else ql.innerHTML = "<li>Chưa có lịch sử QA nào trong thư viện máy khách.</li>";
+      } else ql.innerHTML = qs.length ? qs.map(function(it, i){
         return "<li>" + new Date(it.timestamp).toLocaleString("vi-VN") + " · " + it.passCount + "/" + it.totalCount + " PASS · " + it.realFails + " FAIL thật" +
           (it.truncated ? " · (báo cáo đầy đủ đã lược vì đầy bộ nhớ)" : "") +
           ' <button class="btn small" data-vault-qa-dl="' + i + '">Tải JSON</button>' +
