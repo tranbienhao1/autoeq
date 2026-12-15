@@ -1,3 +1,4 @@
+/* (vong tu dong 13:30 2026-12-15, nhom B - AP DUNG v560): qaBuildReport totals bo 2 lan QA6.results.filter(closure) (dem pass + dem mutationFails) -> 1 vong for dem ca hai khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, non-array giu 2 duong filter cu ke ca throw), gia tri totals giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1330_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, undefined/null, pass/kind bien, non-array/custom filter), bench ABBA 15 vong segment median n60 2,822/3,309x, n200 3,222/2,815x, n1000 3,605/3,434x thang 30/30 moi o. Ung vien loai cung luot: rbjCoeffs shelf hoist A+1/A-1 (pilot segment ~1,00-1,03x khong on dinh), qaPhaseGdData dw0 tach dau mut bo Math.max/min (pilot 0,90-1,04x). aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:06 2026-12-15, nhom B - AP DUNG v556): qaReportHtml bo rep.results.map(closure).join("") -> vong for cong chuoi rows khi mang that (lo thua bo qua nhu map/join, chi kiem `in` khi undefined, snapshot do dai, non-array giu duong map cu ke ca throw), thu tu truong/qaEsc giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1306_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, kind/pass bien, non-array/custom map), bench ABBA 15 vong toan ham median n60 1,353/1,341x, n200 1,284/1,289x, n1000 1,892/1,851x thang 12-15/15. aeV3 khong doi theo cau truc (qaReportHtml QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:47 2026-12-15, nhom B - AP DUNG v553): qaRenderDashboard bo QA6.results.map(closure).join("") -> vong for cong chuoi _html va filter dem pass -> vong for dem np khi mang that (lo thua bo qua nhu map/filter, chi kiem `in` khi undefined, non-array giu duong map/filter cu ke ca throw), badge/thu tu truong giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1247_B/lab/lab.js, lab2.js): parity 3.006/3.006 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, kind/pass bien, non-array), bench ABBA 15 vong toan ham median n60 1,594/1,455x, n200 1,430/1,458x, n1000 2,306/2,263x thang 13-15/15. aeV3 khong doi theo cau truc (qaRenderDashboard QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:29 2026-12-15, nhom B - AP DUNG v549): qaBuildReport byStage bo QA6.results.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, hoist byStage[s] ra _bs, non-array giu duong forEach cu ke ca throw), dieu kien pass/kind giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1229_B/lab/lab.js): parity 3.007/3.007 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, stage/kind/pass bien, non-array/custom forEach), bench ABBA 15 vong segment median n60 1,419/1,353x, n200 1,445/1,439x, n1000 1,421/1,426x thang 13-15/15. aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1962,14 +1963,26 @@ function qaWaitFor(fn, timeoutMs){
 /* ---------------- Báo cáo tổng hợp ---------------- */
 function qaBuildReport(){
   var fails = qaRealFails();
+  var _passN, _mutN;
+  if (Array.isArray(QA6.results)){
+    _passN = 0; _mutN = 0;
+    for (var _ti = 0, _tn = QA6.results.length; _ti < _tn; _ti++){
+      var _tr = QA6.results[_ti];
+      if (_tr === undefined && !(_ti in QA6.results)) continue;
+      if (_tr.pass) _passN++; else if (_tr.kind === "mutation") _mutN++;
+    }
+  } else {
+    _passN = QA6.results.filter(function(r){ return r.pass; }).length;
+    _mutN = QA6.results.filter(function(r){ return r.kind === "mutation" && !r.pass; }).length;
+  }
   var rep = {
     report: "Web AutoEQ — Báo cáo QA tổng hợp (cổng hồi quy tương đương `pnpm qa` của bản web)",
     generatedAt: new Date().toISOString(),
     context: { mode: mode, sampleRate: displayFs, firTaps: firLen, bypass: bypass, limiterOn: limiterOn,
       bands: bands.map(function(b){ return { freq: Math.round(b.freq), type: b.type, gain: +b.gain.toFixed(2), q: +b.q.toFixed(2), on: b.on }; }) },
-    totals: { tests: QA6.results.length, pass: QA6.results.filter(function(r){ return r.pass; }).length, realFails: fails.length,
+    totals: { tests: QA6.results.length, pass: _passN, realFails: fails.length,
       notMeasuredEnvironment: qaConditionals().length,
-      mutationFailsAsDesigned: QA6.results.filter(function(r){ return r.kind === "mutation" && !r.pass; }).length },
+      mutationFailsAsDesigned: _mutN },
     exportGate: fails.length ? (QA6.ack ? "Có FAIL thật nhưng người dùng đã xác nhận cảnh báo — xuất file mở" : "Có FAIL thật — xuất file đang bị khóa chờ xác nhận") : "Không có FAIL thật — xuất file mở" + (qaConditionals().length ? " (" + qaConditionals().length + " test chưa đủ điều kiện đo vì môi trường hiển thị — không khóa xuất)" : ""),
     mutation: QA6.mutationInfo,
     results: QA6.results,
