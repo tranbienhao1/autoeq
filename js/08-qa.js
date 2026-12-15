@@ -1,3 +1,4 @@
+/* (vong tu dong 09:08 2026-12-15, nhom B - AP DUNG v513): qaCrossfeed rIdx tang dan &255 + pos &255 + hoist _dry=1-0.25*mix (guard itd<=256; itd>256/NaN/Inf giu bieu thuc %256 cu tung bit, _wet hoist bi loai vi tai ket hop lpR*mix*0.85 lech 1 ulp). Lab flat single-realm x2 process (hidden_files/run_20261215_0906_B/lab/lab.js, ham that trich verbatim): parity 384 ca (N 0..16384, fs 0..192k/NaN/Inf/am, mix 0..1/NaN/Inf/1e308/subnormal, itd 1..480/NaN, xR ngan, plain array) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,261/1,273x, N16384 1,288/1,292x, N96000 1,279/1,273x thang 14-15/15. aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 08:42 2026-12-15, nhom B - AP DUNG v509): qaLimiter chi so ring %64/%128/%256 -> &63/&127/&255 + vong envelope 112 buoc dung _ci=oIdx&255 tang dan thay 2 lan %256 moi buoc (pos/tpPos trong [0,127]/[0,63] nen bieu thuc duong; count/oIdx nguyen nen ToInt32 &255 == mod 256 tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0840_B/lab/lab.js, ham that trich verbatim): parity 98 ca/273.744 mau (N 0..16384, amp 0..10, sine, NaN/Inf/subnormal/1e308, lech do dai, plain array) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,022x/1,015x, N16384 1,025x/1,022x thang 11-14/15. aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:39 2026-12-15, nhom B - AP DUNG v503): qaLimiter inline sample(buf,b) trong vong true-peak 16 pha x 34 tap + a0..a3: _sb=tpPos+127, chi so (_sb-b)&63 thay (tpPos-1-b+128)%64 (gia tri trong [94,190] duong nen %64 == &63 tung bit), bo 2*544+4 lan goi closure + modulo moi mau. Lab flat single-realm x2 process (hidden_files/run_20261215_0737_B/lab/lab2.js, ham that trich verbatim): parity 183.080 mau (N 0..16384, amp 0/0,1/0,95/2, NaN/Inf/subnormal) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,206x/1,207x, N16384 1,215x/1,210x thang 12-15/15. Ung vien cache limCoefTableMain cung luot loai (N1024 chi 1,015x, N that 16384-96000 con nho hon). aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:19 2026-12-15, nhom B - AP DUNG v500): qaSegPeak (48 tan x len 4096, 2 lan goi trong qaEssSweep) Math.cos/sin(w*n) moi mau -> quay truy hoi (c,s) buoc w, neo lai cos/sin(w*n) goc moi 1024 mau, guard 0<w<=2pi (fs>=~3342 cho f max 21000; ngoai guard vong goc nguyen ven tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0718_B/lab/lab.js): parity 564 ca (fs 8k-384k + bien 0/am/NaN/Inf/1/100/1e6, len 0..4096, y NaN/Inf/1e6 + sine burst 20-20000 Hz) bf giong het 564/564, 54144 diem sr/si lech tuong doi toi da 3,88e-10, 0 mismatch phi huu han; bench ABBA 15 vong 2 lan goi len4096 fs48000 median 8,291x/8,444x thang 15/15 ca hai. aeV3 khong doi theo cau truc (qaSegPeak chi QA ESS sweep, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -357,14 +358,15 @@ function qaCrossfeed(xL, xR, fs, mix, itdMs){
   var N = xL.length, yL = new Float64Array(N), yR = new Float64Array(N);
   var bufL = new Float64Array(256), bufR = new Float64Array(256), pos = 0, lpL = 0, lpR = 0;
   var itd = Math.max(1, Math.round(itdMs*fs/1000)), lpA = 1 - Math.exp(-2*Math.PI*6500/fs);
+  var _ok = itd <= 256, _rIdx = (256 - itd) & 255, _dry = 1 - 0.25*mix; /* vong tu dong 09:08 nhom B v513: rIdx tang dan &255 khi itd<=256 (itd that <=67), ngoai guard giu %256 cu tung bit; hoist _dry */
   for (var n = 0; n < N; n++){
     var xl = xL[n], xr = xR[n];
-    var rIdx = (pos - itd + 256) % 256;
+    var rIdx = _ok ? _rIdx : (pos - itd + 256) % 256;
     var dR = bufR[rIdx], dL = bufL[rIdx];
     lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
-    bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) % 256;
-    yL[n] = xl*(1 - 0.25*mix) + lpR*mix*0.85;
-    yR[n] = xr*(1 - 0.25*mix) + lpL*mix*0.85;
+    bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) & 255; _rIdx = (_rIdx + 1) & 255;
+    yL[n] = xl*_dry + lpR*mix*0.85;
+    yR[n] = xr*_dry + lpL*mix*0.85;
   }
   return [yL, yR];
 }
