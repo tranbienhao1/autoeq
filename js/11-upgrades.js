@@ -1,3 +1,4 @@
+/* vong tu dong 12:15 2026-12-15 nhom C (v546): upSolverReport deepBoost bo (args.bands||[]).forEach + (args.guard||[]).forEach long nhau -> vong for chi so khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined tuong minh van xu ly/nem nhu cu), doc args.guard moi band gain>=6 va moi dieu kien/toan hang giu nguyen, non-array giu duong forEach cu ke ca throw (cung TypeError). Lab flat single-realm x2 process (hidden_files/run_20261215_1215_C/lab/lab2.js): parity 3007/3009 ca hai (fuzz 3000 bands 0/1/2/10/20/31 x guard 0/1/3/5/10, thưa lo, bien gain/freq NaN/Inf/-0/chuoi/null, non-array/custom forEach; 2 ca chi khac ten bieu thuc trong message TypeError); bench ABBA 15 vong segment median bands10/guard3 1,857/1,888x, bands20/guard5 1,974/2,059x, bands31/guard10 1,609/1,614x thang 14-15/15. Ung vien loai cung luot: dau upAverageRuns freqSet forEach long + Object.keys map parseFloat -> for chi 1,049-1,073x (Object.keys+sort chiem phan lon) nen khong va. aeV3 khong doi theo cau truc (upSolverReport ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:59 2026-12-15 nhom C (v542): upApplyMicCal tien cap phat _out ghi chi so thay push (duong nhanh) + fallback measPts.map(closure) -> vong for tien cap phat khi mang that, lo thua bo qua nhu map (chi kiem in khi undefined), lazy ref1000 va thu tu doc/toan hang giu nguyen, non-array giu duong map cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1159_C/lab/lab.js): parity 2087/2087 0 bad ca hai (fuzz 2000 n0-500 sap/chua sap, bien NaN/Inf/-0/1e308/subnormal/null/chuoi, sparse, non-array map); bench ABBA 15 vong toan ham median process1 fallback n100 1,137/n200 chua sap 1,095/n10 1,166, nhanh n500 1,107/n2000 1,149x; process2 1,152/1,065/1,187 va 1,109/1,157x thang 11-15/15. aeV3 khong doi theo cau truc (upApplyMicCal ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:41 2026-12-15 nhom C (v538): upAverageRuns spreads.forEach(closure) -> vong for chi so (spreads noi bo dac do push, thu tu cong sumSp/maxSpread/maxFreq giu nguyen tung toan hang nen giong tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_1141_C/lab/lab2.js+verify.js): segment parity 2000 ca 0 bad + toan ham that 508/508 x2 (fuzz runs 1-4 lan do, luoi 2-150 diem ca duong nhanh >=64, NaN/Inf/cuc doan 4000/-3200, null/rong throw giong nhau); bench ABBA 15 vong segment median process1 n121 4,068/n481 4,731/n2000 5,032x, process2 4,034/5,026/4,986x thang 15/15 moi o ca hai. Ung vien loai cung luot: upBandProfileGain forEach->for cham hon 0,71-0,77x; out.res.total.forEach->for khong on dinh 0,94-1,04x. aeV3 khong doi theo cau truc (upAverageRuns ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:18 2026-12-15 nhom C (v534): upPersonalKnots inline adj + baseKnots.map(closure) -> vong for tien cap phat khi baseKnots la mang that, hoist _db=deltas.bass*0.5/_de=deltas.ear/_dt=deltas.treble*0.5 lazy o phan tu dau tien (mang rong/toan lo thua + deltas null khong throw nhu cu), lo thua bo qua nhu map, non-array giu nguyen duong map+adj cu ke ca throw; moi toan hang bass/ear/treble giu nguyen thu tu nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1118_C/lab/lab.js): parity 2062 ca 0 bad (fuzz 2000 n=0/1/2/5/22/49/100, bien f 0/-0/1e-9/1e-6/NaN/Inf/chuoi/null, sparse, deltas NaN/Inf/chuoi/null, 6 ca ca hai cung throw cung loai); bench ABBA 15 vong toan ham median process1 n5 1,052/n22 1,026/n49 1,022/n200 1,029x, process2 1,113/1,093/1,090/1,082x, thang >=11/15 moi workload ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -985,7 +986,24 @@ function upSolverReport(args){
     var aA = Math.abs(eA); if (aA > mxA){ mxA = aA; mfA = freqs[i]; }
   }
   var deep = [];
-  (args.bands || []).forEach(function(b){
+  var _bands = args.bands || [];
+  if (Array.isArray(_bands)){ /* vong tu dong 12:15 nhom C: deepBoost bo 2 forEach long nhau -> vong for chi so khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), doc args.guard moi band dat nguong + dieu kien/toan hang giu nguyen, non-array giu duong forEach cu ke ca throw */
+    for (var _bi = 0; _bi < _bands.length; _bi++){
+      var b = _bands[_bi];
+      if (b === undefined && !(_bi in _bands)) continue;
+      if (!b || !(b.gain >= 6)) continue;
+      var inGuard = false;
+      var _guard = args.guard || [];
+      if (Array.isArray(_guard)){
+        for (var _gi = 0; _gi < _guard.length; _gi++){
+          var g = _guard[_gi];
+          if (g === undefined && !(_gi in _guard)) continue;
+          if (b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true;
+        }
+      } else _guard.forEach(function(g){ if (b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true; });
+      if (inGuard) deep.push({ freq: b.freq, gain: b.gain, reason: "boost >= 6 dB trong vùng guard lõm sâu của đường thô" });
+    }
+  } else _bands.forEach(function(b){
     if (!b || !(b.gain >= 6)) return;
     var inGuard = false;
     (args.guard || []).forEach(function(g){ if (b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true; });
