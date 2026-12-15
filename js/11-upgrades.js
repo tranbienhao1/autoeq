@@ -1,3 +1,4 @@
+/* vong tu dong 10:40 2026-12-15 nhom A (v528): onePass/harmanIe13FitToCurve bo 3 H13_KEYS.forEach(closure) + [1,-1].forEach(closure) cap phat moi sweep (toi da 60 sweep/vong, 13 khoa x2 huong) -> vong for chi so, lo thua bo qua nhu forEach (kiem undefined+in), dir=1 roi -1 dung thu tu, moi toan hang trial/clamp/rms/best/improved/steps giu nguyen nen giong tung bit. Lab flat single-realm (hidden_files/run_20261215_1040_A/lab/lab2.js, clamp that trich verbatim, rms stub xac dinh): parity 300 ca fuzz trong bounds 0 bad (p/steps/best Object.is); bench ABBA 11 vong segment x2 process median 1,036/1,016x thang 10/11 va 8/11. Ung vien loai cung luot: toP Math.pow(10,u)->Math.exp(u*ln10) parity maxRel 1,9e-15 nhung median 0,996/0,992x thang 4/11 ca hai process. aeV3 khong doi theo cau truc (harmanIe13FitToCurve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:33 nhom C (2026-12-15) - AP DUNG v526: weights trong wrappedCompute (erbWeight) freqs.map(closure + typeof aeWeight moi phan tu) -> vong for tien cap phat + hoist typeof, lo thua bo qua nhu map (chi kiem in khi undefined); lab flat single-realm x2 process parity 2013 ca 0 bad (luoi 0/1/10/120/241/481, bien 4000/10000, sparse, NaN/Inf/chuoi/null/undefined throw giong nhau, fuzz 2000), bench ABBA 31 vong segment 481 diem median 1,346x/1,352x thang 29/31 ca hai. Ung vien loai cung luot: dau upAverageRuns forEach long + Object.keys.map(parseFloat) -> for thu cong chi ~1,01x (Object.keys+sort ap dao). aeV3 khong doi theo cau truc (wrappedCompute sau aeCompute, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:06 nhom C (2026-12-15) - AP DUNG v522: upParseMicCal quet 2 token dau thu cong thay split(/[,;\t ]+/)+filter moi dong (chi dung 2 cot dau, bo cap phat mang token + closure); lab flat single-realm x2 process parity 218/218 giong tung bit (Object.is sau, gom comment/rong/phan cach thua/CRLF/dong loi/fuzz), bench ABBA 15 vong toan ham median n500 1,149x/1,349x, n2000 1,106x/1,195x, n500 cot thua 1,695x/1,720x. Ung vien loai cung luot: upCandidateProfile filter+mean closure (median ~0,99-1,02x, khong on dinh). aeV3 khong doi theo cau truc (upParseMicCal ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 09:43 nhom C (2026-12-15) - AP DUNG v518: upErbFactor thay upErbWidthOct3(1000) bang hang so 0.19163891811060613 (gia tri double dung tung bit, Object.is kiem chung trong lab), bo 1 Math.log + 2 ham goi (upErbHz3/upErbWidthOct3) moi lan goi tren duong aeWeight khi erbWeight bat, js/11-upgrades.js; lab ham that trich verbatim flat single-realm x2 process: parity 300015/300015 giong tung bit (fuzz log-uniform 20Hz-20kHz + bien 0/-0/NaN/Inf/1e308/subnormal/chuoi/null), bench ABBA 21 vong luoi 481 diem median 1,086/1,053x thang 14/21 va 12/21 (VM nhieu do chay song song). Ung vien loai cung luot: upBiquadPhaseRad gop atan2 (0,78-0,80x + allpass +pi pha self-check -pi), hoist _x2/_A2 upAnalogPeakingMagDb (~1,00x), bang ISO_C_AF isoSpl (1,006x, da bac 06:12), scratch loudFitError (0,94-0,95x), tai dung xc hrtfResample (1,007x). aeV3 khong doi theo cau truc (upErbFactor chi khi erbWeight bat, ngoai duong aeSolve <=10 band mac dinh; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -1968,27 +1969,27 @@ function harmanIe13FitToCurve(targetPts, initP){
   function onePass(pin){
     var p = Object.assign({}, pin);
     var steps = {};
-    H13_KEYS.forEach(function(k){
+    for (var _h13ki=0;_h13ki<H13_KEYS.length;_h13ki++){ var k=H13_KEYS[_h13ki]; if (k===undefined && !(_h13ki in H13_KEYS)) continue;
       steps[k] = (k.indexOf("Hz") >= 0) ? 1.18 : (k.indexOf("Q") >= 0 || k.indexOf("q") === 0) ? 0.18 : 0.9;
       if (k === "g5_airShelfDb" || k.indexOf("Db") >= 0) steps[k] = 0.9;
       if (k.indexOf("Q") >= 0) steps[k] = 0.18;
-    });
+    }
     var best = h13RmsOnPts(p, targetPts).rms;
     for (var sweep = 0; sweep < 60; sweep++){
       var improved = false;
-      H13_KEYS.forEach(function(k){
-        [1, -1].forEach(function(dir){
+      for (var _h13ki2=0;_h13ki2<H13_KEYS.length;_h13ki2++){ var k=H13_KEYS[_h13ki2]; if (k===undefined && !(_h13ki2 in H13_KEYS)) continue;
+        for (var _h13di=0;_h13di<2;_h13di++){ var dir=_h13di===0?1:-1;
           var trial = Object.assign({}, p);
           if (k.indexOf("Hz") >= 0) trial[k] = dir > 0 ? p[k] * steps[k] : p[k] / steps[k]; /* (vong tu dong 00:50 nhom A 2026-12-15 - AP DUNG v435: onePass/harmanIe13FitToCurve trial Hz p*Math.pow(steps,dir) dir=+-1 -> dir>0?p*steps:p/steps; steps Hz luon trong (1;1,18] va p da clamp nen mien that parity 1.200.288 ca (1.041.509 giong tung bit, lech tuong doi toi da 2,22e-16; 3 mismatch phi huu han chi o bien steps=5e-324 khong toi duoc), bench ABBA 15 vong doan sweep median 6,530x/6,545x thang 15/15 ca hai process, flat single-realm. Ung vien bac cung luot: h13NmPolish toP pow10->exp cham hon 0,955x/0,960x (toU log10->log chi chay 1 lan). aeV3 khong doi theo cau truc (harmanIe13FitToCurve ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
           else trial[k] = p[k] + dir * steps[k];
           trial = h13ClampParams(trial);
           var r = h13RmsOnPts(trial, targetPts).rms;
           if (r < best - 1e-9){ best = r; p = trial; improved = true; }
-        });
-      });
+        }
+      }
       if (!improved){
         var done = true;
-        H13_KEYS.forEach(function(k){ steps[k] = (k.indexOf("Hz") >= 0) ? 1 + (steps[k] - 1) / 2 : steps[k] / 2; if (steps[k] > 0.01) done = false; });
+        for (var _h13ki3=0;_h13ki3<H13_KEYS.length;_h13ki3++){ var k=H13_KEYS[_h13ki3]; if (k===undefined && !(_h13ki3 in H13_KEYS)) continue; steps[k] = (k.indexOf("Hz") >= 0) ? 1 + (steps[k] - 1) / 2 : steps[k] / 2; if (steps[k] > 0.01) done = false; }
         if (done) break;
       }
     }
