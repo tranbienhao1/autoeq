@@ -1,3 +1,4 @@
+/* vong tu dong 06:34 2026-12-16 nhom D (v715): dbExtParseCsv charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:10 2026-12-16 nhom D (v711): dbParseMeasurement charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:35 2026-12-16 nhom D (v707): hwInit Object.keys(HW_PROFILES).forEach -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:08 2026-12-16 nhom D (v703): nhan dien pack JSON text.trim() x2 -> quet ky tu khong-trang dau (js/07-database.js) - chi tiet tai diem va. */
@@ -643,9 +644,10 @@ function dbExtParseCsv(text){
         if (_tok.length > 0) toks.push(_tok);
       }
     } else {
-      var _start = 0;
+      /* (vong tu dong 06:34 2026-12-16 nhom D - AP DUNG v715): vong tach token dbExtParseCsv raw.charAt(_ci) so chuoi delim -> _dc=delim.charCodeAt(0) tinh 1 lan + raw.charCodeAt(_ci)===_dc (nhanh else delim noi bo chi tab/;/, ma 9/59/44; _ci==raw.length cho NaN khong phai delim nhu "" cu; surrogate/NBSP/BOM khong phai delim ca hai). Lab flat single-realm x2 process (hidden_files/run_20261216_0630_D/lab/lab.js+seg.js): parity 60035/60035 0 bad ca hai (fuzz 60000 tron delim/comment/unicode/surrogate/NBSP/BOM/ZWSP + fixture csv/semi/tab/space 121+481); bench ABBA 15 vong segment median csv121 1,124/1,154x, semi121 1,078/1,087x, tab121 1,072/1,100x, csv481 1,053/1,112x thang 12-15/15; toan ham csv121 1,068/1,036x, semi121 1,103/1,052x, tab121 1,097/1,052x, csv481 1,088/1,090x (space121 khong cham code 1,048/0,903x lam moc nhieu). aeV3 khong doi theo cau truc (parser nhap pack CSV ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var _start = 0, _dc = delim.charCodeAt(0);
       for (var _ci = 0; _ci <= raw.length && toks.length < 2; _ci++){
-        if (_ci === raw.length || raw.charAt(_ci) === delim){
+        if (_ci === raw.length || raw.charCodeAt(_ci) === _dc){
           var _tok2 = _dbTokClean(raw.slice(_start, _ci));
           if (_tok2.length > 0) toks.push(_tok2);
           _start = _ci + 1;
