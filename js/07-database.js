@@ -1,3 +1,4 @@
+/* vong tu dong 05:08 2026-12-16 nhom D (v703): nhan dien pack JSON text.trim() x2 -> quet ky tu khong-trang dau (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:42 2026-12-16 nhom D (v699): expProfileApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:09 2026-12-16 nhom D (v695): ten nhap pack CSV f.name replace duoi .csv/.txt/.json -> kiem 4/5 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:33 2026-12-16 nhom D (v691): ten nhap file do f.name replace duoi .csv/.txt -> kiem 4 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -868,7 +869,14 @@ function dbExtSetInfo(t){ try { var el = $("dbExtInfo"); if (el) el.textContent 
           try {
             var text = String(rd.result || "");
             var entries, packRejected = [];
-            if (text.trim().charAt(0) === "{" || text.trim().charAt(0) === "["){
+            /* (vong tu dong 05:08 2026-12-16 nhom D - AP DUNG v703): nhan dien pack JSON text.trim().charAt(0) chay 2 lan (file CSV/"[" trim ca file 2 lan) -> quet ky tu khong-trang dau tien bang charCode, tap trang dung dac ta trim (25 ma BMP: 9-13, 32, 160, 5760, 8192-8202, 8232, 8233, 8239, 8287, 12288, 65279 - lab quet toan BMP 0 lech), text luon la chuoi tu String(rd.result||"") nen _tc giong tung ky tu text.trim().charAt(0) ke ca rong/toan trang/surrogate dau. Lab flat single-realm x2 process (hidden_files/run_20261216_0505_D/lab/lab.js): parity 60014/60014 0 bad ca hai (fuzz 60000 tron {[/trang/NBSP/BOM/ZWSP/NEL/surrogate + bien), bench ABBA 15 vong segment median csv121 2,031/1,927x, jsonPack200 1,725/1,901x, jsonArr200 2,587/2,460x, leadWsCsv 2,096/1,980x, small 1,894/1,924x thang 12-15/15. aeV3 khong doi theo cau truc (nhan dien dinh dang nhap pack ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+            var _tc = "";
+            for (var _ti = 0; _ti < text.length; _ti++){
+              var _cc = text.charCodeAt(_ti);
+              if (_cc === 32 || (_cc >= 9 && _cc <= 13) || _cc === 160 || _cc === 65279 || _cc === 5760 || (_cc >= 8192 && _cc <= 8202) || _cc === 8232 || _cc === 8233 || _cc === 8239 || _cc === 8287 || _cc === 12288) continue;
+              _tc = text[_ti]; break;
+            }
+            if (_tc === "{" || _tc === "["){
               var pack = dbExtPackFromJson(JSON.parse(text));
               entries = pack.entries; packRejected = pack.rejected;
             }
