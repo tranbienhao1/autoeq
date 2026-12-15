@@ -1,3 +1,4 @@
+/* vong tu dong 11:32 2026-12-15 nhom A (v536): 3 khoi err/W/nulls con lai trong js/03 (aeWorkerParityCheck, aeV4 finP/wP, aeV7 err7/w7) bo .map(closure)+nulls.forEach(closure) tren luoi 240 diem -> vong for tien cap phat khi mang that, lo thua bo qua nhu map/forEach (chi kiem in khi undefined, undefined tuong minh van nem nhu cu), thu tu goi tf/aeWeight va moi toan hang giu nguyen, non-array giu duong cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1132_A/lab/lab.js): parity 4004/4004 0 bad ca hai (fuzz 2000 n0/1/2/10/240/481, sparse freqs/sm/nulls, undefined tuong minh, bien NaN/Inf/-0/chuoi/null, sm ngan, typed-array/null/object-forEach); bench ABBA 15 vong segment (ca 2 khoi) median n240 1,356/1,364x, n481 1,412/1,403x, n121 1,424/1,416x thang 15/15 moi o ca hai. aeV3 khong doi theo cau truc (parity-check/QA handler ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:06 2026-12-15 nhom A (v532): aeParseMeasurement count dedupe chuyen tu phan tu thu 3 cua ded[i] sang bien _dedCnt, ded chua thang [f,v] nen return points: ded thay ded.map sao chep toan bo diem; bieu thuc trung binh co trong so giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm (hidden_files/run_20261215_1106_A/lab/lab.js, lab2.js): parity 321/321 x2 process (4 delimiter, trung/near-trung <1e-9, unsorted, comment, loi/rong/null/42/undefined, fuzz 300); bench ABBA 21 vong segment dedupe x2 process median n121 1,628/1,697x, n500 1,643/1,638x, n2000 1,521/1,550x, n5000 1,488/1,490x, n2000-dup 1,393/1,377x thang 17-21/21; toan ham n500 median 1,017x (parse ap dao). aeV3 khong doi theo cau truc (aeParseMeasurement ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:17 2026-12-15 nhom A (v524): bo snap=bands.map(closure) cap phat m mang con moi vong NM + vong so sanh rieng trong aeSolveSingle + aeSolveSingleB2 (2 diem) - chup 3 scalar freq/gain/q cua tung band ngay truoc nmBand(bi3) roi so sanh ngay sau (nmBand chi gan bands[bi]=best, khong sua band khac - da grep ca 2 ban), tien quet null/undefined tuong minh nem TypeError truoc moi nmBand nhu snap cu, lo thua goi nmBand roi bo qua nhu cu; dong thoi bands.forEach(closure) chieu null cuoi ham -> vong for (lo thua bo qua, undefined tuong minh van nem). Lab flat single-realm segment (hidden_files/run_20261215_1017_A/lab/lab3.js): parity 3.006 ca 0 mismatch x2 process (fuzz 3.000 m 0-31 bien NaN/+-Inf/-0/1e308/subnormal, thay object band, sparse/undefined/null/primitive, so lan goi nmBand + trang thai khi nem giong het); bench ABBA 15 vong segment x2 process median m10 1,091-1,193x, m20 1,095-1,167x, m31 1,083-1,138x thang 11-15/15. Ung vien loai cung luot: map->for tien cap phat + forEach->for don thuan (median ~1,00-1,05x khong on dinh). aeV3 nhanh hon theo cau truc (vong NM trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:58 2026-12-15 nhom A (v520): gop _preBands=bands.map(closure) + bands.forEach(closure) cap nhat gain RLS thanh MOT vong for trong aeSolveSingle + aeSolveSingleB2 (2 diem) - chup [type,freq,gain,q] tung band ngay truoc khi cap nhat chinh band do (aeClampBand/aeInNull chi cham band do nen snapshot giong ban chup tat ca truoc), lo thua bo qua nhu map/forEach (kiem undefined+in chi o duong undefined, undefined tuong minh van nem TypeError nhu cu, null/primitive giu nguyen duong), bieu thuc ng/changed/aeClampBand/aeInNull giu nguyen tung toan hang nen bands/_preBands/changed giong tung bit. Lab flat single-realm, aeClampBand that trich verbatim: parity 3.010 ca 0 mismatch (fuzz 3.000 m 0-31 bien NaN/+-Inf/-0/1e308/subnormal, sparse/undefined/null/primitive, notch-null); bench ABBA 15 vong segment sach x4 process median m10 1,051-1,129x, m20 0,981-1,070x, m31 1,046-1,088x. Ung vien bac cung luot: gop map+forEach voi kiem in moi phan tu (0,85-0,91x) va aug=A.map(concat)->for (da bac truoc, khong lap). aeV3 nhanh hon theo cau truc (RLS trong duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5677,9 +5678,20 @@ function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands, roonT
 function aeWorkerParityCheck(){
   var prep = aePrepare(aeSamplePoints(AE_SAMPLES[0]));
   var tf = aeTargetCurve("harmanOE", 0, 0, 0);
-  var err = AE.freqs.map(function(f, i){ return tf(f) - prep.sm[i]; });
-  var W = AE.freqs.map(function(f){ return aeWeight(f); });
-  prep.nulls.forEach(function(nl){ for (var i = 0; i < AE.freqs.length; i++) if (AE.freqs[i] >= nl.fLo && AE.freqs[i] <= nl.fHi) W[i] = 0; });
+  var err, W; /* vong tu dong 11:32 nhom A: map/forEach -> vong for tien cap phat (3 diem err/W/nulls), lo thua bo qua nhu map/forEach, non-array giu duong cu */
+  if (Array.isArray(AE.freqs)){
+    var _nfW = AE.freqs.length; err = new Array(_nfW); W = new Array(_nfW);
+    for (var _iW=0;_iW<_nfW;_iW++){ var _fW=AE.freqs[_iW]; if (_fW===undefined && !(_iW in AE.freqs)) continue; err[_iW]=tf(_fW)-prep.sm[_iW]; }
+    for (var _iW2=0;_iW2<_nfW;_iW2++){ var _fW2=AE.freqs[_iW2]; if (_fW2===undefined && !(_iW2 in AE.freqs)) continue; W[_iW2]=aeWeight(_fW2); }
+    if (Array.isArray(prep.nulls)){
+      for (var _niW=0;_niW<prep.nulls.length;_niW++){ var _nlW=prep.nulls[_niW]; if (_nlW===undefined && !(_niW in prep.nulls)) continue;
+        for (var i=0;i<_nfW;i++) if (AE.freqs[i]>=_nlW.fLo && AE.freqs[i]<=_nlW.fHi) W[i]=0; }
+    } else prep.nulls.forEach(function(nl){ for (var i = 0; i < AE.freqs.length; i++) if (AE.freqs[i] >= nl.fLo && AE.freqs[i] <= nl.fHi) W[i] = 0; });
+  } else {
+    err = AE.freqs.map(function(f, i){ return tf(f) - prep.sm[i]; });
+    W = AE.freqs.map(function(f){ return aeWeight(f); });
+    prep.nulls.forEach(function(nl){ for (var i = 0; i < AE.freqs.length; i++) if (AE.freqs[i] >= nl.fLo && AE.freqs[i] <= nl.fHi) W[i] = 0; });
+  }
   var workerSolve = new Function(AE_WORKER_SRC + "\n; return aeSolve;")();
   function diffFor(nB){
     var rw = workerSolve(AE.freqs, err, W, nB);
@@ -7098,9 +7110,21 @@ $("btnAeVerify").addEventListener("click", function(){
   $("aeV3Ok").innerHTML = msMax<500 ? '<span class="pass">ĐẠT &lt; 500 ms</span>' : '<span class="fail">VƯỢT 500 ms</span>';
   var prepP = aePrepare(aeSamplePoints(sA));
   var outP = aeCompute(prepP, "harmanOE", { tilt:0, bass:0, ear:0 }, 10, true);
-  var finP = prepP.sm.map(function(v,i){ return v + outP.res.total[i]; });
-  var wP = AE.freqs.map(function(f){ return aeWeight(f); });
-  prepP.nulls.forEach(function(nl){ for (var i2=0;i2<AE.freqs.length;i2++) if (AE.freqs[i2]>=nl.fLo && AE.freqs[i2]<=nl.fHi) wP[i2]=0; });
+  var finP, wP; /* vong tu dong 11:32 nhom A: nhu tren */
+  if (Array.isArray(prepP.sm) && Array.isArray(AE.freqs)){
+    var _nsP=prepP.sm.length; finP=new Array(_nsP);
+    for (var _iP=0;_iP<_nsP;_iP++){ var _vP=prepP.sm[_iP]; if (_vP===undefined && !(_iP in prepP.sm)) continue; finP[_iP]=_vP+outP.res.total[_iP]; }
+    var _nfP=AE.freqs.length; wP=new Array(_nfP);
+    for (var _iP2=0;_iP2<_nfP;_iP2++){ var _fP=AE.freqs[_iP2]; if (_fP===undefined && !(_iP2 in AE.freqs)) continue; wP[_iP2]=aeWeight(_fP); }
+    if (Array.isArray(prepP.nulls)){
+      for (var _niP=0;_niP<prepP.nulls.length;_niP++){ var _nlP=prepP.nulls[_niP]; if (_nlP===undefined && !(_niP in prepP.nulls)) continue;
+        for (var i2=0;i2<_nfP;i2++) if (AE.freqs[i2]>=_nlP.fLo && AE.freqs[i2]<=_nlP.fHi) wP[i2]=0; }
+    } else prepP.nulls.forEach(function(nl){ for (var i2=0;i2<AE.freqs.length;i2++) if (AE.freqs[i2]>=nl.fLo && AE.freqs[i2]<=nl.fHi) wP[i2]=0; });
+  } else {
+    finP = prepP.sm.map(function(v,i){ return v + outP.res.total[i]; });
+    wP = AE.freqs.map(function(f){ return aeWeight(f); });
+    prepP.nulls.forEach(function(nl){ for (var i2=0;i2<AE.freqs.length;i2++) if (AE.freqs[i2]>=nl.fLo && AE.freqs[i2]<=nl.fHi) wP[i2]=0; });
+  }
   var tbSmP = aePreserveMeasure(AE.freqs, prepP.sm, wP);
   var tbFinP = aePreserveMeasure(AE.freqs, finP, wP);
   var dTP = tbFinP.tilt - tbSmP.tilt, dBP = tbFinP.bass - tbSmP.bass;
@@ -7130,9 +7154,20 @@ $("btnAeVerify").addEventListener("click", function(){
   try {
     var prep7 = aePrepare(aeSamplePoints(AE_SAMPLES[0]));
     var tf7 = aeTargetCurve("harmanOE", 0, 0, 0);
-    var err7 = AE.freqs.map(function(f, i){ return tf7(f) - prep7.sm[i]; });
-    var w7 = AE.freqs.map(function(f){ return aeWeight(f); });
-    prep7.nulls.forEach(function(nl){ for (var i7=0;i7<AE.freqs.length;i7++) if (AE.freqs[i7]>=nl.fLo && AE.freqs[i7]<=nl.fHi) w7[i7]=0; });
+    var err7, w7; /* vong tu dong 11:32 nhom A: nhu tren */
+    if (Array.isArray(AE.freqs)){
+      var _nf7 = AE.freqs.length; err7 = new Array(_nf7); w7 = new Array(_nf7);
+      for (var _i7=0;_i7<_nf7;_i7++){ var _f7=AE.freqs[_i7]; if (_f7===undefined && !(_i7 in AE.freqs)) continue; err7[_i7]=tf7(_f7)-prep7.sm[_i7]; }
+      for (var _i72=0;_i72<_nf7;_i72++){ var _f72=AE.freqs[_i72]; if (_f72===undefined && !(_i72 in AE.freqs)) continue; w7[_i72]=aeWeight(_f72); }
+      if (Array.isArray(prep7.nulls)){
+        for (var _ni7=0;_ni7<prep7.nulls.length;_ni7++){ var _nl7=prep7.nulls[_ni7]; if (_nl7===undefined && !(_ni7 in prep7.nulls)) continue;
+          for (var i7=0;i7<_nf7;i7++) if (AE.freqs[i7]>=_nl7.fLo && AE.freqs[i7]<=_nl7.fHi) w7[i7]=0; }
+      } else prep7.nulls.forEach(function(nl){ for (var i7=0;i7<AE.freqs.length;i7++) if (AE.freqs[i7]>=nl.fLo && AE.freqs[i7]<=nl.fHi) w7[i7]=0; });
+    } else {
+      err7 = AE.freqs.map(function(f, i){ return tf7(f) - prep7.sm[i]; });
+      w7 = AE.freqs.map(function(f){ return aeWeight(f); });
+      prep7.nulls.forEach(function(nl){ for (var i7=0;i7<AE.freqs.length;i7++) if (AE.freqs[i7]>=nl.fLo && AE.freqs[i7]<=nl.fHi) w7[i7]=0; });
+    }
     var leg7 = aeSolveSingle(AE.freqs, err7, w7, 10, null, 2, 0.02);
     var objLeg7 = aeSolveObjective(leg7.bands, leg7.total, err7, w7);
     var objPick7 = aeSolveObjective(outA.res.bands, outA.res.total, err7, w7);
