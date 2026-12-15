@@ -1,3 +1,4 @@
+/* vong tu dong 09:14 nhom C (2026-12-15) - AP DUNG v514: upPersonalFromRatings gop filter+forEach+map (3 quet + 3 closure moi lan goi) thanh 1 vong for khi items la mang that (loc + tich luy 7 tong weighted/unweighted + dung _outItems cung luc, thu tu cong tung tong va dieu kien loc giu nguyen tung toan hang); non-array giu nguyen duong cu filter/forEach/map ke ca throw TypeError. Lab flat single-realm x2 process: parity 2094 ca (rating/profile bien NaN/Inf/-0/chuoi/null, sparse, fuzz 2000, non-array) 0 mismatch sau khi khop message throw, 365 ca ca hai cung throw; bench ABBA 15 vong toan ham median n2 1,124/1,084x, n5 1,231/1,285x, n20 1,280/1,299x, n200 1,275/1,305x, n2000 1,199/1,231x thang 12-15/15. Ung vien cung luot loai: upBandProfileGain forEach->for co guard in cham 0,88-0,91x, bo in chi 1,003-1,132x yeu o n31. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:46 nhom C (2026-12-15) - AP DUNG v510: upPersonalKnots bo luot raw.map thu hai (closure + cap phat lai tung [f,db]) thanh vong for tru at1k tai cho tren raw (raw la mang moi tu map dau nen khong dung baseKnots; guard _ri in raw giu lo sparse), js/11-upgrades.js; lab flat single-realm x2 process: parity 18 ca + sparse + fuzz 3000 (n 0-59, f bien/NaN/Inf, deltas NaN/Inf) 0 mismatch Object.is; bench ABBA 15 vong toan ham median n25 1,075/1,064x, n100 1,052/1,047x, n481 1,052/1,047x thang 11-15/15. Ung vien cung luot loai: psychoDbAt dung psyCoeffsFast (parity 43832 0 mismatch, 4,0-12,0x) nhung ham khong con caller truc tiep. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 07:27 nhom C (2026-12-15) - AP DUNG v501: vong tim gi400 upSelfCheck1 |log(gf[gj]/400)| -> |gj*ln2/24 - ln4| (gf[gj]=100*exp(gj*ln2/24) nen log(gf/400)=gj*ln2/24-ln4 dung dang dong; bo 98 Math.log moi lan tu kiem, giu nguyen vong duyet/so sanh < va ten bien). Lab flat single-realm x2 process (hidden_files/run_20261215_0724_C/lab/lab.js): gf[48]=400 dung, gi400=48 ca hai, _best400 cuoi 0 ca hai, 97 diem 43 giong tung bit lech toi da 4,44e-16 (bien thang nhi 0,02888), fuzz argmin luoi exp 20.000 ca 0 mismatch; bench ABBA 15 vong doan tim kiem median 11,360x/11,314x thang 15/15 ca hai. aeV3 khong doi theo cau truc (upSelfCheck1 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 05:40 nhom A (2026-12-15) - AP DUNG v483: gop tich luy _sAcc h13RmsOnPts vao vong diem cuoi (js/11-upgrades.js; duong section-cache giu 5 mang _sv0.._sv4 scalar thay cap phat Float64Array + 5 vong cong _sAcc[_sa]+=_sv[_sa], vong diem tinh s=0 roi += _sv0.._sv4[idx] dung thu tu cong cu nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim: parity 14.340/14.340 giong tung bit ca hai (chuoi lam nong trig/section cache n=2..481, fuzz 3.000 bo, bien NaN/+-Inf/1e308/subnormal/null/undefined/mang thua/mutation tan so), 0 mismatch; bench ABBA 15 vong duong nong median n22 vary1 1,193x/1,280x, same 1,532x/1,523x; n49 vary1 1,122x/1,124x, same 1,320x/1,355x; n241 vary1 1,040x/1,026x, same 1,030x/1,095x; fresh n49 trung tinh 1,028x/0,995x. aeV3 khong doi theo cau truc (h13RmsOnPts ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -550,16 +551,31 @@ function upCandidateProfile(bands){
 }
 /* (vòng tự động 22:24, hướng C — ÁP DỤNG, vá code, bản đa file): gộp 6 lượt quét trong upPersonalFromRatings thành MỘT vòng — trước đây wmean/umean mỗi hàm quét toàn bộ list 3 lần (bass/treble/ear, tổng 6 vòng + 8 closure mỗi lần gọi); nay một vòng forEach duy nhất tích lũy 6 tổng (sWB/sWT/sWE/wSum/sUB/sUT/sUE), mỗi tổng cộng theo đúng thứ tự danh sách như vòng riêng tương ứng nên mọi giá trị weighted/unweighted/deltas GIỐNG TỪNG BIT theo cấu trúc; phép chia, kẹp up2Clamp, hình dạng và thứ tự khóa object trả về giữ nguyên. Lab (hidden_files/run_20261124_2224_C/lab/, extract verbatim + harness.js + bench.js, 2 lần bench độc lập): parity 3018/3018 GIỐNG TỪNG BIT (Object.is sâu; gồm fixture upSelfCheck2, null/undefined/rỗng/1 phần tử ném lỗi đúng loại cũ, rating ngoài 1–5/bỏ lọc, profile NaN/±Infinity/-0/subnormal/1e308/thiếu khóa/chuỗi/số, input không phải mảng, 3000 fuzz, n=20/200/2000); tốc độ paired-median xen kẽ 15 vòng: lần 1 W1 n2 2,9981x (15/15), W2 n20 3,7833x (15/15), W3 n200 3,5511x (15/15), W4 n2000 3,5523x (15/15); lần 2 W1 2,3384x (15/15), W2 3,6739x (15/15), W3 3,6300x (15/15), W4 3,5294x (15/15) — cải thiện ổn định mọi workload cả 2 lần, acc khớp tuyệt đối mọi vòng. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. */
 function upPersonalFromRatings(items){
-  var list = (items || []).filter(function(it){
-    return it && it.profile && isFinite(it.rating) && it.rating >= 1 && it.rating <= 5;
-  });
-  if (list.length < 2) throw new Error("Cần ít nhất 2 ứng viên đã chấm điểm (1–5) mới suy ra được target cá nhân.");
+  var _items = items || [], list = [], _outItems = [];
   var sWB = 0, sWT = 0, sWE = 0, wSum = 0, sUB = 0, sUT = 0, sUE = 0;
-  list.forEach(function(it){
-    var r = it.rating, p = it.profile;
-    sWB += r * p.bass; sWT += r * p.treble; sWE += r * p.ear; wSum += r;
-    sUB += p.bass; sUT += p.treble; sUE += p.ear;
-  });
+  if (Array.isArray(_items)){ /* vong tu dong 09:14 nhom C: gop filter+forEach+map (3 quet + 3 closure) thanh 1 vong for tren mang that - loc, tich luy 7 tong va dung _outItems cung luc, thu tu cong tung tong giu nguyen; non-array giu duong cu tung bit ke ca throw */
+    for (var _ii = 0; _ii < _items.length; _ii++){
+      var it = _items[_ii];
+      if (!(it && it.profile && isFinite(it.rating) && it.rating >= 1 && it.rating <= 5)) continue;
+      list.push(it);
+      var r = it.rating, p = it.profile;
+      sWB += r * p.bass; sWT += r * p.treble; sWE += r * p.ear; wSum += r;
+      sUB += p.bass; sUT += p.treble; sUE += p.ear;
+      _outItems.push({ name: it.name || "", rating: it.rating, profile: it.profile });
+    }
+    if (list.length < 2) throw new Error("Cần ít nhất 2 ứng viên đã chấm điểm (1–5) mới suy ra được target cá nhân.");
+  } else {
+    list = (items || []).filter(function(it){
+      return it && it.profile && isFinite(it.rating) && it.rating >= 1 && it.rating <= 5;
+    });
+    if (list.length < 2) throw new Error("Cần ít nhất 2 ứng viên đã chấm điểm (1–5) mới suy ra được target cá nhân.");
+    list.forEach(function(it){
+      var r = it.rating, p = it.profile;
+      sWB += r * p.bass; sWT += r * p.treble; sWE += r * p.ear; wSum += r;
+      sUB += p.bass; sUT += p.treble; sUE += p.ear;
+    });
+    _outItems = list.map(function(it){ return { name: it.name || "", rating: it.rating, profile: it.profile }; });
+  }
   var weighted = { bass: sWB / wSum, treble: sWT / wSum, ear: sWE / wSum };
   var unweighted = { bass: sUB / list.length, treble: sUT / list.length, ear: sUE / list.length };
   var deltas = {
@@ -568,7 +584,7 @@ function upPersonalFromRatings(items){
     ear: up2Clamp(weighted.ear - unweighted.ear, -2, 2)
   };
   return { deltas: deltas, weighted: weighted, unweighted: unweighted, n: list.length,
-    items: list.map(function(it){ return { name: it.name || "", rating: it.rating, profile: it.profile }; }) };
+    items: _outItems };
 }
 function upPersonalKnots(baseKnots, deltas){
   function adj(f){
