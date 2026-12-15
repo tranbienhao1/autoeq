@@ -1,3 +1,4 @@
+/* (vong tu dong 15:54 2026-12-15, nhom B - AP DUNG v584): qaGdMaxLowOnly nhanh full bo dFull.freqs.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, non-array giu duong forEach cu ke ca throw, doc dFull.gdMs[i] hai lan nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261215_1554_B/lab/lab.js): parity 3.006/3.006 0 bad ca hai (fuzz 3.000 n0/1/2/5/57/241/1000 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, non-array/custom forEach/throw, getter gdMs), bench ABBA 15 vong segment median n241 1,501/1,537x, n1000 1,563/1,546x, n57 1,428/1,453x thang 13-15/15. aeV3 khong doi theo cau truc (qaGdMaxLowOnly guard ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* Web AutoEQ split module: 10-autopilot.js (nguon: khoi script L22624 cua ban 1 file) */
 /* (vòng tự động 09:34 2026-12-15, nhóm B — ÁP DỤNG v517): qaGdMaxLowOnly 2 vòng pha miss (1-band + multi-band, 57 điểm) atan2(ni,nr)-atan2(di,dr) -> 1 atan2(ni*dr-di*nr, nr*dr+ni*di) + unwrap liên tục theo từng band (pha cache QA_PHASE_LOW liên tục, lệch hằng số bội 2pi so bản cũ; downstream unwrap/gd không đổi), guard biên độ tổng |b| trong [1e-140,1e140] và 1+|a1|+|a2|<=1e140 để tích chéo/dot không tràn/underflow, ngoài guard vòng gốc nguyên vẹn. Lab flat single-realm (hidden_files/run_20261215_0934_B/lab/lab2.js + verify.js hàm thật trích verbatim): segment parity 3000 bộ hệ số RBJ gd lệch tối đa 7,1e-15 rad/bước, bench segment 20 band 1,331/1,302x; toàn hàm 436 ca (0/1/2/10/20/31 band, fs 8k-192k, drag 30 bước, FIR, NaN/1e200/1e-200/b0=0) bad 0, gdMaxLow lệch tối đa 1,93e-12 ms; bench ABBA 15 vòng x2 process multi-miss 20 band 1,056/1,076x, single-miss 1,172/1,176x. Ứng viên loại cùng lượt: qaCascade mảng hệ số Float64Array (0,77x), qaNoise chia->nhân (1,011x). aeV3 không đổi theo cấu trúc (qaGdMaxLowOnly ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 22:41 2026-12-14, nhóm B — ÁP DỤNG v396): qaGdMaxLowOnly nhánh fallback dựng QA_GD_FREQS (khi QA_GD_FREQS còn null) []+push+20*Math.pow(1000,k0/N) -> new Array(N+1)+ghi chỉ số+20*Math.exp(k0*ln1000/N), hệ số _gc tính một lần — cùng biểu thức dựng lưới của qaPhaseGdData v392 nên hai đường dựng cho lưới giống từng bit. Lab flat single-realm x2 process (hidden_files/run_20261214_2241_B/lab/lab.js): parity 1.879 điểm (N=240/1/2/7/60/120/480/960/0) 644 giống từng bit so với pow, lệch tương đối tối đa 8,73e-14 (gồm dw hạ nguồn fs 8k-192k), 0 mismatch phi hữu hạn; bench ABBA 15 vòng dựng lưới lạnh N=240 median 1,765/1,730x thắng 15/15 cả hai. Đường cache-hit không đổi; aeV3 không đổi theo cấu trúc (qaGdMaxLowOnly ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -61,7 +62,14 @@ function qaGdMaxLowOnly(){
     if (kMax + 1 > 56){
       var dFull = qaPhaseGdData(fs);
       QA6.gdMaxLow = null;
-      dFull.freqs.forEach(function(f, i){
+      if (Array.isArray(dFull.freqs)){
+        var _df = dFull.freqs, _dn = _df.length;
+        for (var _di = 0; _di < _dn; _di++){
+          var _f = _df[_di];
+          if (_f === undefined && !(_di in _df)) continue;
+          if (_f <= 100 && (QA6.gdMaxLow === null || dFull.gdMs[_di] > QA6.gdMaxLow)) QA6.gdMaxLow = dFull.gdMs[_di];
+        }
+      } else dFull.freqs.forEach(function(f, i){
         if (f <= 100 && (QA6.gdMaxLow === null || dFull.gdMs[i] > QA6.gdMaxLow)) QA6.gdMaxLow = dFull.gdMs[i];
       });
       return;
