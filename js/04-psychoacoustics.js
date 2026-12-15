@@ -1,3 +1,4 @@
+/* vong tu dong 16:47 2026-12-15 nhom C (v593): importPresetBundle bo 2 forEach(closure) (vaultListPresets + (items||[])) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), return trong closure -> continue, thu tu migratePreset/vaultSavePreset/seen/dup/dropped/msg giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_1644_C/lab/lab.js): parity 3013/3013 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/60, dup/drop/nosave/throwSave/bad, thua lo, existing vault, non-array/custom forEach); bench ABBA 15 vong toan ham (stub migrate/save re) median n20 1.065/1.055x thang 15/15 va 14/15, n200 1.056/1.048x thang 14/15 va 13/15. aeV3 khong doi theo cau truc (import bundle ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:20 2026-12-15 nhom C (v589): applyPresetV2 p.eq.bands.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, hoist bands[i]/pb.type doc 1 lan, thu tu parseFloat/clamp/gan freq/gain/q/type/on giu nguyen, non-array giu duong forEach cu ke ca throw/custom forEach). Lab flat single-realm x2 process (hidden_files/run_20261215_1620_C/lab/lab.js): parity 3013/3013 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thưa lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, bands global lo/null, non-array/custom forEach/throw); bench ABBA 15 vong segment median n10 1.262/1.225x, n20 1.275/1.261x, n31 1.303/1.340x, n60 1.321/1.314x thang 14-15/15. aeV3 khong doi theo cau truc (apply preset ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:00 2026-12-15 nhom C (v585): migratePreset FREQS.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, doc p.name truoc bands va p.gains/p.qs/TYPES/DEFQ tung phan tu giu nguyen thu tu, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1600_C/lab/lab3.js): parity 3005/3005 0 bad ca hai (fuzz 3000 gains/qs bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool, FREQS thua lo/undefined, non-array/custom map); bench ABBA 15 vong segment median full 1.410/1.408x, strings 1.477/1.498x thang 15/15, empty 1.131/1.111x. Ung vien bac cung luot: Object.keys(PSY.dyn).forEach->for (parity 3006/3006 nhung n60 0.996/0.995x, n6-10 chi 1.01-1.04x); blindLoad map+filter+slice->for (parity 3000/3000 nhung n4-8 chi ~1.00-1.05x). aeV3 khong doi theo cau truc (migrate preset v1 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:39 2026-12-15 nhom C (v581): capturePresetV2 bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc created/mode/preMode/manualPreDb/extraHeadDb/freq/type/gain/q/on va cac doc $/PSY sau giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1536_C/lab/lab.js): parity 6015/6015 0 bad ca hai (fuzz 3000 clone + 3000 blindComputeLufs doi chung, n0/1/2/4/8/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, non-array/custom map/throw); bench ABBA 15 vong segment clone median n10 1.584/2.317x, n20 1.293/1.424x, n31 1.418/1.256x. Ung vien blindComputeLufs 2 map cung luot khong chon (n8 1.105/1.106x, yeu hon clone). aeV3 khong doi theo cau truc (capture preset ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -6353,8 +6354,28 @@ $("psDl").addEventListener("click", function(){
 function importPresetBundle(items, store){
   var ok = 0, saved = 0, first = null, dup = 0, dupNames = [], dropped = [];
   var seen = {};
-  vaultListPresets(store).forEach(function(it){ if (it && it.name) seen[String(it.name).trim()] = true; });
-  (items || []).forEach(function(it){
+  var _vl = vaultListPresets(store);
+  if (Array.isArray(_vl)){ var _vn = _vl.length; for (var _vi = 0; _vi < _vn; _vi++){ var _vit = _vl[_vi]; if (_vit === undefined && !(_vi in _vl)) continue; if (_vit && _vit.name) seen[String(_vit.name).trim()] = true; } }
+  else _vl.forEach(function(it){ if (it && it.name) seen[String(it.name).trim()] = true; });
+  if (Array.isArray(items)){ /* vong tu dong 16:47 nhom C: (items||[]).forEach(closure) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), return trong closure -> continue, non-array giu duong forEach cu ke ca throw/custom */
+    var _in = items.length;
+    for (var _ii = 0; _ii < _in; _ii++){
+      var it = items[_ii];
+      if (it === undefined && !(_ii in items)) continue;
+      var raw = (it && it.preset) || it;
+      try {
+        var mig = migratePreset(raw);
+        if (!first) first = mig.p;
+        ok++;
+        var nm = String((mig.p && mig.p.name) || "Preset v2").trim();
+        if (seen[nm]) { dup++; if (dupNames.indexOf(nm) < 0) dupNames.push(nm); continue; }
+        try {
+          var r = vaultSavePreset(mig.p, store);
+          if (r.saved){ saved++; seen[nm] = true; if (r.dropped) dropped = dropped.concat(r.dropped); }
+        } catch (e){}
+      } catch (e){}
+    }
+  } else (items || []).forEach(function(it){
     var raw = (it && it.preset) || it;
     try {
       var mig = migratePreset(raw);
