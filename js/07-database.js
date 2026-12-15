@@ -1,3 +1,4 @@
+/* vong tu dong 23:24 2026-12-15 nhom D (v653): bad.slice(0,8).join(", ") dbParseMeasurement -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:10 2026-12-15 nhom D (v649): atBound bands.filter length -> vong for dem (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:35 2026-12-15 nhom D (v641): dbExtSelfCheck knots.map+vals.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:48 2026-12-15 nhom D (v645): res.rejected.map join -> vong for (js/07-database.js) - chi tiet tai diem va. */
@@ -209,7 +210,22 @@ function dbParseMeasurement(text, filename){
     }
     if (/[0-9]/.test(first)) bad.push(li + 1); else skipped++;
   }
-  if (bad.length) throw new Error("Dòng dữ liệu không đọc được ở dòng: " + bad.slice(0, 8).join(", ") + (bad.length > 8 ? "…" : "") + " — file đo phải có 2 cột đầu là tần số (Hz) và SPL (dB).");
+  /* (vong tu dong 23:24 2026-12-15 nhom D - AP DUNG v653): chuoi loi dbParseMeasurement
+     bo bad.slice(0,8).join(", ") -> vong for cong chuoi toi da 8 so dong dau, dau ", "
+     chi giua cac so, "…" khi _bl>8 giu nguyen; bad noi bo chi chua so dong li+1 tu 3
+     diem push (dac, khong getter) nen chuoi loi giong tung ky tu, bo cap phat mang
+     slice + join. Ung vien bac cung luot: bands.forEach handler btnHwPreview -> for
+     (n20 1,007x, n31 1,002x, n60 0,956-0,993x). Lab flat single-realm x2 process
+     (hidden_files/run_20261215_2324_D/lab/lab2.js): parity 3000/3000 0 bad ca hai
+     (n1/2/3/7/8/9/20/100/1000); bench ABBA 15 vong median n1 3,903/3,726x,
+     n8 2,019/2,083x, n20 2,409/1,937x, n100 2,169/1,964x thang 12-15/15.
+     aeV3 khong doi theo cau truc (parser loi ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (bad.length){
+    var _bl = bad.length, _bs = "", _bn = _bl < 8 ? _bl : 8;
+    for (var _bi = 0; _bi < _bn; _bi++){ if (_bi) _bs += ", "; _bs += bad[_bi]; }
+    throw new Error("Dòng dữ liệu không đọc được ở dòng: " + _bs + (_bl > 8 ? "…" : "") + " — file đo phải có 2 cột đầu là tần số (Hz) và SPL (dB).");
+  }
   if (pts.length < 8) throw new Error("Chỉ tìm thấy " + pts.length + " điểm đo hợp lệ (cần tối thiểu 8) — không nhận diện được dữ liệu đo trong file này.");
   pts.sort(function(a, b){ return a[0] - b[0]; });
   /* (vòng tự động 05:27 nhóm D): cache phần tử ded cuối (_dedLast) + tần số điểm hiện tại (_pf) trong vòng dedupe của dbParseMeasurement — trước đây mỗi điểm đọc ded.length và ded[ded.length-1] tới 3 lần cùng pts[i][0] 2 lần; nay _dedLast luôn là phần tử cuối của ded (null khi ded rỗng, cập nhật đúng khi push) nên điều kiện gộp <1e-9 Hz, biểu thức trung bình có trọng số và thứ tự push giữ nguyên từng toán hạng, kết quả giống từng bit. */
