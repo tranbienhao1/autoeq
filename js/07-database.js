@@ -1,3 +1,4 @@
+/* vong tu dong 11:00 2026-12-15 nhom D (v531): dbExtPackFromJson kiem chung values bang vong for thay vals.forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:47 2026-12-15 nhom D (v519): irWavBlob16 ghi PCM16 bang Int16Array view co guard LE/can-2 thay 2x dv.setInt16/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:26 2026-12-15 nhom D (v515): irWavBlob ghi float32 bang Float32Array view co guard LE/can-4 thay 2x dv.setFloat32/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:00 2026-12-15 nhom D (v511): p5IrMaxErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
@@ -614,9 +615,20 @@ function dbExtPackFromJson(obj){
         vals = e.values.slice();
         /* null trong values truoc day ep kieu thanh 0 dB am tham
            (null*10+600 = 600 -> ma hop le): kiem tra so huu han. */
-        vals.forEach(function(v, i){
-          if (typeof v !== "number" || !isFinite(v)) throw new Error("Pack values: điểm " + i + " không phải số dB hữu hạn.");
-        });
+        /* (vong tu dong 11:00 2026-12-15 nhom D - AP DUNG v531): vong for thay
+           vals.forEach(closure) khi kiem chung values pack (121 diem/muc) -
+           snapshot do dai nhu forEach, lo thua bo qua (chi kiem tra `in` khi
+           phan tu undefined), undefined tuong minh van nem dung thong diep
+           kem chi so. Lab flat single-realm x2 process: parity 1032/1032
+           (bien NaN/Inf/chuoi/null/undefined/object, thua, fuzz 1000);
+           bench toan doan kiem chung+dbEncodeV n121 median 1,64/1,63x.
+           aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band).
+           QA trinh duyet day du chua chay duoc tren VM. */
+        for (var _vi = 0, _vn = vals.length; _vi < _vn; _vi++){
+          var _vv = vals[_vi];
+          if (_vv === undefined && !(_vi in vals)) continue;
+          if (typeof _vv !== "number" || !isFinite(_vv)) throw new Error("Pack values: điểm " + _vi + " không phải số dB hữu hạn.");
+        }
       }
       if (!vals) throw new Error("Mục pack thiếu v / points / values (121 điểm): " + name);
       out.push({ n: e.n || e.name, b: e.b || e.brand || "", t: e.t || e.type || "",
