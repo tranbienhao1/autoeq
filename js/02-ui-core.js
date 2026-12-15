@@ -1,3 +1,4 @@
+/* vong tu dong 06:59 2026-12-16 nhom D (v718): meterLoop vong pho hoist W/bars + specData.length-1 (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 19:28 2026-12-15 nhom D (v617): CV_RO callback vong for thay entries.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:16 2026-12-15 nhom D (v610): syncBandUI vong for thay bandEls.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:39 2026-12-15 nhom D (v606): btnVerify handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1103,14 +1104,29 @@ function meterLoop(){
       meterLoop._specBins={fs:displayFs,n:analyser.fftSize,bins:_sb};
     }
     var _sbins=meterLoop._specBins.bins;
+    /* (vong tu dong 06:59 2026-12-16 nhom D - AP DUNG v718): vong pho meterLoop
+       hoist _sbw=W/bars (truoc tinh 2 lan/bar) + _sl1=specData.length-1 (truoc
+       doc moi bar) ra ngoai vong 56 bar/khung; _sbw la cung double W/bars nen
+       i*_sbw+1 va _sbw-2 giong tung bit, specData la Uint8Array that da khoi tao
+       ngay tren nen _sl1 khong doi trong vong, thu tu fillStyle/fillRect giu
+       nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_0655_D/lab/lab3.js):
+       parity 3000/3000 0 bad ca hai (fuzz specData 0/1/16/128/1024/2048, bin am/vuot,
+       W 0/100/333/560/1024/NaN/Inf/am, so Object.is tung toa do fillRect);
+       bench ABBA 15 vong segment median W560 1,046/1,134x, W1024 1,071/1,156x,
+       W333 1,049/1,089x thang 10-15/15. Ung vien bac cung luot: syncBandUI
+       gain.toFixed(1) cache gvs (parity 6008/6008, toan ham 1,002-1,020x nhieu),
+       dbNormStr _str[_i] thay fromCharCode (0,77-0,99x cham hon). aeV3 khong doi
+       theo cau truc (meterLoop ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+       2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    var _sbw=W/bars, _sl1=specData.length-1;
     var _lastFill=null;
     for (var i=0;i<bars;i++){
       var bin=_sbins[i];
-      var v=(specData[Math.min(bin,specData.length-1)]||0)/255;
+      var v=(specData[Math.min(bin,_sl1)]||0)/255;
       var bh=Math.max(2, v*(H-8));
       var _fc = v>0.85 ? "#ff5d5d" : (v>0.6 ? "#ffb224" : "#2f7f86");
       if (_fc!==_lastFill){ sx.fillStyle=_fc; _lastFill=_fc; }
-      sx.fillRect(i*(W/bars)+1, H-bh, W/bars-2, bh);
+      sx.fillRect(i*_sbw+1, H-bh, _sbw-2, bh);
     }
   } else {
     sx.fillStyle="#3a4350"; sx.font="11px 'IBM Plex Mono',monospace";
