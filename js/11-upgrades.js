@@ -1,3 +1,4 @@
+/* vong tu dong 11:59 2026-12-15 nhom C (v542): upApplyMicCal tien cap phat _out ghi chi so thay push (duong nhanh) + fallback measPts.map(closure) -> vong for tien cap phat khi mang that, lo thua bo qua nhu map (chi kiem in khi undefined), lazy ref1000 va thu tu doc/toan hang giu nguyen, non-array giu duong map cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1159_C/lab/lab.js): parity 2087/2087 0 bad ca hai (fuzz 2000 n0-500 sap/chua sap, bien NaN/Inf/-0/1e308/subnormal/null/chuoi, sparse, non-array map); bench ABBA 15 vong toan ham median process1 fallback n100 1,137/n200 chua sap 1,095/n10 1,166, nhanh n500 1,107/n2000 1,149x; process2 1,152/1,065/1,187 va 1,109/1,157x thang 11-15/15. aeV3 khong doi theo cau truc (upApplyMicCal ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:41 2026-12-15 nhom C (v538): upAverageRuns spreads.forEach(closure) -> vong for chi so (spreads noi bo dac do push, thu tu cong sumSp/maxSpread/maxFreq giu nguyen tung toan hang nen giong tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_1141_C/lab/lab2.js+verify.js): segment parity 2000 ca 0 bad + toan ham that 508/508 x2 (fuzz runs 1-4 lan do, luoi 2-150 diem ca duong nhanh >=64, NaN/Inf/cuc doan 4000/-3200, null/rong throw giong nhau); bench ABBA 15 vong segment median process1 n121 4,068/n481 4,731/n2000 5,032x, process2 4,034/5,026/4,986x thang 15/15 moi o ca hai. Ung vien loai cung luot: upBandProfileGain forEach->for cham hon 0,71-0,77x; out.res.total.forEach->for khong on dinh 0,94-1,04x. aeV3 khong doi theo cau truc (upAverageRuns ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:18 2026-12-15 nhom C (v534): upPersonalKnots inline adj + baseKnots.map(closure) -> vong for tien cap phat khi baseKnots la mang that, hoist _db=deltas.bass*0.5/_de=deltas.ear/_dt=deltas.treble*0.5 lazy o phan tu dau tien (mang rong/toan lo thua + deltas null khong throw nhu cu), lo thua bo qua nhu map, non-array giu nguyen duong map+adj cu ke ca throw; moi toan hang bass/ear/treble giu nguyen thu tu nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1118_C/lab/lab.js): parity 2062 ca 0 bad (fuzz 2000 n=0/1/2/5/22/49/100, bien f 0/-0/1e-9/1e-6/NaN/Inf/chuoi/null, sparse, deltas NaN/Inf/chuoi/null, 6 ca ca hai cung throw cung loai); bench ABBA 15 vong toan ham median process1 n5 1,052/n22 1,026/n49 1,022/n200 1,029x, process2 1,113/1,093/1,090/1,082x, thang >=11/15 moi workload ca hai. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:54 2026-12-15 nhom C (v530): upParseMicCal count dedupe chuyen tu phan tu thu 3 cua ded[i] sang bien _dedCnt, ded chua thang [f,v] nen return points: ded thay ded.map sao chep toan bo diem; bieu thuc trung binh co trong so giu nguyen tung toan hang nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1054_C/lab/lab.js, ham that trich verbatim): parity 407/407 giong tung bit (4 delimiter, cot thua, trung freq/gan trung <1e-9, unsorted, comment, loi/rong/null/42/undefined, fuzz 300); bench ABBA 21 vong segment dedupe median n121 1,534/1,581x, n500 1,542/1,527x, n2000 1,523/1,477x, n5000 1,469/1,476x, n2000-dup 1,444/1,484x; toan ham median n500 1,022/1,034x, n2000 1,021/1,024x. aeV3 khong doi theo cau truc (upParseMicCal ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -189,7 +190,7 @@ function upApplyMicCal(measPts, calPts){
         _logRatio[_li2] = (_cf0 > 0 && _cf1 > 0 && _cr1 > 0 && isFinite(_cr1)) ? Math.log(_cr1) : NaN;
       }
       ref1000 = upInterp(calPts, 1000); hasRef = true;
-      var _out = [], _p = 0, _mi;
+      var _out = new Array(measPts.length), _p = 0, _mi; /* vong tu dong 11:59 nhom C: tien cap phat _out, ghi chi so thay push */
       for (_mi = 0; _mi < measPts.length; _mi++){
         var _f = measPts[_mi][0], _v = measPts[_mi][1], _calAt;
         if (_f <= calPts[0][0]) _calAt = calPts[0][1];
@@ -201,10 +202,20 @@ function upApplyMicCal(measPts, calPts){
           else _t = (Math.log(_f) - _logCal[_p]) / (_logCal[_p+1] - _logCal[_p]);
           _calAt = calPts[_p][1] + _t * (calPts[_p+1][1] - calPts[_p][1]);
         }
-        _out.push([_f, _v - (_calAt - ref1000)]);
+        _out[_mi] = [_f, _v - (_calAt - ref1000)];
       }
       return _out;
     }
+  }
+  if (Array.isArray(measPts)){ /* vong tu dong 11:59 nhom C: fallback map(closure) -> vong for tien cap phat, lo thua bo qua nhu map, lazy ref1000 + thu tu doc p[0]/p[1]/upInterp giu nguyen, non-array giu duong map cu ke ca throw */
+    var _mn = measPts.length, _mout = new Array(_mn), _mpi;
+    for (_mpi = 0; _mpi < _mn; _mpi++){
+      var _mp = measPts[_mpi];
+      if (_mp === undefined && !(_mpi in measPts)) continue;
+      if (!hasRef){ ref1000 = upInterp(calPts, 1000); hasRef = true; }
+      _mout[_mpi] = [_mp[0], _mp[1] - (upInterp(calPts, _mp[0]) - ref1000)];
+    }
+    return _mout;
   }
   return measPts.map(function(p){ if (!hasRef){ ref1000 = upInterp(calPts, 1000); hasRef = true; } return [p[0], p[1] - (upInterp(calPts, p[0]) - ref1000)]; });
 }
