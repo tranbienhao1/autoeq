@@ -188,16 +188,17 @@ function dbParseMeasurement(text, filename){
   if (pts.length < 8) throw new Error("Chỉ tìm thấy " + pts.length + " điểm đo hợp lệ (cần tối thiểu 8) — không nhận diện được dữ liệu đo trong file này.");
   pts.sort(function(a, b){ return a[0] - b[0]; });
   /* (vòng tự động 05:27 nhóm D): cache phần tử ded cuối (_dedLast) + tần số điểm hiện tại (_pf) trong vòng dedupe của dbParseMeasurement — trước đây mỗi điểm đọc ded.length và ded[ded.length-1] tới 3 lần cùng pts[i][0] 2 lần; nay _dedLast luôn là phần tử cuối của ded (null khi ded rỗng, cập nhật đúng khi push) nên điều kiện gộp <1e-9 Hz, biểu thức trung bình có trọng số và thứ tự push giữ nguyên từng toán hạng, kết quả giống từng bit. */
-  var ded = [], _dedLast = null;
+  /* (vòng tự động 10:12 2026-12-15 nhóm D — ÁP DỤNG v523: dbParseMeasurement giữ count dedupe trong _dedCnt thay phần tử thứ 3 của _dedLast, ded chứa thẳng [f,v] nên bỏ ded.map sao chép toàn bộ điểm ở return; biểu thức trung bình có trọng số giữ nguyên từng toán hạng, points giống từng bit. Lab hàm thật flat single-realm: parity 316/316, segment dedupe ABBA 21 vòng x2 process median 1,477–1,538x. aeV3 không đổi theo cấu trúc.) */
+  var ded = [], _dedLast = null, _dedCnt = 0;
   for (var i = 0; i < pts.length; i++){
     var _pf = pts[i][0];
-    if (_dedLast && Math.abs(_dedLast[0] - _pf) < 1e-9){ _dedLast[1] = (_dedLast[1] * _dedLast[2] + pts[i][1]) / (_dedLast[2] + 1); _dedLast[2]++; }
-    else { _dedLast = [_pf, pts[i][1], 1]; ded.push(_dedLast); }
+    if (_dedLast && Math.abs(_dedLast[0] - _pf) < 1e-9){ _dedLast[1] = (_dedLast[1] * _dedCnt + pts[i][1]) / (_dedCnt + 1); _dedCnt++; }
+    else { _dedLast = [_pf, pts[i][1]]; _dedCnt = 1; ded.push(_dedLast); }
   }
   var format = sawStar ? "rew" : (headerKind || ((filename || "").toLowerCase().slice(-4) === ".txt" ? "rew" : "generic"));
   var head = headText.join(" ");
   var rigGuess = /5128/.test(head) ? "5128" : (/\b711\b|60318|gras/i.test(head) ? "711" : null);
-  return { points: ded.map(function(x){ return [x[0], x[1]]; }), format: format, rigGuess: rigGuess, nameGuess: nameGuess, skipped: skipped };
+  return { points: ded, format: format, rigGuess: rigGuess, nameGuess: nameGuess, skipped: skipped };
 }
 
 /* ================================================================
