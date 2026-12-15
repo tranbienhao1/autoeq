@@ -1,3 +1,4 @@
+/* (vong tu dong 23:34 2026-12-15, nhom B - AP DUNG v655): vaultSelfCheck bo notes mang + 21 push + join(" \u00b7 ") -> cong chuoi truc tiep notes="", moi ghi chu loi (21 literal khong rong) tien to " \u00b7 " chi khi notes da co noi dung, thu tu kiem tra/danh gia giu nguyen, detail giong tung ky tu ke ca khi khong co ghi chu nao. Lab flat single-realm x2 process (hidden_files/run_20261215_2332_B/lab/lab.js): parity 3022/3022 0 bad ca hai (fuzz 3000 tap con k0/1/2/3/5/10/21 + tien to 0..21); bench ABBA 15 vong segment median k1 5,353/5,388x, k2 4,757/5,044x, k5 4,369/3,776x, k21 2,767/2,551x, ep flatten indexOf k2 3,659/1,370x, k5 1,248/1,261x, k21 0,959/1,074x. aeV3 khong doi theo cau truc (vaultSelfCheck QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:42 2026-12-15, nhom B - AP DUNG v643): chuoi bao cao Dynamic EQ bo [0,1,2,3].map(closure).join(", ") -> unroll cong chuoi 4 phan tu, thu tu doc pD.dynOff[i].toFixed(2) va dau phan cach giu nguyen, nem cung loai TypeError (chi khac chi so trong thong diep loi). Lab flat single-realm x2 process (hidden_files/run_20261215_2241_B/lab/lab3.js): parity 3006/3006 0 bad ca hai (fuzz 3000 dynOff bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object, do dai 0-10, non-array/getter nem); bench ABBA 15 vong segment median 1,316/1,355x thang 13/15,12/15. Ung vien bac cung luot: bands.forEach kiem chung 20 band (parity 3006/3006, bench 0,95-1,02x), d.freqs.forEach quet dau qaDrawPhaseGd (parity 3005/3005, bench 0,88-0,99x). aeV3 khong doi theo cau truc (chuoi bao cao QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:01 2026-12-15, nhom B - AP DUNG v635): qaWrapDeg them nhanh identity typeof number va d trong [-180,180) tra d+0, bo 2 phep % cho pha da wrap (vong 241 diem qaDrawPhaseGd + phase1k); ngoai khoang/NaN/Inf/non-number giu nguyen cong thuc cu tung bit, d+0 giu -0->+0 nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261215_2154_B/lab/lab_wrap.js parity + bench_wrap.js bench sach): parity 200032/200032 0 bad ca hai (fuzz 200000 trong/ngoai khoang + bien 0/-0/+-180/360/NaN/Inf/1e308/subnormal/chuoi/null/bool/object; 165731 giong tung bit, trong khoang lech toi da 7,11e-14 do identity chinh xac hon cong thuc %, 1 ca bien 180-ulp lech dung 360 do tuong duong goc); bench ABBA 15 vong luoi 241 median trong khoang 3,236/3,202x, hon hop 1,806/1,822x, ngoai khoang 1,179/1,185x thang 14-15/15. Ung vien bac cung luot: Object.keys(table).forEach uxAutoPilotSelfCheck (parity 3002/3002 nhung bench sat cau truc 1,010/1,036x), panels Array.prototype.forEach.call (n40 1,019/1,002x). aeV3 khong doi theo cau truc (qaWrapDeg QA/ve pha ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 20:46 2026-12-15, nhom B - AP DUNG v627): qaBuildReport stageLine bo Object.keys(byStage).sort().map(closure).join -> vong for cong chuoi tren khoa da sort (Object.keys/sort mot lan nhu cu, thu tu doc byStage[s].p/f/c va dau phan cach giu nguyen, byStage rong cho chuoi rong nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261215_2043_B/lab/lab2.js): parity 3005/3005 0 bad ca hai (fuzz 3000 byStage 0-8 khoa, p/f/c bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, khoa null/undefined nem cung loai, getter nem); bench ABBA 15 vong segment median 1,586/1,514x thang 15/15. Ung vien bac cung luot: qaHeads/advHeads.some uxInitCompact (parity 3047/3047, bench 0,992/0,979x). aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1019,33 +1020,33 @@ function vaultClearQa(store){
   return { cleared: true };
 }
 function vaultSelfCheck(){
-  var s = vaultMemStore(), ok = true, notes = [];
+  var s = vaultMemStore(), ok = true, notes = "";
   var r1 = vaultSavePreset({ name: "Kiểm tra A", eq: { bands: [1,2,3] } }, s);
   var r2 = vaultSaveQaReport({ passCount: 10, totalCount: 10, realFails: 0 }, s);
-  if (r1.saved || r2.saved) { ok = false; notes.push("opt-in tắt nhưng vẫn lưu được"); }
-  if (vaultListPresets(s).length !== 0 || vaultListQa(s).length !== 0) { ok = false; notes.push("opt-in tắt nhưng danh sách không rỗng"); }
+  if (r1.saved || r2.saved) { ok = false; notes += (notes ? " · " : "") + "opt-in tắt nhưng vẫn lưu được"; }
+  if (vaultListPresets(s).length !== 0 || vaultListQa(s).length !== 0) { ok = false; notes += (notes ? " · " : "") + "opt-in tắt nhưng danh sách không rỗng"; }
   vaultSetOptIn(true, s);
   vaultSavePreset({ name: "Kiểm tra A", eq: { bands: [1,2,3] } }, s);
   vaultSavePreset({ name: "Kiểm tra B", eq: { bands: [1,2] } }, s);
   vaultSaveQaReport({ passCount: 10, totalCount: 12, realFails: 2 }, s);
   vaultSaveQaReport({ passCount: 12, totalCount: 12, realFails: 0 }, s);
   var ps = vaultListPresets(s), qs = vaultListQa(s);
-  if (ps.length !== 2 || ps[0].name !== "Kiểm tra A" || ps[1].name !== "Kiểm tra B" || ps[0].bands !== 3) { ok = false; notes.push("preset đọc lại không khớp 100%"); }
-  if (qs.length !== 2 || qs[0].passCount !== 10 || qs[1].realFails !== 0) { ok = false; notes.push("báo cáo QA đọc lại không khớp 100%"); }
+  if (ps.length !== 2 || ps[0].name !== "Kiểm tra A" || ps[1].name !== "Kiểm tra B" || ps[0].bands !== 3) { ok = false; notes += (notes ? " · " : "") + "preset đọc lại không khớp 100%"; }
+  if (qs.length !== 2 || qs[0].passCount !== 10 || qs[1].realFails !== 0) { ok = false; notes += (notes ? " · " : "") + "báo cáo QA đọc lại không khớp 100%"; }
   /* Kich ban 4 — Pha B 2026-11-05: doi ten giu savedAt/thu tu/so band,
      dong bo ten trong preset goc; ten rong, chi muc ngoai khoang bi tu
      choi; ten dai 100 ky tu cat dung 80 ky tu. */
   var savedAt0 = ps[0].savedAt;
   var rr = vaultRenamePreset(0, "  Kiểm tra A (đổi tên)  ", s);
   var psR = vaultListPresets(s);
-  if (!rr.renamed || rr.name !== "Kiểm tra A (đổi tên)") { ok = false; notes.push("đổi tên không trả về tên đã cắt khoảng trắng"); }
-  if (psR.length !== 2 || psR[0].name !== "Kiểm tra A (đổi tên)" || psR[1].name !== "Kiểm tra B") { ok = false; notes.push("đổi tên làm sai tên/thứ tự"); }
-  if (psR[0].savedAt !== savedAt0 || psR[0].bands !== 3) { ok = false; notes.push("đổi tên làm đổi savedAt/số band"); }
-  if (!psR[0].preset || psR[0].preset.name !== "Kiểm tra A (đổi tên)") { ok = false; notes.push("đổi tên không đồng bộ tên trong preset gốc"); }
-  if (vaultRenamePreset(0, "   ", s).renamed) { ok = false; notes.push("đổi tên rỗng vẫn được chấp nhận"); }
-  if (vaultRenamePreset(99, "X", s).renamed || vaultRenamePreset(-1, "X", s).renamed) { ok = false; notes.push("đổi tên ngoài khoảng vẫn được chấp nhận"); }
+  if (!rr.renamed || rr.name !== "Kiểm tra A (đổi tên)") { ok = false; notes += (notes ? " · " : "") + "đổi tên không trả về tên đã cắt khoảng trắng"; }
+  if (psR.length !== 2 || psR[0].name !== "Kiểm tra A (đổi tên)" || psR[1].name !== "Kiểm tra B") { ok = false; notes += (notes ? " · " : "") + "đổi tên làm sai tên/thứ tự"; }
+  if (psR[0].savedAt !== savedAt0 || psR[0].bands !== 3) { ok = false; notes += (notes ? " · " : "") + "đổi tên làm đổi savedAt/số band"; }
+  if (!psR[0].preset || psR[0].preset.name !== "Kiểm tra A (đổi tên)") { ok = false; notes += (notes ? " · " : "") + "đổi tên không đồng bộ tên trong preset gốc"; }
+  if (vaultRenamePreset(0, "   ", s).renamed) { ok = false; notes += (notes ? " · " : "") + "đổi tên rỗng vẫn được chấp nhận"; }
+  if (vaultRenamePreset(99, "X", s).renamed || vaultRenamePreset(-1, "X", s).renamed) { ok = false; notes += (notes ? " · " : "") + "đổi tên ngoài khoảng vẫn được chấp nhận"; }
   var longName = ""; for (var li2 = 0; li2 < 100; li2++) longName += "B";
-  if (!vaultRenamePreset(1, longName, s).renamed || vaultListPresets(s)[1].name.length !== 80) { ok = false; notes.push("đổi tên dài không cắt đúng 80 ký tự"); }
+  if (!vaultRenamePreset(1, longName, s).renamed || vaultListPresets(s)[1].name.length !== 80) { ok = false; notes += (notes ? " · " : "") + "đổi tên dài không cắt đúng 80 ký tự"; }
   /* Kich ban 5 — Pha B 2026-11-05: luu tran 20 preset thi preset cu nhat
      bi loai theo FIFO va ten cua no duoc bao trong dropped; luu duoi 20
      thi dropped rong. Dung store bo nho rieng de khong anh huong 2 preset
@@ -1054,10 +1055,10 @@ function vaultSelfCheck(){
   var rLast = null;
   for (var fi = 1; fi <= 21; fi++) rLast = vaultSavePreset({ name: "FIFO " + fi, eq: { bands: [1] } }, s5);
   var ps5 = vaultListPresets(s5);
-  if (ps5.length !== 20 || ps5[0].name !== "FIFO 2" || !rLast || !rLast.dropped || rLast.dropped.length !== 1 || rLast.dropped[0] !== "FIFO 1") { ok = false; notes.push("lưu tràn 20 preset không báo đúng preset cũ nhất bị loại"); }
+  if (ps5.length !== 20 || ps5[0].name !== "FIFO 2" || !rLast || !rLast.dropped || rLast.dropped.length !== 1 || rLast.dropped[0] !== "FIFO 1") { ok = false; notes += (notes ? " · " : "") + "lưu tràn 20 preset không báo đúng preset cũ nhất bị loại"; }
   var s5b = vaultMemStore(); vaultSetOptIn(true, s5b);
   var rUnder = vaultSavePreset({ name: "FIFO A", eq: { bands: [1] } }, s5b);
-  if (!rUnder || !rUnder.dropped || rUnder.dropped.length !== 0) { ok = false; notes.push("lưu dưới 20 preset vẫn báo dropped"); }
+  if (!rUnder || !rUnder.dropped || rUnder.dropped.length !== 0) { ok = false; notes += (notes ? " · " : "") + "lưu dưới 20 preset vẫn báo dropped"; }
   /* Kich ban 6 — Pha C 2026-11-05: muc ban trong kho (null/chuoi/so/mang)
      bi loc luc doc; doi ten + doc lai tren danh sach da loc khong nem,
      muc tot giu nguyen. Dung store bo nho rieng de khong anh huong cac
@@ -1066,9 +1067,9 @@ function vaultSelfCheck(){
   s6.set(VAULT_KEYS.presets, JSON.stringify([null, { name: "Sach", bands: 2, savedAt: "2026-11-05T00:00:00.000Z", preset: { name: "Sach" } }, "chuoi", 42, [1, 2]]));
   s6.set(VAULT_KEYS.qa, JSON.stringify([null, { id: "qa-1", timestamp: "2026-11-05T00:00:00.000Z", passCount: 9, totalCount: 10, realFails: 1 }]));
   var ps6 = vaultListPresets(s6), qs6 = vaultListQa(s6);
-  if (ps6.length !== 1 || ps6[0].name !== "Sach" || qs6.length !== 1 || qs6[0].id !== "qa-1") { ok = false; notes.push("mục bẩn trong kho không bị lọc lúc đọc"); }
+  if (ps6.length !== 1 || ps6[0].name !== "Sach" || qs6.length !== 1 || qs6[0].id !== "qa-1") { ok = false; notes += (notes ? " · " : "") + "mục bẩn trong kho không bị lọc lúc đọc"; }
   var rr6 = vaultRenamePreset(0, "Sach (doi ten)", s6);
-  if (!rr6.renamed || vaultListPresets(s6)[0].name !== "Sach (doi ten)") { ok = false; notes.push("đổi tên trên danh sách đã lọc vẫn lỗi"); }
+  if (!rr6.renamed || vaultListPresets(s6)[0].name !== "Sach (doi ten)") { ok = false; notes += (notes ? " · " : "") + "đổi tên trên danh sách đã lọc vẫn lỗi"; }
   /* Kich ban 7 — Pha B 2026-11-05: nhap bundle bo qua preset trung ten (ca
      trung voi muc co san lan trung noi bo trong cung bundle) va bao dung ten
      preset cu nhat bi loai khi nhap vao thu vien day. Dung store bo nho rieng
@@ -1081,20 +1082,20 @@ function vaultSelfCheck(){
     { version: 2, name: "Nhap C", eq: { bands: [1] }, psycho: {} },
     { version: 2, name: "Nhap C", eq: { bands: [1] }, psycho: {} }], s7);
   var ps7 = vaultListPresets(s7);
-  if (ps7.length !== 3 || ps7[0].name !== "Nhap A" || ps7[1].name !== "Nhap B" || ps7[2].name !== "Nhap C") { ok = false; notes.push("nhập bundle nhân bản preset trùng tên"); }
-  if (!imp7 || imp7.dup !== 2 || !imp7.dupNames || imp7.dupNames.length !== 2 || imp7.dupNames[0] !== "Nhap A" || imp7.dupNames[1] !== "Nhap C" || imp7.saved !== 1) { ok = false; notes.push("nhập bundle không đếm đúng số mục trùng tên"); }
-  if (!imp7 || !imp7.msg || imp7.msg.indexOf("trùng tên") < 0 || imp7.msg.indexOf("Nhap A") < 0) { ok = false; notes.push("thông báo nhập không nhắc preset trùng tên"); }
+  if (ps7.length !== 3 || ps7[0].name !== "Nhap A" || ps7[1].name !== "Nhap B" || ps7[2].name !== "Nhap C") { ok = false; notes += (notes ? " · " : "") + "nhập bundle nhân bản preset trùng tên"; }
+  if (!imp7 || imp7.dup !== 2 || !imp7.dupNames || imp7.dupNames.length !== 2 || imp7.dupNames[0] !== "Nhap A" || imp7.dupNames[1] !== "Nhap C" || imp7.saved !== 1) { ok = false; notes += (notes ? " · " : "") + "nhập bundle không đếm đúng số mục trùng tên"; }
+  if (!imp7 || !imp7.msg || imp7.msg.indexOf("trùng tên") < 0 || imp7.msg.indexOf("Nhap A") < 0) { ok = false; notes += (notes ? " · " : "") + "thông báo nhập không nhắc preset trùng tên"; }
   var s7b = vaultMemStore(); vaultSetOptIn(true, s7b);
   for (var gi = 1; gi <= 20; gi++) vaultSavePreset({ name: "Goc " + gi, eq: { bands: [1] } }, s7b);
   var imp7b = importPresetBundle([
     { version: 2, name: "Moi 1", eq: { bands: [1] }, psycho: {} },
     { version: 2, name: "Moi 2", eq: { bands: [1] }, psycho: {} }], s7b);
   var ps7b = vaultListPresets(s7b);
-  if (ps7b.length !== 20 || ps7b[0].name !== "Goc 3" || !imp7b || !imp7b.dropped || imp7b.dropped.length !== 2 || imp7b.dropped[0] !== "Goc 1" || imp7b.dropped[1] !== "Goc 2") { ok = false; notes.push("nhập bundle vào thư viện đầy không báo đúng preset bị loại"); }
-  if (!imp7b || !imp7b.msg || imp7b.msg.indexOf("Goc 1") < 0 || imp7b.msg.indexOf("Goc 2") < 0) { ok = false; notes.push("thông báo nhập không nhắc preset bị loại do FIFO"); }
+  if (ps7b.length !== 20 || ps7b[0].name !== "Goc 3" || !imp7b || !imp7b.dropped || imp7b.dropped.length !== 2 || imp7b.dropped[0] !== "Goc 1" || imp7b.dropped[1] !== "Goc 2") { ok = false; notes += (notes ? " · " : "") + "nhập bundle vào thư viện đầy không báo đúng preset bị loại"; }
+  if (!imp7b || !imp7b.msg || imp7b.msg.indexOf("Goc 1") < 0 || imp7b.msg.indexOf("Goc 2") < 0) { ok = false; notes += (notes ? " · " : "") + "thông báo nhập không nhắc preset bị loại do FIFO"; }
   vaultSetOptIn(false, s);
-  if (vaultListPresets(s).length !== 0 || vaultListQa(s).length !== 0) { ok = false; notes.push("tắt opt-in nhưng kho không về 0 mục"); }
-  return { pass: ok, detail: ok ? "7 kịch bản đạt: từ chối khi tắt, khớp 100% khi bật (2 preset + 2 báo cáo), đổi tên giữ savedAt/thứ tự (tên rỗng/ngoài khoảng bị từ chối, tên dài cắt 80 ký tự), lưu tràn 20 preset báo đúng preset cũ nhất bị loại, mục bẩn trong kho (null/chuỗi/số/mảng) bị lọc lúc đọc, nhập bundle bỏ qua trùng tên và báo preset bị loại do FIFO, xoá sạch khi tắt lại" : notes.join(" · ") };
+  if (vaultListPresets(s).length !== 0 || vaultListQa(s).length !== 0) { ok = false; notes += (notes ? " · " : "") + "tắt opt-in nhưng kho không về 0 mục"; }
+  return { pass: ok, detail: ok ? "7 kịch bản đạt: từ chối khi tắt, khớp 100% khi bật (2 preset + 2 báo cáo), đổi tên giữ savedAt/thứ tự (tên rỗng/ngoài khoảng bị từ chối, tên dài cắt 80 ký tự), lưu tràn 20 preset báo đúng preset cũ nhất bị loại, mục bẩn trong kho (null/chuỗi/số/mảng) bị lọc lúc đọc, nhập bundle bỏ qua trùng tên và báo preset bị loại do FIFO, xoá sạch khi tắt lại" : notes };
 }
 /* Đồng bộ IndexedDB best-effort (DB riêng, không chạm kho tai nghe). */
 function vaultIdbPut(kind, item){
