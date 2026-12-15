@@ -1,3 +1,4 @@
+/* vong tu dong 12:21 2026-12-15 nhom D (v547): hwValidate vong for + tag luoi thay forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:04 2026-12-15 nhom D (v543): aug lsGainStep/hwSolve noi cot rhs tai cho thay A.map+concat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:45 2026-12-15 nhom D (v539): dbExtReadStore vong for thay a.filter(closure) loc muc ban (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:24 2026-12-15 nhom D (v535): errAfterArr (hw handler) tien cap phat + vong for thay ew.err.map(closure) co guard Array.isArray (js/07-database.js) - chi tiet tai diem va. */
@@ -1981,19 +1982,35 @@ function hwPreamp(bandList){
   for (var i = 0; i < tot.length; i++) if (tot[i] > mx) mx = tot[i];
   return mx > 0 ? -(mx + 1.0) : 0;
 }
+/* (vong tu dong 12:21 2026-12-15 nhom D - AP DUNG v547): hwValidate bo bandList.forEach(closure) + tag="Band "+(i+1) cap phat chuoi moi band ke ca khi hop le - mang that di vong for snapshot do dai, lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined tuong minh van nem nhu cu), tag chi dung khi that su push vi pham (chuoi giong tung ky tu), moi dieu kien/toan hang/thu tu push giu nguyen; bandList khong phai mang giu duong forEach cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1221_D/lab/lab.js): parity 3005/3005 0 bad ca hai (fuzz 3000 n0/1/2/5/10/20/31/40, thua, undefined/null, bien NaN/Inf/-0/chuoi, non-array/custom forEach); bench ABBA 15 vong median valid n10 1,285/1,294x, n20 1,298/1,297x, n31 1,330/1,334x, invalid n20 1,156/1,146x thang 14-15/15. aeV3 khong doi theo cau truc (hwValidate ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 function hwValidate(bandList, P){
   var v = [];
   if (bandList.length > P.maxBands) v.push("Số band " + bandList.length + " vượt tối đa " + P.maxBands + " của profile.");
-  bandList.forEach(function(b, i){
-    var tag = "Band " + (i + 1);
-    if (P.types.indexOf(b.type) < 0) v.push(tag + ": loại filter “" + b.type + "” không được profile cho phép.");
-    if (b.freq < P.fcMin - 1e-9 || b.freq > P.fcMax + 1e-9) v.push(tag + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
-    if (P.fcStep && Math.abs(b.freq / P.fcStep - Math.round(b.freq / P.fcStep)) > 1e-6) v.push(tag + ": Fc lệch bước " + P.fcStep + " Hz.");
-    if (b.gain < P.gainMin - 1e-9 || b.gain > P.gainMax + 1e-9) v.push(tag + ": gain " + b.gain.toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
-    if (P.gainStep && Math.abs(b.gain / P.gainStep - Math.round(b.gain / P.gainStep)) > 1e-6) v.push(tag + ": gain lệch bước " + P.gainStep + " dB.");
-    if (b.q < P.qMin - 1e-9 || b.q > P.qMax + 1e-9) v.push(tag + ": Q " + b.q.toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
-    if (P.qStep && Math.abs(b.q / P.qStep - Math.round(b.q / P.qStep)) > 1e-6) v.push(tag + ": Q lệch bước " + P.qStep + ".");
-  });
+  if (Array.isArray(bandList)){
+    var _bn = bandList.length;
+    for (var i = 0; i < _bn; i++){
+      var b = bandList[i];
+      if (b === undefined && !(i in bandList)) continue;
+      if (P.types.indexOf(b.type) < 0) v.push("Band " + (i + 1) + ": loại filter “" + b.type + "” không được profile cho phép.");
+      if (b.freq < P.fcMin - 1e-9 || b.freq > P.fcMax + 1e-9) v.push("Band " + (i + 1) + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
+      if (P.fcStep && Math.abs(b.freq / P.fcStep - Math.round(b.freq / P.fcStep)) > 1e-6) v.push("Band " + (i + 1) + ": Fc lệch bước " + P.fcStep + " Hz.");
+      if (b.gain < P.gainMin - 1e-9 || b.gain > P.gainMax + 1e-9) v.push("Band " + (i + 1) + ": gain " + b.gain.toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
+      if (P.gainStep && Math.abs(b.gain / P.gainStep - Math.round(b.gain / P.gainStep)) > 1e-6) v.push("Band " + (i + 1) + ": gain lệch bước " + P.gainStep + " dB.");
+      if (b.q < P.qMin - 1e-9 || b.q > P.qMax + 1e-9) v.push("Band " + (i + 1) + ": Q " + b.q.toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
+      if (P.qStep && Math.abs(b.q / P.qStep - Math.round(b.q / P.qStep)) > 1e-6) v.push("Band " + (i + 1) + ": Q lệch bước " + P.qStep + ".");
+    }
+  } else {
+    bandList.forEach(function(b, i){
+      var tag = "Band " + (i + 1);
+      if (P.types.indexOf(b.type) < 0) v.push(tag + ": loại filter “" + b.type + "” không được profile cho phép.");
+      if (b.freq < P.fcMin - 1e-9 || b.freq > P.fcMax + 1e-9) v.push(tag + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
+      if (P.fcStep && Math.abs(b.freq / P.fcStep - Math.round(b.freq / P.fcStep)) > 1e-6) v.push(tag + ": Fc lệch bước " + P.fcStep + " Hz.");
+      if (b.gain < P.gainMin - 1e-9 || b.gain > P.gainMax + 1e-9) v.push(tag + ": gain " + b.gain.toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
+      if (P.gainStep && Math.abs(b.gain / P.gainStep - Math.round(b.gain / P.gainStep)) > 1e-6) v.push(tag + ": gain lệch bước " + P.gainStep + " dB.");
+      if (b.q < P.qMin - 1e-9 || b.q > P.qMax + 1e-9) v.push(tag + ": Q " + b.q.toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
+      if (P.qStep && Math.abs(b.q / P.qStep - Math.round(b.q / P.qStep)) > 1e-6) v.push(tag + ": Q lệch bước " + P.qStep + ".");
+    });
+  }
   return v;
 }
 /* (vòng tự động 03:27 nhóm D — ÁP DỤNG v271): hwErrAndWeights bỏ 2 .map(closure) trên lưới AE.freqs 240 điểm + nulls.forEach(closure) — tiền cấp phát err/W new Array(_nf) + 2 vòng for ghi chỉ số (giữ đúng thứ tự gọi tf trước, aeWeight sau như 2 map gốc), nulls vòng for snapshot độ dài; lỗ thưa AE.freqs/nulls bỏ qua như map/forEach (chỉ kiểm tra `in` khi undefined), undefined tường minh vẫn ném như cũ, freqs/nulls không có map/forEach vẫn ném TypeError cùng thông điệp. Lab Node hàm thật trích verbatim, flat single-realm không vm/eval, stub tf/aeWeight nhẹ hơn bản thật nên hệ số là cận trên: parity 333/333 giống từng bit x2 process (adj/nulls biên, sm ngắn/rỗng, freqs thưa/undefined/rỗng/non-array, nulls thưa/non-array/null, fuzz 300); ABBA paired-median 15 vòng x20000 x2: không null 1,3972x/1,3976x, 2 null 1,3557x/1,3578x, thắng 15/15 mọi ô, acc khớp. aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. Lượt kế: nhóm A. */
