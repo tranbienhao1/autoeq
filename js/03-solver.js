@@ -1,3 +1,4 @@
+/* vong tu dong 04:19 2026-12-16 nhom A (v696): 6 diem Math.log2 con lai o khoi tao NM (fromBand aeSolveSingle+aeSolveSingleB2, __v0 roonTrial, x0 tryShelf/tryPass/tryNotch aeRoonTypeSwap, js/03-solver.js) -> Math.log(x)*1.4426950408889634 (1/ln2, cung hang da dung khap solver; freq/q da kep duong huu han o duong that, bien 0/-0/am/NaN/Inf/subnormal/1e308/chuoi/null/Symbol/BigInt giu cung ket qua/loai loi, khong tham chieu bien ngoai moi nen parity Worker giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_0413_A/lab/lab2.js): parity 15071/15071 0 bad ca hai (quet freq 20-20000/q 0,3-12 + fuzz 3000 + bien, 12782 giong tung bit, lech toi da 3,55e-15 muc ulp); bench ABBA 15 vong segment fromBand x20 median 1,196/1,159x, cap log2 don 1,297/1,299x thang 15/15. Ung vien bac cung luot: trim shortcut aeParseMeasurement (segment 1,21x nhung toan ham 0,93-0,95x), qc/qtoks shortcut aeStepScore (ten nhieu tu 0,92-0,98x). aeV3 khong doi theo cau truc (khoi tao NM ngoai duong do aeV3 <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:40 2026-12-16 nhom A (v692): /[0-9]/.test(first) trong aeParseMeasurement (js/03-solver.js) -> first>="0"&&first<="9" (first=raw.charAt(0) dung 1 ky tu khi raw khong rong, so sanh chuoi 1 ky tu tuong duong lop [0-9] ASCII, quet toan BMP 65536 ky tu 0 lech). Lab flat single-realm x2 process (hidden_files/run_20261216_0336_A/lab/lab.js, ham trich verbatim): parity 68549/68549 0 bad ca hai (BMP sweep + fuzz 3000 file header/bad + bien null/undefined/so/bool/mang/object), bench ABBA 15 vong segment median 2,575/2,623x thang 15/15, whole-headers500 1,068/1,086x thang 14-15/15, whole-typical1000 trung tinh 1,052/0,999x (chi 1 dong header goi nhanh nay). Ung vien bac cung luot: split(/\r?\n/)->split("\n") 0,991/0,997x LF, 0,858/0,848x CRLF+trim. aeV3 khong doi theo cau truc (parser file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:13 2026-12-16 nhom A (v689): handler aeFile f.name.replace(/\.(csv|txt)$/i,"") bo duoi file do (js/03-solver.js) -> chi ha chu 4 ky tu cuoi (slice(-4).toLowerCase) so sanh === ".csv"/".txt" roi slice(0,-4) khi name la chuoi (quet toan BMP 0 ky tu lech regex /[csvtx.]/i vs toLowerCase), name non-string giu duong replace cu ke ca throw/custom replace, doc f.name 1 lan vao _fn. Lab flat single-realm x2 process (hidden_files/run_20261216_0312_A/lab/lab.js): parity 60232/60232 0 bad ca hai (fuzz 60000 ten tron duoi csv/txt/wav/unicode/combining/NUL/surrogate/emoji, bien null/undefined/NaN/bool/mang/object/String object/Symbol/BigInt/custom replace); bench ABBA 15 vong segment median csv 1,311/1,359x, txt 1,304/1,323x, wav 1,297/1,314x, long 1,453/1,444x, short 1,465/1,450x, mix 1,329/1,326x thang 13-15/15. aeV3 khong doi theo cau truc (bo duoi ten file import do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:06 2026-12-16 nhom A (v682): curSig trong btnAutoEq (js/03-solver.js) mang 12 phan tu + join("|") -> cong chuoi truc tiep khi AE.name la chuoi (value DOM luon chuoi, checked bool, displayFs so), typeof guard giu duong join cu cho name non-string/custom/String object/null/undefined/BigInt, AE.name doc 1 lan vao _aeNm, thu tu doc name->aeTarget->aeTilt->aeBass->aeEar->aeBands->aePreserveChar->aeRangeOn->aeRangeLo->aeRangeHi->aeSmoothSel va chuoi sig giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0203_A/lab/lab.js): parity 3378/3378 0 bad ca hai (ten bien null/undefined/NaN/bool/mang/object toString-valueOf/String object/BigInt/surrogate, value/checked/fs bien NaN/Inf/-0/1e21, getter order name doc 1 lan, fuzz 3000); bench ABBA 15 vong segment median typical 1,645/1,686x, longname 1,741/1,756x, nonstring-fallback 1,102/1,110x thang 14-15/15. aeV3 khong doi theo cau truc (curSig UI truoc/sau solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1288,7 +1289,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       if (t.gain> gMax) t.gain= gMax; if (t.gain<-gMax) t.gain=-gMax;
       if (t.q>qMax) t.q=qMax; if (t.q<AE_LIMITS.qMin) t.q=AE_LIMITS.qMin;
       return t; }
-    function fromBand(t){ return [Math.log2(t.freq), t.gain, Math.log2(t.q)]; }
+    function fromBand(t){ return [Math.log(t.freq)*1.4426950408889634, t.gain, Math.log(t.q)*1.4426950408889634]; }
     var x0=fromBand(b), stepS=(stepScale||1), steps=[0.35*stepS, 1.5*stepS, 0.30*stepS];
     var simp=[x0], vals=[];
     simp.push([x0[0]+steps[0], x0[1], x0[2]]);
@@ -2032,7 +2033,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       if (t.gain> gMax) t.gain= gMax; if (t.gain<-gMax) t.gain=-gMax;
       if (t.q>qMax) t.q=qMax; if (t.q<AE_LIMITS.qMin) t.q=AE_LIMITS.qMin;
       return t; }
-    function fromBand(t){ return [Math.log2(t.freq), t.gain, Math.log2(t.q)]; }
+    function fromBand(t){ return [Math.log(t.freq)*1.4426950408889634, t.gain, Math.log(t.q)*1.4426950408889634]; }
     var x0=fromBand(b), stepS=(stepScale||1), steps=[0.35*stepS, 1.5*stepS, 0.30*stepS];
     var simp=[x0], vals=[];
     simp.push([x0[0]+steps[0], x0[1], x0[2]]);
@@ -2231,7 +2232,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       if (!__cur || __cur.type!=="peaking" || __cur.freq===31 || Math.abs(__cur.gain)<1) continue;
       nmBase = null;
       var __objBefore = objective(__bi, __cur);
-      var __v0 = [Math.log2(__cur.freq), __cur.gain, Math.log2(__cur.q)];
+      var __v0 = [Math.log(__cur.freq)*1.4426950408889634, __cur.gain, Math.log(__cur.q)*1.4426950408889634];
       var __bestTrial = null, __bestObj = Infinity;
       var __cands = ["lowshelf","highshelf"];
       if (__cur.freq>=10000) __cands.push("lowpass");
@@ -6257,7 +6258,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
       return { obj: o, total: tt, band: tb };
     }
     /* NM-lite 2 biến, theo mẫu nmBand (simplex 3 điểm, bước gain 1,5 dB / log2 Q 0,30) */
-    var x0 = [b.gain, Math.log2(b.q)];
+    var x0 = [b.gain, Math.log(b.q)*1.4426950408889634];
     var simp = [x0.slice(), [x0[0] + 1.5, x0[1]], [x0[0], x0[1] + 0.30]];
     var vals = [evalTrial(simp[0]), evalTrial(simp[1]), evalTrial(simp[2])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 3 diem) */
     var v = [vals[0].obj, vals[1].obj, vals[2].obj];
@@ -6316,7 +6317,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
         catch (e) { o = Infinity; }
         return { obj: o, total: tt, band: tb };
       }
-      var x0 = Math.log2(b.freq);
+      var x0 = Math.log(b.freq)*1.4426950408889634;
       var simp = [x0, x0 + 0.30];
       var vals = [evalPass(simp[0]), evalPass(simp[1])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 2 diem) */
       var v = [vals[0].obj, vals[1].obj];
@@ -6362,7 +6363,7 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
         catch (e) { o = Infinity; }
         return { obj: o, total: tt, band: tb };
       }
-      var x0 = [Math.log2(b.freq), Math.log2(b.q)];
+      var x0 = [Math.log(b.freq)*1.4426950408889634, Math.log(b.q)*1.4426950408889634];
       var simp = [x0.slice(), [x0[0] + 0.30, x0[1]], [x0[0], x0[1] + 0.30]];
       var vals = [evalNotch(simp[0]), evalNotch(simp[1]), evalNotch(simp[2])]; /* vong tu dong 15:28 nhom A: simp.map+vals.map -> literal (simp dac 3 diem) */
       var v = [vals[0].obj, vals[1].obj, vals[2].obj];
