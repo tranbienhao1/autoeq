@@ -1,3 +1,4 @@
+/* vong tu dong 04:42 2026-12-16 nhom D (v699): expProfileApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:09 2026-12-16 nhom D (v695): ten nhap pack CSV f.name replace duoi .csv/.txt/.json -> kiem 4/5 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:33 2026-12-16 nhom D (v691): ten nhap file do f.name replace duoi .csv/.txt -> kiem 4 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:09 2026-12-16 nhom D (v688): base url split/pop/replace -> slice lastIndexOf + duoi 4 ky tu (js/07-database.js) - chi tiet tai diem va. */
@@ -2779,11 +2780,14 @@ function expProfileApoText(pid, bands, preamp){
   var v = expProfileValidate(pid, bands, preamp);
   if (!v.ok) return { ok: false, errs: v.errs, text: "" };
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", notch: "NOTCH", bandpass: "BPF" };
-  var lines = ["# Web AutoEQ — " + P.name + " export", "Preamp: " + preamp.toFixed(2) + " dB"];
-  bands.forEach(function(b, i){
-    lines.push("Filter " + (i + 1) + ": " + (b.on === false ? "OFF" : "ON") + " " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
-  });
-  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+  /* (vong tu dong 04:42 nhom D 2026-12-16 - AP DUNG v699): expProfileApoText bo mang lines + bands.forEach(closure) + join -> cong chuoi truc tiep, vong for snapshot do dai (lo thua bo qua nhu forEach, chi kiem `in` khi undefined), thu tu doc P.name/preamp.toFixed -> b.on/T[b.type]/Math.round(b.freq)/b.gain.toFixed/b.q.toFixed giu nguyen nen text giong tung ky tu; validate da bao dam bands la mang truoc khi toi day. Lab flat single-realm x2 process (hidden_files/run_20261216_0438_D/lab/lab.js, ham that trich verbatim): parity 6010/6010 0 bad ca hai (fuzz 6000 pid/type/freq/gain/q/on/preamp + bien non-array/sparse/null/chuoi gain-freq); bench ABBA 15 vong toan ham median melody10 1,061/1,053x, dawn8 1,062/1,075x, bose10 1,091/1,093x thang 13-15/15; segment concat pilot 1,388/1,414x thang 15/15. Ung vien bac cung luot: forEach->for push thuan (1,010x), out.forEach hwClampBand -> for (0,77x). aeV3 khong doi theo cau truc (export profile ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _epS = "# Web AutoEQ — " + P.name + " export\nPreamp: " + preamp.toFixed(2) + " dB";
+  for (var _epI = 0, _epN = bands.length; _epI < _epN; _epI++){
+    var b = bands[_epI];
+    if (b === undefined && !(_epI in bands)) continue;
+    _epS += "\nFilter " + (_epI + 1) + ": " + (b.on === false ? "OFF" : "ON") + " " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
+  }
+  return { ok: true, errs: [], text: _epS + "\n" };
 }
 
 /* (v246, Radar #650, 18:5x 09/12/2026) — #650 — Bù quirk miền gain theo DAC lúc export (KA15 / AFUL EMBER-01).
