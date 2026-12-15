@@ -1,3 +1,4 @@
+/* vong tu dong 01:38 2026-12-16 nhom D (v677): batchFinish rows.forEach + escape "<" ten -> vong for + indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:57 2026-12-16 nhom D (v669): dbLoadMeasurement 3x String(...).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:35 2026-12-16 nhom D (v665): tgtCmpEsc String(s).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
@@ -4069,7 +4070,15 @@ function batchRun(){
   BATCH_LAST = { text: head + "\n\n" + sections.join("\n\n") + "\n", rows: rows };
   $("batchText").value = BATCH_LAST.text;
   var html = "<tr><th>Tai nghe</th><th>RMS trước (dB)</th><th>RMS sau (dB)</th><th>Pre-amp (dB)</th></tr>";
-  rows.forEach(function(r){
+  /* (vong tu dong 01:38 2026-12-16 nhom D - AP DUNG v677): batchFinish rows.forEach(closure) + r.name.replace(/</g,"&lt;") dung bang ket qua hang loat (toi 20 dong) -> vong for snapshot do dai khi mang that + indexOf("<") shortcut tra thang chuoi khi khong co "<" (ten tai nghe that khong chua "<"), lo thua bo qua nhu forEach (chi kiem `in` khi undefined), typeof guard giu duong replace cu cho name non-string/custom/String object, non-array giu duong forEach cu ke ca throw/custom, thu tu doc name->before->after->pre va chuoi html giong tung ky tu. Lab flat single-realm (hidden_files/run_20261216_0136_D/lab/lab.js + pilot.js): parity 3011/3011 0 bad (fuzz 3000 rows thua/name bien null/undefined/NaN/bool/mang/object toString/String object/Symbol/BigInt/surrogate/NUL, non-array/custom forEach, getter order + getter nem; thong diep TypeError chi khac ten bien _bnm2/r.name); bench ABBA 15 vong segment median rows20 1,304x, rows8 1,304x, rows1 1,346x thang 13-15/15 (pilot sach), co "<" rows20 0,999x (khong xay ra voi ten that). aeV3 khong doi theo cau truc (dung bang ket qua batch UI sau khi chay hang loat, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(rows)){
+    for (var _brI = 0, _brN = rows.length; _brI < _brN; _brI++){
+      var r = rows[_brI];
+      if (r === undefined && !(_brI in rows)) continue;
+      var _bnm2 = r.name; _bnm2 = (typeof _bnm2 === "string" && _bnm2.indexOf("<") < 0) ? _bnm2 : _bnm2.replace(/</g, "&lt;");
+      html += "<tr><td>" + _bnm2 + "</td><td>" + r.before.toFixed(2) + "</td><td>" + r.after.toFixed(2) + "</td><td>" + fmtDb(r.pre) + "</td></tr>";
+    }
+  } else rows.forEach(function(r){
     html += "<tr><td>" + r.name.replace(/</g, "&lt;") + "</td><td>" + r.before.toFixed(2) + "</td><td>" + r.after.toFixed(2) + "</td><td>" + fmtDb(r.pre) + "</td></tr>";
   });
   $("batchTable").innerHTML = html;
