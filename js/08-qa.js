@@ -1,3 +1,4 @@
+/* (vong tu dong 10:00 2026-12-15, nhom B - AP DUNG v521): qaDrawSmall cache t=log(f/20)*0.14476482730108392 theo identity mang freqs (WeakMap QA_DRAW_X_WM, kiem tra length; mang thua/ khong WeakMap giu forEach goc) thay 241 Math.log/lan ve; x=padL+gw*t[i] giong tung bit voi X(freqs[i]) (grid freqs dung chung khong sua tai cho, cung gia dinh QA_GD_FREQS). Lab flat single-realm (hidden_files/run_20261215_1000_B/lab/lab3.js + verify2.js ham that trich verbatim): parity x 241/241 Object.is, toan ham 10/10 ca (cold/warm x3, clamp, NaN, thua lo, rong, 1 diem, W=0, doi length) chuoi lenh canvas giong het; bench segment 3,278/3,291x, toan ham stub-ctx ABBA 15 vong x2 process median 1,616/1,634x thang 15/15 ca hai. Ung vien loai cung luot: atan2 don qaPhaseGdData (da bac o v328 - doi ngu nghia unwrap khi dphi>pi, gd lech toi 21,76 ms; khong thu lai), freqs.forEach->for don thuan ~1,00x. aeV3 khong doi theo cau truc (qaDrawSmall ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 09:08 2026-12-15, nhom B - AP DUNG v513): qaCrossfeed rIdx tang dan &255 + pos &255 + hoist _dry=1-0.25*mix (guard itd<=256; itd>256/NaN/Inf giu bieu thuc %256 cu tung bit, _wet hoist bi loai vi tai ket hop lpR*mix*0.85 lech 1 ulp). Lab flat single-realm x2 process (hidden_files/run_20261215_0906_B/lab/lab.js, ham that trich verbatim): parity 384 ca (N 0..16384, fs 0..192k/NaN/Inf/am, mix 0..1/NaN/Inf/1e308/subnormal, itd 1..480/NaN, xR ngan, plain array) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,261/1,273x, N16384 1,288/1,292x, N96000 1,279/1,273x thang 14-15/15. aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 08:42 2026-12-15, nhom B - AP DUNG v509): qaLimiter chi so ring %64/%128/%256 -> &63/&127/&255 + vong envelope 112 buoc dung _ci=oIdx&255 tang dan thay 2 lan %256 moi buoc (pos/tpPos trong [0,127]/[0,63] nen bieu thuc duong; count/oIdx nguyen nen ToInt32 &255 == mod 256 tung bit). Lab flat single-realm x2 process (hidden_files/run_20261215_0840_B/lab/lab.js, ham that trich verbatim): parity 98 ca/273.744 mau (N 0..16384, amp 0..10, sine, NaN/Inf/subnormal/1e308, lech do dai, plain array) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,022x/1,015x, N16384 1,025x/1,022x thang 11-14/15. aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:39 2026-12-15, nhom B - AP DUNG v503): qaLimiter inline sample(buf,b) trong vong true-peak 16 pha x 34 tap + a0..a3: _sb=tpPos+127, chi so (_sb-b)&63 thay (tpPos-1-b+128)%64 (gia tri trong [94,190] duong nen %64 == &63 tung bit), bo 2*544+4 lan goi closure + modulo moi mau. Lab flat single-realm x2 process (hidden_files/run_20261215_0737_B/lab/lab2.js, ham that trich verbatim): parity 183.080 mau (N 0..16384, amp 0/0,1/0,95/2, NaN/Inf/subnormal) 0 mismatch Object.is; bench ABBA 15 vong toan ham median N4096 1,206x/1,207x, N16384 1,215x/1,210x thang 12-15/15. Ung vien cache limCoefTableMain cung luot loai (N1024 chi 1,015x, N that 16384-96000 con nho hon). aeV3 khong doi theo cau truc (qaLimiter QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -206,6 +207,7 @@ function qaPhaseGdData(fs){
   return _res;
 }
 /* --- Mở rộng 2026-11-23 (vòng tự động 19:06, hướng B — ÁP DỤNG, vá code): Lượt nhóm B (sau A 19:01, ÁP DỤNG). File Drive tải về (fileId 1TAhnChBQPRlbsrMUOhq5ZF3tHWHGIvbi, sửa 19:01:02+07, 6.236.378 byte / 25.318 dòng, md5 ca8a76820b0c215c10312ce214d45a23, version 292) khớp bản cục bộ — không có thay đổi ngoài; backup pre-download/pre-B lưu tại ~/workspace/autoeq/backups/*2026-11-23_1903*. Ứng viên B duy nhất: chuyển vị vòng cộng pha trong qaPhaseGdData — trước đây mỗi điểm lưới k cộng dồn qua mọi band (đọc bandPh[i][k] nhảy giữa các mảng cho mọi k); nay khởi tạo raw[k]=0 rồi vòng ngoài duyệt band, vòng trong duyệt lưới cộng raw[k] += bandPh[i][k] tuần tự trong từng mảng pha — thứ tự cộng theo band 0..n-1 cho mỗi k giữ nguyên (0 + band0 + band1 ... đúng như s=0; s+=bandPh[0][k]; s+=bandPh[1][k]...) nên mọi double của raw/phU/gdMs GIỐNG TỪNG BIT theo cấu trúc, kể cả coeffs rỗng (raw toàn 0) và bandPh thiếu/NaN/Infinity (thứ tự cộng không đổi). Khác hướng đã bác: hoist lượng giác trong dbBandDbC (17:58) và cache bit-reversal fft (18:46) — lượt này không đổi lượng giác/FFT, chỉ đổi thứ tự duyệt vòng cộng đã có. Lab Node trên hàm thật trích verbatim (extract.py + make_new.py + harness.js trong hidden_files/run_20261123_1903_B/, 2 lần chạy độc lập): parity 28.197/28.197 GIỐNG TỪNG BIT cả 2 lần (Object.is trên freqs/phU/gdMs + snapshot cache; gồm 17 scenario: 10/20/27 band × fs 8000/44100/48000/96000/192000/0/NaN, cold/warm, 1-miss/multi-miss, FIR L1023/4096, rỗng, identity, cực đoan NaN/±Infinity/-0/1e308/subnormal, coeff null/undefined ném đúng TypeError, coeff thiếu trường); tốc độ paired-median xen kẽ 15 vòng trên qaPhaseGdData warm: lần 1 20 band 1,0182x thắng 14/15; lần 2 20 band 1,0134x thắng 13/15, 10 band 1,0257x thắng 13/15 — cải thiện ổn định cả 2 lần trên mọi workload, nhỏ nhưng nhất quán (vòng cộng chỉ là một phần của hàm, phần còn lại là tra cache/unwrap/gd). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm C. Lab: hidden_files/run_20261123_1903_B/. --- */
+var QA_DRAW_X_WM = (typeof WeakMap !== "undefined") ? new WeakMap() : null; /* cache t=log(f/20)*c theo identity mang freqs cho qaDrawSmall (vong tu dong 10:00 nhom B): grid freqs dung chung khong bi sua tai cho (cung gia dinh QA_GD_FREQS), x=padL+gw*t[i] giong tung bit voi X(freqs[i]) */
 function qaDrawSmall(cv, freqs, vals, opt){
   var dpr = window.devicePixelRatio || 1;
   var cs = cvSize(cv), W = cs.w, H = cs.h;
@@ -237,7 +239,24 @@ function qaDrawSmall(cv, freqs, vals, opt){
     g.fillStyle = "#ff5d5d"; g.textAlign = "left"; g.fillText(opt.threshLbl || "", padL + 6, ty - 4);
   }
   g.beginPath();
-  freqs.forEach(function(f, i){
+  var _xt = null;
+  if (QA_DRAW_X_WM && freqs && typeof freqs === "object"){
+    _xt = QA_DRAW_X_WM.get(freqs);
+    if (!_xt || _xt.length !== freqs.length){
+      _xt = new Float64Array(freqs.length);
+      for (var _xi = 0; _xi < freqs.length; _xi++){
+        if (!(_xi in freqs)){ _xt = null; break; } /* mang thua: giu duong forEach goc (bo qua lo) */
+        _xt[_xi] = Math.log(freqs[_xi]/20)*0.14476482730108392;
+      }
+      if (_xt) QA_DRAW_X_WM.set(freqs, _xt);
+    }
+  }
+  if (_xt){
+    for (var _xj = 0; _xj < freqs.length; _xj++){
+      var x = padL + gw*_xt[_xj], y = Y(Math.max(opt.yMin, Math.min(opt.yMax, vals[_xj])));
+      _xj ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+  } else freqs.forEach(function(f, i){
     var x = X(f), y = Y(Math.max(opt.yMin, Math.min(opt.yMax, vals[i])));
     i ? g.lineTo(x, y) : g.moveTo(x, y);
   });
