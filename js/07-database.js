@@ -1,3 +1,4 @@
+/* vong tu dong 07:57 2026-12-15 nhom D (v504): p5IrMaxErr yr/yi on-demand theo bin AE.freqs thay vong 131.072 bin (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:29 2026-12-15 nhom D (v502): wrms grid-search expBoseTwoLayer hoist hang curves + tien tinh trong so _bW (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:10 2026-12-15 nhom D (v498): irBuild Hann pha tuyen tinh quay truy hoi cos neo khoi 1024 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:46 2026-12-15 nhom D (v494): irAbErr magDb on-demand 2 bin/diem thay vong 65.537 bin (js/07-database.js) - chi tiet tai diem va. */
@@ -4467,15 +4468,15 @@ function p5IrMaxErr(bandList, pre, fs, N, phase, mixA){
   var hr = new Float64Array(M), hi = new Float64Array(M);
   for (n = 0; n < N; n++) hr[n] = taps[n];
   fft(xr, xi, false); fft(hr, hi, false);
-  var yr = new Float64Array(M), yi = new Float64Array(M);
-  for (n = 0; n < M; n++){ yr[n] = xr[n] * hr[n] - xi[n] * hi[n]; yi[n] = xr[n] * hi[n] + xi[n] * hr[n]; }
   var maxE = 0;
   var p5Cc = dbBandCoeffs(bandList, fs);
   AE.freqs.forEach(function(f){
     if (f < 20 || f > 16000) return;
     var k = Math.round(f * M / fs); if (k < 1 || k >= M / 2) return;
     var den = xr[k] * xr[k] + xi[k] * xi[k]; if (den < 1e-10) return;
-    var Hr = (yr[k] * xr[k] + yi[k] * xi[k]) / den, Hi = (yi[k] * xr[k] - yr[k] * xi[k]) / den;
+    /* (vong tu dong 07:57 nhom D 2026-12-15 - AP DUNG v504: p5IrMaxErr bo cap phat yr/yi + vong nhan phuc 131.072 bin, tinh _yr/_yi on-demand dung bin k cua moi diem AE.freqs (~481 diem) bang cung bieu thuc xr*hr-xi*hi / xr*hi+xi*hr nen Hr/Hi/magDb/maxE giong tung bit theo cau dung (cung mau irAbErr v494). Lab flat single-realm ham that x2 process: parity 117/117 giong tung bit (5 fs x 3 N x 3 pha, fuzz 60 band, bien pre/fs NaN/0/am/Inf, luoi freqs bien/NaN/sparse/rong); bench ABBA 15 vong segment yr/yi+scan median 6,715/5,580x thang 15/15 ca hai, toan ham N32768 min median 1,059/1,006x, N4096 1,038/1,070x (FFT 131072 + sweep 65536 chiem da so). aeV3 khong doi theo cau truc (p5IrMaxErr chi QA IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
+    var _yr = xr[k] * hr[k] - xi[k] * hi[k], _yi = xr[k] * hi[k] + xi[k] * hr[k];
+    var Hr = (_yr * xr[k] + _yi * xi[k]) / den, Hi = (_yi * xr[k] - _yr * xi[k]) / den;
     var magDb = 4.342944819032518 * Math.log(Hr * Hr + Hi * Hi); /* (vong tu dong 01:01 nhom D 2026-12-15 - AP DUNG v438: p5IrMaxErr 10*Math.log10 -> 4.342944819032518*Math.log (10/ln10, cung hang so irAbErr v342). Lab flat single-realm x2 process: parity 400.007 ca (mu 10^-60..10^60 + bien 0/-0/NaN/Inf/1e308/subnormal) 280.730 giong tung bit, lech toi da 1,14e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment magDb luoi 481 median 1,368x/1,448x thang 14/15 ca hai. Ung vien bac cung luot: shareFmt Math.pow(10,dp)->ternary dp1/2 parity 450.286 ca 0 diff nhung bench toan ham 1,134x/1,048x thang 11/15 va 8/15 khong on dinh. aeV3 khong doi theo cau truc (p5IrMaxErr chi QA IR, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
     var tgt = dbBandDbC(p5Cc, f, fs) + pre + built.gainDb;
     if (Math.abs(magDb - tgt) > maxE) maxE = Math.abs(magDb - tgt);
