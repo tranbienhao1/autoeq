@@ -1,3 +1,4 @@
+/* vong tu dong 23:10 2026-12-15 nhom D (v649): atBound bands.filter length -> vong for dem (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:35 2026-12-15 nhom D (v641): dbExtSelfCheck knots.map+vals.map -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:48 2026-12-15 nhom D (v645): res.rejected.map join -> vong for (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:11 2026-12-15 nhom D (v637): geqFit 2 diem fixedFreqs.map(Math.log) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -3028,7 +3029,16 @@ function expStreamMagicFit(errDb, freqs, weights, fs){
     }
   }
   var notes = [];
-  var atBound = bands.filter(function(b){ return b.gain <= -6 + 1e-9 || b.gain >= 3 - 1e-9; }).length;
+  /* (vong tu dong 23:10 2026-12-15 nhom D - AP DUNG v649): atBound bands.filter(closure).length trong expStreamMagicFit -> vong for dem truc tiep khi mang that, snapshot do dai, lo thua bo qua nhu filter (chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError khi doc gain), thu tu doc gain va nguong -6+1e-9/3-1e-9 giu nguyen, non-array giu duong filter cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2307_D/lab/lab.js): parity 3019/3019 0 bad ca hai (fuzz 3000 n0/1/2/3/5/7/10/20/31/60 thuc thua, gain bien -6/3+-1e-9/NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object, non-array/custom/throw, getter nem, push khi duyet, frozen); bench ABBA 15 vong segment inline median n7 1,687/1,665x, n10 1,478/1,460x, n20 1,280/1,324x, n60 1,183/1,107x thang 12-15/15. aeV3 khong doi theo cau truc (expStreamMagicFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var atBound;
+  if (Array.isArray(bands)){
+    atBound = 0;
+    for (var _abI = 0, _abN = bands.length; _abI < _abN; _abI++){
+      var _abB = bands[_abI];
+      if (_abB === undefined && !(_abI in bands)) continue;
+      if (_abB.gain <= -6 + 1e-9 || _abB.gain >= 3 - 1e-9) atBound++;
+    }
+  } else atBound = bands.filter(function(b){ return b.gain <= -6 + 1e-9 || b.gain >= 3 - 1e-9; }).length;
   if (atBound) notes.push(atBound + " gain chạm bound (-6/+3 dB); boost tối đa +3 dB có thể không đủ cho correction sâu");
   var total = aeTotalCurve(bands, freqs, fs);
   var se = 0, mx = 0, cnt = 0;
