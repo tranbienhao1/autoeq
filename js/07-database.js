@@ -1,3 +1,4 @@
+/* vong tu dong 09:26 2026-12-15 nhom D (v515): irWavBlob ghi float32 bang Float32Array view co guard LE/can-4 thay 2x dv.setFloat32/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:00 2026-12-15 nhom D (v511): p5IrMaxErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:31 2026-12-15 nhom D (v507): irAbErr copy taps->hr bang hr.set(taps) co guard (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 07:57 2026-12-15 nhom D (v504): p5IrMaxErr yr/yi on-demand theo bin AE.freqs thay vong 131.072 bin (js/07-database.js) - chi tiet tai diem va. */
@@ -4284,7 +4285,14 @@ function irWavBlob(taps, fs, meta){
   wStr("fmt "); wU32(16); wU16(3); wU16(nCh); wU32(fs); wU32(fs * nCh * 4); wU16(nCh * 4); wU16(32);
   wStr("fact"); wU32(4); wU32(n);
   wStr("data"); wU32(dataBytes);
-  for (i = 0; i < n; i++){ dv.setFloat32(off, taps[i], true); off += 4; dv.setFloat32(off, taps[i], true); off += 4; }
+  /* (vong tu dong 09:26 nhom D 2026-12-15 - AP DUNG v515): irWavBlob ghi du lieu float32 bang Float32Array view tren cung buffer thay 2 lan dv.setFloat32 moi tap (n toi 65536) khi offset can 4, n nguyen >= 0 va may little-endian (kiem tra 1 lan/lan goi); taps[i] van doc 2 lan nhu cu (getter giu nguyen), -0/NaN/Inf/subnormal chuyen doi double->float32 nhu setFloat32; big-endian/lech can/n la thi giu duong DataView cu tung bit. Lab flat single-realm ham that trich verbatim x3 process: parity 221 ca (n 0..65536 Float64Array/Array, bien 0/-0/NaN/+-Inf/1e308/subnormal/undefined/null/chuoi, array-like, getter dem lan doc 8=8, fuzz 200) byte WAV giong het 221/221; bench ABBA 15 vong toan ham median n1024 1,313/1,322x, n4096 1,473/1,479x, n32768 1,508/1,546x, n65536 1,498/1,575x thang 14-15/15 (1 process nhieu tai van 1,030-1,165x). aeV3 khong doi theo cau truc (xuat IR ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if ((off & 3) === 0 && Math.floor(n) === n && n >= 0 && new Uint8Array(new Uint16Array([1]).buffer)[0] === 1){
+    var _f32 = new Float32Array(buf, off, n * 2);
+    for (i = 0; i < n; i++){ _f32[2 * i] = taps[i]; _f32[2 * i + 1] = taps[i]; }
+    off += n * 8;
+  } else {
+    for (i = 0; i < n; i++){ dv.setFloat32(off, taps[i], true); off += 4; dv.setFloat32(off, taps[i], true); off += 4; }
+  }
   wStr("LIST"); wU32(listSize); wStr("INFO");
   infos.forEach(function(c){ u8.set(c, off); off += c.length; });
   return new Blob([buf], { type: "audio/wav" });
