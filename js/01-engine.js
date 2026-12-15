@@ -1,3 +1,4 @@
+/* (vong tu dong 15:33 2026-12-15, nhom B - AP DUNG v580): bands20 wasmDspSelfCheck bo FREQS20.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, thu tu doc TYPES20/DEFQ20 va cong thuc gain giu nguyen, non-array giu duong map cu ke ca throw). Lab flat single-realm x2 process (hidden_files/run_20261215_1531_B/lab/lab.js): parity 3.011/3.011 0 bad ca hai (fixture 20 band that, fuzz 3.000 n0/1/2/5/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, TYPES/DEFQ lech do dai, non-array/custom map/throw, getter order); bench ABBA 15 vong segment n20 median 1,348/1,346x. aeV3 khong doi theo cau truc (fixture tu kiem WASM ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 10:24 2026-12-15, nhóm B — ÁP DỤNG v525): dựng _specRowBins trong specDraw (nhánh Spectrogram, khi H/fs/fftSize đổi) 20*Math.pow(1000,1-_ry/H) -> 20*Math.exp((1-_ry/H)*6.907755278982137) (ln1000). Lab flat single-realm x2 process (hidden_files/run_20261215_1024_B/lab/lab3.js; lab.js ứng viên hằng số pow(2,±1/48) specBandDb/specBandRanges bị loại: toàn hàm lạnh median ~0,99-1,00x, segment 1,002x — V8 gấp hằng số): parity 8.446 hàng (H 1..4320) 3.549 giống từng bit, lệch tương đối tối đa 8,81e-16, 0 bad; chỉ số bin sau Math.round+kẹp giống hệt 197.760/197.760 (H x fs 22050-192000 x fft 256-32768); bench ABBA 15 vòng segment dựng hàng x2 process median H260 1,032/1,043x, H1080 1,033/1,027x, thắng 12-15/15. aeV3 không đổi theo cấu trúc (specDraw ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 06:57 2026-12-15, nhóm B — ÁP DỤNG v496): makeSweepBuffer bỏ biến f chết + 2 Math.pow/log mỗi mẫu -> exp(k*ln(f1/f0)) với hệ số pha hoist, kênh 2 sao chép kênh 1 bằng d.set (hai kênh vốn giống hệt). Lab flat single-realm x2 process (hidden_files/run_20261215_0655_B/lab/lab2.js): parity 6.562.400 mẫu (fs 8k-192k, 2 kênh) 6.559.788 giống từng bit, lệch tối đa 2,98e-8 (Float32 ~1 ulp), 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn hàm fs48000 median 2,156/2,081x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (makeSweepBuffer ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vòng tự động 06:37 2026-12-15, nhóm B — ÁP DỤNG v492): testSignal wasmDspSelfCheck 3 sine (100/1000/5000 Hz) x4096 mẫu -> quay truy hồi 3 cặp (s,c) neo lại sin/cos gốc mỗi 1024 mẫu khi fs hữu hạn >=1000, ngoài guard giữ vòng gốc từng bit. Lab flat single-realm x2 process (hidden_files/run_20261215_0633_B/lab/lab.js): parity 238 ca/886.788 mẫu (14 fs sản xuất 1k-384k + fuzz 200 fs + N biên + fs biên NaN/±Inf/0/âm/subnormal/null/chuỗi) lệch tối đa 2,53e-12, 0 mismatch phi hữu hạn; bench ABBA 15 vòng toàn testSignal median fs44100 1,532/1,575x, fs48000 1,508/1,563x, fs96000 1,575/1,615x thắng 15/15 cả hai. aeV3 không đổi theo cấu trúc (wasmDspSelfCheck ngoài đường aeSolve ≤10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
@@ -466,7 +467,15 @@ function wasmDspSelfCheck(fs){
     var yW10 = wasmCreateDspCore().processCascade(x, x, c10, c10);
     var yJ10 = qaCascade(x, x, c10);
     out.maxAbsDiff10 = Math.max(maxDiff(yW10[0], yJ10[0]), maxDiff(yW10[1], yJ10[1]));
-    var bands20 = FREQS20.map(function (f, i){ return { freq: f, type: TYPES20[i], gain: ((i * 7) % 5 - 2) * 1.5, q: DEFQ20[i], on: true }; });
+    var bands20;
+    if (Array.isArray(FREQS20)){
+      bands20 = new Array(FREQS20.length);
+      for (var _b20i = 0; _b20i < FREQS20.length; _b20i++){
+        var _b20f = FREQS20[_b20i];
+        if (_b20f === undefined && !(_b20i in FREQS20)) continue;
+        bands20[_b20i] = { freq: _b20f, type: TYPES20[_b20i], gain: ((_b20i * 7) % 5 - 2) * 1.5, q: DEFQ20[_b20i], on: true };
+      }
+    } else bands20 = FREQS20.map(function (f, i){ return { freq: f, type: TYPES20[i], gain: ((i * 7) % 5 - 2) * 1.5, q: DEFQ20[i], on: true }; });
     var c20 = qaCoeffsFor(bands20, fs, {});
     var yW20 = wasmCreateDspCore().processCascade(x, x, c20, c20);
     var yJ20 = qaCascade(x, x, c20);
