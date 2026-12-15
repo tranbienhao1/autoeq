@@ -1,3 +1,4 @@
+/* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:57 2026-12-16 nhom D (v669): dbLoadMeasurement 3x String(...).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:35 2026-12-16 nhom D (v665): tgtCmpEsc String(s).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:12 2026-12-16 nhom D (v661): expHead mang 8 phan tu + join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
@@ -3959,7 +3960,9 @@ function batchRenderList(){
     cb.type = "checkbox"; cb.checked = !!BATCH_SEL[p.id]; cb.style.marginTop = "3px";
     cb.addEventListener("change", function(){ if (this.checked) BATCH_SEL[p.id] = true; else delete BATCH_SEL[p.id]; batchSaveSel(); batchSelInfo(); });
     var sp = document.createElement("span");
-    sp.innerHTML = "<span class=\"nm\">" + p.name.replace(/</g, "&lt;") + "</span><span class=\"mt\">" + aePhoneMeta(p).replace(/</g, "&lt;") + "</span>";
+    var _bnm = p.name; _bnm = (typeof _bnm === "string" && _bnm.indexOf("<") < 0) ? _bnm : _bnm.replace(/</g, "&lt;"); /* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList (toi 60 dong) -> indexOf shortcut tra thang chuoi khi khong co "<" (ten/meta that khong chua "<"), typeof guard giu duong replace cu cho name non-string/custom/String object, meta luon la chuoi tu aePhoneMeta, thu tu doc p.name -> aePhoneMeta(p) va chuoi innerHTML giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0110_D/lab/lab.js): parity 3048/3048 0 bad ca hai (fuzz 3000 name/meta bien null/undefined/NaN/Inf/bool/mang/object toString/String object/Symbol/BigInt/surrogate/NUL, getter order name->group->entry->brand + getter nem; thong diep TypeError chi khac ten bien _bnm/p.name); bench ABBA 15 vong segment median rows60 1,928/1,791x, rows8 1,783/1,798x thang 15/15, co "<" o ten rows60 1,203/1,255x (meta khong "<" van loi). aeV3 khong doi theo cau truc (render danh sach batch UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    var _bmt = aePhoneMeta(p); if (_bmt.indexOf("<") >= 0) _bmt = _bmt.replace(/</g, "&lt;");
+    sp.innerHTML = "<span class=\"nm\">" + _bnm + "</span><span class=\"mt\">" + _bmt + "</span>";
     row.appendChild(cb); row.appendChild(sp); box.appendChild(row);
   });
   var hint = document.createElement("p");
