@@ -1,3 +1,4 @@
+/* vong tu dong 16:00 2026-12-15 nhom C (v585): migratePreset FREQS.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, doc p.name truoc bands va p.gains/p.qs/TYPES/DEFQ tung phan tu giu nguyen thu tu, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1600_C/lab/lab3.js): parity 3005/3005 0 bad ca hai (fuzz 3000 gains/qs bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool, FREQS thua lo/undefined, non-array/custom map); bench ABBA 15 vong segment median full 1.410/1.408x, strings 1.477/1.498x thang 15/15, empty 1.131/1.111x. Ung vien bac cung luot: Object.keys(PSY.dyn).forEach->for (parity 3006/3006 nhung n60 0.996/0.995x, n6-10 chi 1.01-1.04x); blindLoad map+filter+slice->for (parity 3000/3000 nhung n4-8 chi ~1.00-1.05x). aeV3 khong doi theo cau truc (migrate preset v1 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:39 2026-12-15 nhom C (v581): capturePresetV2 bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc created/mode/preMode/manualPreDb/extraHeadDb/freq/type/gain/q/on va cac doc $/PSY sau giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261215_1536_C/lab/lab.js): parity 6015/6015 0 bad ca hai (fuzz 3000 clone + 3000 blindComputeLufs doi chung, n0/1/2/4/8/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, non-array/custom map/throw); bench ABBA 15 vong segment clone median n10 1.584/2.317x, n20 1.293/1.424x, n31 1.418/1.256x. Ung vien blindComputeLufs 2 map cung luot khong chon (n8 1.105/1.106x, yeu hon clone). aeV3 khong doi theo cau truc (capture preset ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:14 2026-12-15 nhom C (v577): blindSnapCurrent bands.map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem in khi undefined, undefined tuong minh van nem cung TypeError, thu tu doc freq/type/gain/q/on giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process parity 2005/2005 0 bad, bench toan ham ABBA 15 vong median n10 1.451/1.458x, n20 1.438/1.453x, n31 1.419/1.388x thang 14-15/15. Ung vien bac cung luot: blindRankPairs filter->nen tai cho (parity 3011/3011 nhung 0.81-0.99x). aeV3 khong doi theo cau truc (snapshot Blind ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:28 2026-12-15 nhom C (v569): syncLoudReadouts psLoudSections PSY.loud.cur.map(fmtDb).join -> vong for cong chuoi truc tiep (cur da duoc ep Array.isArray ngay tren, lo thua cho doan rong + dau phan cach nhu map/join, chi kiem in khi undefined, undefined tuong minh van qua fmtDb, snapshot do dai). Lab flat single-realm x2 process parity 3006/3006 0 bad, bench segment median n6 1.444/1.441x, n10 1.334/1.338x, n60 1.211/1.208x thang 15/15. */
@@ -6176,7 +6177,24 @@ function migratePreset(p){
   if (!p || typeof p !== "object") throw new Error("JSON không phải là preset.");
   if (p.version === 2 && p.eq && p.psycho) return { p:p, migrated:false };
   if (p.version === 1 || Array.isArray(p.gains)){
-    var v2 = { version:2, name:(p.name || "Preset v1")+" (đã migrate)", migratedFrom:1,
+    var _migName = (p.name || "Preset v1")+" (đã migrate)";
+    var _migBands;
+    if (Array.isArray(FREQS)){ /* vong tu dong 16:00 nhom C: FREQS.map(closure) -> vong for tien cap phat khi mang that, lo thua bo qua nhu map (chi kiem in khi undefined), doc p.name truoc bands va p.gains/p.qs/TYPES/DEFQ tung phan tu giu nguyen thu tu, non-array giu duong map cu ke ca throw/custom map */
+      var _fn = FREQS.length; _migBands = new Array(_fn);
+      for (var _fi = 0; _fi < _fn; _fi++){
+        var _f = FREQS[_fi];
+        if (_f === undefined && !(_fi in FREQS)) continue;
+        var _gv = parseFloat(p.gains && p.gains[_fi]), _qv = parseFloat(p.qs && p.qs[_fi]);
+        _migBands[_fi] = { freq:_f, type:TYPES[_fi],
+          gain: isFinite(_gv) ? Math.round(clampN(_gv, -12, 12)*100)/100 : 0,
+          q: isFinite(_qv) ? Math.round(clampN(_qv, 0.4, 10)*100)/100 : DEFQ[_fi], on:true };
+      }
+    } else _migBands = FREQS.map(function(f, i){
+          var gv = parseFloat(p.gains && p.gains[i]), qv = parseFloat(p.qs && p.qs[i]);
+          return { freq:f, type:TYPES[i],
+            gain: isFinite(gv) ? Math.round(clampN(gv, -12, 12)*100)/100 : 0,
+            q: isFinite(qv) ? Math.round(clampN(qv, 0.4, 10)*100)/100 : DEFQ[i], on:true }; });
+    var v2 = { version:2, name:_migName, migratedFrom:1,
       eq:{ mode:"iir", preMode:"auto", manualPreDb:0, extraHeadDb:0,
         /* Pha C 2026-11-06: ve sinh gain/q luc migrate nhu applyPresetV2 —
            truoc day isFinite() tho tren p.gains[i]/p.qs[i] nen null (isFinite
@@ -6187,11 +6205,7 @@ function migratePreset(p){
            (null/"" -> NaN nen ve gia tri mac dinh), khong huu han -> gain 0 /
            q DEFQ, vuot khoang -> kep dung nhu applyPresetV2 (gain [-12,12],
            q [0,4,10]), lam tron 2 chu so. */
-        bands: FREQS.map(function(f, i){
-          var gv = parseFloat(p.gains && p.gains[i]), qv = parseFloat(p.qs && p.qs[i]);
-          return { freq:f, type:TYPES[i],
-            gain: isFinite(gv) ? Math.round(clampN(gv, -12, 12)*100)/100 : 0,
-            q: isFinite(qv) ? Math.round(clampN(qv, 0.4, 10)*100)/100 : DEFQ[i], on:true }; }) },
+        bands: _migBands },
       autoeq:{ target:"harmanOE", tilt:0, bass:0, ear:0, nBands:10 },
       psycho:{ loudness:{ on:false, refPhon:80, listenPhon:80 },
         notch:{ on:false, freq:7200, depth:-5, q:4, label:"notch cá nhân (hiệu chuẩn cộng hưởng ống tai) — tách khỏi band AutoEQ" },
