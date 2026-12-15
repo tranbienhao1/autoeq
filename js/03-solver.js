@@ -1,3 +1,4 @@
+/* vong tu dong 17:44 2026-12-15 nhom A (v607): aeApplyToEngine bo bands.forEach + rb.forEach (closure) dat lai band engine + ghi band solver -> vong for snapshot do dai khi ca hai mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu gan gain/q/on/freq/type va type/freq/gain/q/on + lam tron giu nguyen, BS hong van nem cung loai loi, non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1742_A/lab/lab.js): parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thưa lo, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool, BS ngan/hong, non-array/custom forEach); bench ABBA 15 vong segment median n10 1,179/1,225x, n20 1,158/1,142x, n31 1,156/1,140x, n20m10 1,164/1,155x, n60m31 1,133/1,123x thang 12-15/15. aeV3 khong doi theo cau truc (aeApplyToEngine ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:25 2026-12-15 nhom A (v603): pts.sort(comparator closure) trong aeParseMeasurement (pts chi chua [f,v] f huu han 10-24000 da validate, v huu han) -> quet kiem tra tang dan truoc, da sap thi bo sort (stable sort la identity, ke ca trung freq), chua sap giu native sort cu nguyen ven nen points/skipped giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1724_A/lab/lab.js): parity 3100/3100 0 bad ca hai (fuzz n0..481 sorted/reverse/random/trung freq/ties on dinh); bench ABBA 15 vong segment median sorted n50 5,984/5,398x n241 5,219/7,329x n481 4,857/4,251x n1000 5,139/4,762x n5000 6,454/5,126x thang 13-15/15, reverse/random n481 ~1,00x, near-sorted chi lech cap cuoi 0,757/0,831x (quet gan het roi van sort, file do thuc te tang dan). aeV3 khong doi theo cau truc (aeParseMeasurement ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:11 2026-12-15 nhom A (v599): __order.sort(comparator closure) trong aeSolveSingleB2 roonTrial (__order chi chua band peaking giua freq!==31, |gain|>=1 nen NaN bi loai, Infinity con lai) -> insertion sort tay on dinh giam dan theo |gain|, hoa/Inf-Inf (comparator NaN->0) giu thu tu goc nhu TimSort nen thu tu thu swap giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1711_A/lab/lab.js): parity 3006/3006 0 bad ca hai (fuzz 3000 m0/1/2/3/5/10/20/31/60, gain bien NaN/Inf/-0/1e308/subnormal, ties/sorted/reverse/all-Inf); bench ABBA 15 vong segment median rand m8 4,862/4,844x m18 4,596/4,735x m29 3,804/3,880x, desc 3,767/3,829x, asc 1,527/1,537x, ties 3,606/3,737x thang 14-15/15. aeV3 khong doi theo cau truc (__order chi o duong roonTrial trong aeSolveSingleB2, ngoai aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:55 2026-12-15 nhom A (v595): order.sort(comparator closure) trong aeRoonTypeSwap (order chi chua band peaking giua, gain da loc isFinite va |gain|>=1) -> insertion sort tay on dinh giam dan theo |gain|, hoa giu thu tu goc nhu TimSort nen thu tu thu swap giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1654_A/lab/lab2.js): parity 3006/3006 0 bad ca hai (fuzz 3000 m0..60, ties/sorted/reverse); bench ABBA 15 vong segment median rand m8 5,802/5,709x m18 4,576/4,632x m29 4,057/4,102x, desc 5,184/4,920x, asc 1,357/1,493x, ties 5,191/5,018x thang 15/15. Ung vien bac cung luot: contBands.map clone aeSolveSingle/B2 -> for (parity 3005/3005 nhung bench 0,935-1,004x). aeV3 khong doi theo cau truc (aeRoonTypeSwap chi duong Roon, ngoai aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6660,11 +6661,16 @@ function aeApplyToEngine(resBands){
   }
   idx.push(last);
   var BS = bandSet();
-  bands.forEach(function(b,i){ b.gain=0; b.q=BS.defq[i]; b.on=true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
-  rb.forEach(function(rbi, k){
-    var eb = bands[idx[k]];
-    eb.type = rbi.type; eb.freq = Math.round(rbi.freq*10)/10; eb.gain = Math.round(rbi.gain*100)/100; eb.q = Math.round(rbi.q*100)/100; eb.on = true;
-  });
+  if (Array.isArray(bands) && Array.isArray(rb)){
+    for (var _bi=0,_bn=bands.length;_bi<_bn;_bi++){ var _b=bands[_bi]; if (_b===undefined && !(_bi in bands)) continue; _b.gain=0; _b.q=BS.defq[_bi]; _b.on=true; _b.freq=BS.freqs[_bi]; _b.type=BS.types[_bi]; }
+    for (var _rk=0,_rn=rb.length;_rk<_rn;_rk++){ var _rbi=rb[_rk]; if (_rbi===undefined && !(_rk in rb)) continue; var _eb=bands[idx[_rk]]; _eb.type=_rbi.type; _eb.freq=Math.round(_rbi.freq*10)/10; _eb.gain=Math.round(_rbi.gain*100)/100; _eb.q=Math.round(_rbi.q*100)/100; _eb.on=true; }
+  } else {
+    bands.forEach(function(b,i){ b.gain=0; b.q=BS.defq[i]; b.on=true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
+    rb.forEach(function(rbi, k){
+      var eb = bands[idx[k]];
+      eb.type = rbi.type; eb.freq = Math.round(rbi.freq*10)/10; eb.gain = Math.round(rbi.gain*100)/100; eb.q = Math.round(rbi.q*100)/100; eb.on = true;
+    });
+  }
   selBand = idx[0];
   return idx;
 }
