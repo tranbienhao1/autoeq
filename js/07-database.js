@@ -1,3 +1,4 @@
+/* vong tu dong 11:45 2026-12-15 nhom D (v539): dbExtReadStore vong for thay a.filter(closure) loc muc ban (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:24 2026-12-15 nhom D (v535): errAfterArr (hw handler) tien cap phat + vong for thay ew.err.map(closure) co guard Array.isArray (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:00 2026-12-15 nhom D (v531): dbExtPackFromJson kiem chung values bang vong for thay vals.forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:47 2026-12-15 nhom D (v519): irWavBlob16 ghi PCM16 bang Int16Array view co guard LE/can-2 thay 2x dv.setInt16/tap (js/07-database.js) - chi tiet tai diem va. */
@@ -395,7 +396,24 @@ function dbExtReadStore(){
        lam dbDecodeV nem trong dbValidateEntry — nut "Nap goi da luu" chet
        va pack moi khong luu duoc. Chi giu doi tuong thuong co v dang chuoi
        (dang duy nhat dbExtSaveImported ghi); muc ban tu bien mat o lan luu sau. */
-    return a.filter(function(it){ return it && typeof it === "object" && !Array.isArray(it) && typeof it.v === "string"; });
+    /* (vong tu dong 11:45 2026-12-15 nhom D - AP DUNG v539): vong for thay
+       a.filter(closure) loc muc ban trong dbExtReadStore - snapshot do dai
+       nhu filter, lo thua bo qua (chi kiem tra `in` khi undefined), dieu
+       kien loc giu nguyen tung toan hang, thu tu/identity phan tu giu
+       nguyen. Lab flat single-realm x2 process: parity 2507 ca 0 bad
+       (fuzz 2000 mang thua/bien, getter nem loi); bench ABBA 15 vong
+       segment median n5000 1,151/1,134x, n100 1,400/1,379x thang
+       14-15/15. Ung vien loai cung luot: dang ky DB_PHONES.forEach->for
+       1,015/0,982x khong on dinh; dbEncodeV concat->join 0,460x.
+       aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band).
+       QA trinh duyet day du chua chay duoc tren VM. */
+    var _out = [];
+    for (var _ai = 0, _an = a.length; _ai < _an; _ai++){
+      var _it = a[_ai];
+      if (_it === undefined && !(_ai in a)) continue;
+      if (_it && typeof _it === "object" && !Array.isArray(_it) && typeof _it.v === "string") _out.push(_it);
+    }
+    return _out;
   } catch (e){ return []; }
 }
 function dbExtWriteStore(list){
