@@ -1,3 +1,4 @@
+/* (vong tu dong 14:26 2026-12-15, nhom B - AP DUNG v568): qaApplyGate bo QA_EXPORT_BTNS.forEach + fails.map(closure).join(" \u00b7 ") + [qaGateNote,qaGateNote2].forEach -> vong for khi mang that (lo thua cho doan rong + dau phan cach nhu map/join, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, snapshot do dai, non-array fails giu duong map cu ke ca throw, thu tu $(id)/qaEsc giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261215_1424_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/3/5/10/60/200, thua lo, undefined/null, name bien, thieu nut/note, ack, non-array/custom map), bench ABBA 15 vong toan ham median n1 1,350/1,391x, n5 1,432/1,428x, n20 1,333/1,316x, n60 1,293/1,305x, n200 1,293/1,283x thang 14-15/15. aeV3 khong doi theo cau truc (qaApplyGate QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:59 2026-12-15, nhom B - AP DUNG v564): handler btnQaSuite bo QA6.results.filter(closure).concat(rows) -> vong for dung mang moi khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, rows thua giu lo nhu concat, rows non-array push nhu concat, non-array results giu duong filter/concat cu ke ca throw), dieu kien stage giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1359_B/lab/lab.js): parity 3.012/3.012 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, stage bien, rows null/chuoi/object/thua, non-array/custom filter), bench ABBA 15 vong segment median n60+m10 1,418/1,403x, n200+m20 1,391/1,377x, n1000+m60 1,347/1,343x thang 15/15. aeV3 khong doi theo cau truc (handler QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:30 2026-12-15, nhom B - AP DUNG v560): qaBuildReport totals bo 2 lan QA6.results.filter(closure) (dem pass + dem mutationFails) -> 1 vong for dem ca hai khi mang that (lo thua bo qua nhu filter, chi kiem `in` khi undefined, snapshot do dai, non-array giu 2 duong filter cu ke ca throw), gia tri totals giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1330_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200/1000, thua lo, undefined/null, pass/kind bien, non-array/custom filter), bench ABBA 15 vong segment median n60 2,822/3,309x, n200 3,222/2,815x, n1000 3,605/3,434x thang 30/30 moi o. Ung vien loai cung luot: rbjCoeffs shelf hoist A+1/A-1 (pilot segment ~1,00-1,03x khong on dinh), qaPhaseGdData dw0 tach dau mut bo Math.max/min (pilot 0,90-1,04x). aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:06 2026-12-15, nhom B - AP DUNG v556): qaReportHtml bo rep.results.map(closure).join("") -> vong for cong chuoi rows khi mang that (lo thua bo qua nhu map/join, chi kiem `in` khi undefined, snapshot do dai, non-array giu duong map cu ke ca throw), thu tu truong/qaEsc giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1306_B/lab/lab.js): parity 3.009/3.009 0 bad ca hai (fuzz 3.000 n0/1/2/5/10/60/200, thua lo, undefined/null, kind/pass bien, non-array/custom map), bench ABBA 15 vong toan ham median n60 1,353/1,341x, n200 1,284/1,289x, n1000 1,892/1,851x thang 12-15/15. aeV3 khong doi theo cau truc (qaReportHtml QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1911,20 +1912,25 @@ var QA_EXPORT_BTNS = ["expApo", "expSS", "expWav", "expPA", "expJD", "expCamilla
 function qaApplyGate(){
   var fails = qaRealFails();
   var locked = fails.length > 0 && !QA6.ack;
-  QA_EXPORT_BTNS.forEach(function(id){ var b = $(id); if (b) b.disabled = locked; });
+  for (var _bi = 0, _bn = QA_EXPORT_BTNS.length; _bi < _bn; _bi++){ var b = $(QA_EXPORT_BTNS[_bi]); if (b) b.disabled = locked; }
   var html = "";
   if (locked){
-    html = "<b>Đã khóa xuất file (Giai đoạn 5) vì QA có " + fails.length + " FAIL thật:</b> " + fails.map(function(r){ return qaEsc(r.name); }).join(" · ") +
+    var _fs;
+    if (Array.isArray(fails)){ _fs = ""; for (var _fi = 0, _fn = fails.length; _fi < _fn; _fi++){ var _r = fails[_fi]; var _v = (_r === undefined && !(_fi in fails)) ? "" : qaEsc(_r.name); _fs += (_fi ? " · " : "") + (_v == null ? "" : _v); } }
+    else _fs = fails.map(function(r){ return qaEsc(r.name); }).join(" · ");
+    html = "<b>Đã khóa xuất file (Giai đoạn 5) vì QA có " + fails.length + " FAIL thật:</b> " + _fs +
       ". Đây là khóa có thông báo rõ ràng, không phải khóa im lặng: file xuất từ một cấu hình chưa đạt kiểm chứng có thể sai trên thiết bị thật. " +
       '<button class="btn small qaAckBtn" style="margin-left:8px">Tôi hiểu rủi ro — vẫn mở khóa xuất file</button>';
   } else if (fails.length && QA6.ack){
     html = "QA vẫn còn " + fails.length + " FAIL thật, nhưng bạn đã xác nhận cảnh báo — các nút xuất file đã được mở lại theo quyết định của bạn.";
   }
-  [$("qaGateNote"), $("qaGateNote2")].forEach(function(el){
-    if (!el) return;
+  var _gn = [$("qaGateNote"), $("qaGateNote2")];
+  for (var _gi = 0; _gi < 2; _gi++){
+    var el = _gn[_gi];
+    if (!el) continue;
     el.style.display = html ? "block" : "none";
     el.innerHTML = html;
-  });
+  }
   Array.prototype.forEach.call(document.querySelectorAll(".qaAckBtn"), function(b){
     b.addEventListener("click", function(){ QA6.ack = true; qaRenderDashboard(); });
   });
