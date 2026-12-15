@@ -1,3 +1,4 @@
+/* vong tu dong 14:03 2026-12-15 nhom C (v565): blindReveal rank.forEach+map/join -> 2 vong for khi mang that (lo thua bo qua sum + doan rong nhu map/join, chi kiem in khi undefined, snapshot do dai, non-array giu duong cu ke ca throw, thu tu sum truoc chuoi giu nguyen). Lab parity 3006/3006, bench n4 1.477/1.518x, n10 1.409/1.441x, n60 1.502/1.517x thang 15/15. */
 /* vong tu dong 08:10 nhom C (2026-12-15) - AP DUNG v506: psychoDbAt gop log tung section thanh 1 log tich ti so (sum 4,3429*log(r_k) = 4,3429*log(prod r_k), kep tung ti so max(1e-18,...) giu nguyen, tich >=1e-126 khong underflow, _pr===1 tra 0), js/04-psychoacoustics.js; lab flat single-realm x2 process: parity 10150 ca (7 cau hinh x 481 diem x 3 fs + bien NaN/Inf/subnormal/1e308) 7995 giong tung bit, lech toi da 5,33e-15 dB, 0 ca >1e-9; bench ABBA 15 vong 7 section 481 diem median 1,713x/1,895x thang 15/15 ca hai, 1 section 1,020x/1,090x. Ung vien ISO_K tien tinh 4,3429/ISO_AF cung luot BAC (parity 181352 giong tung bit nhung bench 0,99-1,03x khong on dinh). aeV3 khong doi theo cau truc (psychoDbAt ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 06:41 nhom C (2026-12-15) - AP DUNG v493: rut gon dai so loudSecRatio (js/04-psychoacoustics.js): _nb=b1+2*b2*cw, _na=a1+2*a2*cw, nr=(b0-b2)+cw*_nb, ni=-sw*_nb, dr=(1-a2)+cw*_na, di=-sw*_na (cw2=2cw^2-1, sw2=2sw*cw), local hoa b2/a2 nen doc thuoc tinh 9->5 lan/goi, bo nap cw2/sw2; chu ky ham giu nguyen. Lab flat single-realm x2 process ham that trich verbatim (rbjCoeffs tu 01-engine): parity 20.000 ca (7 loai filter x gain +-18 x Q 0,2-12,2 x fs 22050-192000) lech tuong doi toi da 7,28e-10 (~3,2e-9 dB), 0 mismatch phi huu han, bien 8/8; bench ABBA 15 vong vong GN 29 diem x 12 ti so median 1,241/1,261x va 1,260/1,282x thang 11-15/15. Khac ban rut gon loudRespDbT da bac v325 (0,81x, khong local hoa): ban nay local hoa he so. aeV3 khong doi theo cau truc (loudSecRatio ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 06:12 nhom C (2026-12-15) - AP DUNG v489: rut gon dai so vong trong loudFitError (js/04-psychoacoustics.js): nr=(b0-b2)+cw*(b1+2b2*cw), ni=-sw*(b1+2b2*cw), dr=(1-a2)+cw*(a1+2a2*cw), di=-sw*(a1+2a2*cw) (cw2=2cw^2-1, sw2=2sw*cw), tien tinh b0-b2/2b2/2a2/1-a2 theo section, bo nap cw2/sw2; lab flat single-realm x2 process ham that trich verbatim: parity 3560 ca (10 bo gains gom bien NaN/Inf/cuc doan x 8 cap phon x 7 fs + fuzz 3000) lech rms/max toi da 1,34e-10 dB, maxf khop 3558/3560, 0 mismatch phi huu han; bench ABBA 15 vong luan phien 2 bo gains du 6 section median 1,072x/1,075x thang 12/15 va 15/15. Ung vien bac cung luot: ISO_K_AF tien tinh 4,343/ISO_AF (1,006x/1,002x) va ft nhan nghich dao span (0,995x/1,001x). aeV3 khong doi theo cau truc (loudFitError ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -5985,9 +5986,17 @@ $("blindRevealBtn").addEventListener("click", function(){
   var pairs = [];
   for (var q = 0; q < blind.order.length; q++) pairs.push({ cand: blind.order[q], sample: q + 1, rating: blind.ratings[q] });
   var rank = blindRankPairs(pairs);
-  var sum = 0; rank.forEach(function(r){ sum += r.rating; });
-  var parts = rank.map(function(r, i){ return "Hạng " + (i + 1) + ": " + blind.cands[r.cand].name + " (Mẫu " + r.sample + ") — " + r.rating + "/5"; });
-  $("blindResult").textContent = parts.join(" · ") + " · Điểm trung bình: " + (sum / rank.length).toFixed(2) + "/5";
+  var sum = 0, _rankTxt;
+  if (Array.isArray(rank)){
+    var _rn = rank.length;
+    for (var _ri = 0; _ri < _rn; _ri++){ var _r = rank[_ri]; if (_r === undefined && !(_ri in rank)) continue; sum += _r.rating; }
+    _rankTxt = "";
+    for (var _rj = 0; _rj < _rn; _rj++){ if (_rj) _rankTxt += " · "; var _r2 = rank[_rj]; if (_r2 === undefined && !(_rj in rank)) continue; _rankTxt += "Hạng " + (_rj + 1) + ": " + blind.cands[_r2.cand].name + " (Mẫu " + _r2.sample + ") — " + _r2.rating + "/5"; }
+  } else {
+    rank.forEach(function(r){ sum += r.rating; });
+    _rankTxt = rank.map(function(r, i){ return "Hạng " + (i + 1) + ": " + blind.cands[r.cand].name + " (Mẫu " + r.sample + ") — " + r.rating + "/5"; }).join(" · ");
+  }
+  $("blindResult").textContent = _rankTxt + " · Điểm trung bình: " + (sum / rank.length).toFixed(2) + "/5";
   blind.revealed = true;
   blindRefresh(); blindInfo("đã hiện kết quả — cấu hình thắng là “" + blind.cands[rank[0].cand].name + "”; chỉ áp dụng khi bạn bấm tay nút bên dưới");
 });
