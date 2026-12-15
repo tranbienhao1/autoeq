@@ -1,3 +1,4 @@
+/* vong tu dong 12:58 2026-12-15 nhom D (v555): updateVerify vong for thay bands.forEach+bands.every (js/02-ui-core.js) - chi tiet tai diem va. */
 /* Web AutoEQ split module: 02-ui-core.js (nguon: khoi script L4489 cua ban 1 file) */
 
 "use strict";
@@ -280,10 +281,26 @@ function updateVerify(fromButton){
   var r = totalDbAt(1000, displayFs);
   /* Band kiểm chứng là band đang nằm đúng tại 1 kHz (chế độ 10 band: band 6;
      chế độ 20 band: band được nút kiểm chứng đặt về đúng 1 kHz). */
+  /* (vong tu dong 12:58 2026-12-15 nhom D - AP DUNG v555): updateVerify bo bands.forEach + bands.every (2 closure moi lan cap nhat panel kiem chung) - mang that di vong for snapshot do dai, lo thua bo qua nhu forEach/every (chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu), ti la band 1kHz cuoi cung nhu cu, vong kiem gain chi chay khi tien de ti/gain/q dung (short-circuit nhu && goc) va dung ngay khi gap gain khac 0 nhu every; bands khong phai mang giu duong forEach/every cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261215_1258_D/lab/lab.js): parity 3009/3009 0 bad ca hai (fuzz 3000 n0/1/2/5/10/20/31, thua, undefined/null, bien NaN/Inf/-0/chuoi, non-array/custom); bench ABBA 15 vong segment median n10 1,644/1,921x, n20 1,677/1,943x, n31 1,858/1,958x thang 14-15/15. aeV3 khong doi theo cau truc (updateVerify ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   var ti = -1;
-  bands.forEach(function(b, i){ if (Math.abs(b.freq-1000) < 0.6) ti = i; });
-  var isTest = ti >= 0 && Math.abs(bands[ti].gain-6)<0.001 && Math.abs(bands[ti].q-1.41)<0.001 &&
-    bands.every(function(b,i){ return i===ti || Math.abs(b.gain)<0.001; });
+  if (Array.isArray(bands)){
+    for (var _uvI = 0, _uvN = bands.length; _uvI < _uvN; _uvI++){
+      var _uvB = bands[_uvI];
+      if (_uvB === undefined && !(_uvI in bands)) continue;
+      if (Math.abs(_uvB.freq-1000) < 0.6) ti = _uvI;
+    }
+  } else bands.forEach(function(b, i){ if (Math.abs(b.freq-1000) < 0.6) ti = i; });
+  var isTest = ti >= 0 && Math.abs(bands[ti].gain-6)<0.001 && Math.abs(bands[ti].q-1.41)<0.001;
+  if (isTest){
+    if (Array.isArray(bands)){
+      for (var _uvJ = 0, _uvM = bands.length; _uvJ < _uvM; _uvJ++){
+        if (_uvJ === ti) continue;
+        var _uvC = bands[_uvJ];
+        if (_uvC === undefined && !(_uvJ in bands)) continue;
+        if (!(Math.abs(_uvC.gain) < 0.001)){ isTest = false; break; }
+      }
+    } else isTest = bands.every(function(b,i){ return i===ti || Math.abs(b.gain)<0.001; });
+  }
   if (isTest){
     var err = Math.abs(r-6);
     VERIFY1_LAST = { resp:r, err:err, pre:autoPreDb, at:new Date() };
