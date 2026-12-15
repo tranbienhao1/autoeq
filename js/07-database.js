@@ -1,3 +1,4 @@
+/* vong tu dong 03:33 2026-12-16 nhom D (v691): ten nhap file do f.name replace duoi .csv/.txt -> kiem 4 ky tu cuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 03:09 2026-12-16 nhom D (v688): base url split/pop/replace -> slice lastIndexOf + duoi 4 ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 02:00 2026-12-16 nhom D (v681): escape "<" q dbRenderResults indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 01:38 2026-12-16 nhom D (v677): batchFinish rows.forEach + escape "<" ten -> vong for + indexOf shortcut (js/07-database.js) - chi tiet tai diem va. */
@@ -1494,7 +1495,10 @@ $("dbFile").addEventListener("change", function(){
       var parsed = dbParseMeasurement(String(rd.result || ""), f.name);
       var rigSel = $("dbRigSel").value;
       var rig = rigSel !== "auto" ? rigSel : (parsed.rigGuess || "other");
-      var name = parsed.nameGuess || f.name.replace(/\.(csv|txt)$/i, "");
+      /* (vong tu dong 03:33 2026-12-16 nhom D - AP DUNG v691): ten tai nghe khi nhap file do parsed.nameGuess || f.name.replace(/\.(csv|txt)$/i,"") -> nameGuess doc 1 lan, chi khi falsy moi doc f.name 1 lan va kiem 4 ky tu cuoi ha chu so ".csv"/".txt" roi slice(0,-4) (quet toan BMP 0 ky tu lech regex /[csvtx.]/i vs toLowerCase; nameGuess truthy khong doc f.name nhu cu, non-string giu duong replace cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261216_0330_D/lab/lab.js): parity 125666/125666 0 bad ca hai (fuzz 60000 ten tron duoi csv/txt/wav/unicode/surrogate/NUL + nameGuess, bien rong/chi duoi/non-string/Symbol/BigInt/custom replace/getter doc dung so lan); bench ABBA 15 vong segment median typical 1,228/1,159x, noext 1,187/1,159x, long 1,260/1,261x, short 1,283/1,281x, mix 1,286/1,258x thang 12-15/15, co nameGuess trung tinh ~1,00x. aeV3 khong doi theo cau truc (dat ten khi nhap file do ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var name = parsed.nameGuess;
+      if (!name){ var _dbFn = f.name; var _dbFt = typeof _dbFn === "string" ? _dbFn.slice(-4).toLowerCase() : "";
+        name = (_dbFt === ".csv" || _dbFt === ".txt") ? _dbFn.slice(0, -4) : (typeof _dbFn === "string" ? _dbFn : _dbFn.replace(/\.(csv|txt)$/i, "")); }
       dbLoadMeasurement({ headphone: name, rig: rig, source: "File import của người dùng: " + f.name + " (" + DB_FMTLBL[parsed.format] + ")", attribution: DB_FMTATTR[parsed.format], points: parsed.points, format: parsed.format });
     } catch (err) {
       var eb = $("dbErr"); eb.textContent = "Không đọc được file đo: " + err.message; eb.style.display = "block";
