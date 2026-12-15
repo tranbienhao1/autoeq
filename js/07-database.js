@@ -1,3 +1,4 @@
+/* vong tu dong 18:56 2026-12-15 nhom D (v613): dbRenderResults nhanh rong vong for tien cap phat thay DB_PHONES.slice(0,24).map(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:09 2026-12-15 nhom D (v598): trial/trial2 host Bose vong for tien cap phat thay host.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:49 2026-12-15 nhom D (v594): saved lsRebalance/hwSolve vong for tien cap phat thay bands.map(closure) chup {type,freq,gain,q} (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:29 2026-12-15 nhom D (v590): _hwSnap cuoi hwSolve vong for tien cap phat thay bands.map(closure) chup [type,freq,gain,q] (js/07-database.js) - chi tiet tai diem va. */
@@ -1023,7 +1024,18 @@ function dbRenderResults(){
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
   var list;
   if (!dbNormStr(q)){
-    list = q.trim() ? [] : DB_PHONES.slice(0, 24).map(function(p){ return { p: p, s: 1 }; });
+    /* (vong tu dong 18:56 2026-12-15 nhom D - AP DUNG v613): dbRenderResults nhanh truy van rong bo DB_PHONES.slice(0,24).map(closure) dung 24 wrapper {p,s:1} -> vong for tien cap phat truc tiep tren DB_PHONES khi mang that (bo ca mang slice trung gian lan closure map, snapshot do dai, lo thua giu lo nhu slice+map chi kiem `in` khi undefined, undefined tuong minh van cho {p:undefined,s:1}, thu tu truong p/s giu nguyen, q.trim() van xet truoc khi cham DB_PHONES, non-array giu duong slice/map cu ke ca throw/custom). Lab flat single-realm x2 process (hidden_files/run_20261215_1854_D/lab/lab.js): parity 3011/3011 0 bad ca hai (fuzz 3000 n0/1/2/5/10/23/24/25/31/60/200, thua, undefined/null/NaN/-0, non-array/custom slice); bench ABBA 15 vong segment median n24 1,279/1,237x, n5 1,490/1,498x, n0 2,097/2,062x thang 15/15 moi o. aeV3 khong doi theo cau truc (dbRenderResults nhanh rong ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    if (q.trim()) list = [];
+    else if (Array.isArray(DB_PHONES)){
+      var _dpLen = DB_PHONES.length;
+      var _dpN = _dpLen < 24 ? _dpLen : 24;
+      list = new Array(_dpN);
+      for (var _dpi = 0; _dpi < _dpN; _dpi++){
+        var _dp = DB_PHONES[_dpi];
+        if (_dp === undefined && !(_dpi in DB_PHONES)) continue;
+        list[_dpi] = { p: _dp, s: 1 };
+      }
+    } else list = DB_PHONES.slice(0, 24).map(function(p){ return { p: p, s: 1 }; });
   } else {
     /* (vòng tự động 12:13, hướng D): gộp vòng lọc s>10 vào vòng chấm điểm — trước đây map toàn bộ DB_PHONES (tới 5.000 mục) thành wrapper {p,s} rồi sort 5.000 mục mới filter; nay chỉ push wrapper khi s>10 rồi sort/slice như cũ. Sort ổn định + filter bảo toàn thứ tự tương đối nên đầu ra GIỐNG TỪNG BIT (kể cả mảng thưa: vòng for + kiểm tra (_di in DB_PHONES) mô phỏng đúng ngữ nghĩa bỏ qua lỗ của map). Đối xứng với vá aeRenderStepResults 08:24 ở js/03-solver.js, áp cho nhánh DB_PHONES chưa từng làm. */
     /* (vòng tự động 04:17 nhóm D): chấm điểm hai pha — điểm nền (dbScoreBase, không Lev) cho mọi mục, ngưỡng = điểm nền thứ K lớn nhất (K=8/24 theo nhánh slice); mục có điểm nền + 24 < ngưỡng chắc chắn không vào top-K (điểm cuối = điểm nền + thưởng Lev ∈ [0,24], điểm thứ K cuối cùng ≥ ngưỡng) nên chỉ mục còn lại mới gọi dbScore đầy đủ. Sort ổn định + slice như cũ nên đầu ra GIỐNG TỪNG BIT (kể cả mảng thưa: kiểm tra (_di in DB_PHONES) giữ nguyên). */
