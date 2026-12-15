@@ -1,3 +1,4 @@
+/* vong tu dong 09:31 nhom A (2026-12-15) - AP DUNG v516: cache base tung section trong h13RmsOnPts (duong nong harmanIe13FitToCurve) - truoc day moi lan danh gia tinh lai 5 so hang base (5 Math.log + nr/ni/dr/di tai 1kHz) du he so rbjCoeffs cua section da trung H13_RBJ_CACHE; nay luu so hang vao _re{i}.bv cung entry cache (khoa fs/f/g/q nhu cc), trung cache thi base += bv, miss thi xoa bv=undefined truoc khi tinh lai dung bieu thuc cu roi luu - thu tu cong base 0..4 giu nguyen nen giong tung bit (ke ca bv NaN, doi fs, xen ke A/B). Lab ham that trich verbatim flat single-realm x2 process: parity 3558 ca 0 mismatch that (2 ca throw chi khac hau to _OLD/_NEW cua lab), bench ABBA 15 vong rms25 cung tham so median 1,107/1,095x, seq26 doi 1 tham so 1,038/1,015x, rms241 1,025/1,013x, fit25 paired 21 vong median 1,011x thang 16/21. aeV3 khong doi theo cau truc (harmanIe13FitToCurve ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:14 nhom C (2026-12-15) - AP DUNG v514: upPersonalFromRatings gop filter+forEach+map (3 quet + 3 closure moi lan goi) thanh 1 vong for khi items la mang that (loc + tich luy 7 tong weighted/unweighted + dung _outItems cung luc, thu tu cong tung tong va dieu kien loc giu nguyen tung toan hang); non-array giu nguyen duong cu filter/forEach/map ke ca throw TypeError. Lab flat single-realm x2 process: parity 2094 ca (rating/profile bien NaN/Inf/-0/chuoi/null, sparse, fuzz 2000, non-array) 0 mismatch sau khi khop message throw, 365 ca ca hai cung throw; bench ABBA 15 vong toan ham median n2 1,124/1,084x, n5 1,231/1,285x, n20 1,280/1,299x, n200 1,275/1,305x, n2000 1,199/1,231x thang 12-15/15. Ung vien cung luot loai: upBandProfileGain forEach->for co guard in cham 0,88-0,91x, bo in chi 1,003-1,132x yeu o n31. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:46 nhom C (2026-12-15) - AP DUNG v510: upPersonalKnots bo luot raw.map thu hai (closure + cap phat lai tung [f,db]) thanh vong for tru at1k tai cho tren raw (raw la mang moi tu map dau nen khong dung baseKnots; guard _ri in raw giu lo sparse), js/11-upgrades.js; lab flat single-realm x2 process: parity 18 ca + sparse + fuzz 3000 (n 0-59, f bien/NaN/Inf, deltas NaN/Inf) 0 mismatch Object.is; bench ABBA 15 vong toan ham median n25 1,075/1,064x, n100 1,052/1,047x, n481 1,052/1,047x thang 11-15/15. Ung vien cung luot loai: psychoDbAt dung psyCoeffsFast (parity 43832 0 mismatch, 4,0-12,0x) nhung ham khong con caller truc tiep. aeV3 khong doi theo cau truc (upPersonalKnots ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
 /* vong tu dong 07:27 nhom C (2026-12-15) - AP DUNG v501: vong tim gi400 upSelfCheck1 |log(gf[gj]/400)| -> |gj*ln2/24 - ln4| (gf[gj]=100*exp(gj*ln2/24) nen log(gf/400)=gj*ln2/24-ln4 dung dang dong; bo 98 Math.log moi lan tu kiem, giu nguyen vong duyet/so sanh < va ten bien). Lab flat single-realm x2 process (hidden_files/run_20261215_0724_C/lab/lab.js): gf[48]=400 dung, gi400=48 ca hai, _best400 cuoi 0 ca hai, 97 diem 43 giong tung bit lech toi da 4,44e-16 (bien thang nhi 0,02888), fuzz argmin luoi exp 20.000 ca 0 mismatch; bench ABBA 15 vong doan tim kiem median 11,360x/11,314x thang 15/15 ca hai. aeV3 khong doi theo cau truc (upSelfCheck1 ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. Luot ke: nhom D. */
@@ -1757,39 +1758,44 @@ function h13RmsOnPts(p, pts){
   var _cw2B = 2*_cwB*_cwB - 1, _sw2B = 2*_swB*_cwB;
   var _re0 = H13_RBJ_CACHE[0], _rf0 = _q13.f1_bassHz, _rg0 = _q13.g1_bassDb, _rq0 = _q13.q1_bassQ;
   if (_re0.fs === fs && _re0.f === _rf0 && _re0.g === _rg0 && _re0.q === _rq0) cc.push(_re0.cc);
-  else { var _rc0 = rbjCoeffs("lowshelf", _rf0, _rg0, _rq0, fs); _re0.fs = fs; _re0.f = _rf0; _re0.g = _rg0; _re0.q = _rq0; _re0.cc = _rc0; cc.push(_rc0); }
-  { var _cB = cc[0];
+  else { var _rc0 = rbjCoeffs("lowshelf", _rf0, _rg0, _rq0, fs); _re0.fs = fs; _re0.f = _rf0; _re0.g = _rg0; _re0.q = _rq0; _re0.cc = _rc0; _re0.bv = undefined; cc.push(_rc0); }
+  if (_re0.bv !== undefined) base += _re0.bv;
+  else { var _cB = cc[0];
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+    var _bv0 = Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; _re0.bv = _bv0; base += _bv0; }
   var _re1 = H13_RBJ_CACHE[1], _rf1 = _q13.f2_lowMidHz, _rg1 = _q13.g2_lowMidDb, _rq1 = _q13.q2_lowMidQ;
   if (_re1.fs === fs && _re1.f === _rf1 && _re1.g === _rg1 && _re1.q === _rq1) cc.push(_re1.cc);
-  else { var _rc1 = rbjCoeffs("peaking", _rf1, _rg1, _rq1, fs); _re1.fs = fs; _re1.f = _rf1; _re1.g = _rg1; _re1.q = _rq1; _re1.cc = _rc1; cc.push(_rc1); }
-  { var _cB = cc[1];
+  else { var _rc1 = rbjCoeffs("peaking", _rf1, _rg1, _rq1, fs); _re1.fs = fs; _re1.f = _rf1; _re1.g = _rg1; _re1.q = _rq1; _re1.cc = _rc1; _re1.bv = undefined; cc.push(_rc1); }
+  if (_re1.bv !== undefined) base += _re1.bv;
+  else { var _cB = cc[1];
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+    var _bv1 = Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; _re1.bv = _bv1; base += _bv1; }
   var _re2 = H13_RBJ_CACHE[2], _rf2 = _q13.f3_earGainHz, _rg2 = _q13.g3_earGainDb, _rq2 = _q13.q3_earGainQ;
   if (_re2.fs === fs && _re2.f === _rf2 && _re2.g === _rg2 && _re2.q === _rq2) cc.push(_re2.cc);
-  else { var _rc2 = rbjCoeffs("peaking", _rf2, _rg2, _rq2, fs); _re2.fs = fs; _re2.f = _rf2; _re2.g = _rg2; _re2.q = _rq2; _re2.cc = _rc2; cc.push(_rc2); }
-  { var _cB = cc[2];
+  else { var _rc2 = rbjCoeffs("peaking", _rf2, _rg2, _rq2, fs); _re2.fs = fs; _re2.f = _rf2; _re2.g = _rg2; _re2.q = _rq2; _re2.cc = _rc2; _re2.bv = undefined; cc.push(_rc2); }
+  if (_re2.bv !== undefined) base += _re2.bv;
+  else { var _cB = cc[2];
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+    var _bv2 = Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; _re2.bv = _bv2; base += _bv2; }
   var _re3 = H13_RBJ_CACHE[3], _rf3 = _q13.f4_couplerHz, _rg3 = _q13.g4_couplerDb, _rq3 = _q13.q4_couplerQ;
   if (_re3.fs === fs && _re3.f === _rf3 && _re3.g === _rg3 && _re3.q === _rq3) cc.push(_re3.cc);
-  else { var _rc3 = rbjCoeffs("peaking", _rf3, _rg3, _rq3, fs); _re3.fs = fs; _re3.f = _rf3; _re3.g = _rg3; _re3.q = _rq3; _re3.cc = _rc3; cc.push(_rc3); }
-  { var _cB = cc[3];
+  else { var _rc3 = rbjCoeffs("peaking", _rf3, _rg3, _rq3, fs); _re3.fs = fs; _re3.f = _rf3; _re3.g = _rg3; _re3.q = _rq3; _re3.cc = _rc3; _re3.bv = undefined; cc.push(_rc3); }
+  if (_re3.bv !== undefined) base += _re3.bv;
+  else { var _cB = cc[3];
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+    var _bv3 = Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; _re3.bv = _bv3; base += _bv3; }
   var _re4 = H13_RBJ_CACHE[4], _rf4 = 11000.0, _rg4 = _q13.g5_airShelfDb, _rq4 = 0.707;
   if (_re4.fs === fs && _re4.f === _rf4 && _re4.g === _rg4 && _re4.q === _rq4) cc.push(_re4.cc);
-  else { var _rc4 = rbjCoeffs("highshelf", _rf4, _rg4, _rq4, fs); _re4.fs = fs; _re4.f = _rf4; _re4.g = _rg4; _re4.q = _rq4; _re4.cc = _rc4; cc.push(_rc4); }
-  { var _cB = cc[4];
+  else { var _rc4 = rbjCoeffs("highshelf", _rf4, _rg4, _rq4, fs); _re4.fs = fs; _re4.f = _rf4; _re4.g = _rg4; _re4.q = _rq4; _re4.cc = _rc4; _re4.bv = undefined; cc.push(_rc4); }
+  if (_re4.bv !== undefined) base += _re4.bv;
+  else { var _cB = cc[4];
     var _nrB = _cB.b0 + _cB.b1*_cwB + _cB.b2*_cw2B, _niB = -(_cB.b1*_swB + _cB.b2*_sw2B);
     var _drB = 1 + _cB.a1*_cwB + _cB.a2*_cw2B, _diB = -(_cB.a1*_swB + _cB.a2*_sw2B);
-    base += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
+    var _bv4 = Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; _re4.bv = _bv4; base += _bv4; }
   /* (vong tu dong 08:31, huong A): cache duong cong tung section trong h13RmsOnPts - trong leo doc tung tham so (onePass) moi trial chi doi MOT tham so nen 4/5 section khong doi, nhung vong diem van tinh lai log cho ca 5 section moi lan goi. Nay cache mang gia tri log tung diem cua tung section (Float64Array, gia tri double giu nguyen tung bit) theo (fs, doi tuong trig da xac minh tan so khop, n, f/g/q da kep cua section); chi dung khi _tc ton tai (trig cache da doi chieu freqs tung diem va pts dense) nen mang thua/null/nan-freq roi ve duong goc. Tong tich luy _sAcc cong theo dung thu tu section 0..4 voi dung toan hang nen GIONG TUNG BIT. */
   var _secOk = !!(_tc && _dense);
   var _sv0 = null, _sv1 = null, _sv2 = null, _sv3 = null, _sv4 = null;
