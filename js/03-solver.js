@@ -1,3 +1,4 @@
+/* vong tu dong 15:49 2026-12-15 nhom A (v583): __nmLite (Roon trial trong aeSolveSingleB2) bo simp.map(closure) khoi tao vals + idx push/sort(comparator NaN->0)/ns/nv push moi vong NM-lite (n=k+1=2..4) -> vong for tien cap phat + binary-insertion thu cong tai hien dung TimSort V8 nhu nmBand, hoan vi/thu tu goi objectiveS/nem loi giu nguyen nen simp/vals giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1546_A/lab/lab.js): parity 6001/6001 0 bad ca hai (fuzz 3000 n2/3/4 bien NaN/Inf/-0/1e308/subnormal/hoa + vals throw tung vi tri + k=0); bench ABBA 15 vong segment sort+hoan vi median n2 7,732/6,230x, n3 5,332/7,975x, n4 5,938/7,161x thang 12-15/15, vals khoi tao cheap n2 3,468/3,431x n4 3,728/6,652x. aeV3 khong doi theo cau truc (__nmLite chi o duong Roon trial, ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:28 2026-12-15 nhom A (v579): simp.map(closure)+vals.map(closure) o tryShelf/tryPass/tryNotch (simp luon dac co dinh 3/2/3 diem) -> mang literal eval*(simp[i]) va [vals[i].obj], thu tu danh gia trai->phai, nem loi tung vi tri va getter obj giu nguyen nen vals/v giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1524_A/lab/lab.js): parity 3012/3012 0 bad ca hai (fuzz 3000 bien NaN/Inf/-0/1e308/subnormal, eval throw tung vi tri, getter obj throw tung vi tri, log thu tu goi); bench ABBA 15 vong segment median cheap3 3,590/3,570x, cheap2 4,642/4,619x thang 15/15, heavy3 (481 diem) 1,032/1,022x. aeV3 khong doi theo cau truc (tryShelf/tryPass/tryNotch chi o duong Roon trial, ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:58 2026-12-15 nhom A (v575): vals=simp.map(closure) o nmBand (2 diem aeSolveSingle+aeSolveSingleB2, simp luon dung 4 diem dac x0+3 push) -> mang literal 4 phan tu objectiveS(bi,toBand(simp[i])), thu tu danh gia trai->phai va nem loi tung vi tri giu nguyen nen vals giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261215_1458_A/lab/lab.js): parity 3009/3009 0 bad ca hai (fuzz 3000 bien NaN/Inf/-0/1e308/subnormal, toBand/objectiveS throw tung vi tri, log thu tu goi); bench ABBA 15 vong segment median cheap 1,458/1,432x thang 15/15, heavy481 1,005/1,059x. aeV3 nhanh hon theo cau truc (nmBand trong duong aeSolve <=10 band, bo 1 closure+map dispatch moi band polish), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:37 2026-12-15 nhom A (v571): cands.map(closure)+cands.forEach(closure) o aeSolve+aeSolveB2 (2 diem, cands la mang noi bo 4 ket qua aeSolveSingle) -> tien cap phat new Array(4) + 2 vong for (cham objective truoc, cong ms sau, thu tu doc bands/total/ms giu nguyen nen objs/bi/ms giong tung bit, phan tu undefined/null/objective nem loi van nem cung loai). Lab flat single-realm x2 process (hidden_files/run_20261215_1437_A/lab/lab.js): parity 3014/3014 0 bad ca hai (fuzz 3000 luoi 0/1/3/10/60/240, bien NaN/Inf/-0/1e308/subnormal, undefined/null tung vi tri, objective throw tung vi tri, hoa); bench ABBA 15 vong segment median process1 n3 1,632/n10 4,008/n60 1,154/n240 1,017x, process2 n3 3,041/n10 1,698/n60 1,197/n240 1,051x thang 8-15/15. aeV3 khong doi theo cau truc (chi bo 2 closure o buoc chon ung vien sau 4 lan aeSolveSingle, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2138,13 +2139,36 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       var steps = [0.35, 1.5, 0.30];
       var simp = [v0.slice()];
       for (var j=0;j<k;j++){ var vj = v0.slice(); vj[dims[j]] += steps[dims[j]]; simp.push(vj); }
-      var vals = simp.map(function(v){ return objectiveS(bi, __toTrial(type, v)); });
+      var vals = new Array(k+1);
+      for (var _vi=0;_vi<=k;_vi++) vals[_vi]=objectiveS(bi, __toTrial(type, simp[_vi])); /* vong tu dong 15:49 nhom A: simp.map(closure) -> vong for tien cap phat (simp dac k+1 diem, thu tu goi/nem loi giu nguyen) */
       for (var it=0; it<__TRIAL_MAXIT; it++){
-        var idx = [];
-        for (var q=0;q<=k;q++) idx.push(q);
-        idx.sort(function(a,b){ var d = vals[a]-vals[b]; return d!==d ? 0 : d; });
-        var ns=[], nv=[];
-        for (var q2=0;q2<=k;q2++){ ns.push(simp[idx[q2]]); nv.push(vals[idx[q2]]); }
+        var _n=k+1, idx=new Array(_n);
+        for (var q=0;q<_n;q++) idx[q]=q;
+        /* vong tu dong 15:49 nhom A: idx.sort(comparator NaN->0) -> binary-insertion thu cong tai hien dung TimSort V8 nhu nmBand (run detection + binary insertion), tong quat n=k+1=2..4, hoan vi giong tung bit ke ca NaN/hoa */
+        if (_n>=2){
+          var _srtRun=2, _srtD=vals[1]-vals[0]; if (_srtD!==_srtD) _srtD=0;
+          if (_srtD<0){
+            while (_srtRun<_n){ _srtD=vals[idx[_srtRun]]-vals[idx[_srtRun-1]]; if (_srtD!==_srtD) _srtD=0; if (_srtD<0) _srtRun++; else break; }
+            var _srtLo=0, _srtHi=_srtRun-1;
+            while (_srtLo<_srtHi){ var _srtT=idx[_srtLo]; idx[_srtLo]=idx[_srtHi]; idx[_srtHi]=_srtT; _srtLo++; _srtHi--; }
+          } else {
+            while (_srtRun<_n){ _srtD=vals[idx[_srtRun]]-vals[idx[_srtRun-1]]; if (_srtD!==_srtD) _srtD=0; if (_srtD>=0) _srtRun++; else break; }
+          }
+          if (_srtRun<_n){
+            for (var _srtI=_srtRun; _srtI<_n; _srtI++){
+              var _srtPiv=idx[_srtI], _srtLeft=0, _srtRight=_srtI;
+              while (_srtLeft<_srtRight){
+                var _srtMid=(_srtLeft+_srtRight)>>>1;
+                _srtD=vals[_srtPiv]-vals[idx[_srtMid]]; if (_srtD!==_srtD) _srtD=0;
+                if (_srtD<0) _srtRight=_srtMid; else _srtLeft=_srtMid+1;
+              }
+              for (var _srtJ=_srtI; _srtJ>_srtLeft; _srtJ--) idx[_srtJ]=idx[_srtJ-1];
+              idx[_srtLeft]=_srtPiv;
+            }
+          }
+        }
+        var ns=new Array(_n), nv=new Array(_n);
+        for (var q2=0;q2<_n;q2++){ ns[q2]=simp[idx[q2]]; nv[q2]=vals[idx[q2]]; }
         simp=ns; vals=nv;
         if (Math.abs(vals[k]-vals[0])<1e-5) break;
         var cen=[0,0,0];
