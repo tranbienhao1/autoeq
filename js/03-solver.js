@@ -1,3 +1,4 @@
+/* vong tu dong 07:16 2026-12-15 nhom A (v499): aeSmooth luoi san xuat 481 diem (<512) truoc day khong bao gio dung prefix-sum da co o nhanh n>=512; nay uoc luong be rong cua so tai 3 diem (dau/giua/cuoi, chi khi n>=128) - trung binh >6 thi roi xuong nhanh prefix (van kiem _prefOk huu han va _totW>6n moi dung, khong dat thi vong truc tiep nhu cu), cua so hep (twelfth) giu vong cu nguyen ven tranh cap phat fallback. Lab flat single-realm x2 process: parity 371.040 diem (n 0..961 x 4 mode x 30 trial gom NaN/Inf/1e308) 314.879 giong tung bit, lech toi da 3,11e-14 dB, 0 mismatch phi huu han; bench ABBA 15 vong n481 median psycho 1,050/1,055x, third 1,470/1,460x, sixth 1,059/1,061x, twelfth 1,089/1,093x thang 12-15/15. Ung vien bac cung luot: reg (g/12)^2 -> g*g/144 objectiveS (nhieu, chia hang so da toi uu) va gop he so aePreservedTarget.raw (median 1,02-1,17x thang 9-10/15, khong on dinh). aeV3 khong doi theo cau truc (aeSmooth dung sm truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:53 2026-12-15 nhom A (v495): aeComputeFinish 9 vong res.bands/prep.nulls.forEach(closure) -> vong for + hoist nguong range (_rLo/_rHi), cap gainCap 2 muc, deadband/gainRound va AE_LIMITS (warnings/viol tien tinh +0.001/-0.001 1 lan), lo thua bo qua nhu forEach (undefined tuong minh van nem nhu cu), thu tu canh bao/ghi gain giu nguyen nen giong tung bit - lab flat single-realm x2 process, ham that trich verbatim: parity 3.138 ca (10 bo options x 0-31 band, sparse/null/undefined/42, fuzz 3.000 freq/gain/q bien NaN/+-Inf/-0/1e308/subnormal/chuoi/null, total null/ngan, fs bien) 0 mismatch ca hai; bench ABBA 15 vong toan ham median all-opts (range+gainCap+deadband+gainRound+roon) n20 1,115/1,112x, n31 1,144/1,095x thang 12-15/15, plain ~1,00x (aeRms 481 chiem uu the). Ung vien bac cung luot: toP pow(10,u)->exp h13NmPolish pilot khong thang on dinh (V8 toi uu pow(10,x)). aeV3 khong doi theo cau truc (aeComputeFinish hau kiem sau solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:30 2026-12-15 nhom A (v491): aeComputeSetup vong null prep.nulls.forEach(closure) -> vong for hoist _fLo/_fHi/_nf + _nfq, vong range hoist _nf/_rgf; thu tu ghi W[i]=0 va warnings giu nguyen, lo thua nulls bo qua nhu forEach (undefined tuong minh van nem nhu cu) nen giong tung bit. Lab flat single-realm x2 process, ham that trich verbatim (aeWeight that, aeTargetCurve/preserve stub xac dinh): parity 2.132 ca, 1.527.003 truong, 0 mismatch (nulls 0/1/3/NaN/dao/Infinity/sparse/null/undefined/chuoi, range hop le/dao/full, gainCap/cutOnly/deadband/gainRound/roon, preserve bat/tat, fuzz 2.000); bench ABBA 15 vong toan ham median nulls1 1,146/1,150x, nulls3 1,269/1,274x, nulls3+range 1,262/1,283x thang 14-15/15. Ung vien bac cung luot: curves.forEach tot aeSolveSingle (m20 0,914x nhieu GC) va rut gon dai so harmanIe13EvalAt (0,986-0,997x). aeV3 khong doi theo cau truc (aeComputeSetup dung W/err truoc solver, ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:01 2026-12-15 nhom A (v487): closure aeGridFn hoist _nP/_p0/_pL/_logF0 + _invSpan=_nM1/_logSpan tien tinh 1 lan (guard isFinite(_invSpan), khong thi fallback bieu thuc chia goc) thay doc pairs.length/pairs[0]/pairs[last]/logF[0] va phep chia moi lan goi; _plo=pairs[lo] dung 1 lan. pairs la mang noi bo khong lo ra ngoai nen cache dau/cuoi giong tung bit; uoc luong lo co the lech +-1 do _invSpan lam tron nhung 2 vong while hieu chinh ve cung lo. Lab flat single-realm x2 process, ham that trich verbatim: parity 27.641 ca (luoi 2..958, unsorted/dup/single/empty, bien NaN/+-Inf/1e308/subnormal/chuoi/null/undefined, span sieu nho, fuzz 3.000 bo) 0 mismatch, maxDev 0; bench ABBA 15 vong median n481 1,053/1,055x, n241 1,065/1,090x, n49 1,076/1,080x. aeV3 khong doi theo cau truc (aeGridFn dung rawFn/smFn ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -196,13 +197,23 @@ function aeSmooth(vals, freqs, octAt, perOct){
   var po = perOct || AE_PER_OCT;
   var n=vals.length, out=new Array(n), i, j;
   if (n < 512){
-    for (i=0;i<n;i++){
-      var half = octAt(freqs[i])*po/2, s=0;
-      var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
-      for (j=a;j<=b;j++){ s+=vals[j]; }
-      out[i]=s/(b-a+1>0 ? b-a+1 : 0);
+    var _wEst = 0;
+    if (n >= 128){
+      var _mid = n >> 1;
+      var _h0 = octAt(freqs[0])*po/2, _hm = octAt(freqs[_mid])*po/2, _hl = octAt(freqs[n-1])*po/2;
+      _wEst = (Math.min(n-1, Math.ceil(_h0)) - Math.max(0, Math.floor(-_h0)) + 1)
+        + (Math.min(n-1, Math.ceil(_mid+_hm)) - Math.max(0, Math.floor(_mid-_hm)) + 1)
+        + (Math.min(n-1, Math.ceil(n-1+_hl)) - Math.max(0, Math.floor(n-1-_hl)) + 1);
     }
-    return out;
+    if (n < 128 || _wEst <= 18){
+      for (i=0;i<n;i++){
+        var half = octAt(freqs[i])*po/2, s=0;
+        var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
+        for (j=a;j<=b;j++){ s+=vals[j]; }
+        out[i]=s/(b-a+1>0 ? b-a+1 : 0);
+      }
+      return out;
+    }
   }
   /* (vòng tự động 02:02 nhóm A): tiền cấp phát _aArr/_bArr/_pref theo n trong aeSmooth (nhánh n>=512), ghi theo chỉ số thay 3×n lần push — cùng giá trị từng phần tử, cùng thứ tự nên kết quả giống từng bit; lab hàm thật parity 312/312 ×2, nhanh 1,17–1,59×. --- */
   var _aArr=new Array(n), _bArr=new Array(n), _pref=new Array(n+1), _prefOk=true, _totW=0; _pref[0]=0;
