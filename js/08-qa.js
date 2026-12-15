@@ -1,3 +1,4 @@
+/* (vong tu dong 11:36 2026-12-15, nhom B - AP DUNG v537): qaFlatBands/qaCurBands + 4 diem invBands bo .map(closure) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, non-array giu duong map cu ke ca throw), thu tu truong/toan hang giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261215_1136_B/lab/lab.js): parity 1.815/1.815 0 bad ca hai (fuzz 600 trang thai n0/1/2/10/20/31, thua lo, bien NaN/Inf/-0/null/chuoi, non-array), bench ABBA 15 vong segment 3 ham median n10 1,761/1,738x, n20 1,638/1,688x, n31 1,595/1,584x thang 14-15/15. aeV3 khong doi theo cau truc (qaFlatBands/qaCurBands/invBands QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vòng tự động 11:12 2026-12-15, nhóm B — ÁP DỤNG v533): qaPhaseGdData vòng pha miss (241 điểm/band) 2 atan2 -> 1 atan2(ni*dr-di*nr, nr*dr+ni*di) + unwrap liên tục theo band (đồng dạng v517 qaGdMaxLowOnly; có lowPart 57 điểm thì neo offset bội 2pi theo pArr[56] bằng Math.round một lần ở k=57), guard |b| trong [1e-140,1e140], b0!=0, 1+|a1|+|a2|<=1e140, ngoài guard vòng gốc nguyên vẹn. Lab flat single-realm x2 process (hidden_files/run_20261215_1112_B/lab/lab3.js, hàm thật trích verbatim): parity 63 ca (0/1/2/10/20/31 band, fs 44,1-192k, lowPart principal/continuous/không, cực đoan b0=0/1e200/1e-200/NaN/a1=1e200, FIR) bad 0, gdMs lệch tối đa 2,42e-13 ms, phU lệch tối đa 2,13e-14 rad (mod 2pi); bench ABBA 15 vòng toàn hàm miss median n10 1,293/1,272x, n20 1,270/1,257x, n31 1,291/1,278x thắng 15/15 cả hai. Ứng viên loại cùng lượt: qaCoeffsFor map/forEach->for (flat10 0,963/0,869x), rbjCoeffs bỏ if(!bands.length){} chết (1,009/1,020x, để dành). aeV3 không đổi theo cấu trúc (qaPhaseGdData ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM. */
 /* (vong tu dong 10:45 2026-12-15, nhom B - AP DUNG v529): qaFirTapsFor cua so Hann Math.cos(2pi*i/(L-1)) moi tap -> quay truy hoi (_wcw,_wsw) buoc _dw=2pi/(L-1), neo lai cos/sin(_dw*i) moi 1024 tap, guard L<=1 _wcw=NaN giu taps NaN nhu cu (L chan van NaN do idx phan so nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261215_1045_B/lab/lab.js+lab2.js): parity 40.593 tap (L 0..16383 gom chan/le/10.5/-5/NaN) 0 bad, 8.440 giong tung bit/cung NaN, lech tuyet doi toi da 5,60e-14; bench ABBA 15 vong segment median L1023 1,280/1,291x thang 15/15, L4095 1,285/1,274x thang 15/15 va 13/15. aeV3 khong doi theo cau truc (qaFirTapsFor ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 10:00 2026-12-15, nhom B - AP DUNG v521): qaDrawSmall cache t=log(f/20)*0.14476482730108392 theo identity mang freqs (WeakMap QA_DRAW_X_WM, kiem tra length; mang thua/ khong WeakMap giu forEach goc) thay 241 Math.log/lan ve; x=padL+gw*t[i] giong tung bit voi X(freqs[i]) (grid freqs dung chung khong sua tai cho, cung gia dinh QA_GD_FREQS). Lab flat single-realm (hidden_files/run_20261215_1000_B/lab/lab3.js + verify2.js ham that trich verbatim): parity x 241/241 Object.is, toan ham 10/10 ca (cold/warm x3, clamp, NaN, thua lo, rong, 1 diem, W=0, doi length) chuoi lenh canvas giong het; bench segment 3,278/3,291x, toan ham stub-ctx ABBA 15 vong x2 process median 1,616/1,634x thang 15/15 ca hai. Ung vien loai cung luot: atan2 don qaPhaseGdData (da bac o v328 - doi ngu nghia unwrap khi dphi>pi, gd lech toi 21,76 ms; khong thu lai), freqs.forEach->for don thuan ~1,00x. aeV3 khong doi theo cau truc (qaDrawSmall ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -504,8 +505,30 @@ function qaRmsDbfs(x, a, b){
   if (!n || s === 0) return -Infinity;
   return 4.342944819032518*Math.log(s/n);
 }
-function qaFlatBands(){ return FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: 0, q: DEFQ[i], on: true }; }); }
-function qaCurBands(){ return bands.map(function(b){ return { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on }; }); }
+function qaFlatBands(){
+  if (Array.isArray(FREQS)){
+    var _out = new Array(FREQS.length);
+    for (var _i = 0; _i < FREQS.length; _i++){
+      var _f = FREQS[_i];
+      if (_f === undefined && !(_i in FREQS)) continue;
+      _out[_i] = { freq: _f, type: TYPES[_i], gain: 0, q: DEFQ[_i], on: true };
+    }
+    return _out;
+  }
+  return FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: 0, q: DEFQ[i], on: true }; });
+}
+function qaCurBands(){
+  if (Array.isArray(bands)){
+    var _out = new Array(bands.length);
+    for (var _i = 0; _i < bands.length; _i++){
+      var _b = bands[_i];
+      if (_b === undefined && !(_i in bands)) continue;
+      _out[_i] = { freq: _b.freq, type: _b.type, gain: _b.gain, q: _b.q, on: _b.on };
+    }
+    return _out;
+  }
+  return bands.map(function(b){ return { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on }; });
+}
 var QA_TEST_BANDS = [
   { freq: 105, type: "lowshelf", gain: 4, q: 0.707, on: true },
   { freq: 250, type: "peaking", gain: 0, q: 1, on: true },
@@ -586,7 +609,15 @@ function qaFirTapsFor(bandList, fs, L){
 function qaNullIir(fs){
   var x = qaNoise(16384, 0.5), coeffs = qaCoeffsFor(QA_TEST_BANDS, fs, {});
   var y = qaCascade(x, x, coeffs)[0];
-  var invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
+  var invBands;
+  if (Array.isArray(QA_TEST_BANDS)){
+    invBands = new Array(QA_TEST_BANDS.length);
+    for (var _ibi = 0; _ibi < QA_TEST_BANDS.length; _ibi++){
+      var _ibb = QA_TEST_BANDS[_ibi];
+      if (_ibb === undefined && !(_ibi in QA_TEST_BANDS)) continue;
+      invBands[_ibi] = { freq: _ibb.freq, type: _ibb.type, gain: -_ibb.gain, q: _ibb.q, on: _ibb.on };
+    }
+  } else invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
   var y2 = qaCascade(y, y, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0, i;
   for (i = 200; i < 16000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
@@ -692,7 +723,15 @@ function qaNullIirWithLimiter(fs){
   var LA = 128, invGain = Math.exp(-preampDb*0.11512925464970229);
   var yShift = new Float64Array(16384);
   for (i = 0; i < 16384; i++) yShift[i] = (i + LA < 16384) ? y[i + LA]*invGain : 0;
-  var invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
+  var invBands;
+  if (Array.isArray(QA_TEST_BANDS)){
+    invBands = new Array(QA_TEST_BANDS.length);
+    for (var _ibi = 0; _ibi < QA_TEST_BANDS.length; _ibi++){
+      var _ibb = QA_TEST_BANDS[_ibi];
+      if (_ibb === undefined && !(_ibi in QA_TEST_BANDS)) continue;
+      invBands[_ibi] = { freq: _ibb.freq, type: _ibb.type, gain: -_ibb.gain, q: _ibb.q, on: _ibb.on };
+    }
+  } else invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
   var y2 = qaCascade(yShift, yShift, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0;
   for (i = 1000; i < 15000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
@@ -735,7 +774,15 @@ function qaNullIirWorklet(fs){
   proc.port.onmessage({ data: { type: "config", mode: "iir", bypass: false, limiterOn: false, preampLin: 1, slotLin: 1 } });
   qaRunWorklet(proc, new Float64Array(64*128), 64);
   var y = qaRunWorklet(proc, x, 128);
-  var invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
+  var invBands;
+  if (Array.isArray(QA_TEST_BANDS)){
+    invBands = new Array(QA_TEST_BANDS.length);
+    for (var _ibi = 0; _ibi < QA_TEST_BANDS.length; _ibi++){
+      var _ibb = QA_TEST_BANDS[_ibi];
+      if (_ibb === undefined && !(_ibi in QA_TEST_BANDS)) continue;
+      invBands[_ibi] = { freq: _ibb.freq, type: _ibb.type, gain: -_ibb.gain, q: _ibb.q, on: _ibb.on };
+    }
+  } else invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
   var proc2 = qaWorkletProc(fs);
   proc2.port.onmessage({ data: { type: "coeffs", coeffs: qaCoeffsFor(invBands, fs, {}) } });
   proc2.port.onmessage({ data: { type: "config", mode: "iir", bypass: false, limiterOn: false, preampLin: 1, slotLin: 1 } });
@@ -754,7 +801,15 @@ function qaNullIirMirror(fs){
   var y = qaCascade(xq, xq, qaCoeffsFor(QA_TEST_BANDS, fs, {}))[0];
   var yq = new Float64Array(y.length);
   for (i = 0; i < y.length; i++) yq[i] = qaQ32(y[i]);
-  var invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
+  var invBands;
+  if (Array.isArray(QA_TEST_BANDS)){
+    invBands = new Array(QA_TEST_BANDS.length);
+    for (var _ibi = 0; _ibi < QA_TEST_BANDS.length; _ibi++){
+      var _ibb = QA_TEST_BANDS[_ibi];
+      if (_ibb === undefined && !(_ibi in QA_TEST_BANDS)) continue;
+      invBands[_ibi] = { freq: _ibb.freq, type: _ibb.type, gain: -_ibb.gain, q: _ibb.q, on: _ibb.on };
+    }
+  } else invBands = QA_TEST_BANDS.map(function(b){ return { freq: b.freq, type: b.type, gain: -b.gain, q: b.q, on: b.on }; });
   var y2 = qaCascade(yq, yq, qaCoeffsFor(invBands, fs, {}))[0];
   var s = 0, n = 0;
   for (i = 1000; i < 15000; i++){ var d = y2[i] - x[i]; s += d*d; n++; }
