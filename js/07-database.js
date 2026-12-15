@@ -1,3 +1,4 @@
+/* vong tu dong 21:40 2026-12-15 nhom D (v633): expRender easyeffects vong for + eeBand 1 lan/band dung chung left/right (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 21:05 2026-12-15 nhom D (v629): expRender wavelet/poweramp vong for thay B.filter+wOn/paOn.forEach (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:31 2026-12-15 nhom D (v625): expMelodyApoText/expK13ApoText vong for tien cap phat thay padded.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:04 2026-12-15 nhom D (v621): batchStep/tgtCmpStep vong for thay out.res.total.forEach(closure) quet max (js/07-database.js) - chi tiet tai diem va. */
@@ -3615,11 +3616,24 @@ function expRender(kind, src, meta){
         type: off ? "Off" : (EE_T[b.type] || "Bell"), width: 4.0 };
     }
     var eeLeft = {}, eeRight = {}, eeInvalid = 0, eeN = 0;
-    B.forEach(function(b){
+    /* (vong tu dong 21:40 2026-12-15 nhom D - AP DUNG v633): expRender easyeffects bo B.forEach(closure) -> vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc freq/gain/q va dem eeInvalid/eeN giu nguyen, non-array giu duong forEach cu ke ca throw/custom) va eeBand chi goi 1 lan/band thay vi 2 lan tao 2 object giong het cho left/right - eeLeft/eeRight chi dung de JSON.stringify ngay sau do (khong noi nao sua object band) nen chuoi xuat giong tung ky tu, chi giam cap phat. Lab flat single-realm x2 process (hidden_files/run_20261215_2132_D/lab/lab5.js+lab6.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60 thua lo, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/null/undefined, preamp bien, non-array/custom forEach/throw); bench ABBA 15 vong segment median n10 1,127/1,275x, n20 1,090/1,178x, n31 1,104/1,149x thang 11-15/15, toan khoi gom JSON.stringify n10 1,020/1,006x, n20 1,008/1,014x, n31 1,015/1,047x thang 9-12/15. Ung vien bac cung luot: apo/soundsource B.forEach->for (~0,98-1,01x), qudelix slice+filter (0,97x), batchRestoreSel forEach->for (0,98-0,99x), dbNormStr table/run (0,72-1,02x), dbLevCap8/CapN gop _allInf (0,91-0,96x). aeV3 khong doi theo cau truc (xuat EasyEffects ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    if (Array.isArray(B)){
+      for (var _eeI = 0, _eeN2 = B.length; _eeI < _eeN2; _eeI++){
+        var _eeB = B[_eeI];
+        if (_eeB === undefined && !(_eeI in B)) continue;
+        var f = eeClamp(_eeB.freq, 10, 22000), g = eeClamp(_eeB.gain, -30, 30), q = eeClamp(_eeB.q, 0.1, 30);
+        if (f === null || g === null || q === null){ eeInvalid++; continue; }
+        var _eeObj = eeBand(_eeB, f, g, q);
+        eeLeft["band" + eeN] = _eeObj;
+        eeRight["band" + eeN] = _eeObj;
+        eeN++;
+      }
+    } else B.forEach(function(b){
       var f = eeClamp(b.freq, 10, 22000), g = eeClamp(b.gain, -30, 30), q = eeClamp(b.q, 0.1, 30);
       if (f === null || g === null || q === null){ eeInvalid++; return; }
-      eeLeft["band" + eeN] = eeBand(b, f, g, q);
-      eeRight["band" + eeN] = eeBand(b, f, g, q);
+      var _eeObj = eeBand(b, f, g, q);
+      eeLeft["band" + eeN] = _eeObj;
+      eeRight["band" + eeN] = _eeObj;
       eeN++;
     });
     var eeOut = { output: { blocklist: [],
