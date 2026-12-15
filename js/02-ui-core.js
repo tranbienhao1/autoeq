@@ -1,3 +1,4 @@
+/* vong tu dong 19:28 2026-12-15 nhom D (v617): CV_RO callback vong for thay entries.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:16 2026-12-15 nhom D (v610): syncBandUI vong for thay bandEls.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:39 2026-12-15 nhom D (v606): btnVerify handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:22 2026-12-15 nhom D (v602): preset handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -550,7 +551,26 @@ var hoverF = null;
    đọc trực tiếp một lần rồi đăng ký quan sát. */
 var CV_SIZE = new Map();
 var CV_RO = ("ResizeObserver" in window) ? new ResizeObserver(function(entries){
-  entries.forEach(function(en){ CV_SIZE.set(en.target, { w: Math.round(en.contentRect.width), h: Math.round(en.contentRect.height) }); });
+  /* (vong tu dong 19:28 2026-12-15 nhom D - AP DUNG v617): callback ResizeObserver
+     bo entries.forEach(closure) cap nhat cache kich thuoc canvas -> vong for
+     snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem `in`
+     khi undefined, undefined/null tuong minh van nem nhu cu), thu tu doc
+     target/contentRect.width/contentRect.height va Math.round giu nguyen,
+     non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm
+     x2 process (hidden_files/run_20261215_1924_D/lab/lab.js): parity
+     3012/3012 0 bad ca hai (fuzz 3000 n0/1/2/3/5/8/20, thua, undefined/null,
+     width/height bien NaN/Inf/-0/0.5/chuoi/bool, non-array/custom forEach);
+     bench ABBA 15 vong segment median n1 1,226/1,375x, n2 1,207/1,525x,
+     n8 1,260/1,483x thang 14-15/15. aeV3 khong doi theo cau truc (callback
+     ResizeObserver ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(entries)){
+    for (var _cvi = 0, _cvn = entries.length; _cvi < _cvn; _cvi++){
+      var _cve = entries[_cvi];
+      if (_cve === undefined && !(_cvi in entries)) continue;
+      CV_SIZE.set(_cve.target, { w: Math.round(_cve.contentRect.width), h: Math.round(_cve.contentRect.height) });
+    }
+  } else entries.forEach(function(en){ CV_SIZE.set(en.target, { w: Math.round(en.contentRect.width), h: Math.round(en.contentRect.height) }); });
 }) : null;
 function cvSize(el){
   var s = CV_SIZE.get(el);
