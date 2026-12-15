@@ -491,6 +491,9 @@ var _fftSpecGrid=null; /* cache luoi pho FFT cua drawGraph (vong tu dong 14:34, 
    do hoi tu (y tuong luot 15:02); hoac huong C - ra soat loudFitError
    tren luoi phon. --- */
 var _drawGridF=null, _drawGridX=null, _drawGridW=-1;
+/* (vong tu dong 10:35 2026-12-15 nhom D - AP DUNG v527): ticks drawGraph hoist _drawTickT/_drawTickL cap module + vong for thay cap phat mang ticks + closure forEach + 10 Math.log moi lan ve; _drawTickT[i]=Math.log(f/20)*0.14476482730108395 giong tung bit (Object.is 10/10) nen x=padL+gw*_drawTickT[i] trung X(f) tung bit, nhan/strokeStyle giu nguyen. Lab flat single-realm x2 process: parity lenh canvas 117/117 ca W/H (gom 0/am/NaN/Inf) giong het; bench ABBA 21 vong segment median 1,252/1,243x thang 21/21 ca hai. aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+var _drawTickT=[0,0.1326466695573459,0.2329900014453396,0.33333333333333337,0.4659800028906792,0.5663233347786729,0.6666666666666667,0.7993133362240125,0.8996566681120063,1];
+var _drawTickL=["20","50","100","200","500","1k","2k","5k","10k","20k"];
 /* --- Mở rộng 2026-11-09 (vòng tự động 18:10, hướng D): thử 2 ứng viên tốc độ drawGraph, CẢ HAI BỊ BÁC (không áp vá code) —
    C1: curve() chỉ cấp phát mảng pts khi fill truthy (5/6 đường cong gọi fill=null nên bỏ 881 cặp [x,y]/đường);
    C2: hoist Math.log10(fMax/fMin) trong X(f) thành _logSpan (cùng 1 double nên tọa độ giống từng bit).
@@ -608,14 +611,13 @@ function drawGraph(){
   if (_drawGridW!==W || !_drawGridX){ _drawGridX=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridX.push(X(_drawGridF[_qk])); _drawGridW=W; }
   var _gridF=_drawGridF, _gridX=_drawGridX;
   /* grid tần số */
-  var ticks=[20,50,100,200,500,1000,2000,5000,10000,20000];
   gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center";
-  ticks.forEach(function(f){
-    var x=X(f);
-    gtx.strokeStyle = (f===1000)?"#2e3745":"#1b212a";
+  for (var _ti=0; _ti<10; _ti++){
+    var x=padL+gw*_drawTickT[_ti];
+    gtx.strokeStyle = (_ti===5)?"#2e3745":"#1b212a";
     gtx.beginPath(); gtx.moveTo(x,padT); gtx.lineTo(x,padT+gh); gtx.stroke();
-    gtx.fillStyle="#5f6a78"; gtx.fillText(f>=1000?(f/1000)+"k":String(f), x, H-8);
-  });
+    gtx.fillStyle="#5f6a78"; gtx.fillText(_drawTickL[_ti], x, H-8);
+  }
   /* grid dB */
   gtx.textAlign="right";
   for (var db=-12; db<=12; db+=3){
