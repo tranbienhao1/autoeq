@@ -1,3 +1,4 @@
+/* vong tu dong 17:39 2026-12-15 nhom D (v606): btnVerify handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:22 2026-12-15 nhom D (v602): preset handler vong for thay bands.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:58 2026-12-15 nhom D (v555): updateVerify vong for thay bands.forEach+bands.every (js/02-ui-core.js) - chi tiet tai diem va. */
 /* Web AutoEQ split module: 02-ui-core.js (nguon: khoi script L4489 cua ban 1 file) */
@@ -331,7 +332,27 @@ function updateVerify(fromButton){
 }
 $("btnVerify").addEventListener("click", function(){
   var BS = bandSet(), ti = 0, bd = 1e9;
-  bands.forEach(function(b,i){
+  /* (vong tu dong 17:39 2026-12-15 nhom D - AP DUNG v606): handler btnVerify bo
+     bands.forEach(closure) dat lai band + tim band gan 1 kHz -> vong for snapshot
+     do dai khi mang that, lo thua bo qua nhu forEach (chi kiem `in` khi undefined,
+     undefined/null tuong minh van nem nhu cu, thu tu gan gain/on/freq/type/q va
+     thu tu doc BS.freqs/types/defq giu nguyen, BS hong van nem cung loai loi,
+     non-array giu duong forEach cu ke ca throw/custom). Lab flat single-realm
+     x2 process (hidden_files/run_20261215_1737_D/lab/lab.js): parity 3008/3008
+     0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/20/31/60, thua lo, undefined/null, bien
+     NaN/Inf/-0/1e308/subnormal/chuoi/bool, BS ngan/hong, non-array/custom forEach);
+     bench ABBA 15 vong segment median n10 1,093/1,120x, n20 1,061/1,081x,
+     n31 1,078/1,109x, n60 1,073/1,107x thang 12-15/15. aeV3 khong doi theo cau
+     truc (handler btnVerify ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(bands)){
+    for (var i = 0, bl = bands.length; i < bl; i++){
+      var b = bands[i];
+      if (b === undefined && !(i in bands)) continue;
+      b.gain = 0; b.on = true; b.freq = BS.freqs[i]; b.type = BS.types[i]; b.q = BS.defq[i];
+      var d = Math.abs(Math.log(BS.freqs[i]/1000)); if (d < bd){ bd = d; ti = i; }
+    }
+  } else bands.forEach(function(b,i){
     b.gain = 0; b.on = true; b.freq = BS.freqs[i]; b.type = BS.types[i]; b.q = BS.defq[i];
     var d = Math.abs(Math.log(BS.freqs[i]/1000)); if (d < bd){ bd = d; ti = i; }
   });
