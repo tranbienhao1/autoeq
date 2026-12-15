@@ -1,3 +1,4 @@
+/* vong tu dong 11:24 2026-12-15 nhom D (v535): errAfterArr (hw handler) tien cap phat + vong for thay ew.err.map(closure) co guard Array.isArray (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:00 2026-12-15 nhom D (v531): dbExtPackFromJson kiem chung values bang vong for thay vals.forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:47 2026-12-15 nhom D (v519): irWavBlob16 ghi PCM16 bang Int16Array view co guard LE/can-2 thay 2x dv.setInt16/tap (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:26 2026-12-15 nhom D (v515): irWavBlob ghi float32 bang Float32Array view co guard LE/can-4 thay 2x dv.setFloat32/tap (js/07-database.js) - chi tiet tai diem va. */
@@ -2027,7 +2028,12 @@ $("btnHwSolve").addEventListener("click", function(){
       try {
       var ew = hwErrAndWeights(prep, targetId, adj);
       var sol = hwSolve(AE.freqs, ew.err, ew.W, P);
-      var errAfterArr = ew.err.map(function(e, i){ return e - sol.total[i]; });
+      /* (vong tu dong 11:24 2026-12-15 nhom D - AP DUNG v535): errAfterArr tien cap phat + vong for thay ew.err.map(closure) (cung idiom v290 js/03) - lo thua ew.err bo qua nhu .map (chi kiem tra `in` khi undefined), do dai chot mot lan, cung toan hang e-sol.total[i] nen giong tung bit; ew.err khong phai mang giu duong .map cu ke ca throw. Lab flat single-realm (hidden_files/run_20261215_1124_D/lab/lab2.js parity + lab3.js bench sach): parity 2011 ca (bien NaN/Inf/-0/undefined/null/chuoi, thua, total ngan/rong/null, fuzz 2000) giong tung bit tren duong mang, 3 ca non-array giu throw cu nho guard; bench ABBA 15 vong segment x2 process median n121 3,559/3,515x, n240 3,297/3,342x, n481 3,151/3,108x, thang 15/15 moi o. Ung vien bac cung luot: dbExtSeenFromPhones forEach->for (n5000 0,986/0,998x, toLowerCase ap dao). aeV3 khong doi theo cau truc (errAfterArr chi tinh RMS hien thi sau hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      var errAfterArr;
+      if (Array.isArray(ew.err)){
+        errAfterArr = new Array(ew.err.length);
+        for (var _ei = 0, _en = ew.err.length; _ei < _en; _ei++){ var _e = ew.err[_ei]; if (_e === undefined && !(_ei in ew.err)) continue; errAfterArr[_ei] = _e - sol.total[_ei]; }
+      } else errAfterArr = ew.err.map(function(e, i){ return e - sol.total[i]; });
       var rmsAfter = aeRms(errAfterArr, AE.freqs);
       var delta = rmsAfter - unc.errAfter;
       var pre = hwPreamp(sol.bands);
