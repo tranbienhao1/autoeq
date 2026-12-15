@@ -1,3 +1,4 @@
+/* vong tu dong 20:04 2026-12-15 nhom D (v621): batchStep/tgtCmpStep vong for thay out.res.total.forEach(closure) quet max (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:56 2026-12-15 nhom D (v613): dbRenderResults nhanh rong vong for tien cap phat thay DB_PHONES.slice(0,24).map(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:09 2026-12-15 nhom D (v598): trial/trial2 host Bose vong for tien cap phat thay host.map(closure) clone (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:49 2026-12-15 nhom D (v594): saved lsRebalance/hwSolve vong for tien cap phat thay bands.map(closure) chup {type,freq,gain,q} (js/07-database.js) - chi tiet tai diem va. */
@@ -3829,7 +3830,14 @@ function batchRun(){
       aeComputeAsync(aePrepare(pts, aeCurrentSmoothMode()), targetId, adj, nB, preserve, false, undefined, function(out){
         try {
           var mx = -Infinity;
-          out.res.total.forEach(function(v){ if (v > mx) mx = v; });
+          /* (vong tu dong 20:04 2026-12-15 nhom D - AP DUNG v621): batchStep + tgtCmpStep bo out.res.total.forEach(closure) quet max (luoi ~481 diem, moi tai nghe/target) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined/null tuong minh van cho cung ket qua nhu cu), thu tu so sanh/gan mx giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261215_2002_D/lab/lab.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/10/60/241/481, thua, bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined, non-array/custom forEach/throw); bench ABBA 15 vong segment median n60 1,971/1,976x, n241 1,963/2,065x, n481 1,650/2,010x, n1000 1,720/2,042x thang 14-15/15. aeV3 khong doi theo cau truc (quet max sau aeComputeAsync hang loat/so target, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+          if (Array.isArray(out.res.total)){
+            for (var _btI = 0, _btN = out.res.total.length; _btI < _btN; _btI++){
+              var _btV = out.res.total[_btI];
+              if (_btV === undefined && !(_btI in out.res.total)) continue;
+              if (_btV > mx) mx = _btV;
+            }
+          } else out.res.total.forEach(function(v){ if (v > mx) mx = v; });
           var pre = (mx > 0) ? -(mx + 1.0) : 0;
           rows.push({ name: p.name, before: out.errBefore, after: out.errAfter, pre: pre });
           sections.push(batchApoSection(p.name, p.rig, targetName, pre, out.res.bands));
@@ -3934,7 +3942,13 @@ function tgtCmpRun(){
         aeComputeAsync(prep, tid, adj, nB, preserve, false, undefined, function(out){
           try {
             var mx = -Infinity;
-            out.res.total.forEach(function(v){ if (v > mx) mx = v; });
+            if (Array.isArray(out.res.total)){
+              for (var _tcI = 0, _tcN = out.res.total.length; _tcI < _tcN; _tcI++){
+                var _tcV = out.res.total[_tcI];
+                if (_tcV === undefined && !(_tcI in out.res.total)) continue;
+                if (_tcV > mx) mx = _tcV;
+              }
+            } else out.res.total.forEach(function(v){ if (v > mx) mx = v; });
             rows.push({ id: tid, name: AE_TARGETS[tid].name, before: out.errBefore, after: out.errAfter, pre: (mx > 0 ? -(mx + 1.0) : 0), viol: out.viol, nullBoost: out.nullBoost });
           } catch (e) {
             rows.push({ id: tid, name: AE_TARGETS[tid].name, err: String(e && e.message ? e.message : e) });
