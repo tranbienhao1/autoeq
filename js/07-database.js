@@ -1,3 +1,4 @@
+/* vong tu dong 00:35 2026-12-16 nhom D (v665): tgtCmpEsc String(s).replace(/</g) -> indexOf("<") shortcut (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:12 2026-12-16 nhom D (v661): expHead mang 8 phan tu + join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:44 2026-12-15 nhom D (v657): shareBandsStr list.map join -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 23:24 2026-12-15 nhom D (v653): bad.slice(0,8).join(", ") dbParseMeasurement -> vong for cong chuoi (js/07-database.js) - chi tiet tai diem va. */
@@ -4108,7 +4109,7 @@ batchRenderList();
    trang thai luu tru rieng (bang la tam thoi; target da chon dung co
    che luu trang thai san co cua app). */
 var TGT_CMP_LAST = null;
-function tgtCmpEsc(s){ return String(s).replace(/</g, "&lt;"); }
+function tgtCmpEsc(s){ var _t = String(s); return _t.indexOf("<") === -1 ? _t : _t.replace(/</g, "&lt;"); } /* vong tu dong 00:35 2026-12-16 nhom D (v665): indexOf shortcut, ten target that khong chua "<" tra thang chuoi, co "<" giu duong replace cu; parity 3031/3031, rows28 1,37-1,41x, single 2,46-2,48x, duong co "<" 0,88x (khong xay ra voi ten noi bo). aeV3 khong doi theo cau truc. */
 function tgtCmpChoose(tid){
   var sel = $("aeTarget");
   if (!sel || !AE_TARGETS[tid]) return;
