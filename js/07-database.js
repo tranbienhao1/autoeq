@@ -1,3 +1,4 @@
+/* vong tu dong 13:14 2026-12-15 nhom D (v558): dbExtRejText vong for cong chuoi thay map(closure).join (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-15 nhom D (v551): totalObjective vong for thay bands.forEach(closure) tinh reg (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:21 2026-12-15 nhom D (v547): hwValidate vong for + tag luoi thay forEach(closure) (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:04 2026-12-15 nhom D (v543): aug lsGainStep/hwSolve noi cot rhs tai cho thay A.map+concat (js/07-database.js) - chi tiet tai diem va. */
@@ -686,12 +687,30 @@ function dbExtLoadCached(){
    Ham thuan, khong cham DOM/kho; muc thieu ten/nguon/ly do ve chuoi du phong. */
 function dbExtRejText(rejected){
   if (!Array.isArray(rejected) || !rejected.length) return "";
-  return rejected.map(function(r){
+  /* (vong tu dong 13:14 2026-12-15 nhom D - AP DUNG v558): dbExtRejText bo
+     rejected.map(closure).join("; ") - vong for cong chuoi truc tiep, snapshot
+     do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem `in`
+     khi undefined), chuoi du phong/thu tu truong giu nguyen nen giong tung ky
+     tu. Lab flat single-realm x2 process (hidden_files/run_20261215_1314_D/lab/
+     lab2.js): parity 3006/3006 0 bad ca hai (fuzz 3000 n0/1/2/5/10/60/200,
+     null/undefined/{}/non-array, thua); bench ABBA 15 vong toan ham median
+     n5 2,560/2,417x, n60 2,457/2,453x, n200 2,661/2,710x, n1000 2,639/2,675x
+     thang 15/15 moi o. Ung vien bac cung luot: syncBandUI bandEls.forEach->for
+     (js/02-ui-core.js, parity 3006/3006 nhung bench chi 1,019-1,074x va n31
+     0,973x process1 - than DOM nang ap dao). aeV3 khong doi theo cau truc
+     (dbExtRejText chi dung chuoi ly do loai muc import, ngoai duong aeSolve
+     <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua
+     chay duoc tren VM. */
+  var out = "";
+  for (var i = 0, _rjN = rejected.length; i < _rjN; i++){
+    var r = rejected[i];
+    if (r === undefined && !(i in rejected)){ out += (i ? "; " : ""); continue; }
     var n = (r && r.n) || "(không tên)";
     var s = (r && r.s) || "?";
     var why = (r && r.r) || "?";
-    return n + " (" + s + "): " + why;
-  }).join("; ");
+    out += (i ? "; " : "") + n + " (" + s + "): " + why;
+  }
+  return out;
 }
 function dbExtSelfCheck(){
   var notes = [], ok = true;
