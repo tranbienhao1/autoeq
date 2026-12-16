@@ -1,3 +1,4 @@
+/* vong tu dong 05:46 2026-12-17 nhom B (v950): limCoefTableMain (bang windowed-sinc x16 cho qaLimiter, kich thuoc co dinh 16x34) tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so tab[p]/row[b]; vong lap va bieu thuc sinc/w giu nguyen nen 544 he so giong tung bit, mang dac khong lo. Lab flat single-realm x2 process (hidden_files/run_20261217_0545_B/lab/lab.js, ham trich verbatim orig/new): parity 109000/109000 kiem tra 0 bad ca hai (200 bang, Object.is tung he so + kiem tra lo); bench ABBA 15 vong toan ham median n500 1,069/1,047x thang 15/15 ca hai, n2000 1,046/1,042x thang 15/15 va 13/15 (trig sinc/w chiem phan lon nen loi ich toan ham nho). aeV3 khong doi theo cau truc (bang he so limiter QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:21 2026-12-17 nhom B (v938): idCoeffs3/idCoeffs/nulls (fixture QA worklet, goi n=10) []+push -> tien cap phat new Array(Math.ceil(n)) + gan chi so khi n la number 0<n<=16777216, ngoai khoang giu [] gan chi so tuan tu giong push; typeof guard giu nguyen duong chuoi/null/bool/BigInt/object, ceil giu do dai n phan so, moi phan tu id van object rieng {b0:1,b1:0,b2:0,a1:0,a2:0}. Lab flat single-realm x2 process (hidden_files/run_20261217_0419_B/lab/lab.js): parity 40058/40058 0 bad ca hai (bien 0/1/10/1000/am/phan so/NaN/-Inf/chuoi/null/undefined/bool/mang/object/BigInt + fuzz 20000 n); bench ABBA 15 vong segment 10 id + 8 nulls median 1,217/1,207x thang 15/15 ca hai (id10 1,120/1,120x, null10 1,615/1,599x). aeV3 khong doi theo cau truc (fixture QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:20 2026-12-17 nhom B (v930): qaDrawPhaseGd (goi sau moi drawGraph) hoist tick pha wrapped [180,90,0,-90,-180] -> _qaPhaseTicks dung chung + 2 yFmt thuan khong capture -> _qaPhaseYFmt/_qaGdYFmt cap module, bo 1 mang + 2 closure cap phat moi lan ve; qaDrawSmall chi doc yTicks va goi opt.yFmt(v) (this khong dung), nhanh unwrapped/GD ticks dong giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0317_B/lab/lab.js): parity 6061/6061 0 bad ca hai (opt pha/GD wrapped+unwrapped gMax bien NaN/Inf/-0/1e308, fuzz 3000 formatter + bien null/undefined/chuoi/bool/object nem cung loai); bench ABBA 15 vong segment dung 2 opt median 1,110/1,119x thang 15/15 ca hai (canvas that pha loang ti le). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:54 2026-12-17 nhom B (v926): cache _qaExportBtnEls (19 nut xuat tinh index.html, id duy nhat, QA_EXPORT_BTNS khong bi sua noi nao) mot lan luc nap js/08-qa.js, qaApplyGate dung lai thay 19 truy van $(id) moi lan goi; $ la getElementById thuan, thu tu gan disabled/nhanh locked/html giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0254_B/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (fuzz mat na thieu nut x disabled ban dau x locked); bench ABBA 15 vong segment mock $ median n20000 5,643/5,703x, n50000 5,652/5,548x, n200000 5,628/5,640x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon; qaApplyGate chay sau moi lan render dashboard QA, khong phai duong nong). aeV3 khong doi theo cau truc (cong QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -488,17 +489,17 @@ function qaCrossfeed(xL, xR, fs, mix, itdMs){
    được từ main thread nên nhân bản tại đây; harness đối chiếu worklet với
    bản sao này trên cùng tín hiệu để bắt mọi lệch nhau). */
 function limCoefTableMain(){
-  var tab = [], p, b, d, sinc, u, w;
+  var tab = new Array(16), p, b, d, sinc, u, w;
   for (p = 0; p < 16; p++){
-    var row = [];
+    var row = new Array(34);
     for (b = 0; b <= 33; b++){
       d = b - 17 + p/16;
       sinc = (d === 0) ? 1 : Math.sin(Math.PI*d)/(Math.PI*d);
       u = d/16;
       w = (Math.abs(u) >= 1) ? 0 : (0.42 - 0.5*Math.cos(Math.PI*(u + 1)) + 0.08*Math.cos(2*Math.PI*(u + 1)));
-      row.push(sinc*w);
+      row[b] = sinc*w;
     }
-    tab.push(row);
+    tab[p] = row;
   }
   return tab;
 }
