@@ -1,3 +1,4 @@
+/* vong tu dong 03:35 2026-12-17 nhom D (v932): updateVerify (chay moi refreshDerived/updateAll/keo band) ghi textContent/innerHTML cho 6 phan tu vResp/vRespOk/vPre/vPreOk/wasmV1/wasmV1Ok moi lan goi ke ca chuoi khong doi -> cache chuoi ghi gan nhat _uvRespT/_uvRespOkT/_uvPreT/_uvPreOkT/_uvWasmT/_uvWasmOkT, chi ghi khi chuoi doi (cung nguyen tac setTxt/meterLoop: ghi lai cung chuoi van thay nut text/lam ban layout); chi updateVerify ghi 6 phan tu nay (grep toan js/), chuoi van tinh theo thu tu cu, cache chi cap nhat sau ghi thanh cong nen thieu phan tu van nem TypeError cung diem va lan sau van thu ghi lai, nhanh wasm null khong ghi giu nguyen DOM+cache. Lab flat single-realm x2 process (hidden_files/run_20261217_0331_D/lab/lab.js, updateVerify trich verbatim orig/new): parity 4000/4000 0 bad ca hai (chuoi 1-5 lan goi, cau hinh kiem chung/last/else, thieu tung to hop 6 phan tu, wasm bat/tat/thieu/nem, r/pre bien NaN/Inf; trang thai DOM cuoi+loi+VERIFY1_LAST giong het, ghi DOM 65345->42774); bench ABBA 15 vong toan ham mock DOM median khong doi 1,181/1,182x, r doi 1,103/1,107x thang 13-14/15 (mock setter re hon ghi DOM that). aeV3 khong doi theo cau truc (updateVerify panel kiem chung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:57 2026-12-17 nhom D (v916): syncBandUI ca 2 nhanh (mang that + forEach du phong) doc e.tg.getAttribute("aria-pressed") moi band moi lan updateAll -> cache e._tgp tren chinh object bandEls (cung tien le e._off/e._sel ngay duoi; chi syncBandUI ghi aria-pressed cua nut tg, buildBandStrips tao nut aria-pressed="true" va object e moi chua co _tgp nen lan sync dau ghi lai cung gia tri neu trung, cac lan sau chi ghi khi b.on doi; trang thai aria cuoi giong het). Lab flat single-realm x2 process (hidden_files/run_20261217_0154_D/lab/lab.js, segment orig/new): parity 12601/12601 chuoi goi 0 bad ca hai (n0/1/2/10/20/31, on bien true/false/1/0/null/undefined/chuoi/NaN/-0/object, aria khoi tao true/false/null/rong/undefined, doi on giua cac lan goi; getAttribute 143397->0), bench ABBA 15 vong segment trang thai on dinh median n10 1,186/1,184x, n20 1,156/1,147x, n31 1,148/1,143x thang 13-15/15 (mock getAttribute re hon DOM that nen loi ich that lon hon). aeV3 khong doi theo cau truc (syncBandUI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:02 2026-12-17 nhom D (v912): buildBandStrips lay 7 phan tu con moi dai band bang 7 lan d.querySelector (vgain/gval input/qslider/qv/onoff/freq/type) sau khi vua dung d.innerHTML co dinh trong cung ham -> chi so d.children theo dung thu tu innerHTML vua dung (0 freq, 1 type, 2 vgain, 3 gval>input, 4 qrow>label>qv + qslider, 5 onoff; khong khoang trang giua cac phan tu, appendChild khong doi cay con), bo 7 truy van DOM/band moi lan dung dai (nap trang + doi so band 10/20/31), thu tu dang ky handler/bandEls.push va closure capture i/vg/gn/qs/tg giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0058_D/lab/lab2.js): parity 1400/1400 0 bad ca hai (n0/1/2/10/20/31/60 x200, identity tung node + listener log, querySelector 7/band -> 0); bench ABBA 15 vong segment acquisition median n10 6,394/6,953x, n20 6,161/6,437x, n31 6,225/6,110x thang 15/15 (mock querySelector duyet cay nho, chi so segment; loi ich that la bo 7 truy van DOM/band). Ung vien bac cung luot: DB_PHONES.forEach -> for dang ky kho (parity 4056/4056 nhung bench dao chieu 0,79-0,82x sau parity/deopt, khong vung). aeV3 khong doi theo cau truc (buildBandStrips dung UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:42 2026-12-17 nhom D (v908): drawGraph gan gtx.fillStyle="#5f6a78" 20 lan/lan ve (10 tick tan + 9 tick dB + nhan dB, cung gia tri, stroke khong dung fillStyle, khong save/restore xen giua) -> gan 1 lan truoc vong tick tan, bo 19 lan gan trung; log stroke/fillText (text/x/y/fillStyle/textAlign) va trang thai canvas cuoi giong het. Lab flat single-realm x2 process (hidden_files/run_20261217_0040_D/lab/lab.js): parity 4000/4000 0 bad ca hai (W bien 0/100/333/560/800/1024/1920/NaN/Inf/am x H ngau nhien), fillStyle sets 20->1; bench ABBA 15 vong segment median n20000 1,099/1,184x, n50000 1,100/1,093x, n200000 1,178/1,132x thang 9-13/15. aeV3 khong doi theo cau truc (drawGraph ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -371,8 +372,9 @@ function updateCoeffPanel(){
    cấu hình kiểm chứng, updateVerify ghi đè panel về "—" — kể cả ngay sau khi
    chạy QA xong và trạng thái được khôi phục — nên panel trông như chưa từng đo. */
 var VERIFY1_LAST = null;
-var _vRespEl = $("vResp"), _vRespOkEl = $("vRespOk"), _vPreEl = $("vPre"), _vPreOkEl = $("vPreOk"), _wasmV1El = $("wasmV1"), _wasmV1OkEl = $("wasmV1Ok"); /* vong tu dong 19:45 nhom D: cache 6 phan tu tinh updateVerify (xem comment dau file) */
-function updateVerify(fromButton){
+var _vRespEl = $("vResp"), _vRespOkEl = $("vRespOk"), _vPreEl = $("vPre"), _vPreOkEl = $("vPreOk"), _wasmV1El = $("wasmV1"), _wasmV1OkEl = $("wasmV1Ok");
+var _uvRespT = null, _uvRespOkT = null, _uvPreT = null, _uvPreOkT = null, _uvWasmT = null, _uvWasmOkT = null; /* vong tu dong 03:35 nhom D: chuoi ghi gan nhat tung phan tu updateVerify (xem comment dau file) */ /* vong tu dong 19:45 nhom D: cache 6 phan tu tinh updateVerify (xem comment dau file) */
+function updateVerify(fromButton){ var _uvS;
   var r = totalDbAt(1000, displayFs);
   /* Band kiểm chứng là band đang nằm đúng tại 1 kHz (chế độ 10 band: band 6;
      chế độ 20 band: band được nút kiểm chứng đặt về đúng 1 kHz). */
@@ -399,29 +401,29 @@ function updateVerify(fromButton){
   if (isTest){
     var err = Math.abs(r-6);
     VERIFY1_LAST = { resp:r, err:err, pre:autoPreDb, at:new Date() };
-    _vRespEl.textContent = fmtDb(r)+" dB (sai số "+err.toFixed(3)+" dB)";
-    _vRespOkEl.innerHTML = err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>';
-    _vPreEl.textContent = fmtDb(autoPreDb)+" dB";
-    _vPreOkEl.innerHTML = Math.abs(autoPreDb-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>';
+    _uvS = fmtDb(r)+" dB (sai số "+err.toFixed(3)+" dB)"; if (_uvS !== _uvRespT){ _vRespEl.textContent = _uvS; _uvRespT = _uvS; }
+    _uvS = err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>'; if (_uvS !== _uvRespOkT){ _vRespOkEl.innerHTML = _uvS; _uvRespOkT = _uvS; }
+    _uvS = fmtDb(autoPreDb)+" dB"; if (_uvS !== _uvPreT){ _vPreEl.textContent = _uvS; _uvPreT = _uvS; }
+    _uvS = Math.abs(autoPreDb-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>'; if (_uvS !== _uvPreOkT){ _vPreOkEl.innerHTML = _uvS; _uvPreOkT = _uvS; }
   } else if (VERIFY1_LAST){
     var L = VERIFY1_LAST;
-    _vRespEl.textContent = "lần đo kiểm chứng gần nhất ("+L.at.toLocaleTimeString("vi-VN")+"): "+fmtDb(L.resp)+" dB (sai số "+L.err.toFixed(3)+" dB) · đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
-    _vRespOkEl.innerHTML = (L.err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
-    _vPreEl.textContent = "lần đo kiểm chứng gần nhất: "+fmtDb(L.pre)+" dB · pre-amp theo đáp tuyến hiện tại: "+fmtDb(autoPreDb)+" dB";
-    _vPreOkEl.innerHTML = (Math.abs(L.pre-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
+    _uvS = "lần đo kiểm chứng gần nhất ("+L.at.toLocaleTimeString("vi-VN")+"): "+fmtDb(L.resp)+" dB (sai số "+L.err.toFixed(3)+" dB) · đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB"; if (_uvS !== _uvRespT){ _vRespEl.textContent = _uvS; _uvRespT = _uvS; }
+    _uvS = (L.err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>'; if (_uvS !== _uvRespOkT){ _vRespOkEl.innerHTML = _uvS; _uvRespOkT = _uvS; }
+    _uvS = "lần đo kiểm chứng gần nhất: "+fmtDb(L.pre)+" dB · pre-amp theo đáp tuyến hiện tại: "+fmtDb(autoPreDb)+" dB"; if (_uvS !== _uvPreT){ _vPreEl.textContent = _uvS; _uvPreT = _uvS; }
+    _uvS = (Math.abs(L.pre-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>'; if (_uvS !== _uvPreOkT){ _vPreOkEl.innerHTML = _uvS; _uvPreOkT = _uvS; }
   } else {
-    _vRespEl.textContent = "chưa ở cấu hình kiểm chứng — đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
-    _vRespOkEl.textContent = "—";
-    _vPreEl.textContent = fmtDb(autoPreDb)+" dB (theo đáp tuyến hiện tại)";
-    _vPreOkEl.textContent = "—";
+    _uvS = "chưa ở cấu hình kiểm chứng — đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB"; if (_uvS !== _uvRespT){ _vRespEl.textContent = _uvS; _uvRespT = _uvS; }
+    if ("—" !== _uvRespOkT){ _vRespOkEl.textContent = "—"; _uvRespOkT = "—"; }
+    _uvS = fmtDb(autoPreDb)+" dB (theo đáp tuyến hiện tại)"; if (_uvS !== _uvPreT){ _vPreEl.textContent = _uvS; _uvPreT = _uvS; }
+    if ("—" !== _uvPreOkT){ _vPreOkEl.textContent = "—"; _uvPreOkT = "—"; }
   }
   try {
     var wc = (typeof wasmSelfCheck === "function") ? wasmSelfCheck() : null;
     if (wc && _wasmV1El){
-      _wasmV1El.textContent = wc.enabled ? ("WASM SIMD đang bật · lệch tối đa " + wc.maxDev.toFixed(5) + " dB (ngưỡng 0,05 dB)") : ("JS dự phòng (WASM không khả dụng hoặc tự kiểm không đạt: " + (wc.reason || "?") + ")");
-      _wasmV1OkEl.innerHTML = (wc.enabled && wc.maxDev <= 0.05) ? '<span class="pass">ĐẠT</span>' : (wc.enabled ? '<span class="fail">VƯỢT NGƯỠNG</span>' : '<span class="pass">DỰ PHÒNG</span>');
+      _uvS = wc.enabled ? ("WASM SIMD đang bật · lệch tối đa " + wc.maxDev.toFixed(5) + " dB (ngưỡng 0,05 dB)") : ("JS dự phòng (WASM không khả dụng hoặc tự kiểm không đạt: " + (wc.reason || "?") + ")"); if (_uvS !== _uvWasmT){ _wasmV1El.textContent = _uvS; _uvWasmT = _uvS; }
+      _uvS = (wc.enabled && wc.maxDev <= 0.05) ? '<span class="pass">ĐẠT</span>' : (wc.enabled ? '<span class="fail">VƯỢT NGƯỠNG</span>' : '<span class="pass">DỰ PHÒNG</span>'); if (_uvS !== _uvWasmOkT){ _wasmV1OkEl.innerHTML = _uvS; _uvWasmOkT = _uvS; }
     }
-  } catch (e) { if (_wasmV1El) _wasmV1El.textContent = "lỗi tự kiểm: " + e.message; }
+  } catch (e) { if (_wasmV1El){ _uvS = "lỗi tự kiểm: " + e.message; if (_uvS !== _uvWasmT){ _wasmV1El.textContent = _uvS; _uvWasmT = _uvS; } } }
 }
 $("btnVerify").addEventListener("click", function(){
   var BS = bandSet(), ti = 0, bd = 1e9;
