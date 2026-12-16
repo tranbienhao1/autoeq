@@ -1,3 +1,4 @@
+/* vong tu dong 05:47 2026-12-17 nhom A (v949): aeParseMeasurement pts/ded tien cap phat + gan chi so + trim co dieu kien (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:15 2026-12-17 nhom A (v945): aeApplyToEngine idx.indexOf(cand) -> so sanh _idxLast khi n<=last+1, du phong indexOf khi n>last+1 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:39 2026-12-17 nhom A (v941): aeDetectNulls dung thang _aeNullGridF lam freqs khi n===_aeNullGridN thay cap phat+sao chep 958 phan tu (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:15 2026-12-17 nhom A (v937): aeClampBand hoist b.freq/b.gain/b.q + test trebleHz 1 lan (js/03-solver.js) - chi tiet tai diem va. */
@@ -317,7 +318,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
 /* ---------- Parser file đo: CSV/TXT kiểu REW / AutoEQ (cột freq, SPL) ----------
    Bỏ qua dòng header/comment; dòng trông như dữ liệu mà đọc không được -> lỗi rõ ràng kèm số dòng. */
 function aeParseMeasurement(text){
-  var lines = String(text).split(/\r?\n/), pts=[], bad=[], skipped=0;
+  var lines = String(text).split(/\r?\n/), _pn=0, pts=new Array(lines.length), bad=[], skipped=0; /* vong tu dong 05:47 nhom A: pts/ded tien cap phat aeParseMeasurement (pts theo lines.length, ded theo pts.length) + gan chi so + trim co dieu kien, thu tu parse/sort/dedup giu nguyen */
   for (var li=0; li<lines.length; li++){
     var raw = lines[li];
     var _c0 = raw.charCodeAt(0), _cn = raw.charCodeAt(raw.length - 1);
@@ -337,22 +338,24 @@ function aeParseMeasurement(text){
     }
     var f = parseFloat(_tok0), v = _ntok>1 ? parseFloat(_tok1) : NaN;
     if (isFinite(f) && isFinite(v)){
-      if (f>=10 && f<=24000 && v>-100 && v<200){ pts.push([f,v]); continue; }
+      if (f>=10 && f<=24000 && v>-100 && v<200){ pts[_pn++]=[f,v]; continue; }
       bad.push(li+1); continue; /* số nhưng ngoài dải hợp lệ */
     }
     if (first >= "0" && first <= "9"){ bad.push(li+1); } /* vong tu dong 03:40 nhom A: /[0-9]/.test(first) aeParseMeasurement -> so sanh ky tu (first=raw.charAt(0) 1 ky tu, quet toan BMP 0 lech) */ /* bắt đầu bằng số mà không đọc được = dòng dữ liệu hỏng */
     else skipped++; /* header chữ */
   }
+  if (pts.length!==_pn) pts.length=_pn;
   if (bad.length){ var _bs = "", _bl = bad.length, _bn = _bl < 8 ? _bl : 8; for (var _bi = 0; _bi < _bn; _bi++){ if (_bi) _bs += ", "; _bs += bad[_bi]; } throw new Error("Dòng dữ liệu không đọc được ở dòng: "+_bs+(_bl>8?"…":"")+" — file phải có 2 cột: tần số (Hz) và SPL (dB)."); } /* vong tu dong 23:13 nhom A: bad.slice(0,8).join(", ") trong aeParseMeasurement -> cong chuoi vong for (bad noi bo chi chua so dong li+1 tu 2 diem push, dac, khong getter nen chuoi loi giong tung ky tu, bo cap phat mang slice + join) */
   if (pts.length<8) throw new Error("Chỉ tìm thấy "+pts.length+" điểm đo hợp lệ (cần tối thiểu 8). File phải có 2 cột: tần số (Hz) và SPL (dB), kiểu REW/AutoEQ.");
   var _ptsSorted=true; /* vong tu dong 17:25 nhom A: bo pts.sort khi da tang dan (freq da validate huu han 10-24000, sort on dinh la identity) */
   for (var _psi=1;_psi<pts.length;_psi++){ if (pts[_psi][0]<pts[_psi-1][0]){ _ptsSorted=false; break; } }
   if (!_ptsSorted) pts.sort(function(a,b){ return a[0]-b[0]; });
-  var ded=[], _dedCnt=0, _dedLast=null; /* vong tu dong 06:40 nhom A: dedup aeParseMeasurement giu _dedLast thay ded[ded.length-1] doc 2-3 lan/diem (ded chi push, pts/ded noi bo phang, thu tu cong trung binh giu nguyen) */
+  var ded=new Array(pts.length), _dn=0, _dedCnt=0, _dedLast=null; /* vong tu dong 06:40 nhom A: dedup aeParseMeasurement giu _dedLast thay ded[ded.length-1] doc 2-3 lan/diem (ded chi push, pts/ded noi bo phang, thu tu cong trung binh giu nguyen) */
   for (var i=0;i<pts.length;i++){
     if (_dedLast && Math.abs(_dedLast[0]-pts[i][0])<1e-9){ _dedLast[1]=(_dedLast[1]*_dedCnt+pts[i][1])/(_dedCnt+1); _dedCnt++; }
-    else { _dedLast=[pts[i][0], pts[i][1]]; ded.push(_dedLast); _dedCnt=1; }
+    else { _dedLast=[pts[i][0], pts[i][1]]; ded[_dn++]=_dedLast; _dedCnt=1; }
   }
+  if (ded.length!==_dn) ded.length=_dn;
   return { points: ded, skipped: skipped };
 }
 
