@@ -1,3 +1,4 @@
+/* vong tu dong 20:54 2026-12-16 nhom A (v857): 6 IIFE localStorage cuoi js/03-solver.js (range/gaincap/cutonly/deadband/round/smooth) dung lai cache _aeAdjRangeOnEl/_aeAdjRangeLoEl/_aeAdjRangeHiEl/_aeAdjGainCapEl/_aeAdjCutOnlyEl/_aeAdjDeadbandEl/_aeAdjRoundEl/_aeSigSmoothEl + cache moi _aeSmoothInfoEl, dang ky aeFile dung lai _aeStepFileEl - thay 10 truy van DOM luc khoi tao bang cache (con 1 lan nap _aeSmoothInfoEl), thu tu doc/ghi localStorage, guard thieu phan tu, dang ky handler va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2054_A/lab/lab.js, 6 IIFE trich verbatim orig/new): parity 16384/16384 0 bad ca hai (mat na thieu 512 to hop x 4 store x localStorage nem x ERB x co diem do, handler change ban lai), $ 147456->16384 (9->1/lan khoi tao doan IIFE); bench ABBA 15 vong median n20000 1,409/1,284x, n50000 1,407/1,392x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (khoi tao UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:30 2026-12-16 nhom A (v853): cache btnAeVerify/aeV1..aeV8Ok -> _btnAeVerifyEl/_aeV*El ngay truoc handler kiem chung (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), bo 16 lan $(id)/click kiem chung, thu tu ghi textContent/innerHTML, nhanh loi aeV6/aeV7/aeV8 va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2028_A/lab/lab.js, handler trich verbatim orig/new): parity 42/42 0 bad ca hai (thieu tung phan tu x duong loi worker/target), bench ABBA 15 vong toan handler stub n2000 median 1,086/1,118x, n5000 1,079/1,100x thang 10-13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh handler kiem chung, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:48 2026-12-16 nhom A (v845): cache aeWorkerInfo/btnQaAll -> _aeWorkerInfoEl/_btnQaAllEl ngay truoc aeSolveInWorker (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), dung lai o fallback dong bo, kiem tra btnQaAll.disabled, handler worker ok, khoi init _wEl va wi trong btnAutoEq - bo 5 lan $(id) theo duong solve, thu tu ghi textContent/nhanh thieu phan tu/try-catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1948_A/lab/lab.js, 5 doan trich verbatim orig/new): parity 9600/9600 0 bad ca hai (mat na thieu 4 to hop x disabled bien x textContent nem), $ 43200->0; bench ABBA 15 vong median n20000 1,897/1,871x, n50000 1,913/1,906x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh aeSolveInWorker, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:30 2026-12-16 nhom A (v841): aeUpdateTarget bo 2 truy van DOM/lan goi - aeTarget dung lai _aeSigTargetEl, aeTargetNote cache _aeTargetNoteEl ngay truoc ham (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; aeUpdateTarget chay moi khung hinh keo slider Tilt/Bass/Ear qua scheduleAeTarget + moi lan doi target/preset/auto, thu tu doc value/aeAdj/aeTargetCurve, gan tgtFn/tgtG, ghi textContent, drawGraph va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1924_A/lab/lab.js, ham trich verbatim orig/new + mock $): parity 20000/20000 0 bad ca hai (fuzz id hop le/la/ke thua/null/NaN, thieu aeTarget/aeTargetNote, aeTargetCurve nem, adj bien NaN/Inf/-0, freqs 0-49 diem; $ calls 37303 -> 0, 2 -> 0/lan goi thuong); bench toan ham 240 diem median ~1,01-1,06x nhieu (map+drawGraph chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeUpdateTarget ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7027,7 +7028,7 @@ _aeMeasRigEl.addEventListener("change", function(){
   if (AE.phoneId && AE_PHONES[AE.phoneId]) AE_PHONES[AE.phoneId].rig = this.value;
   if (AE.points){ AE.rig = this.value; aeSetMeasurement(AE.points, AE.name, this.value, AE.source); }
 });
-$("aeFile").addEventListener("change", function(){
+_aeStepFileEl.addEventListener("change", function(){
   var f = this.files && this.files[0]; if (!f) return;
   var rd = new FileReader();
   rd.onload = function(){
@@ -7149,7 +7150,7 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
 });
 /* ---------- Giới hạn dải tần sửa: nạp/lưu trạng thái (localStorage) ---------- */
 (function(){
-  var on = $("aeRangeOn"), lo = $("aeRangeLo"), hi = $("aeRangeHi");
+  var on = _aeAdjRangeOnEl, lo = _aeAdjRangeLoEl, hi = _aeAdjRangeHiEl;
   if (!on || !lo || !hi) return;
   try {
     var sv = JSON.parse(window.localStorage.getItem("webAutoEq.freqrange.v1") || "null");
@@ -7160,7 +7161,7 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
 })();
 /* ---------- Giới hạn gain mỗi band: nạp/lưu trạng thái (localStorage) ---------- */
 (function(){
-  var sel = $("aeGainCapSel");
+  var sel = _aeAdjGainCapEl;
   if (!sel) return;
   try {
     var sv = window.localStorage.getItem("webAutoEq.gaincap.v1");
@@ -7171,14 +7172,14 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
 })();
 /* ---------- Chế độ chỉ cắt: nạp/lưu trạng thái (localStorage) ---------- */
 (function(){
-  var chk = $("aeCutOnly");
+  var chk = _aeAdjCutOnlyEl;
   if (!chk) return;
   try { chk.checked = (window.localStorage.getItem("webAutoEq.cutonly.v1") === "1"); } catch (e) {}
   chk.addEventListener("change", function(){ try { window.localStorage.setItem("webAutoEq.cutonly.v1", chk.checked ? "1" : "0"); } catch (e) {} });
 })();
 /* ---------- Bỏ band nhỏ: nạp/lưu trạng thái (localStorage) ---------- */
 (function(){
-  var sel = $("aeDeadbandSel");
+  var sel = _aeAdjDeadbandEl;
   if (!sel) return;
   try {
     var sv = window.localStorage.getItem("webAutoEq.deadband.v1");
@@ -7189,7 +7190,7 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
 })();
 /* ---------- Làm tròn gain mỗi band: nạp/lưu trạng thái (localStorage) ---------- */
 (function(){
-  var sel = $("aeRoundSel");
+  var sel = _aeAdjRoundEl;
   if (!sel) return;
   try {
     var sv = window.localStorage.getItem("webAutoEq.gainround.v1");
@@ -7198,9 +7199,10 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
   } catch (e) {}
   sel.addEventListener("change", function(){ try { window.localStorage.setItem("webAutoEq.gainround.v1", sel.value); } catch (e) {} });
 })();
+var _aeSmoothInfoEl = $("aeSmoothInfo"); /* vong tu dong 20:54 2026-12-16 nhom A (v857): cache aeSmoothInfo tinh index.html, script nap cuoi body, $ la getElementById thuan */
 /* ---------- Mức làm mượt tuỳ chọn trước khi solve (vòng tự động, hướng B mục 3) ---------- */
 (function(){
-  var sel = $("aeSmoothSel"), info = $("aeSmoothInfo");
+  var sel = _aeSigSmoothEl, info = _aeSmoothInfoEl;
   if (!sel) return;
   function smoothInfo(){
     if (!info) return;
