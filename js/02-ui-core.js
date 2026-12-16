@@ -1,3 +1,4 @@
+/* vong tu dong 17:05 2026-12-16 nhom D (v820): cache 9 phan tu readout refreshDerived -> _kvMaxPosEl/_kvMaxFreqEl/_kvPreampEl/_readout1kEl/_r31El/_r250El/_r1kEl/_r4kEl/_r16kEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:41 2026-12-16 nhom D (v816): cache gtip/hoverRead -> _gtipEl/_hoverReadEl cho mousemove/mouseleave do thi (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:20 2026-12-16 nhom D (v812): hoist $(id) x2 -> _bc10El/_bc20El/_aeBandsEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-16 nhom D (v792): dang ky preset forEach.call(querySelectorAll) -> vong for snapshot + let btn (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -47,6 +48,7 @@ function _preSigMake(bands, fs, wf, pk){
   a[t] = fs; a[t+1] = wf; a[t+2] = pk;
   return a;
 }
+var _kvMaxPosEl = $("kvMaxPos"), _kvMaxFreqEl = $("kvMaxFreq"), _kvPreampEl = $("kvPreamp"), _readout1kEl = $("readout1k"), _r31El = $("r31"), _r250El = $("r250"), _r1kEl = $("r1k"), _r4kEl = $("r4k"), _r16kEl = $("r16k"); /* vong tu dong 17:05 2026-12-16 nhom D (v820): cache 9 phan tu tinh readout ma refreshDerived ghi moi lan goi (moi updateAll/keo node) thay 9 lan setTxt -> $(id) getElementById; phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; gia tri van tinh truoc roi moi ghi co gac textContent nhu setTxt, thieu phan tu van nem TypeError sau khi tinh gia tri do va cac ghi truoc giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1704_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz gia tri trung/khac + thieu tung phan tu, $ calls 171681->0); bench ABBA 15 vong segment mock $ median n50000 1,222/1,238x, n200000 1,200/1,198x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (readout UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 function refreshDerived(){
   /* (vòng tự động 20:54 nhóm D): memo hóa computeAutoPre theo chữ ký trạng thái — trước đây computeAutoPre (quét lưới 960 điểm + golden-section ~43 lần totalDbAt) chạy lại toàn bộ mỗi refreshDerived dù band không đổi (kéo slider pre-amp, hover/chọn band, updateAll không đổi band). Nay so sánh chữ ký dạng mảng phẳng (đúng các trường bandCoeffs đọc: on/type/freq/gain/q, + fs + khóa psycho sau khi gọi psychoCoeffs để PSY_CC.key hiện hành + cờ WASM; NaN coi bằng NaN như syncAeBandTable): trùng chữ ký thì maxPosDb/maxPosFreq giữ nguyên và chỉ cập nhật autoPreDb theo extraHeadDb hiện tại bằng đúng biểu thức cuối của computeAutoPre nên GIỐNG TỪNG BIT; đổi bất kỳ thành phần nào thì chạy computeAutoPre như cũ rồi nạp chữ ký mới. Lỗi khi so sánh/dựng chữ ký (vd band null) rơi về đường gốc. Lab (hidden_files/run_20261127_2054_D/lab/, hàm trích verbatim + harness, 2 lần bench độc lập): parity GIỐNG TỪNG BIT trên mọi kịch bản (band đổi/không đổi, fs đổi, extraHeadDb đổi, PSY đổi, WASM đổi, NaN, band null ném đúng lỗi); tốc độ paired-median xen kẽ: đường không đổi nhanh hơn rõ (~8x), đường đổi mỗi lần trung tính. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
   var _pk = null, _wf = 0, _sigOk = true, _hit = false;
@@ -61,16 +63,17 @@ function refreshDerived(){
     computeAutoPre(displayFs);
     if (_sigOk){ try { _preMemoSig = _preSigMake(bands, displayFs, _wf, _pk); } catch (e) {} }
   }
-  setTxt("kvMaxPos", fmtDb(maxPosDb)+" dB");
-  setTxt("kvMaxFreq", fmtFreq(Math.round(maxPosFreq)));
-  setTxt("kvPreamp", fmtDb(appliedPreDb())+" dB");
+  var _rdT;
+  _rdT = fmtDb(maxPosDb)+" dB"; if (_kvMaxPosEl.textContent !== _rdT) _kvMaxPosEl.textContent = _rdT;
+  _rdT = fmtFreq(Math.round(maxPosFreq)); if (_kvMaxFreqEl.textContent !== _rdT) _kvMaxFreqEl.textContent = _rdT;
+  _rdT = fmtDb(appliedPreDb())+" dB"; if (_kvPreampEl.textContent !== _rdT) _kvPreampEl.textContent = _rdT;
   var r1k = totalDbAt(1000, displayFs);
-  setTxt("readout1k", "tại 1 kHz: "+fmtDb(r1k)+" dB");
-  setTxt("r31",  fmtDb(totalDbAt(31,displayFs)));
-  setTxt("r250", fmtDb(totalDbAt(250,displayFs)));
-  setTxt("r1k",  fmtDb(r1k));
-  setTxt("r4k",  fmtDb(totalDbAt(4000,displayFs)));
-  setTxt("r16k", fmtDb(totalDbAt(16000,displayFs)));
+  _rdT = "tại 1 kHz: "+fmtDb(r1k)+" dB"; if (_readout1kEl.textContent !== _rdT) _readout1kEl.textContent = _rdT;
+  _rdT = fmtDb(totalDbAt(31,displayFs)); if (_r31El.textContent !== _rdT) _r31El.textContent = _rdT;
+  _rdT = fmtDb(totalDbAt(250,displayFs)); if (_r250El.textContent !== _rdT) _r250El.textContent = _rdT;
+  _rdT = fmtDb(r1k); if (_r1kEl.textContent !== _rdT) _r1kEl.textContent = _rdT;
+  _rdT = fmtDb(totalDbAt(4000,displayFs)); if (_r4kEl.textContent !== _rdT) _r4kEl.textContent = _rdT;
+  _rdT = fmtDb(totalDbAt(16000,displayFs)); if (_r16kEl.textContent !== _rdT) _r16kEl.textContent = _rdT;
   updateVerify(false);
   updateCoeffPanel();
 }
