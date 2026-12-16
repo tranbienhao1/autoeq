@@ -1,3 +1,4 @@
+/* (vong tu dong 22:24 2026-12-16, nhom B - AP DUNG v874): cache btnQaSuite/btnQaMutation/btnVerify/btnP4Verify/p4V2Ok -> _btnQaSuiteEl/_btnQaMutationEl/_btnVerifyEl/_btnP4VerifyEl/_p4V2OkEl ngay truoc cum su kien nut QA, dung lai cache san co _btnQaAllEl (js/03), _btnAeVerifyEl (js/03), _btnPsVerifyEl (js/04), _dbResultsEl/_dbSearchEl/_btnP5VerifyEl/_p5V4El/_p5V4OkEl (js/07), _btnBypassEl (js/01) (phan tu tinh index.html 14/14 id duy nhat, script js/08 nap sau DOM va sau cac module cache, $ la getElementById thuan js/01); dang ky 3 nut + handler btnQaAll bo 11 truy van DOM/lan chay (dbShown, qaRestorePhones, 5 click kiem chung, btnBypass) va poll qaWaitFor 150ms bo 3 truy van/lan poll, thu tu click/ghi textContent/classList, nhanh thieu phan tu va diem nem TypeError giu nguyen (bo khai bao _dbSearchEl cuc bo che cache toan cuc). Lab flat single-realm x2 process (hidden_files/run_20261216_2224_B/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 14 phan tu + fuzz textContent/value/bypass, production 14 truy van/segment -> 0 sau cache 5 lan o js/08 + cache san co); bench ABBA 15 vong segment nong mock $ median n20000 1,229/1,206x, n50000 4,662/4,512x, n200000 4,665/4,682x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (nut QA UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:03 2026-12-16, nhom B - AP DUNG v870): cache 11 phan tu tinh kho Opt-In psStoreOptIn/psStoreOptInState/psStoreBox/qaHistoryBox/psStoreList/qaHistList/psStoreSaveBtn/psStoreName/psStoreClearBtn/psStoreDlAllBtn/qaHistClearBtn -> _psStore*El/_qaHistoryBoxEl/_qaHistListEl/_qaHistClearBtnEl ngay truoc vaultSyncUI (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); vaultSyncUI+vaultRenderLists bo 6 truy van DOM/lan, vaultBindUI va handler save bo 11 diem con lai; thu tu ghi textContent/style.display/innerHTML, nhanh thieu phan tu va try/catch giu nguyen. Lab flat single-realm (hidden_files/run_20261216_2203_B/lab/lab.js, segment orig/new trich verbatim): parity 2240/2240 0 bad (mat na thieu 56 to hop x 40 seed, handler click ban lai; $ 61615->24640 gom cache 11 lan/trial, production 6->0/lan sync+render); bench segment mock $ ABBA 15 vong median n50000 1,258x n200000 1,100x n1000000 1,056x thang 9-11/15 (mock $ re hon getElementById that nen loi ich that lon hon; bench toan ham nhieu do innerHTML/Date chiem uu the). aeV3 khong doi theo cau truc (kho Opt-In UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:41 2026-12-16, nhom B - AP DUNG v866): cache $("qaGateNote")/$("qaGateNote2")/$("qaReport")/$("btnQaRepJson")/$("btnQaRepHtml") -> _qaGateNoteEl/_qaGateNote2El/_qaReportEl/_btnQaRepJsonEl/_btnQaRepHtmlEl ngay truoc qaApplyGate (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); qaApplyGate bo 2, qaBuildReport bo 3 truy van DOM/lan, dang ky click bao cao dung lai cache; thu tu ghi style.display/innerHTML/disabled, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2141_B/lab/lab.js, segment orig/new): parity 16000/16000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x 500 seed, $ 94680->80000 gom cache 1 lan/run lab, production 5->0/lan goi segment); bench ABBA 15 vong segment mock $ median n20000 1,032/1,057x, n50000 1,169/1,080x, n200000 1,084/1,209x thang 9-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cong/bao cao QA UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:24 2026-12-16, nhom B - AP DUNG v862): cache $("qaPhaseW")/$("qaPhaseU") -> _qaPhaseWEl/_qaPhaseUEl ngay truoc handler click Wrapped/Unwrapped (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); moi click bo 1 truy van DOM, thu tu ghi QA6.unwrapped/classList/qaDrawPhaseGd va diem nem khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2124_B/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi click W/U 1-20 lan, $ calls 50943->8000); bench ABBA 15 vong segment mock $ median n20000 1,251/1,230x, n50000 1,199/1,196x, n200000 1,196/1,186x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler QA phase UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2170,7 +2171,8 @@ function qaReportHtml(rep){
 _btnQaRepJsonEl.addEventListener("click", function(){ if (QA6.report) dlText("web-autoeq-qa-report.json", JSON.stringify(QA6.report, null, 2), "application/json;charset=utf-8"); });
 _btnQaRepHtmlEl.addEventListener("click", function(){ if (QA6.report) dlText("web-autoeq-qa-report.html", qaReportHtml(QA6.report), "text/html;charset=utf-8"); });
 /* ---------------- Sự kiện các nút QA ---------------- */
-$("btnQaSuite").addEventListener("click", function(){
+var _btnQaSuiteEl = $("btnQaSuite"), _btnQaMutationEl = $("btnQaMutation"), _btnVerifyEl = $("btnVerify"), _btnP4VerifyEl = $("btnP4Verify"), _p4V2OkEl = $("p4V2Ok"); /* vong tu dong 22:24 nhom B: cache 5 phan tu tinh cum nut QA (xem comment dau file) */
+_btnQaSuiteEl.addEventListener("click", function(){
   var btn = this; btn.disabled = true; btn.textContent = "Đang đo QA Suite…";
   setTimeout(function(){
     try {
@@ -2197,7 +2199,7 @@ $("btnQaSuite").addEventListener("click", function(){
     btn.disabled = false; btn.textContent = "Chạy Acoustic QA Suite";
   }, 30);
 });
-$("btnQaMutation").addEventListener("click", function(){
+_btnQaMutationEl.addEventListener("click", function(){
   var fs = displayFs || 48000;
   var clean = qaRespDb(false, fs), mut = qaRespDb(true, fs);
   var mutFailed = Math.abs(mut - 6) > 0.1, cleanPassed = Math.abs(clean - 6) <= 0.1;
@@ -2222,7 +2224,7 @@ $("btnQaMutation").addEventListener("click", function(){
   qaRenderDashboard();
   if (QA6.report) qaBuildReport();
 });
-$("btnQaAll").addEventListener("click", async function(){
+_btnQaAllEl.addEventListener("click", async function(){
   var btn = this; btn.disabled = true; btn.textContent = "Đang chạy toàn bộ QA…";
   _qaStateEl.textContent = "đang chạy lần lượt Giai đoạn 1–5 rồi QA Suite…";
   var st = snapState();
@@ -2232,19 +2234,19 @@ $("btnQaAll").addEventListener("click", async function(){
      được phép làm thay đổi danh sách tai nghe (kho 12 + mẫu + của người dùng)
      hay tai nghe đang chọn. Sau khi chạy xong, ô chọn được dựng lại từ registry
      và tai nghe đang chọn được khôi phục — rồi đối chiếu số mục trước/sau. */
-  var _aePhoneCount, _dbRes, _dbSearchEl;
+  var _aePhoneCount, _dbRes;
   var aeSnap = (typeof AE !== "undefined") ? {
     phoneId: AE.phoneId || "", points: AE.points, name: AE.name, rig: AE.rig, source: AE.source,
     phoneCount: (typeof AE_PHONES !== "undefined" ? (_aePhoneCount = Object.keys(AE_PHONES).length) : (_aePhoneCount = 0)),
     optCount: _aePhoneCount,
     dbCount: (typeof DB_PHONES !== "undefined" ? DB_PHONES.length : 0),
-    dbShown: ((_dbRes = $("dbResults")) ? _dbRes.children.length : 0),
+    dbShown: ((_dbRes = _dbResultsEl) ? _dbRes.children.length : 0),
     sampleCount: (typeof AE_SAMPLES !== "undefined" ? AE_SAMPLES.length : 0)
   } : null;
   function qaRestorePhones(){
     if (!aeSnap) return;
     if (typeof aeRenderPhoneSelect === "function") aeRenderPhoneSelect();
-    if (typeof dbRenderResults === "function" && (_dbSearchEl = $("dbSearch")) && !_dbSearchEl.value) dbRenderResults();
+    if (typeof dbRenderResults === "function" && _dbSearchEl && !_dbSearchEl.value) dbRenderResults();
     if (aeSnap.points && AE.points !== aeSnap.points){
       AE.phoneId = aeSnap.phoneId;
       aeSetMeasurement(aeSnap.points, aeSnap.name, aeSnap.rig, aeSnap.source);
@@ -2252,15 +2254,15 @@ $("btnQaAll").addEventListener("click", async function(){
     if (aeSnap.phoneId && typeof aeShowSelectedPhone === "function"){ AE.phoneId = aeSnap.phoneId; aeShowSelectedPhone(); aeRenderStepResults(); }
   }
   try {
-    $("btnVerify").click();
+    _btnVerifyEl.click();
     /* Chặng 5.5: chạy kiểm chứng Prompt 4 ngay sau kiểm chứng Giai đoạn 1, trước
        các kiểm chứng cấp phát FFT lớn (AutoEQ/Prompt 5) để tránh GC xen giữa. */
-    $("btnP4Verify").click();
-    $("btnAeVerify").click();
-    $("btnPsVerify").click();
-    $("btnP5Verify").click();
-    await qaWaitFor(function(){ return $("p5V4Ok").textContent.trim() !== "—" && $("p5V4").textContent.indexOf("đang chập") < 0; }, 7000);
-    await qaWaitFor(function(){ var t = $("p4V2Ok").textContent.trim(); return t !== "—" && t !== "…"; }, 7000);
+    _btnP4VerifyEl.click();
+    _btnAeVerifyEl.click();
+    _btnPsVerifyEl.click();
+    _btnP5VerifyEl.click();
+    await qaWaitFor(function(){ return _p5V4OkEl.textContent.trim() !== "—" && _p5V4El.textContent.indexOf("đang chập") < 0; }, 7000);
+    await qaWaitFor(function(){ var t = _p4V2OkEl.textContent.trim(); return t !== "—" && t !== "…"; }, 7000);
     var stageRows = qaCollectStageRows();
     /* khôi phục trạng thái người dùng trước khi chạy QA Suite trên cấu hình thật của họ */
     var P = JSON.parse(psySnap);
@@ -2272,7 +2274,7 @@ $("btnQaAll").addEventListener("click", async function(){
     if (mode !== modeSnap) setMode(modeSnap);
     if (bypass !== bypassSnap){
       bypass = bypassSnap;
-      var _btnBypass = $("btnBypass");
+      var _btnBypass = _btnBypassEl;
       _btnBypass.textContent = "Bypass: " + (bypass ? "BẬT — EQ bị vòng qua" : "Tắt");
       _btnBypass.classList.toggle("active", bypass);
       pushConfig(); drawGraph();
