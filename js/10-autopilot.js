@@ -1,3 +1,4 @@
+/* vong tu dong 14:55 2026-12-16 nhom B (v798): hoist $(id) goi 2 lan cung idiom trong js/10-autopilot.js — autoApplySoundStyle $("aePreserveChar") -> _apc, uxStyle + handler xuat APO $("uxPilotStatus") x4 -> _ups (gan trong dieu kien, catch van truy van lai), target $("aeTarget") -> _aeTgtEl gan trong ternary giu nguyen thu tu danh gia; $ la getElementById thuan tra cung phan tu, thieu phan tu van bo qua/roi "harmanOE" nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1455_B/lab/lab.js, segment mock $): parity 20000/20000 0 bad ca hai (fuzz phan tu co/khong x preserve/key/target bien + throw, so lan goi $ 170548 -> 100000); bench ABBA 15 vong segment median preserve 1,694/1,852x, style 1,495/1,511x thang 15/15 ca hai, export 1,261/1,277x thang 13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:58 2026-12-16 nhom B (v790): uxInitCompact Array.prototype.forEach.call(div.panel) + qaHeads.some/advHeads.some closure moi panel -> vong for tren _uxPanels snapshot length + for qaHeads/advHeads short-circuit cung thu tu (uu tien ux-qa-panel truoc ux-adv-panel, panel thieu h2 bo qua, classList.add dung 1 lan nhu cu) (js/10-autopilot.js). Lab flat single-realm x2 process (hidden_files/run_20261216_1354_B/lab/lab.js, segment that mock DOM): parity 3000/3000 0 bad ca hai (fuzz n0/1/2/5/17/60, tieu de null/rong/khop qa/adv/ca hai/khong khop); bench ABBA 15 vong segment median 20 panel 1,056/1,053x, 60 panel 1,088/1,003x, 120 panel 1,067/1,050x thang 8-13/15 (mock DOM lam loang, pilot khong mock 60 panel 1,215/1,218x). Ung vien bac cung luot: qaConditionals hoist _res/_rn (n500 0,996/1,004x), maxDiff cache length (0,994/1,001x), wasmBytes cache bin.length (1,014/0,958x). aeV3 khong doi theo cau truc (uxInitCompact phan loai panel ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:45 2026-12-16 nhom B (v770): vong quet cand autoGuardLowGroupDelay doc bands[ci] toi 3 lan/phan tu (on/freq/gain) + bands.length moi vong -> hoist _bc=bands[ci] 1 lan + cache _nb=bands.length (js/10-autopilot.js), dieu kien on/freq<=120/|gain|>0.5 va thu tu push giu nguyen, band null/undefined/lo thua van nem TypeError nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1145_B/lab/lab.js, segment that): parity 20006/20006 0 bad ca hai (fuzz 20000 n0/1/2/3/5/10/20/31/60 thua lo, on/freq/gain bien NaN/Inf/-0/120/0.5/chuoi/null/undefined/1e308/subnormal, phan tu khong phai object); bench ABBA 15 vong segment median n10 1,098/1,176x, n20 1,111/1,097x, n31 1,112/1,235x, n60 1,137/1,283x thang 9-14/15. Ung vien pilot bac cung luot: GRID_FREQ_CACHE counter (segment pilot khong ABBA, duong miss lanh), micDbRel cache length (0,874-1,033x). aeV3 khong doi theo cau truc (autoGuardLowGroupDelay ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:32 2026-12-16 nhom B (v741): autoPickCrossfeed duong nhanh dang thuc cho 3 type that trong DB (In-ear -> true, Over-ear/Earbud -> false, khong chay regex), type khac giu /in-ear/i cu (entry falsy van short-circuit khong doc type, getter type + String dung 1 lan). Lab flat single-realm x2 process (hidden_files/run_20261216_0930_B/lab/lab2.js): parity 60024/60024 0 bad ca hai (fuzz 60000 + bien null/Symbol/BigInt/String object/toString nem/getter dem=1/getter nem); bench ABBA 15 vong toan ham median ie 2,125/2,090x, oe 1,836/1,799x, eb 1,702/1,723x, mix 1,893/1,823x thang 15/15, other (type ngoai DB) 0,929/0,929x, long 0,945/1,081x. Ung vien bac cung luot: quet charCodeAt|32 toan chuoi (parity 846454/846454 gom quet BMP tung vi tri nhung ie 0,587x oe 0,775x mix 0,660x, cham hon regex). aeV3 khong doi theo cau truc (autoPickCrossfeed chon crossfeed ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -267,7 +268,7 @@ function autoApplySoundStyle(styleKey){
   $("aeTilt").value = s.tilt; $("aeTiltOut").textContent = s.tiltTxt !== undefined ? s.tiltTxt : s.tilt.toFixed(2) + " dB/oct";
   $("aeBass").value = s.bass; $("aeBassOut").textContent = s.bassTxt !== undefined ? s.bassTxt : s.bass.toFixed(1) + " dB";
   $("aeEar").value  = s.ear;  $("aeEarOut").textContent  = s.earTxt !== undefined ? s.earTxt : s.ear.toFixed(1) + " dB";
-  if ($("aePreserveChar")) $("aePreserveChar").checked = !!s.preserve;
+  var _apc = $("aePreserveChar"); if (_apc) _apc.checked = !!s.preserve;
   aeUpdateTarget();
   autoMaybeSolve("phong cách " + styleKey);
 }
@@ -376,8 +377,9 @@ function uxAutoPilotSelfCheck(){
       var cur = $(map[key] || "uxStyleAuto"); if (cur) cur.classList.add("on");
     }
     function uxStyle(key){
-      try { autoApplySoundStyle(key); uxMarkStyle(key); if ($("uxPilotStatus")) $("uxPilotStatus").textContent = "Đã áp phong cách " + key + " (tilt/bass/ear theo bảng Chặng 4) — solver chạy qua Chế độ Tự Động nếu đang bật."; }
-      catch (e) { if ($("uxPilotStatus")) $("uxPilotStatus").textContent = "Lỗi áp phong cách: " + e.message; }
+      var _ups;
+      try { autoApplySoundStyle(key); uxMarkStyle(key); if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Đã áp phong cách " + key + " (tilt/bass/ear theo bảng Chặng 4) — solver chạy qua Chế độ Tự Động nếu đang bật."; }
+      catch (e) { if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Lỗi áp phong cách: " + e.message; }
     }
     var b = $("uxStyleAuto"); if (b) b.addEventListener("click", function(){ uxStyle("auto"); });
     b = $("uxStyleWarm"); if (b) b.addEventListener("click", function(){ uxStyle("warm"); });
@@ -387,7 +389,7 @@ function uxAutoPilotSelfCheck(){
     if (xb) xb.addEventListener("click", function(){
       try {
         if (typeof qaRealFails === "function" && qaRealFails().length > 0 && !(typeof QA6 !== "undefined" && QA6.ack)) throw new Error("QA đang có FAIL thật — mở khóa theo cổng QA trước khi xuất (giữ nguyên luật khóa xuất file Giai đoạn 5).");
-        var _cb;
+        var _cb, _ups, _aeTgtEl;
         if (Array.isArray(bands)){
           _cb = new Array(bands.length);
           for (var _ci = 0; _ci < bands.length; _ci++){
@@ -396,11 +398,11 @@ function uxAutoPilotSelfCheck(){
             _cb[_ci] = { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on };
           }
         } else _cb = bands.map(function(b){ return { freq: b.freq, type: b.type, gain: b.gain, q: b.q, on: b.on }; });
-        var src = { bands: _cb, preamp: (typeof appliedPreDb === "function" ? appliedPreDb() : 0), profile: "Web AutoEQ 1-chạm", target: $("aeTarget") ? $("aeTarget").value : "harmanOE", headphone: (typeof AE !== "undefined" && AE.name) ? AE.name : "", rig: (typeof AE !== "undefined" && AE.rig) ? AE.rig : "" };
+        var src = { bands: _cb, preamp: (typeof appliedPreDb === "function" ? appliedPreDb() : 0), profile: "Web AutoEQ 1-chạm", target: (_aeTgtEl = $("aeTarget")) ? _aeTgtEl.value : "harmanOE", headphone: (typeof AE !== "undefined" && AE.name) ? AE.name : "", rig: (typeof AE !== "undefined" && AE.rig) ? AE.rig : "" };
         var txt = expRender("apo", src, expMetaFor(src, new Date()));
         dlText("web-autoeq-1cham.apo", txt, "text/plain");
-        if ($("uxPilotStatus")) $("uxPilotStatus").textContent = "Đã xuất APO 1 chạm: web-autoeq-1cham.apo (" + src.bands.length + " band, pre-amp " + src.preamp.toFixed(2) + " dB).";
-      } catch (e) { if ($("uxPilotStatus")) $("uxPilotStatus").textContent = "Xuất APO lỗi: " + e.message; }
+        if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Đã xuất APO 1 chạm: web-autoeq-1cham.apo (" + src.bands.length + " band, pre-amp " + src.preamp.toFixed(2) + " dB).";
+      } catch (e) { if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Xuất APO lỗi: " + e.message; }
     });
     var tb = $("uxCompactToggle");
     if (tb) tb.addEventListener("click", function(){
