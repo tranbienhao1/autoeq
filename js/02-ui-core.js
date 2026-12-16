@@ -1,3 +1,4 @@
+/* vong tu dong 00:42 2026-12-17 nhom D (v908): drawGraph gan gtx.fillStyle="#5f6a78" 20 lan/lan ve (10 tick tan + 9 tick dB + nhan dB, cung gia tri, stroke khong dung fillStyle, khong save/restore xen giua) -> gan 1 lan truoc vong tick tan, bo 19 lan gan trung; log stroke/fillText (text/x/y/fillStyle/textAlign) va trang thai canvas cuoi giong het. Lab flat single-realm x2 process (hidden_files/run_20261217_0040_D/lab/lab.js): parity 4000/4000 0 bad ca hai (W bien 0/100/333/560/800/1024/1920/NaN/Inf/am x H ngau nhien), fillStyle sets 20->1; bench ABBA 15 vong segment median n20000 1,099/1,184x, n50000 1,100/1,093x, n200000 1,178/1,132x thang 9-13/15. aeV3 khong doi theo cau truc (drawGraph ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:25 2026-12-17 nhom D (v904): cache aeBandTable -> _aeBandTableEl cho syncAeBandTable (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 00:09 2026-12-17 nhom D (v900): meterLoop doc sc.clientWidth 2 lan/khung (3 lan khi resize canvas pho) -> hoist W=sc.clientWidth 1 lan truoc so sanh/gan sc.width, dung lai cho clearRect/ve cot; clientWidth la layout read, gia tri khong doi giua cac lan doc trong cung khung (khong co ghi DOM xen giua), setTransform khong anh huong layout nen thu tu tuong duong, sc.width/height/W/clearRect giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0007_D/lab/lab.js): parity 12960/12960 0 bad ca hai (cw/dpr/width bien NaN/Inf/am/phan so, log setTransform/clearRect + width/height Object.is), clientWidth calls 38500->12960; bench ABBA 15 vong segment mock getter median n20000 1,273/1,266x, n50000 1,217/1,325x, n200000 1,209/1,196x thang 9-13/15 (mock getter re hon layout read that nen loi ich that lon hon). aeV3 khong doi theo cau truc (meterLoop ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:36 2026-12-16 nhom D (v864): cache bands/bc10/bc20 -> _bandsEl/_bc10El/_bc20El truoc buildBandStrips, buildBandStrips host=_bandsEl, syncBandCountUI dung cache, dang ky click bc10/bc20 dung lai cache (bo 1 truy van/lan dung dai + 3/lan sync). bands la phan tu tinh index.html (js/05 chi appendChild cung node), bc10/bc20 vang mat nen cache null nhu truy van cu, script nap cuoi body, $ la getElementById thuan; thu tu toggle on/n20, nhanh gac if(el) va diem nem TypeError khi thieu bands giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2133_D/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz bandCount 10/20/31/0/-0/NaN/chuoi/null/undefined x mat na thieu 8 to hop 3 phan tu x chuoi 1-20 lan; $ calls 86928->12000); bench ABBA 15 vong segment mock $ median n20000 1,354/1,253x, n50000 1,307/1,280x, n200000 1,297/1,262x thang 12-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (buildBandStrips/syncBandCountUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -832,12 +833,12 @@ function drawGraph(){
   if (_drawGridW!==W || !_drawGridX){ _drawGridX=new Array(GRAPH_N+1); for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridX[_qk]=X(_drawGridF[_qk]); _drawGridW=W; }
   var _gridF=_drawGridF, _gridX=_drawGridX;
   /* grid tần số */
-  gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center";
+  gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center"; gtx.fillStyle="#5f6a78"; /* vong tu dong 00:42 nhom D v908: fillStyle tick gan 1 lan (xem comment dau file) */
   for (var _ti=0; _ti<10; _ti++){
     var x=padL+gw*_drawTickT[_ti];
     gtx.strokeStyle = (_ti===5)?"#2e3745":"#1b212a";
     gtx.beginPath(); gtx.moveTo(x,padT); gtx.lineTo(x,padT+gh); gtx.stroke();
-    gtx.fillStyle="#5f6a78"; gtx.fillText(_drawTickL[_ti], x, H-8);
+    gtx.fillText(_drawTickL[_ti], x, H-8);
   }
   /* grid dB */
   gtx.textAlign="right";
@@ -845,9 +846,9 @@ function drawGraph(){
     var y=Y(db);
     gtx.strokeStyle = db===0 ? "#39434f" : "#1b212a";
     gtx.beginPath(); gtx.moveTo(padL,y); gtx.lineTo(padL+gw,y); gtx.stroke();
-    gtx.fillStyle="#5f6a78"; gtx.fillText((db>0?"+":"")+db, padL-6, y+3.5);
+    gtx.fillText((db>0?"+":"")+db, padL-6, y+3.5);
   }
-  gtx.fillStyle="#5f6a78"; gtx.textAlign="left"; gtx.fillText("dB", 6, padT+4);
+  gtx.textAlign="left"; gtx.fillText("dB", 6, padT+4);
   var pre = appliedPreDb() + (typeof abxTrimDb==="function" ? abxTrimDb() : 0);
   /* Đáp tuyến tổng trên đúng lưới GRAPH_N đoạn mà curve() dùng: tính MỘT lần rồi
      dùng lại cho cả 3 lớp cần tới nó (kết quả sau EQ của AutoEQ, EQ + pre-amp,
