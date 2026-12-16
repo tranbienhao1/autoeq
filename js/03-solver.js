@@ -1,3 +1,4 @@
+/* vong tu dong 04:15 2026-12-17 nhom A (v937): aeClampBand hoist b.freq/b.gain/b.q + test trebleHz 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:50 2026-12-17 nhom A (v925): aeSolveObjective (js/03-solver.js) vong dau 481 diem hoist weights[i] vao _w doc 1 lan thay 2 lan khi errDb la mang that, thu tu cong ss/sumW giu nguyen, errDb non-array giu vong cu ke ca array-like. Lab flat single-realm x2 process (hidden_files/run_20261217_0247_A/lab/lab3.js, ham that trich verbatim): parity 3020/3020 0 bad ca hai (fuzz 3000 n1/2/10/121/481 + bien NaN/Inf/null/regCoef + sparse bands + array-like total/errDb/weights + lo thua errDb); bench ABBA 15 vong toan ham median n481 1,449/1,458x, n121 1,399/1,419x thang 15/15 ca hai. Ung vien bac cung luot: H13_KEYS.forEach upSelfCheck6 0,987-1,016x, pts.forEach nhanh <2 h13RmsOnPts 0,812-0,838x. aeV3 khong doi theo cau truc bat loi (objective nhanh hon, khong them viec tren duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:45 2026-12-17 nhom A (v909): simp trong __nmLite (Roon trial aeSolveSingleB2, js/03-solver.js) [v0.slice()]+push -> new Array(k+1)+gan chi so simp[0]/simp[j+1], thu tu v0.slice/cong steps[dims[j]] va diem nem giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0045_A/lab/lab.js): parity 20007/20007 0 bad ca hai (fuzz dims k0-5 lo thua/dim bien NaN/chuoi/null, v0 bien NaN/Inf/-0/chuoi/object, throw dims/v0 null/khong slice), bench ABBA 15 vong segment median k3 1,039-1,060x, k2 1,047-1,087x, k1 1,103-1,119x thang 10-15/15. aeV3 khong doi theo cau truc (khoi tao simplex Roon trial ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:17 2026-12-16 nhom A (v861): cache aePhoneCount -> _aePhoneCountEl ngay truoc aePhoneCountLine (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), bo 1 truy van DOM/lan goi (ham chay moi lan dang ky tai nghe ke ca bulk ~5000 muc luc nap trang), nhanh thieu phan tu return truoc quet luoi, thu tu quet/ghi textContent giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2115_A/lab/lab.js, ham trich verbatim orig/new): parity 4000/4000 0 bad ca hai (fuzz group db/sample/user/other/undefined/null/0/__proto__/constructor, muc null, counts preset/null, co/thieu phan tu; $ calls new 0); bench segment truy van mock $ ABBA 15 vong median n20000 1,101/1,129x, n50000 1,072/1,096x, n200000 1,095/1,083x thang 11-15/15, bench toan ham ~1,0x nhieu (noi chuoi textContent chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dem danh sach UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -522,16 +523,19 @@ function aeDetectNulls(points){
 
 /* ---------- Safety: giới hạn cứng, không bao giờ vượt ---------- */
 var AE_LIMITS = { gainMax:12, qMin:0.5, qMax:10, trebleHz:6000, trebleQMax:6, trebleGainMax:8 };
-function aeClampBand(b){
-  var hit=[];
-  if (b.freq<AE_FMIN){ b.freq=AE_FMIN; hit.push("Fc"); }
-  if (b.freq>AE_FMAX){ b.freq=AE_FMAX; hit.push("Fc"); }
-  var gMax = b.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-  var qMax = b.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
-  if (b.gain> gMax){ b.gain= gMax; hit.push("Gain"); }
-  if (b.gain<-gMax){ b.gain=-gMax; hit.push("Gain"); }
-  if (b.q>qMax){ b.q=qMax; hit.push("Q"); }
-  if (b.q<AE_LIMITS.qMin){ b.q=AE_LIMITS.qMin; hit.push("Q"); }
+function aeClampBand(b){ /* vong tu dong 04:15 nhom A (v937): hoist b.freq/b.gain/b.q doc 1 lan vao _f/_g/_q + test trebleHz 1 lan thay doc lai 4/3/3 lan + 2 lan so trebleHz moi lan kep (aeClampBand goi trong vong solver/NM); _f/_g/_q cap nhat ngay khi kep nen kiem tra thu hai thay dung gia tri da kep nhu doc lai cu, ke ca AE_LIMITS bi sua cap am/NaN; thu tu ghi b.freq/b.gain/b.q va hit.push giu nguyen, band noi bo phang, khong tham chieu bien ngoai moi nen AE_WORKER_SRC (aeClampBand.toString) giu parity Worker. Lab flat single-realm x2 process (hidden_files/run_20261217_0408_A/lab/lab.js, ham that trich verbatim): parity 264205/264205 0 bad ca hai (bien NaN/Inf/-0/null/chuoi/mang + fuzz 200000 + AE_LIMITS cap am/NaN/0 x60000); bench ABBA 15 vong median mix 1,140/1,083x, ok 2,391/1,232x thang 9-14/15. Ung vien bac cung luot: hit[_hn++] thay push 0,58-0,84x, aeRms hoist errArr[i] nhieu 0,96-1,03x, aeStepScore Set thay toks.indexOf 0,87-0,92x, pts0 tien cap phat aeSamplePoints 0,92-0,97x. aeV3 khong doi theo cau truc (aeClampBand trong duong solver nhung chi bot doc thuoc tinh, khong doi so lan danh gia; khong do lai tren VM, gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var hit=[], _f=b.freq;
+  if (_f<AE_FMIN){ _f=AE_FMIN; b.freq=_f; hit.push("Fc"); }
+  if (_f>AE_FMAX){ _f=AE_FMAX; b.freq=_f; hit.push("Fc"); }
+  var _tr=_f>AE_LIMITS.trebleHz;
+  var gMax = _tr ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+  var qMax = _tr ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+  var _g=b.gain;
+  if (_g> gMax){ b.gain= gMax; _g=gMax; hit.push("Gain"); }
+  if (_g<-gMax){ b.gain=-gMax; hit.push("Gain"); }
+  var _q=b.q;
+  if (_q>qMax){ b.q=qMax; _q=qMax; hit.push("Q"); }
+  if (_q<AE_LIMITS.qMin){ b.q=AE_LIMITS.qMin; hit.push("Q"); }
   return hit;
 }
 /* (vong tu dong 17:37 nhom A 2026-12-14 - AP DUNG v367: unroll x2 vong diem aeBandCurve + aeTotalCurve ca nhanh huu han lan fallback, moi diem doc lap nen out/tot giong tung bit; aeV3 khong doi theo cau truc.) */
