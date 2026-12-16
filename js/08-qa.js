@@ -1,3 +1,4 @@
+/* (vong tu dong 20:33 2026-12-16, nhom B - AP DUNG v854): cache $("qaRows")/$("qaSummary")/$("qaState") -> _qaRowsEl/_qaSummaryEl/_qaStateEl ngay truoc qaRenderDashboard (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); qaRenderDashboard bo 2 truy van DOM/lan, cac handler QA Suite/mutation/toan bo QA va qaAutoRun bo 1 truy van/ghi trang thai; thu tu ghi textContent/innerHTML, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2033_B/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x 500 seed, $ calls segment 4->0); bench ABBA 15 vong segment mock $ median n20000 1,613/1,538x, n50000 1,587/1,631x, n200000 1,587/1,642x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (QA dashboard/state UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 17:30 2026-12-16, nhom B - AP DUNG v826): qaDrawPhaseGd (goi sau moi drawGraph) cache 5 phan tu tinh qaPhaseRead/qaGdRead/qaPhaseCv/qaGdCv/qaGdWarn -> _qaPhaseReadEl/_qaGdReadEl/_qaPhaseCvEl/_qaGdCvEl/_qaGdWarnEl ngay truoc ham (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); $ 5->0/lan ve thanh cong, thu tu ghi textContent/qaDrawSmall/warn va diem nem TypeError khi thieu phan tu giu nguyen (van trong try/catch cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1728_B/lab/lab.js ham that trich verbatim + lab2.js segment): parity 3000/3000 0 bad ca hai (fuzz n0/1/2/57/241, mode iir/fir/x, fs 48000/44100/96000/0, unwrapped on/off, thieu tung id, NaN/Inf); bench segment mock $ ABBA 15 vong median n50000 1,175/1,027x, n200000 1,147/1,220x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 16:32 2026-12-16, nhom B - AP DUNG v814): qaConditionals hoist _res=QA6.results + _rn=_res.length snapshot khoi vong quet (truoc day moi phan tu doc lai chuoi QA6.results.length + QA6.results[_i] + kiem `in QA6.results`; QA6.results la mang object literal tu row()/qaCollectStageRows, lo thua bo qua nhu cu, chi kiem `in` khi undefined, dieu kien kind va thu tu push giu nguyen, non-array giu duong filter cu ke ca throw). Lab flat single-realm x2 process (hidden_files/run_20261216_1629_B/lab/lab5.js): parity 20000/20000 0 bad ca hai (fuzz n0/1/2/5/20/60/120 lo thua, undefined tuong minh, kind bien, non-array); bench ABBA 15 vong segment median len80 1,089/1,106x, len240 1,095/1,114x thang 11-15/15. Ung vien bac cung luot: qaPhaseW/U hoist (0,93x), uxMarkStyle hoist _sids/map (0,93-0,95x), specModeBtn hoist (~1,00x nhieu), qaRenderDashboard hoist (1,002x chuoi HTML nuot loi ich). aeV3 khong doi theo cau truc (qaConditionals QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 15:44 2026-12-16, nhom B - AP DUNG v806): handler btnQaAll hoist $(id) x2 -> _dbRes/_dbSearchEl/_btnBypass (dbShown snapshot, qaRestorePhones dieu kien dbSearch, khoi phuc bypass; thu tu danh gia/short-circuit/textContent/classList.toggle giu nguyen, phan tu thieu van null nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1544_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz phan tu co/thieu, value bien undefined/null/chuoi/so/bool/NaN, bypass bat/tat, chuoi goi $ rut gon dung cac lan trung lien tiep); bench ABBA 15 vong segment median 1,303/1,318x thang 11/15 ca hai (mock $ re hon getElementById that). aeV3 khong doi theo cau truc (handler QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1968,11 +1969,12 @@ function qaConditionals(){
   }
   return QA6.results.filter(function(r){ return r.kind === "conditional"; });
 }
+var _qaRowsEl = $("qaRows"), _qaSummaryEl = $("qaSummary"), _qaStateEl = $("qaState"); /* vong tu dong 20:33 nhom B: cache phan tu tinh QA dashboard/state */
 function qaRenderDashboard(){
-  var tb = $("qaRows");
+  var tb = _qaRowsEl;
   if (!QA6.results.length){
     tb.innerHTML = '<tr><td colspan="5" style="color:var(--dim)">Chưa có kết quả — toàn bộ kiểm chứng tự chạy khi tải trang, hoặc bấm “Chạy toàn bộ QA” ở trên để chạy lại.</td></tr>';
-    $("qaSummary").textContent = "—";
+    _qaSummaryEl.textContent = "—";
     return;
   }
   if (Array.isArray(QA6.results)){
@@ -2009,7 +2011,7 @@ function qaRenderDashboard(){
       if (_nr.pass) np++;
     }
   } else np = QA6.results.filter(function(r){ return r.pass; }).length;
-  $("qaSummary").innerHTML = QA6.results.length + " test · <span class='pass'>" + np + " PASS</span> · " + (fails.length ? "<span class='fail'>" + fails.length + " FAIL thật</span>" : "<span class='pass'>0 FAIL thật</span>") +
+  _qaSummaryEl.innerHTML = QA6.results.length + " test · <span class='pass'>" + np + " PASS</span> · " + (fails.length ? "<span class='fail'>" + fails.length + " FAIL thật</span>" : "<span class='pass'>0 FAIL thật</span>") +
     (conds.length ? " · <span class='skip'>" + conds.length + " chưa đủ điều kiện đo</span> (môi trường hiển thị — chạy lại trong tab đang focus để kết luận)" : "") +
     (QA6.ack && fails.length ? " · người dùng đã xác nhận cảnh báo, xuất file đã mở lại" : "");
   qaApplyGate();
@@ -2182,10 +2184,10 @@ $("btnQaSuite").addEventListener("click", function(){
         QA6.results = _qr;
       } else QA6.results = QA6.results.filter(function(r){ return r.stage.charAt(0) !== "6"; }).concat(rows);
       QA6.ranAt = new Date(); QA6.ack = false;
-      $("qaState").textContent = "QA Suite đã chạy lúc " + QA6.ranAt.toLocaleTimeString("vi-VN");
+      _qaStateEl.textContent = "QA Suite đã chạy lúc " + QA6.ranAt.toLocaleTimeString("vi-VN");
       qaRenderDashboard();
       qaBuildReport();
-    } catch (e) { $("qaState").textContent = "lỗi khi chạy QA Suite: " + e.message; }
+    } catch (e) { _qaStateEl.textContent = "lỗi khi chạy QA Suite: " + e.message; }
     btn.disabled = false; btn.textContent = "Chạy Acoustic QA Suite";
   }, 30);
 });
@@ -2210,13 +2212,13 @@ $("btnQaMutation").addEventListener("click", function(){
   QA6.results.push({ name: "Mutation test — phán quyết", stage: "6 · Mutation test", expect: "test liên quan chuyển FAIL khi có mutation và PASS khi hệ số sạch",
     measured: "sạch: " + clean.toFixed(3) + " dB (" + (cleanPassed ? "PASS" : "FAIL") + ") · mutation: " + mut.toFixed(3) + " dB (" + (mutFailed ? "FAIL như kỳ vọng" : "vẫn PASS — nguy hiểm") + ")",
     pass: mutFailed && cleanPassed, cfg: "Mutation chỉ tồn tại trong lần đo này rồi được gỡ ngay; engine đang nghe và preset của bạn không thay đổi", kind: "mutation-verdict" });
-  $("qaState").textContent = "mutation test đã chạy lúc " + new Date().toLocaleTimeString("vi-VN") + " — mutation đã gỡ";
+  _qaStateEl.textContent = "mutation test đã chạy lúc " + new Date().toLocaleTimeString("vi-VN") + " — mutation đã gỡ";
   qaRenderDashboard();
   if (QA6.report) qaBuildReport();
 });
 $("btnQaAll").addEventListener("click", async function(){
   var btn = this; btn.disabled = true; btn.textContent = "Đang chạy toàn bộ QA…";
-  $("qaState").textContent = "đang chạy lần lượt Giai đoạn 1–5 rồi QA Suite…";
+  _qaStateEl.textContent = "đang chạy lần lượt Giai đoạn 1–5 rồi QA Suite…";
   var st = snapState();
   var psySnap = JSON.stringify({ bypassAll: PSY.bypassAll, loud: PSY.loud, notch: PSY.notch, cross: PSY.cross, dyn: PSY.dyn, calFreq: PSY.calFreq });
   var modeSnap = mode, bypassSnap = bypass;
@@ -2275,12 +2277,12 @@ $("btnQaAll").addEventListener("click", async function(){
     QA6.ranAt = new Date(); QA6.ack = false;
     var phoneAfter = aeSnap ? Object.keys(AE_PHONES).length : 0;
     var dbAfter = aeSnap ? DB_PHONES.length : 0;
-    $("qaState").textContent = "toàn bộ QA đã chạy lúc " + QA6.ranAt.toLocaleTimeString("vi-VN") + " · trạng thái EQ/psycho của bạn đã được khôi phục" +
+    _qaStateEl.textContent = "toàn bộ QA đã chạy lúc " + QA6.ranAt.toLocaleTimeString("vi-VN") + " · trạng thái EQ/psycho của bạn đã được khôi phục" +
       (aeSnap ? " · danh sách tai nghe sau QA: " + phoneAfter + " mục trong ô chọn Bước 1 (trước QA: " + aeSnap.phoneCount + " mục — " + (phoneAfter === aeSnap.phoneCount ? "GIỮ NGUYÊN" : "LỆCH, cần kiểm tra") + ") · kho tích hợp " + dbAfter + "/" + aeSnap.dbCount + " tai nghe · " + aeSnap.sampleCount + " tai nghe mẫu kiểm chứng" : "");
     qaRenderDashboard();
     qaBuildReport();
   } catch (e) {
-    $("qaState").textContent = "lỗi khi chạy toàn bộ QA: " + e.message;
+    _qaStateEl.textContent = "lỗi khi chạy toàn bộ QA: " + e.message;
     try { applyState(st); } catch (e2) {}
     try { qaRestorePhones(); } catch (e3) {}
   }
@@ -2306,7 +2308,7 @@ function qaAutoRun(){
      nguyên vẹn và chạy khi người dùng bấm nút "Chạy toàn bộ QA". */
   if (QA_AUTO.ran) return;
   QA_AUTO.ran = true;
-  var st = $("qaState");
+  var st = _qaStateEl;
   if (st) st.textContent = "Chưa chạy — kiểm chứng không tự chạy khi tải trang nữa (tránh giật lúc mở web); bấm \u201cChạy toàn bộ QA\u201d khi cần kiểm chứng.";
 }
 setTimeout(qaAutoRun, 300);
