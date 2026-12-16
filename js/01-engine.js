@@ -1,3 +1,4 @@
+/* vong tu dong 23:09 2026-12-16 nhom B (v886): cache lrInfo/lrLinked/lrL/lrR/msM/msS/lrCheck/msCheck -> _lrInfoEl/_lrLinkedEl/_lrLEl/_lrREl/_msMEl/_msSEl/_lrCheckEl/_msCheckEl ngay truoc lrSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; lrSyncUI bo 6 truy van DOM/lan (5 nut L/R/M/S + lrInfo qua lrSetInfo), dang ky 5 handler click va 2 o tu kiem lrCheck/msCheck dung lai cache, thu tu ghi className/textContent, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2310_B/lab/lab.js, segment orig/new trich verbatim): parity 10752/10752 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x LR_MODE/MS_MODE bien, chuoi sync/info/check/click; $ segment 246624->86016 gom cache 8 lan/trial, production lrSyncUI 6->0/lan sau cache); bench ABBA 15 vong lrSyncUI mock $ median n20000 1,561/2,062x, n50000 2,110/1,939x, n200000 2,686/2,254x thang 11-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI tach kenh L/R-M/S ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:41 2026-12-16 nhom B (v878): cache specInfo/specState/specToggle/specModeBtn/specClearBtn/specCanvas/specCheck -> _specInfoEl/_specStateEl/_specToggleEl/_specModeBtnEl/_specClearBtnEl/_specCanvasEl/_specCheckEl ngay truoc specSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; thay 10 diem $(id) (specSetInfo/specSetState/dang ky 3 handler/mode/clear/specSelfCheck), moi chu ky toggle+mode+info+clear bo 8 truy van DOM sau cache 7 lan luc nap, thu tu ghi textContent/raf, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm (hidden_files/run_20261216_2241_B/lab/lab.js, segment orig/new): parity 8192/8192 0 bad (mat na thieu 128 to hop 7 phan tu x64 seed, chuoi hanh dong toggle/mode/clear/on/off/info); bench ABBA 15 vong mock $ median n20000 1,074x thang 10/15, n50000 1,085x thang 11/15, n200000 1,052x thang 12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Spectrogram/RTA UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:00 2026-12-16 nhom B (v858): cache $("errBox")/$("stEngine")/$("dotEngine")/$("stFs")/$("stLatency")/$("vGd")/$("btnBypass") -> _errBoxEl/_stEngineEl/_dotEngineEl/_stFsEl/_stLatencyEl/_vGdEl/_btnBypassEl ngay truoc showErr (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; showErr/hideErr/initEngine (start/fs x2/ok/err)/updateLatency bo tong 13 truy van DOM moi chu trinh trang thai, thu tu ghi textContent/className/disabled/display, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2059_B/lab/lab.js, segment orig/new): parity 3584/3584 0 bad ca hai (mat na thieu 128 to hop x 28 fuzz msg/fs/firLen/ready; $ segment 13->7 cache mot lan, production cache 1 lan luc nap roi 0/lan goi); bench ABBA 15 vong mock $ median n20000 5,454/5,278x, n50000 4,879/4,286x, n200000 5,432/5,075x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai engine UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:18 2026-12-16 nhom B (v850): cache $("sysInfo")/$("micInfo")/$("micResult") -> _sysInfoEl/_micInfoEl/_micResultEl ngay truoc sysSetInfo, sysStart/micStart dung lai _audioElPlay/_srcKindEl/_trackNameEl (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; sysSetInfo/micSetInfo (timer 50ms khi do mic)/micRenderResult moi luot bo 1, sysStart/micStart moi luot bo 3 truy van DOM, thu tu ghi textContent/innerHTML/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2015_B/lab/lab_orig.js, lab_new.js, 6 ham trich verbatim): parity chuan hoa (bo so lan $) 647/647 giong het ca hai (mat na thieu 64 to hop x micMeasured bien + sys/mic start ok/noaudio/deny/err/none x init x sweep, $ trong cum ->0); bench phan tu plain median setInfoPair n500000 94,442/31,010 -> 20,307/14,452 ms, render n100000 1279,485/534,240 -> 774,423/479,861 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (sys/mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -3434,12 +3435,13 @@ function lrCoeffsFor(store, fs){
   }
   return out;
 }
-function lrSetInfo(msg){ var el=$("lrInfo"); if (el) el.textContent = msg; }
+var _lrInfoEl=$("lrInfo"), _lrLinkedEl=$("lrLinked"), _lrLEl=$("lrL"), _lrREl=$("lrR"), _msMEl=$("msM"), _msSEl=$("msS"), _lrCheckEl=$("lrCheck"), _msCheckEl=$("msCheck");
+function lrSetInfo(msg){ var el=_lrInfoEl; if (el) el.textContent = msg; }
 function lrSyncUI(){
-  var map={ linked:"lrLinked", L:"lrL", R:"lrR" };
-  for (var k in map){ var el=$(map[k]); if (el) el.className = ((k==="linked" ? (LR_MODE==="linked" && (typeof MS_MODE==="undefined" || MS_MODE==="linked")) : LR_MODE===k)) ? "on" : ""; }
-  var mMap={ M:"msM", S:"msS" };
-  for (var k2 in mMap){ var el2=$(mMap[k2]); if (el2) el2.className = (typeof MS_MODE!=="undefined" && MS_MODE===k2) ? "on" : ""; }
+  var map={ linked:_lrLinkedEl, L:_lrLEl, R:_lrREl };
+  for (var k in map){ var el=map[k]; if (el) el.className = ((k==="linked" ? (LR_MODE==="linked" && (typeof MS_MODE==="undefined" || MS_MODE==="linked")) : LR_MODE===k)) ? "on" : ""; }
+  var mMap={ M:_msMEl, S:_msSEl };
+  for (var k2 in mMap){ var el2=mMap[k2]; if (el2) el2.className = (typeof MS_MODE!=="undefined" && MS_MODE===k2) ? "on" : ""; }
   if (typeof MS_MODE!=="undefined" && MS_MODE!=="linked") lrSetInfo("Đang tách kênh Mid/Side: bạn đang chỉnh kênh " + (MS_MODE==="M" ? "Giữa (M)" : "Bên (S)") + " — kênh còn lại giữ nguyên; về Liên kết để lấy bộ đang xem làm bộ chung cho cả hai kênh. Tách kênh chỉ áp dụng ở chế độ IIR; Dynamic EQ (nếu bật) dùng cùng cấu hình theo band nhưng gain/Q/tần số theo từng kênh (Mid = kênh L, Side = kênh R của detector, detector vẫn đọc mono L/R); đổi số band và chuyển FIR bị chặn khi đang tách. Xuất preset/file vẫn theo bộ đang xem (stereo).");
   else if (LR_MODE==="linked") lrSetInfo("Liên kết: cả hai kênh dùng chung một bộ band (hành vi cũ).");
   else lrSetInfo("Đang tách kênh: bạn đang chỉnh kênh " + (LR_MODE==="L" ? "Trái (L)" : "Phải (R)") + " — kênh còn lại giữ nguyên; về Liên kết để lấy bộ đang xem làm bộ chung cho cả hai kênh. Tách kênh chỉ áp dụng ở chế độ IIR; Dynamic EQ (nếu bật) dùng cùng cấu hình theo band nhưng gain/Q/tần số theo từng kênh; đổi số band và chuyển FIR bị chặn khi đang tách.");
@@ -3473,9 +3475,9 @@ function lrSetMode(m){
   if (typeof updateAll==="function") updateAll(true);
   lrSyncUI();
 }
-$("lrLinked").addEventListener("click", function(){ lrSetMode("linked"); });
-$("lrL").addEventListener("click", function(){ lrSetMode("L"); });
-$("lrR").addEventListener("click", function(){ lrSetMode("R"); });
+_lrLinkedEl.addEventListener("click", function(){ lrSetMode("linked"); });
+_lrLEl.addEventListener("click", function(){ lrSetMode("L"); });
+_lrREl.addEventListener("click", function(){ lrSetMode("R"); });
 /* Tier 2.2: khoi kiem tra store dung chung cho lrSelfCheck/msSelfCheck. */
 function lrStoreChecks(ck){
   var store=[{freq:31,type:"lowshelf",gain:0,q:0.707,on:true},{freq:1000,type:"peaking",gain:6,q:1.41,on:true},{freq:1000,type:"peaking",gain:-6,q:1.41,on:true},{freq:2000,type:"peaking",gain:3,q:1,on:false}];
@@ -3495,7 +3497,7 @@ function lrSelfCheck(){
   var pass=0, total=0;
   function ck(cond){ total++; if (cond) pass++; }
   lrStoreChecks(ck);
-  var el=$("lrCheck"); if (el) el.textContent = "PASS " + pass + "/" + total + " — sao chép bộ band độc lập, hệ số identity, hệ số L/R khác nhau theo gain";
+  var el=_lrCheckEl; if (el) el.textContent = "PASS " + pass + "/" + total + " — sao chép bộ band độc lập, hệ số identity, hệ số L/R khác nhau theo gain";
   lrSyncUI();
   return { pass:pass, total:total };
 }
@@ -3541,8 +3543,8 @@ function msSetMode(m){
   if (typeof updateAll==="function") updateAll(true);
   msSyncUI();
 }
-$("msM").addEventListener("click", function(){ msSetMode("M"); });
-$("msS").addEventListener("click", function(){ msSetMode("S"); });
+_msMEl.addEventListener("click", function(){ msSetMode("M"); });
+_msSEl.addEventListener("click", function(){ msSetMode("S"); });
 function msSelfCheck(){
   var pass=0, total=0;
   function ck(cond){ total++; if (cond) pass++; }
@@ -3570,7 +3572,7 @@ function msSelfCheck(){
   ck(LR_MODE==="L");
   lrSetMode("linked");
   ck(LR_MODE==="linked");
-  var el=$("msCheck"); if (el) el.textContent = "PASS " + pass + "/" + total + " — sao chép bộ band độc lập, hệ số identity, hệ số Mid/Side khác nhau theo gain, 3 nấc loại trừ nhau";
+  var el=_msCheckEl; if (el) el.textContent = "PASS " + pass + "/" + total + " — sao chép bộ band độc lập, hệ số identity, hệ số Mid/Side khác nhau theo gain, 3 nấc loại trừ nhau";
   msSyncUI();
   return { pass:pass, total:total };
 }
