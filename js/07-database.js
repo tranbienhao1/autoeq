@@ -1,3 +1,4 @@
+/* vong tu dong 15:35 2026-12-16 nhom D (v804): hoist $(id) goi trung 2 lan lien tiep tai 3 diem js/07-database.js - dvRender dvCand -> _dvCand (gan trong dieu kien, giu short-circuit !B khong goi $), dang ky batchSearch input/focus -> _batchSearchEl, tgtCmpFinish tgtCmpTable innerHTML/querySelectorAll -> _tgtCmpTableEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/diem). Lab flat single-realm x2 process (hidden_files/run_20261216_1535_D/lab/lab.js): parity 60000/60000 0 bad ca hai (fuzz co/khong phan tu x gia tri bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, so textContent/innerHTML/listener/throw, so lan goi $ 95415->55929); bench ABBA 15 vong segment mock $ map-lookup median n100000 dvCand 1,488/1,489x, batchSearch 1,112/1,120x, tgtCmpTable 1,389/1,348x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dvRender/batchSearch/tgtCmpFinish UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:07 2026-12-16 nhom D (v800): clamp10 expTp65Fit bs.map clone+kep gain -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:34 2026-12-16 nhom D (v796): batchCurrentList hoist $("batchSearch") 2 lan -> _bse 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:39 2026-12-16 nhom D (v788): batchSelInfo hoist batchSelCount() 2 lan -> _bsc 1 lan (js/07-database.js) - chi tiet tai diem va. */
@@ -1542,8 +1543,8 @@ dbRenderResults();
 /* ---------- Panel Kiểm định dữ liệu: mọi con số đều đếm THẬT từ dữ liệu đã nhúng ---------- */
 function dvRender(){
   var B = (typeof DB_BUILD !== "undefined") ? DB_BUILD : null;
-  if (!B || !$("dvCand")) return;
-  $("dvCand").textContent = B.candidates;
+  var _dvCand; if (!B || !(_dvCand = $("dvCand"))) return;
+  _dvCand.textContent = B.candidates;
   $("dvPass").textContent = B.passed;
   $("dvRej").textContent = B.rejected;
   $("dvTargets").textContent = Object.keys(AE_TARGETS).length + " target";
@@ -4263,8 +4264,8 @@ function batchDownload(){
   }
   dlText("web-autoeq-batch_" + expSlug($("aeTarget").value) + ".txt", BATCH_LAST.text);
 }
-$("batchSearch").addEventListener("input", batchRenderList);
-$("batchSearch").addEventListener("focus", batchRenderList);
+var _batchSearchEl = $("batchSearch"); _batchSearchEl.addEventListener("input", batchRenderList);
+_batchSearchEl.addEventListener("focus", batchRenderList);
 $("batchSelAll").addEventListener("click", function(){
   batchCurrentList().list.forEach(function(p){ BATCH_SEL[p.id] = true; });
   batchSaveSel(); batchRenderList();
@@ -4363,8 +4364,8 @@ function tgtCmpRun(){
     var best = (k === 0) ? " \u2605 khớp sát nhất" : "";
     html += "<tr" + (k === 0 ? " style=\"font-weight:bold\"" : "") + "><td>" + tgtCmpEsc(r.name) + best + "</td><td>" + r.before.toFixed(2) + "</td><td>" + r.after.toFixed(2) + "</td><td>" + fmtDb(r.pre) + "</td><td><button class=\"btn small\" data-tgt=\"" + r.id + "\">Chọn target này</button></td></tr>";
   });
-  $("tgtCmpTable").innerHTML = html;
-  var btns = $("tgtCmpTable").querySelectorAll("button[data-tgt]");
+  var _tgtCmpTableEl = $("tgtCmpTable"); _tgtCmpTableEl.innerHTML = html;
+  var btns = _tgtCmpTableEl.querySelectorAll("button[data-tgt]");
   btns.forEach(function(b){
     b.addEventListener("click", function(){ tgtCmpChoose(this.getAttribute("data-tgt")); });
   });
