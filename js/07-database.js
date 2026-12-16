@@ -1,3 +1,4 @@
+/* vong tu dong 09:18 2026-12-16 nhom D (v739): shareFmt Math.pow(10,dp) -> hang 10/100 khi dp===1/2 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:41 2026-12-16 nhom D (v731): DB_GRID tien cap phat 121 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:34 2026-12-16 nhom D (v715): dbExtParseCsv charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:10 2026-12-16 nhom D (v711): dbParseMeasurement charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
@@ -4278,7 +4279,8 @@ var SHARE = { built: false, link: "", appliedFromUrl: false };
 function shareFmt(v, dp){
   var n = parseFloat(v);
   if (!isFinite(n)) n = 0;
-  var m = Math.pow(10, dp);
+  /* (vong tu dong 09:18 2026-12-16 nhom D - AP DUNG v739): shareFmt bo Math.pow(10, dp) moi lan goi (shareBandStr goi 3 lan/band, shareStateString them 4 lan; dp thuc te chi 1 hoac 2) -> hang 10/100 khi dp===1/2 (Math.pow(10,1)=10 va Math.pow(10,2)=100 chinh xac tuyet doi), dp khac giu nguyen Math.pow(10, dp) ke ca dp chuoi/NaN/Inf (=== khong khop) nen chuoi ket qua giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0915_D/lab/lab4.js): parity 120312/120312 0 bad ca hai (bien v/dp + fuzz 120000); bench ABBA 15 vong toan ham median hon hop dp1/dp2 theo band 1,093/1,096x thang 15/15, dp1 1,588/1,597x, dp2 1,010/1,035x. Ung vien bac cung luot: trial clone expTp65Fit refine map->for (0,69-0,73x), syncBandUI hoist gain.toFixed(1) (0,978-0,982x), dbLevCapN rowMin bo quet _allInf (0,941-0,970x). aeV3 khong doi theo cau truc (shareFmt dung link chia se ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var m = dp === 1 ? 10 : (dp === 2 ? 100 : Math.pow(10, dp));
   return String(Math.round(n * m) / m);
 }
 function shareTypeChar(t){ return t === "lowshelf" ? "l" : (t === "highshelf" ? "h" : "p"); }
