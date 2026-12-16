@@ -1,3 +1,4 @@
+/* vong tu dong 23:43 2026-12-16 nhom B (v894): cache hwInfo/hwCheck/hwUsbBtn/hwSerBtn/hwHidBtn/hwSimBtn/hwSendBtn/hwDiscBtn -> _hw*El ngay truoc hwSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; hwSetInfo (20 diem goi ket noi/gui/ngat) bo 1 truy van DOM/lan, dang ky 6 handler va hwSelfCheck dung lai cache; cache 8 lan luc nap thay 7 truy van dang ky+tu kiem cu nen hoa von sau 1 lan hwSetInfo, thu tu ghi textContent/dang ky, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2342_B/lab/lab.js, segment orig/new): parity 10240/10240 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x40 seed, chuoi dang ky+tu kiem+3 hwSetInfo+click; $ segment 61120->81920 do cache 8/trial va chi 3 hwSetInfo/trial, production hoa von sau 1 lan goi); bench ABBA 15 vong hwSetInfo mock $ median n20000 1,583/2,023x, n50000 2,397/2,318x, n200000 2,263/2,133x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI dong bo phan cung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:28 2026-12-16 nhom B (v890): cache wasmState/wasmInfo/wasmBench -> _wasmStateEl/_wasmInfoEl/_wasmBenchEl ngay truoc wasmRefreshPanel (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM ($ dinh nghia dong 110 cung file), $ la getElementById thuan; thay 5 diem $(id) (wasmRefreshPanel 2, dang ky handler bench, ghi wasmInfo 2 nhanh handler), moi click bench bo 3 truy van DOM (1 handler + 2 refresh) sau cache 3 lan luc nap, hoa von sau 1 click; thu tu ghi textContent, nhanh thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2328_B/lab/lab.js, segment orig/new trich verbatim): parity 8000/8000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x1000 seed, chuoi refresh+2 click+refresh, WASM/lastCheck/lastBench/ket qua bench fuzz; $ segment 64000->24000 gom cache); bench ABBA 15 vong click handler mock $ median n20000 1,060/1,053x, n50000 1,063/1,049x, n200000 1,042/1,015x thang 8-11/15 (mock $ re hon getElementById that nen loi ich that lon hon; dinh dang chuoi chiem phan lon thoi gian handler). aeV3 khong doi theo cau truc (panel WASM UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:09 2026-12-16 nhom B (v886): cache lrInfo/lrLinked/lrL/lrR/msM/msS/lrCheck/msCheck -> _lrInfoEl/_lrLinkedEl/_lrLEl/_lrREl/_msMEl/_msSEl/_lrCheckEl/_msCheckEl ngay truoc lrSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; lrSyncUI bo 6 truy van DOM/lan (5 nut L/R/M/S + lrInfo qua lrSetInfo), dang ky 5 handler click va 2 o tu kiem lrCheck/msCheck dung lai cache, thu tu ghi className/textContent, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2310_B/lab/lab.js, segment orig/new trich verbatim): parity 10752/10752 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x LR_MODE/MS_MODE bien, chuoi sync/info/check/click; $ segment 246624->86016 gom cache 8 lan/trial, production lrSyncUI 6->0/lan sau cache); bench ABBA 15 vong lrSyncUI mock $ median n20000 1,561/2,062x, n50000 2,110/1,939x, n200000 2,686/2,254x thang 11-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI tach kenh L/R-M/S ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:41 2026-12-16 nhom B (v878): cache specInfo/specState/specToggle/specModeBtn/specClearBtn/specCanvas/specCheck -> _specInfoEl/_specStateEl/_specToggleEl/_specModeBtnEl/_specClearBtnEl/_specCanvasEl/_specCheckEl ngay truoc specSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; thay 10 diem $(id) (specSetInfo/specSetState/dang ky 3 handler/mode/clear/specSelfCheck), moi chu ky toggle+mode+info+clear bo 8 truy van DOM sau cache 7 lan luc nap, thu tu ghi textContent/raf, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm (hidden_files/run_20261216_2241_B/lab/lab.js, segment orig/new): parity 8192/8192 0 bad (mat na thieu 128 to hop 7 phan tu x64 seed, chuoi hanh dong toggle/mode/clear/on/off/info); bench ABBA 15 vong mock $ median n20000 1,074x thang 10/15, n50000 1,085x thang 11/15, n200000 1,052x thang 12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Spectrogram/RTA UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2843,7 +2844,8 @@ function hwParseFrame(bytes){
   return bands;
 }
 function hwCurrentFrame(){ return hwBuildFrame((typeof bands!=="undefined") ? bands : []); }
-function hwSetInfo(msg){ var el=$("hwInfo"); if (el) el.textContent = msg; }
+var _hwInfoEl=$("hwInfo"), _hwCheckEl=$("hwCheck"), _hwUsbBtnEl=$("hwUsbBtn"), _hwSerBtnEl=$("hwSerBtn"), _hwHidBtnEl=$("hwHidBtn"), _hwSimBtnEl=$("hwSimBtn"), _hwSendBtnEl=$("hwSendBtn"), _hwDiscBtnEl=$("hwDiscBtn");
+function hwSetInfo(msg){ var el=_hwInfoEl; if (el) el.textContent = msg; }
 function hwDisconnect(){
   if (hwTransport && hwTransport.close){ try{ hwTransport.close(); }catch(e){} }
   hwTransport=null; hwSetInfo("Đã ngắt kết nối thiết bị.");
@@ -2933,12 +2935,12 @@ function hwConnectSim(){
   hwSetInfo("Đã kết nối thiết bị mô phỏng — bấm “Gửi EQ hiện tại” để kiểm tra khung giao thức (không gửi ra phần cứng thật).");
   return true;
 }
-$("hwUsbBtn").addEventListener("click", function(){ hwConnectUsb(); });
-$("hwSerBtn").addEventListener("click", function(){ hwConnectSerial(); });
-$("hwHidBtn").addEventListener("click", function(){ hwConnectHid(); });
-$("hwSimBtn").addEventListener("click", function(){ hwConnectSim(); });
-$("hwSendBtn").addEventListener("click", function(){ hwSendCurrent(); });
-$("hwDiscBtn").addEventListener("click", function(){ hwDisconnect(); });
+_hwUsbBtnEl.addEventListener("click", function(){ hwConnectUsb(); });
+_hwSerBtnEl.addEventListener("click", function(){ hwConnectSerial(); });
+_hwHidBtnEl.addEventListener("click", function(){ hwConnectHid(); });
+_hwSimBtnEl.addEventListener("click", function(){ hwConnectSim(); });
+_hwSendBtnEl.addEventListener("click", function(){ hwSendCurrent(); });
+_hwDiscBtnEl.addEventListener("click", function(){ hwDisconnect(); });
 function hwSelfCheck(){
   var pass=0, total=0;
   function ck(cond){ total++; if (cond) pass++; }
@@ -2964,7 +2966,7 @@ function hwSelfCheck(){
   ck(hwParseFrame(badT)===null);
   ck(hwParseFrame(new Uint8Array(0))===null);
   ck(hwParseFrame(hwBuildFrame([]))!==null && hwParseFrame(hwBuildFrame([])).length===0);
-  var el=$("hwCheck"); if (el) el.textContent = "PASS " + pass + "/" + total + " — dựng/parse khung, kẹp biên, checksum, loại band, độ dài khung";
+  var el=_hwCheckEl; if (el) el.textContent = "PASS " + pass + "/" + total + " — dựng/parse khung, kẹp biên, checksum, loại band, độ dài khung";
   return { pass:pass, total:total };
 }
 hwSelfCheck();
