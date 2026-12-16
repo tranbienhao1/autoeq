@@ -1,3 +1,4 @@
+/* vong tu dong 23:58 2026-12-16 nhom B (v898): cache vol/audioEl/btnAutoEq/btnPlay -> _volInitEl/_audioElInit/_btnAutoEqInitEl/_btnPlayInitEl o dong cache errBox san co truoc initEngine (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; initEngine bo 4 truy van DOM moi lan khoi tao/thu lai engine, thu tu doc value/tao MediaElementSource/click giai lai/disabled, nhanh thieu phan tu va diem nem TypeError giu nguyen (cache null). Lab flat single-realm x2 process (hidden_files/run_20261216_2358_B/lab/lab.js): parity 2560/2560 0 bad ca hai (mat na thieu 16 to hop x vol bien x disabled/click-throw/mediaSrc/needResolve; $ 5120->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,215/1,054x, n50000 1,298/1,157x, n200000 1,270/1,175x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (khoi tao engine UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:43 2026-12-16 nhom B (v894): cache hwInfo/hwCheck/hwUsbBtn/hwSerBtn/hwHidBtn/hwSimBtn/hwSendBtn/hwDiscBtn -> _hw*El ngay truoc hwSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; hwSetInfo (20 diem goi ket noi/gui/ngat) bo 1 truy van DOM/lan, dang ky 6 handler va hwSelfCheck dung lai cache; cache 8 lan luc nap thay 7 truy van dang ky+tu kiem cu nen hoa von sau 1 lan hwSetInfo, thu tu ghi textContent/dang ky, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2342_B/lab/lab.js, segment orig/new): parity 10240/10240 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x40 seed, chuoi dang ky+tu kiem+3 hwSetInfo+click; $ segment 61120->81920 do cache 8/trial va chi 3 hwSetInfo/trial, production hoa von sau 1 lan goi); bench ABBA 15 vong hwSetInfo mock $ median n20000 1,583/2,023x, n50000 2,397/2,318x, n200000 2,263/2,133x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI dong bo phan cung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:28 2026-12-16 nhom B (v890): cache wasmState/wasmInfo/wasmBench -> _wasmStateEl/_wasmInfoEl/_wasmBenchEl ngay truoc wasmRefreshPanel (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM ($ dinh nghia dong 110 cung file), $ la getElementById thuan; thay 5 diem $(id) (wasmRefreshPanel 2, dang ky handler bench, ghi wasmInfo 2 nhanh handler), moi click bench bo 3 truy van DOM (1 handler + 2 refresh) sau cache 3 lan luc nap, hoa von sau 1 click; thu tu ghi textContent, nhanh thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2328_B/lab/lab.js, segment orig/new trich verbatim): parity 8000/8000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x1000 seed, chuoi refresh+2 click+refresh, WASM/lastCheck/lastBench/ket qua bench fuzz; $ segment 64000->24000 gom cache); bench ABBA 15 vong click handler mock $ median n20000 1,060/1,053x, n50000 1,063/1,049x, n200000 1,042/1,015x thang 8-11/15 (mock $ re hon getElementById that nen loi ich that lon hon; dinh dang chuoi chiem phan lon thoi gian handler). aeV3 khong doi theo cau truc (panel WASM UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:09 2026-12-16 nhom B (v886): cache lrInfo/lrLinked/lrL/lrR/msM/msS/lrCheck/msCheck -> _lrInfoEl/_lrLinkedEl/_lrLEl/_lrREl/_msMEl/_msSEl/_lrCheckEl/_msCheckEl ngay truoc lrSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; lrSyncUI bo 6 truy van DOM/lan (5 nut L/R/M/S + lrInfo qua lrSetInfo), dang ky 5 handler click va 2 o tu kiem lrCheck/msCheck dung lai cache, thu tu ghi className/textContent, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2310_B/lab/lab.js, segment orig/new trich verbatim): parity 10752/10752 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x LR_MODE/MS_MODE bien, chuoi sync/info/check/click; $ segment 246624->86016 gom cache 8 lan/trial, production lrSyncUI 6->0/lan sau cache); bench ABBA 15 vong lrSyncUI mock $ median n20000 1,561/2,062x, n50000 2,110/1,939x, n200000 2,686/2,254x thang 11-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI tach kenh L/R-M/S ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1924,7 +1925,7 @@ var meter = { peakOut:0, tp:0, grDb:0, active:false };
 var dynMeter = null; /* {off:[], lvl:[]} tu worklet, moi 24 block khi Dynamic EQ bat */
 var bufSrc=null, bufPlaying=false, bufKind=null, fileDur=0;
 
-var _errBoxEl = $("errBox"), _stEngineEl = $("stEngine"), _dotEngineEl = $("dotEngine"), _stFsEl = $("stFs"), _stLatencyEl = $("stLatency"), _vGdEl = $("vGd"), _btnBypassEl = $("btnBypass");
+var _errBoxEl = $("errBox"), _stEngineEl = $("stEngine"), _dotEngineEl = $("dotEngine"), _stFsEl = $("stFs"), _stLatencyEl = $("stLatency"), _vGdEl = $("vGd"), _btnBypassEl = $("btnBypass"), _volInitEl = $("vol"), _audioElInit = $("audioEl"), _btnAutoEqInitEl = $("btnAutoEq"), _btnPlayInitEl = $("btnPlay"); /* vong tu dong 23:58 nhom B: cache phan tu tinh initEngine */
 function showErr(msg){ var e=_errBoxEl; e.textContent=msg; e.style.display="block"; }
 function hideErr(){ _errBoxEl.style.display="none"; }
 
@@ -2022,7 +2023,7 @@ async function initEngine(){
         else if (e.data && e.data.type==="dynMeter"){ dynMeter = e.data; }
       };
       analyser = AC.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.75;
-      masterGain = AC.createGain(); masterGain.gain.value = $("vol").value/100;
+      masterGain = AC.createGain(); masterGain.gain.value = _volInitEl.value/100;
       /* Notch do ong tai (Nhom 2 v2): luon nam trong chuoi, gain 0 dB = dong nhat
          khi tat nen khong doi am thanh; khi quet, gain -12 dB tai tan so do. */
       if (typeof earProbeNode === "undefined" || !earProbeNode){
@@ -2031,7 +2032,7 @@ async function initEngine(){
       }
       /* MediaElementSource — chỉ tạo SAU khi worklet đã nạp (v208): AC thử
          nghiệm trước đó không bị ràng buộc với phần tử audio. */
-      if (!mediaSrc){ mediaSrc = AC.createMediaElementSource($("audioEl")); mediaSrc.connect(inputBus); }
+      if (!mediaSrc){ mediaSrc = AC.createMediaElementSource(_audioElInit); mediaSrc.connect(inputBus); }
       inputBus.connect(earProbeNode);
       earProbeNode.connect(workletNode);
       workletNode.connect(analyser);
@@ -2046,12 +2047,12 @@ async function initEngine(){
        giai lai). Chi kich khi da co band duoc giai (aeSolvedFs !== null); nut dang mo
        (dang giai) thi co che sig o btnAutoEq tu chay lai khi xong vi sig gom displayFs. */
     if (typeof AE !== "undefined" && AE && AE.points && typeof aeSolvedFs === "number" && aeSolvedFs !== displayFs){
-      try { var _fsBtn = $("btnAutoEq"); if (_fsBtn && !_fsBtn.disabled) _fsBtn.click(); } catch (e) {}
+      try { var _fsBtn = _btnAutoEqInitEl; if (_fsBtn && !_fsBtn.disabled) _fsBtn.click(); } catch (e) {}
     }
     hideErr();
     _dotEngineEl.className = "dot on";
     _stEngineEl.textContent = "Đang chạy · AudioWorklet";
-    $("btnPlay").disabled = false;
+    _btnPlayInitEl.disabled = false;
     _btnBypassEl.disabled = false;
     pushConfig(); pushCoeffs(); pushXCoeffs(); pushFir();
     updateLatency();
