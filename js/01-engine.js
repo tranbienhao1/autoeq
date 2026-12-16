@@ -1,3 +1,4 @@
+/* vong tu dong 19:33 2026-12-16 nhom B (v842): cache $("srcKind")/$("trackName") -> _srcKindEl/_trackNameEl ngay truoc playBuffer, dung lai _audioElPlay o btnDemo/btnSweep/btnPlay/seek (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; playBuffer bo 2, moi handler bo 1 truy van DOM/lan, thu tu ghi textContent/innerHTML/pause/currentTime, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1933_B/lab/lab_orig.js, lab_new.js): parity hash giong het 20000/20000 ca hai (fuzz thieu srcKind/trackName/audioEl x sourceKind/tpMode/fileDur bien NaN/Inf/-5 x chuoi playBuffer+4 handler, $ bench 3->0/lap); bench segment mock $ median n20000 4,542/3,511 -> 2,528/2,555 ms, n50000 14,408/10,972 -> 6,737/7,226 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:59 2026-12-16 nhom B (v838): cache $("tpInfo")/$("tpABInfo")/$("tpLoop")/$("tpList") -> _tpInfoEl/_tpABInfoEl/_tpLoopEl/_tpListEl ngay truoc tpSetInfo (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; tpSetInfo bo 1, tpRenderAB bo 2, tpRenderList bo 1 truy van DOM moi luot, thu tu ghi textContent/className/innerHTML, nhanh thieu phan tu va handler click playlist giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1900_B/lab/lab.js, doan tpSetInfo..tpRenderList trich verbatim orig/new + tpClampAB/fmtTime that): parity 20000/20000 0 bad ca hai (mat na thieu 16 to hop x fuzz a/b/loop/dur bien NaN/Inf/-0/chuoi/null x 0-3 track x msg bien, $ trong 3 ham 70000->0); bench ABBA 15 vong toan cum mock $ median n20000 1,055/1,089x thang 12-14/15, n50000 1,026/1,093x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport playlist UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:55 2026-12-16 nhom B (v830): cache $("btnPlay")/$("tDur")/$("audioEl") -> _btnPlayEl/_tDurEl/_audioElPlay ngay truoc isPlaying/syncPlayBtn (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; isPlaying (goi ca moi frame FPS o 05-studio-ui) bo 1 lan truy van DOM duong file-element, syncPlayBtn bo 2-4 lan moi luot, thu tu ghi textContent, nhanh sys/file/buffer/element va diem nem TypeError khi thieu phan tu giu nguyen (btnPlay thieu van nem o dang ky listener ngay sau nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1754_B/lab/lab.js): parity 40000/40000 0 bad ca hai (fuzz sourceKind/tpMode/bufKind/paused/duration/fileDur bien NaN/Inf/-0 + thieu tung phan tu, $ calls 33432->0); bench ABBA 15 vong segment mock $ median sync file-element n50000 1,810/1,543x n200000 1,787/1,559x, isPlaying file 1,568/1,582x thang 14-15/15, sync pink 1,339/0,989x khong on dinh (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai phat UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:55 2026-12-16 nhom B (v818): cache $("tCur")/$("seek")/$("audioEl") -> _tCurEl/_seekEl/_audioElTick ngay truoc setInterval 250ms cap nhat tien do phat (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; moi tick bo 2-3 lan truy van DOM, thu tu ghi textContent/value, nhanh buffer/element va diem nem TypeError khi thieu phan tu giu nguyen (seek/audioEl thieu van nem o dang ky listener phia tren nhu cu, tCur thieu van nem trong tick). Lab flat single-realm x2 process (hidden_files/run_20261216_1654_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz sourceKind/tpMode/tpIndex/pos/dur/currentTime/duration bien NaN/Inf/subnormal + thieu tung phan tu, $ calls 20779->0); bench ABBA 15 vong segment mock $ median buffer n50000 1,313/1,317x n200000 1,320/1,330x, element n50000 1,269/1,264x n200000 1,254/1,268x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tick UI 250ms ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2156,6 +2157,7 @@ function stopBuffer(){
   if (bufSrc){ try{ bufSrc.onended=null; bufSrc.stop(); }catch(e){} bufSrc=null; }
   bufPlaying=false;
 }
+var _srcKindEl = $("srcKind"), _trackNameEl = $("trackName");
 function playBuffer(buf, kind, loop){
   stopBuffer();
   bufSrc = AC.createBufferSource();
@@ -2165,8 +2167,8 @@ function playBuffer(buf, kind, loop){
   bufSrc.start();
   bufPlaying = true; bufKind = kind;
   fileDur = buf.duration;
-  $("srcKind").textContent = kind==="pink" ? "demo · pink noise (loop)" : "demo · quét sin log (8 giây)";
-  $("trackName").innerHTML = kind==="pink"
+  _srcKindEl.textContent = kind==="pink" ? "demo · pink noise (loop)" : "demo · quét sin log (8 giây)";
+  _trackNameEl.innerHTML = kind==="pink"
     ? "<b>Pink noise tích hợp</b> — băng rộng, thay đổi gain bass/treble nghe rõ nhất."
     : "<b>Quét sin logarit 20 Hz → 20 kHz</b> trong 8 giây — nghe đáp tuyến trượt theo tần số.";
   syncPlayBtn();
@@ -2180,7 +2182,7 @@ $("btnDemo").addEventListener("click", async function(){
   if (typeof tpStopBufferTrack==="function") tpStopBufferTrack();
   if (typeof sysStop==="function") sysStop();
   if (typeof micStop==="function") micStop();
-  $("audioEl").pause(); sourceKind="pink"; tpMode=null;
+  _audioElPlay.pause(); sourceKind="pink"; tpMode=null;
   playBuffer(makePinkBuffer(), "pink", true);
 });
 $("btnSweep").addEventListener("click", async function(){
@@ -2188,7 +2190,7 @@ $("btnSweep").addEventListener("click", async function(){
   if (typeof tpStopBufferTrack==="function") tpStopBufferTrack();
   if (typeof sysStop==="function") sysStop();
   if (typeof micStop==="function") micStop();
-  $("audioEl").pause(); sourceKind="sweep"; tpMode=null;
+  _audioElPlay.pause(); sourceKind="sweep"; tpMode=null;
   playBuffer(makeSweepBuffer(), "sweep", false);
 });
 var _btnPlayEl = $("btnPlay"), _tDurEl = $("tDur"), _audioElPlay = $("audioEl");
@@ -2205,7 +2207,7 @@ function syncPlayBtn(){
 $("btnPlay").addEventListener("click", async function(){
   var ok = await initEngine(); if (!ok) return;
   if (AC.state==="suspended") await AC.resume();
-  var el = $("audioEl");
+  var el = _audioElPlay;
   if (sourceKind==="sys"){ await sysToggle(); syncPlayBtn(); return; }
   if (sourceKind==="mic"){ if (typeof micStop==="function") micStop(false); syncPlayBtn(); return; }
   if (sourceKind==="file"){
@@ -2223,7 +2225,7 @@ $("btnPlay").addEventListener("click", async function(){
 var _audioElReg = $("audioEl"); _audioElReg.addEventListener("play", syncPlayBtn); _audioElReg.addEventListener("pause", syncPlayBtn);
 $("seek").addEventListener("input", function(){
   if (sourceKind==="file" && typeof tpMode!=="undefined" && tpMode==="buffer" && tpIndex>=0) tpSeekBuffer(this.value/1000*tpDurCurrent());
-  else if (sourceKind==="file" && fileDur) $("audioEl").currentTime = this.value/1000*fileDur;
+  else if (sourceKind==="file" && fileDur) _audioElPlay.currentTime = this.value/1000*fileDur;
 });
 $("vol").addEventListener("input", function(){ if (masterGain) masterGain.gain.value = this.value/100; });
 var _tCurEl = $("tCur"), _seekEl = $("seek"), _audioElTick = $("audioEl");
