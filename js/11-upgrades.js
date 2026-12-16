@@ -1,3 +1,4 @@
+/* vong tu dong 00:28 2026-12-17 nhom A (v905): cache luoi _h13FieldEls[13] dung chung h13ReadUI/h13WriteUI (js/11-upgrades.js) - 13 input Harman13 do panel Khoi 6 tao 1 lan trong cung file, H13_FIELDS hang so khong bi sua, phan tu khong bi thay/xoa; chua co (null) thi truy van lai nhu cu, co roi bo 13 getElementById o moi lan doc/ghi UI (moi lan solve Khoi 6 doc 1 + ghi 1, ke ca h13ShowFit doc lai). Lab flat single-realm x2 process (hidden_files/run_20261217_0028_A/lab/lab.js, ham trich verbatim orig/new): parity chuoi don dieu thieu->co doc/ghi xen ke 12000/12000 0 bad ca hai, getElementById 156000->30; bench ABBA 15 vong cap doc+ghi mock median n20000 1,816/1,806x, n50000 1,776/1,837x, n200000 1,791/1,829x thang 14-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (doc/ghi UI Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:22 2026-12-17 nhom C (v903): cache luoi _h13TargetSelElF cho h13FillTargets (js/11-upgrades.js) - h13TargetSel do panel Khoi 6 tao 1 lan trong cung file, khong bi thay/xoa; chua co (null) thi truy van lai nhu cu, co roi bo 1 getElementById o moi lan nap danh sach target (init/focus). Lab flat single-realm x2 process (hidden_files/run_20261217_0022_C/lab/lab.js, ham trich verbatim orig/new): parity chuoi don dieu thieu->co 2000/2000 0 bad ca hai (value/target/kids/log), getElementById 24000->4991; bench ABBA 15 vong segment acquisition mock median n20000 7,282/2,012x, n50000 2,558/2,566x, n200000 1,736/1,920x thang 15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (nap danh sach target Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:13 2026-12-17 nhom A (v901): cache luoi _aeH13AutoEl cho h13GetState/h13SetState (js/11-upgrades.js) - aeH13Auto do wrapper Khoi 6 tao 1 lan sau panel trong cung file, khong bi thay/xoa; chua co (null) thi truy van lai nhu cu, co roi bo 1 getElementById o moi lan chup/khoi phuc preset. Lab flat single-realm x2 process (hidden_files/run_20261217_0013_A/lab/lab.js, segment trich verbatim orig/new): parity chuoi don dieu thieu->co 2000/2000 0 bad ca hai, getElementById 16515->9209; bench ABBA 15 vong getState mock median n20000 2,105/1,766x, n50000 2,387/1,913x, n200000 1,760/1,718x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (chup/khoi phuc trang thai Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:03 2026-12-17 nhom C (v899): cache luoi _h13ResetBtnElS/_h13ApplyEqBtnElS cho h13SyncTargetUI (js/11-upgrades.js) - 2 nut do panel Khoi 6 tao 1 lan trong cung file, khong bi thay/xoa; chua co (null) thi truy van lai moi lan nhu cu, co roi thi bo 2 getElementById o moi lan doi target/reset/fit/setState. Lab flat single-realm x2 process (hidden_files/run_20261217_0002_C/lab/lab.js): parity chuoi don dieu thieu->co 2000/2000 0 bad ca hai, getElementById 48000->14009 tren chuoi 12 lan goi; bench ABBA 15 vong segment mock median n20000 1,652/1,620x, n50000 1,583/1,561x, n200000 1,556/1,530x thang 14-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dong bo nhan nut Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2488,6 +2489,7 @@ function h13FitBest(pts){
   var fB = harmanIe13FitToCurve(pts, h13ReadUI());
   return (fB.rmsError < fA.rmsError) ? fB : fA;
 }
+var _h13FieldEls = []; /* vong tu dong 00:28 2026-12-17 nhom A: cache luoi 13 input Harman13 theo chi so H13_FIELDS (panel Khoi 6 tao 1 lan trong cung file, H13_FIELDS hang so khong bi sua, phan tu khong bi thay/xoa) dung chung h13ReadUI/h13WriteUI; chua co (null) thi truy van lai nhu cu, co roi bo 13 getElementById o moi lan doc/ghi UI (moi lan solve Khoi 6 doc 1 + ghi 1) */
 function h13ReadUI(){
   var p = {};
   if (Array.isArray(H13_FIELDS)){ /* vong tu dong 11:54 nhom C: H13_FIELDS.forEach(closure) doc UI Harman13 -> vong for snapshot do dai khi mang that (13 truong), lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu doc fd[1]/fd[0], getElementById va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
@@ -2495,7 +2497,7 @@ function h13ReadUI(){
     for (var _hri = 0; _hri < _hrn; _hri++){
       var _hrfd = H13_FIELDS[_hri];
       if (_hrfd === undefined && !(_hri in H13_FIELDS)) continue;
-      var _hrel = document.getElementById(_hrfd[1]);
+      var _hrel = _h13FieldEls[_hri] || (_h13FieldEls[_hri] = document.getElementById(_hrfd[1]));
       p[_hrfd[0]] = _hrel ? parseFloat(_hrel.value) : HARMAN_IE_13_DEFAULTS[_hrfd[0]];
     }
   } else H13_FIELDS.forEach(function(fd){
@@ -2510,7 +2512,7 @@ function h13WriteUI(p){
     for (var _hwi = 0; _hwi < _hwn; _hwi++){
       var _hwfd = H13_FIELDS[_hwi];
       if (_hwfd === undefined && !(_hwi in H13_FIELDS)) continue;
-      var _hwel = document.getElementById(_hwfd[1]);
+      var _hwel = _h13FieldEls[_hwi] || (_h13FieldEls[_hwi] = document.getElementById(_hwfd[1]));
       if (_hwel) _hwel.value = p[_hwfd[0]];
     }
   } else H13_FIELDS.forEach(function(fd){
