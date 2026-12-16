@@ -1,3 +1,4 @@
+/* vong tu dong 16:20 2026-12-16 nhom D (v812): hoist $(id) x2 -> _bc10El/_bc20El/_aeBandsEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-16 nhom D (v792): dang ky preset forEach.call(querySelectorAll) -> vong for snapshot + let btn (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:16 2026-12-16 nhom D (v776): handler firLenSeg Array.prototype.forEach.call(children) -> vong for snapshot do dai (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 10:41 2026-12-16 nhom D (v755): syncBandUI b.gain.toFixed(1) tinh 1 lan/band thay 2 lan khi o gain-number lech (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -238,16 +239,16 @@ function setBandCount(n){
   syncBandCountUI();
   updateAll(true);
 }
-if ($("bc10")) $("bc10").addEventListener("click", function(){ setBandCount(10); });
-if ($("bc20")) $("bc20").addEventListener("click", function(){ setBandCount(20); });
+var _bc10El = $("bc10"); if (_bc10El) _bc10El.addEventListener("click", function(){ setBandCount(10); });
+var _bc20El = $("bc20"); if (_bc20El) _bc20El.addEventListener("click", function(){ setBandCount(20); });
 /* Ô chọn số band theo list (#aeBands) là điều khiển số band duy nhất còn lại:
    chọn >20 band thì engine chuyển sang chế độ 31 band, >10 thì 20 band,
    <=10 thì về 10 band — nếu không, solver sinh nhiều band hơn số slot
    engine sẽ ghi đè lẫn nhau.
    31band Phase 3 P3.1 — vòng tự động 18:00 2026-12-06: đi thẳng 31
    (trước đây ép về 20 vì engine chỉ có 20 slot). */
-if ($("aeBands")) $("aeBands").addEventListener("change", function(){
-  var v = parseInt($("aeBands").value, 10);
+var _aeBandsEl = $("aeBands"); if (_aeBandsEl) _aeBandsEl.addEventListener("change", function(){
+  var v = parseInt(_aeBandsEl.value, 10);
   if (isFinite(v)) setBandCount(v > 20 ? 31 : v > 10 ? 20 : 10);
 });
 
