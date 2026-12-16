@@ -1,3 +1,4 @@
+/* vong tu dong 22:17 2026-12-16 nhom A (v873): cache 11 phan tu panel Khoi 2 -> _upAudCalcEl/_upAudSaveEl/_upAudInfoEl/_upPersDeriveEl/_upPersApplyEl/_upSelfCheck2BtnEl/_upPersBassEl/_upPersTrebleEl/_upPersEarEl/_upPersInfoEl/_upPersNoteEl ngay sau khi chen panel vao DOM (js/11-upgrades.js; phan tu tao trong panel.innerHTML ngay truoc), bo 5 truy van dang ky click + 3 ghi/1 doc note o handler Derive + 3 doc o handler Apply + truy van moi lan upSetInfo2(upAudInfo/upPersInfo) (id khac giu truy van cu), thu tu dang ky/doc/ghi, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2217_A/lab/lab.js, segment orig/new): parity 8192/8192 0 bad ca hai (mat na thieu 2048 to hop 11 phan tu x4 seed, gom id la/thieu o upSetInfo2; production chu ky handler Derive+Apply+2 setInfo 9 truy van -> 0 sau cache 11 lan luc khoi tao); bench ABBA 15 vong segment handler mock median n20000 1,231/1,236x, n50000 1,232/1,207x, n200000 1,226/1,177x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler panel Khoi 2 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:58 2026-12-16 nhom A (v869): cache 7 phan tu panel Khoi 6 -> _h13TargetSelElP/_h13ResetBtnEl/_h13FitBtnEl/_h13ApplyEqBtnElP/_upSelfCheck6BtnEl/_aeTargetElP/_btnAutoEqElP ngay sau _upH13InfoEl (js/11-upgrades.js; 5 phan tu dau tao o panel vua chen DOM ngay truoc, aeTarget/btnAutoEq tinh index.html, script nap cuoi body; aeH13Auto tao sau o wrapper Khoi 6 nen giu truy van cu), bo 8 truy van DOM (tSel + 4 dang ky click + sel/btn trong handler Apply + ts trong h13SetState), thu tu dang ky/ghi value/click, nhanh thieu phan tu va diem nem TypeError trong try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2158_A/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 128 to hop 7 phan tu x 1-5 lan segment; getElementById 78000->56000 gom cache 7 lan/trial, production 8->0 sau cache 1 lan); bench ABBA 15 vong segment handler mock median n50000 2,805/2,844x, n200000 2,815/2,841x, n1000000 2,840/2,554x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler panel Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:39 2026-12-16 nhom A (v865): cache 5 phan tu tinh cua wrapper Khoi 6 -> _h13ApplyEqBtnEl/_h13TargetSelEl/_aeTargetElH/_aeUsedTgtEl/_upH13InfoElH ngay sau khi chen ctlH (js/11-upgrades.js; h13ApplyEqBtn/h13TargetSel/upHarman13Info tao o panel Khoi 6 ngay truoc trong cung file, aeTarget/aeUsedTgt tinh index.html, script nap cuoi body), bo 1 truy van DOM moi lan doi cong tac aeH13Auto va 4 truy van moi lan chay AutoEQ qua wrapper (2 truoc solve + 2 trong callback), thu tu ghi value/textContent/style.display, nhanh thieu phan tu va try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2137_A/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x chuoi 1-12 lan chk/src/ex bien; getElementById 255025->40000 gom cache 1 lan, moi lan chay segment 5->0); bench ABBA 15 vong segment mock median n20000 1,186/0,917x, n50000 1,283/1,198x, n200000 1,132/1,229x thang 6-14/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh wrapper Khoi 6, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:26 2026-12-16 nhom A (v813): cache document.getElementById("upHarman13Info") -> _upH13InfoEl sau khi chen panel Harman13 (js/11-upgrades.js), 4 handler change/fit/apply/upSelfCheck6 dung lai thay truy van moi lan bam (panel vua tao + chen DOM ngay truoc, phan tu tinh, kiem tra if(el) va textContent giu nguyen, wrapper AutoEQ hiH ngoai scope giu truy van cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1624_A/lab/lab.js): parity 20000/20000 0 bad ca hai (co/thieu phan tu, fuzz text, so lan getElementById moi handler 1->0); bench ABBA 15 vong segment 4 handler ghi info mock median n20000 1,227/1,153x, n50000 1,130/1,117x thang 13-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -817,7 +818,8 @@ if (typeof document !== "undefined"){
     }
     if (anchor2 && anchor2.parentNode) anchor2.parentNode.insertBefore(panel, anchor2.nextSibling);
     else { var aeP = document.getElementById("aePanel"); if (aeP && aeP.parentNode) aeP.parentNode.insertBefore(panel, aeP.nextSibling); else document.body.appendChild(panel); }
-    function upSetInfo2(id, txt){ var el = document.getElementById(id); if (el) el.textContent = txt; }
+    var _upAudCalcEl = document.getElementById("upAudCalc"), _upAudSaveEl = document.getElementById("upAudSave"), _upAudInfoEl = document.getElementById("upAudInfo"), _upPersDeriveEl = document.getElementById("upPersDerive"), _upPersApplyEl = document.getElementById("upPersApply"), _upSelfCheck2BtnEl = document.getElementById("upSelfCheck2Btn"), _upPersBassEl = document.getElementById("upPersBass"), _upPersTrebleEl = document.getElementById("upPersTreble"), _upPersEarEl = document.getElementById("upPersEar"), _upPersInfoEl = document.getElementById("upPersInfo"), _upPersNoteEl = document.getElementById("upPersNote"); /* vong tu dong 22:17 2026-12-16 nhom A: cache 11 phan tu panel Khoi 2 vua chen DOM ngay truoc (xem comment dau file) */
+    function upSetInfo2(id, txt){ var el = id === "upAudInfo" ? _upAudInfoEl : id === "upPersInfo" ? _upPersInfoEl : document.getElementById(id); if (el) el.textContent = txt; }
     function upReadAud(){
       var L = [], R = [];
       if (Array.isArray(UP_AUDIO_FREQS)){ /* vong tu dong 10:57 nhom C: UP_AUDIO_FREQS.forEach(closure) doc audiogram -> vong for tien cap phat L/R snapshot do dai khi mang that (6 tan so), lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined tuong minh van doc nhu cu), thu tu getElementById L/R va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
@@ -840,7 +842,7 @@ if (typeof document !== "undefined"){
       }
       return { L: L, R: R };
     }
-    document.getElementById("upAudCalc").addEventListener("click", function(){
+    _upAudCalcEl.addEventListener("click", function(){
       try{
         var a = upReadAud(), bal = upAudiogramBalance(a.L, a.R); UP.lastBalance = bal;
         var txt = "Ngưỡng trung bình L " + bal.meanL.toFixed(1) + " dB HL, R " + bal.meanR.toFixed(1) + " dB HL (chênh " + bal.diff.toFixed(1) + " dB). Cân bằng gợi ý (1/2 chênh lệch, chia đều): L " + (bal.offL >= 0 ? "+" : "") + bal.offL.toFixed(2) + " dB, R " + (bal.offR >= 0 ? "+" : "") + bal.offR.toFixed(2) + " dB — đặt trên DAC/thiết bị (app không có trim riêng từng kênh nên không tự áp trong engine).";
@@ -848,7 +850,7 @@ if (typeof document !== "undefined"){
         upSetInfo2("upAudInfo", txt);
       }catch(ex){ upSetInfo2("upAudInfo", "Lỗi: " + ex.message); }
     });
-    document.getElementById("upAudSave").addEventListener("click", function(){
+    _upAudSaveEl.addEventListener("click", function(){
       try{
         var a = upReadAud();
         window.localStorage.setItem("webAutoEq.audiogram.v1", JSON.stringify({ v: 1, freqs: UP_AUDIO_FREQS, L: a.L, R: a.R, savedAt: new Date().toISOString() }));
@@ -925,7 +927,7 @@ if (typeof document !== "undefined"){
         }
       }
     }catch(e){}
-    document.getElementById("upPersDerive").addEventListener("click", function(){
+    _upPersDeriveEl.addEventListener("click", function(){
       try{
         if (typeof blind === "undefined" || !blind.cands || !blind.cands.length) throw new Error("Chưa có ứng viên Blind nào — thêm ứng viên ở panel “Chấm điểm mù” trước.");
         if (!blind.order || !blind.order.length || !blind.ratings) throw new Error("Chưa có kết quả Blind trong phiên này — bấm “Bắt đầu chấm mù”, chấm đủ các mẫu rồi bấm “Hiện kết quả” ở panel Blind, sau đó quay lại đây.");
@@ -948,9 +950,9 @@ if (typeof document !== "undefined"){
         });
         if (items.length < 2) throw new Error("Mới chấm được " + items.length + " mẫu — cần ít nhất 2 mẫu đã chấm.");
         var pers = upPersonalFromRatings(items); UP.lastPersonal = pers;
-        document.getElementById("upPersBass").value = pers.deltas.bass.toFixed(1);
-        document.getElementById("upPersTreble").value = pers.deltas.treble.toFixed(1);
-        document.getElementById("upPersEar").value = pers.deltas.ear.toFixed(1);
+        _upPersBassEl.value = pers.deltas.bass.toFixed(1);
+        _upPersTrebleEl.value = pers.deltas.treble.toFixed(1);
+        _upPersEarEl.value = pers.deltas.ear.toFixed(1);
         var txt = "Từ " + pers.n + " ứng viên Blind đã chấm: bass " + (pers.deltas.bass >= 0 ? "+" : "") + pers.deltas.bass.toFixed(2) + " dB, treble " + (pers.deltas.treble >= 0 ? "+" : "") + pers.deltas.treble.toFixed(2) + " dB, ear-gain " + (pers.deltas.ear >= 0 ? "+" : "") + pers.deltas.ear.toFixed(2) + " dB (trung bình có trọng số trừ trung bình không trọng số). Chi tiết: ";
         if (Array.isArray(items)){ var _itN = items.length; for (var _iti = 0; _iti < _itN; _iti++){ if (_iti) txt += "; "; var _it = items[_iti]; if (_it === undefined && !(_iti in items)) continue; txt += _it.name + " " + _it.rating + "/5 (bass " + _it.profile.bass.toFixed(1) + ", treble " + _it.profile.treble.toFixed(1) + ", ear " + _it.profile.ear.toFixed(1) + ")"; } } else txt += items.map(function(it){ return it.name + " " + it.rating + "/5 (bass " + it.profile.bass.toFixed(1) + ", treble " + it.profile.treble.toFixed(1) + ", ear " + it.profile.ear.toFixed(1) + ")"; }).join("; ");
         txt += "."; /* vong tu dong 14:49 nhom C: items.map/join chi tiet Blind -> vong for cong chuoi khi mang that, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem in khi undefined), non-array giu duong map cu */
@@ -960,11 +962,11 @@ if (typeof document !== "undefined"){
         }
         if (UP.lastBalance) txt += " Cân bằng L/R từ audiogram: L " + UP.lastBalance.offL.toFixed(2) + " dB, R " + UP.lastBalance.offR.toFixed(2) + " dB (lưu kèm target, đặt trim trên thiết bị).";
         upSetInfo2("upPersInfo", txt);
-        var note = document.getElementById("upPersNote");
+        var note = _upPersNoteEl;
         if (note) note.textContent = "Phương pháp đã dùng: w = điểm 1–5; lệch = trung bình có trọng số − trung bình không trọng số; giới hạn bass/treble ±3 dB, ear ±2 dB. Bấm “Tạo target cá nhân” để đăng ký target này như một target có sẵn.";
       }catch(ex){ upSetInfo2("upPersInfo", "Lỗi: " + ex.message); }
     });
-    document.getElementById("upPersApply").addEventListener("click", function(){
+    _upPersApplyEl.addEventListener("click", function(){
       try{
         if (typeof AE_TARGETS === "undefined") throw new Error("Chưa có thư viện target (AE_TARGETS).");
         var _aeTgtEl = document.getElementById("aeTarget"); var baseId = _aeTgtEl ? _aeTgtEl.value : "harmanOE"; /* vong tu dong 14:40 nhom A: hoist getElementById("aeTarget") x2 -> _aeTgtEl (4 diem cung idiom, chi tiet dau file) */
@@ -974,9 +976,9 @@ if (typeof document !== "undefined"){
         }
         var base = AE_TARGETS[baseId]; if (!base) throw new Error("Target gốc không tồn tại: " + baseId);
         var deltas = {
-          bass: up2Clamp(parseFloat(document.getElementById("upPersBass").value) || 0, -6, 6),
-          treble: up2Clamp(parseFloat(document.getElementById("upPersTreble").value) || 0, -6, 6),
-          ear: up2Clamp(parseFloat(document.getElementById("upPersEar").value) || 0, -4, 4)
+          bass: up2Clamp(parseFloat(_upPersBassEl.value) || 0, -6, 6),
+          treble: up2Clamp(parseFloat(_upPersTrebleEl.value) || 0, -6, 6),
+          ear: up2Clamp(parseFloat(_upPersEarEl.value) || 0, -4, 4)
         };
         var knots = upPersonalKnots(base.knots, deltas);
         var balNote = UP.lastBalance ? (" Cân bằng L/R gợi ý: L " + UP.lastBalance.offL.toFixed(2) + " dB, R " + UP.lastBalance.offR.toFixed(2) + " dB (đặt trim trên thiết bị).") : "";
@@ -992,7 +994,7 @@ if (typeof document !== "undefined"){
         upSetInfo2("upPersInfo", "Đã tạo “Target cá nhân (Blind + kiểm thính)” từ nền " + base.name + " (bass " + deltas.bass.toFixed(1) + " dB, treble " + deltas.treble.toFixed(1) + " dB, ear " + deltas.ear.toFixed(1) + " dB) và chọn làm target hiện tại — dùng được như mọi target có sẵn ở Bước 2.");
       }catch(ex){ upSetInfo2("upPersInfo", "Lỗi: " + ex.message); }
     });
-    document.getElementById("upSelfCheck2Btn").addEventListener("click", function(){
+    _upSelfCheck2BtnEl.addEventListener("click", function(){
       var r = upSelfCheck2();
       upSetInfo2("upPersInfo", "Tự kiểm Khối 2: " + r.pass + "/" + r.total + " PASS" + (r.msgs.length ? " — " + r.msgs.join(" | ") : " — tất cả case tổng hợp đều đạt."));
     });
