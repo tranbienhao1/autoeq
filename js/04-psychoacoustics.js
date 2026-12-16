@@ -1,3 +1,4 @@
+/* (vong tu dong 22:09 2026-12-16, nhom C - AP DUNG v871): cache btnPsVerify + 16 o psV1..psV8Ok -> _btnPsVerifyEl/_psV*El ngay truoc handler kiem chung Giai doan 3 (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); moi click bo 16 truy van DOM, thu tu ghi textContent/innerHTML va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2209_C/lab/lab.js, segment 16 ghi): parity 2851/2851 0 bad ca hai (thieu tung phan tu x50 + 2000 mat na ngau nhien); bench ABBA 15 vong segment mock $ median n20000 1,039/1,067x, n50000 1,037/1,063x, n200000 1,034/1,065x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler kiem chung psV ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:46 2026-12-16, nhom C - AP DUNG v867): cache $("earProbeBtn") -> _earProbeBtnEl cung dong cache earResRefresh (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); earProbeStart/earProbeStop bo 1 truy van DOM/lan, dang ky click dung cache, 2 handler earMarkSmooth/earApplyRes dung lai _earResInfoEl co san thay $("earResInfo"); thu tu ghi textContent/classList, nhanh thieu phan tu va diem nem TypeError giu nguyen ($ 4->0 moi chu ky start+stop+2 handler, cache 1 lan luc nap). Lab flat single-realm x2 process (hidden_files/run_20261216_2146_C/lab/lab.js + bench2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu earProbeBtn/earResInfo 4 to hop x 2000 chuoi 1-20 thao tac, $ 54685->16000 gom cache); bench ABBA 15 vong segment mock $ median n200000 1,084/1,402x, n1000000 1,338/1,278x thang 10-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (earProbe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:30 2026-12-16 nhom C (v863): cache psTone -> _psToneEl o dong cache psSweep truoc calSetFreq, dung lai _psSweepEl/_psCalFreqEl da cache o dang ky click psSweep/input psCalFreq, thay 5 diem $(id) (calStopTone/calStartTone moi lan bat/tat tone + 3 dang ky) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/classList, calOn va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2128_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi start/stop/sweep 1-20 lan x mat na thieu psTone/psSweep/psCalFreq; $ calls 43683->12000); bench ABBA 15 vong segment mock $ ghi nhan median n50000 5,874/6,621x, n100000 7,080/6,624x, n200000 4,871/6,889x thang 10-15/15 (segment mock, loi ich that la bo truy van getElementById moi lan bat/tat tone). aeV3 khong doi theo cau truc (handler hieu chuan tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:08 2026-12-16 nhom C (v859): handler input dynSlider (5 slider psThr/psRatio/psAtk/psRel/psRange) cache phan tu output trong closure _outEl luc dang ky + dung lai _psDyn30El/_psDyn10El da cache o refreshDynPanel, thay 3 diem $(id) moi lan keo slider (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi d[key]/textContent, goi pushConfig va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2106_C/lab/lab.js, handler trich segment orig/new): parity 4000/4000 0 bad ca hai (fuzz value bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x mat na thieu 8 to hop psDyn30/psDyn10/output x 5 key; $ calls 7000->4000 gom 1 lan dang ky, moi input 3->0); bench ABBA 15 vong mock $ median n20000 1,132/1,072x, n50000 1,131/1,067x, n200000 1,260/1,111x thang 9-13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider Dynamic EQ UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6552,7 +6553,8 @@ function pearson(a, b){
   for (;i<n;i++){ da = a[i]-ma; db = b[i]-mb; sab += da*db; saa += da*da; sbb += db*db; }
   return (saa > 0 && sbb > 0) ? sab/Math.sqrt(saa*sbb) : 0;
 }
-$("btnPsVerify").addEventListener("click", function(){
+var _btnPsVerifyEl=$("btnPsVerify"),_psV1El=$("psV1"),_psV1OkEl=$("psV1Ok"),_psV2El=$("psV2"),_psV2OkEl=$("psV2Ok"),_psV3El=$("psV3"),_psV3OkEl=$("psV3Ok"),_psV4El=$("psV4"),_psV4OkEl=$("psV4Ok"),_psV5El=$("psV5"),_psV5OkEl=$("psV5Ok"),_psV6El=$("psV6"),_psV6OkEl=$("psV6Ok"),_psV7El=$("psV7"),_psV7OkEl=$("psV7Ok"),_psV8El=$("psV8"),_psV8OkEl=$("psV8Ok"); /* vong tu dong 22:09 nhom C: cache btnPsVerify + 16 o psV1..psV8Ok tinh (index.html, script js/04 nap sau DOM, $ getElementById thuan) thay $(id) moi click kiem chung Giai doan 3; thu tu ghi textContent/innerHTML va diem nem TypeError khi thieu phan tu giu nguyen (psV7: nem tai ghi textContent nhu cu, chi bo truy van) */
+_btnPsVerifyEl.addEventListener("click", function(){
   var fs = displayFs || 48000;
   /* Chụp trạng thái notch + calFreq của người dùng: mục V2 bật notch thật để đo,
      cuối handler phải trả lại nguyên trạng (trước đây notch bị để bật luôn) */
@@ -6568,8 +6570,8 @@ $("btnPsVerify").addEventListener("click", function(){
   var _gTxt;
   if (Array.isArray(g)){ _gTxt = ""; var _gn = g.length; for (var _gi = 0; _gi < _gn; _gi++){ if (_gi) _gTxt += ", "; var _gx = g[_gi]; if (_gx === undefined && !(_gi in g)) continue; _gTxt += _gx.toFixed(2); } } /* vong tu dong 22:06 nhom C v636: g.map(closure).join(", ") psV1 -> vong for cong chuoi khi mang that, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem in khi undefined), non-array giu duong map cu */
   else _gTxt = g.map(function(x){ return x.toFixed(2); }).join(", ");
-  $("psV1").textContent = "60/80 phon: RMS "+fe.rms.toFixed(2)+" dB · max "+fe.max.toFixed(2)+" dB @ "+Math.round(fe.maxf)+" Hz · gains ["+_gTxt+"] · Night 45/80: RMS "+feN.rms.toFixed(2)+" dB · max "+feN.max.toFixed(2)+" dB @ "+Math.round(feN.maxf)+" Hz (kep +/-15 dB)";
-  $("psV1Ok").innerHTML = (fe.rms <= 0.75 && fe.max <= 1.5) ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _psV1El.textContent = "60/80 phon: RMS "+fe.rms.toFixed(2)+" dB · max "+fe.max.toFixed(2)+" dB @ "+Math.round(fe.maxf)+" Hz · gains ["+_gTxt+"] · Night 45/80: RMS "+feN.rms.toFixed(2)+" dB · max "+feN.max.toFixed(2)+" dB @ "+Math.round(feN.maxf)+" Hz (kep +/-15 dB)";
+  _psV1OkEl.innerHTML = (fe.rms <= 0.75 && fe.max <= 1.5) ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
 /* V2 — Đánh dấu 7.2 kHz -> notch cá nhân (đặt thật + bật để thấy trên đồ thị) */
   PSY.calFreq = 7200; PSY.notch.freq = 7200; PSY.notch.depth = -5; PSY.notch.q = 4; PSY.notch.on = true;
   syncPsyUI(); applyPsycho();
@@ -6577,8 +6579,8 @@ $("btnPsVerify").addEventListener("click", function(){
   for (var f = 5000; f <= 10000; f += 5){ var v = biquadMagDb(nc, f, fs); if (v < minV){ minV = v; minF = f; } }
   var errF = Math.abs(minF - 7200)/7200*100;
   var ok2 = errF <= 1 && minV <= -3.5;
-  $("psV2").textContent = "đáy notch đo tại "+Math.round(minF)+" Hz (lệch "+errF.toFixed(2)+"%), sâu "+fmtDb(minV,1)+" dB — notch đã bật trên đồ thị tổng";
-  $("psV2Ok").innerHTML = ok2 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _psV2El.textContent = "đáy notch đo tại "+Math.round(minF)+" Hz (lệch "+errF.toFixed(2)+"%), sâu "+fmtDb(minV,1)+" dB — notch đã bật trên đồ thị tổng";
+  _psV2OkEl.innerHTML = ok2 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* V3 — Crossfeed 100%: nhiễu mono xác định qua binaural stage (loa ảo +30°) */
   var N = 8192, seed = 123456789, s = new Float64Array(N), i;
   for (i=0;i<N;i++){ seed = (seed*1103515245 + 12345) % 2147483648; s[i] = seed/2147483648*2 - 1; }
@@ -6588,14 +6590,14 @@ $("btnPsVerify").addEventListener("click", function(){
   for (i=0;i<N;i++){ var d = (i - itdS >= 0) ? s[i-itdS] : 0; lp += lpA*(d - lp); far[i] = lp*0.85; }
   var corrAfter = pearson(s, far);
   var ok3 = corrAfter < corrBefore - 0.3;
-  $("psV3").textContent = "tương quan zero-lag: tai nghe thường (L=R) "+corrBefore.toFixed(3)+" → qua stage (tai xa trễ ITD "+PSY.cross.itdMs.toFixed(2)+" ms + ILD thông thấp) "+corrAfter.toFixed(3);
-  $("psV3Ok").innerHTML = ok3 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _psV3El.textContent = "tương quan zero-lag: tai nghe thường (L=R) "+corrBefore.toFixed(3)+" → qua stage (tai xa trễ ITD "+PSY.cross.itdMs.toFixed(2)+" ms + ILD thông thấp) "+corrAfter.toFixed(3);
+  _psV3OkEl.innerHTML = ok3 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* V4 — Dynamic EQ: cấu hình mẫu band 6 kHz, threshold −20 dBFS, ratio 4, range −8 dB */
   var cfg = { thr:-20, ratio:4, range:-8 };
   var o30 = dynOffsetDb(-30, cfg), o10 = dynOffsetDb(-10, cfg);
   var ok4 = Math.abs(o30) <= 0.5 && o10 <= -4;
-  $("psV4").textContent = "tone −30 dBFS → offset "+fmtDb(o30)+" dB (gần như không tác động) · tone −10 dBFS → offset "+fmtDb(o10)+" dB (cắt rõ)";
-  $("psV4Ok").innerHTML = ok4 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _psV4El.textContent = "tone −30 dBFS → offset "+fmtDb(o30)+" dB (gần như không tác động) · tone −10 dBFS → offset "+fmtDb(o10)+" dB (cắt rõ)";
+  _psV4OkEl.innerHTML = ok4 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* V5 — Dynamic EQ sidechain: LP 500 Hz cho tone 100 Hz qua gan nhu nguyen
      ven nhung chan tone 8 kHz; HP 5 kHz nguoc lai; BP 100 Hz chan tone 1 kHz
      hon 10 dB so voi dinh; RMS cua sine = Peak - 3.01 dB nen offset RMS nho
@@ -6606,8 +6608,8 @@ $("btnPsVerify").addEventListener("click", function(){
   var bpAt = biquadMagDb(bp100, 100, fs), bpFar = biquadMagDb(bp100, 1000, fs);
   var oRms = dynOffsetDb(-13.01, { thr:-20, ratio:4, range:-8 });
   var ok5 = lpLo > -1 && lpHi < -20 && hpLo < -20 && hpHi > -1 && (bpAt - bpFar) > 10 && Math.abs(oRms - (-5.24)) <= 0.3;
-  $("psV5").textContent = "LP500: 100 Hz " + fmtDb(lpLo) + " dB · 8 kHz " + fmtDb(lpHi) + " dB; HP5000: 100 Hz " + fmtDb(hpLo) + " dB · 8 kHz " + fmtDb(hpHi) + " dB; BP100: 100 Hz " + fmtDb(bpAt) + " dB · 1 kHz " + fmtDb(bpFar) + " dB; offset RMS sine " + fmtDb(oRms) + " dB";
-  $("psV5Ok").innerHTML = ok5 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _psV5El.textContent = "LP500: 100 Hz " + fmtDb(lpLo) + " dB · 8 kHz " + fmtDb(lpHi) + " dB; HP5000: 100 Hz " + fmtDb(hpLo) + " dB · 8 kHz " + fmtDb(hpHi) + " dB; BP100: 100 Hz " + fmtDb(bpAt) + " dB · 1 kHz " + fmtDb(bpFar) + " dB; offset RMS sine " + fmtDb(oRms) + " dB";
+  _psV5OkEl.innerHTML = ok5 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
    /* V6 - Suy luan ong tai tu nhac thuc te: anh xa quet logarit + doi chieu
       hai danh dau. Chi kiem ham thuan (anh xa/doi chieu); node BiquadFilter
       that cua notch do chi chay duoc tren trinh duyet that (da noi san trong
@@ -6620,8 +6622,8 @@ $("btnPsVerify").addEventListener("click", function(){
      && cA && cA.agree && Math.abs(cA.suggested-7200*Math.pow(2, 1/24)) < 1
      && cB && !cB.agree && cE && cE.agree && earResCompare(7200, NaN) === null && earResCompare(0, 7200) === null
      && Math.abs(earProbeFreqAt(NaN)-5500) < 1;
-   $("psV6").textContent = "quet: 0% -> "+Math.round(pf0)+" Hz - 50% -> "+Math.round(pfMid)+" Hz - 100% -> "+Math.round(pf1)+" Hz; 7200 vs 7629 Hz (1 ban am): "+(cA ? "KHOP, de xuat "+Math.round(cA.suggested)+" Hz" : "loi")+" - 7200 vs 9500 Hz ("+(cB ? cB.semitones.toFixed(2) : "?")+" ban am): "+(cB && !cB.agree ? "CHUA KHOP, khong ap dung" : "loi");
-   $("psV6Ok").innerHTML = ok6 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+   _psV6El.textContent = "quet: 0% -> "+Math.round(pf0)+" Hz - 50% -> "+Math.round(pfMid)+" Hz - 100% -> "+Math.round(pf1)+" Hz; 7200 vs 7629 Hz (1 ban am): "+(cA ? "KHOP, de xuat "+Math.round(cA.suggested)+" Hz" : "loi")+" - 7200 vs 9500 Hz ("+(cB ? cB.semitones.toFixed(2) : "?")+" ban am): "+(cB && !cB.agree ? "CHUA KHOP, khong ap dung" : "loi");
+   _psV6OkEl.innerHTML = ok6 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
    /* V7 - Cham diem mu da cau hinh: xao tron la hoan vi, cung hat giong cho
       cung thu tu, xep hang theo diem giam dan (hoa diem -> mau truoc thang),
       sanitize kep dung gioi han. Chi kiem ham thuan; nghe/cham that tren
@@ -6633,11 +6635,11 @@ $("btnPsVerify").addEventListener("click", function(){
    var sc = blindSanitizeCand({name:"t", count:20, bands:[{freq:NaN,type:"peaking",gain:99,q:0,on:true}]});
    var scOk = sc.bands.length === 1 && sc.bands[0].freq === 1000 && sc.bands[0].gain === 12 && sc.bands[0].q === 0.1;
    var ok7 = shOk && rkOk && scOk && blindSanitizeRating(3) === 3 && blindSanitizeRating(0) === null && blindSanitizeRating(6) === null;
-   var _psV7El = $("psV7"), _rkTxt; if (_shTxt === undefined) _shTxt = sh1.join(",");
+   var _rkTxt; if (_shTxt === undefined) _shTxt = sh1.join(",");
    if (Array.isArray(rk)){ _rkTxt = ""; var _rkn = rk.length; for (var _rki = 0; _rki < _rkn; _rki++){ if (_rki) _rkTxt += ","; var _rkx = rk[_rki]; if (_rkx === undefined && !(_rki in rk)) continue; var _rkc = _rkx.cand; if (_rkc !== null && _rkc !== undefined) _rkTxt += _rkc; } } /* vong tu dong 23:05 nhom C v648: rk.map(closure).join(",") psV7 -> vong for cong chuoi khi mang that, snapshot do dai, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem in khi undefined), cand null/undefined cho doan rong nhu join, thu tu doc $/sh1.join/rk giu nguyen, non-array giu duong map cu */
    else _rkTxt = rk.map(function(r){ return r.cand; }).join(",");
    _psV7El.textContent = "xao tron hat giong 7 (4 mau): [" + _shTxt + "] - xep hang diem 5/3/5/2 -> ung vien [" + _rkTxt + "] - sanitize: gain 99 -> 12, freq NaN -> 1000, q 0 -> 0.1";
-   $("psV7Ok").innerHTML = ok7 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+   _psV7OkEl.innerHTML = ok7 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
    /* V8 - Nap HRTF/SOFA + binaural: chon huong gan nhat theo goc khoi,
       parse JSON/WAV that, giai ma SOFA HDF5 that (fixture h5py), chập
       mono x HRIR va resample/peak-scale. Chi kiem ham thuan; graph
@@ -6688,8 +6690,8 @@ $("btnPsVerify").addEventListener("click", function(){
      && hConv.length === 4 && Math.abs(hConv[0] - 0.5) < 1e-12 && Math.abs(hConv[1] - 0.25) < 1e-12 && hConv[2] === 0 && hConv[3] === 0
      && hRs.length === 3 && hRs[1] === 10 && Math.abs(hPk.factor - 0.5) < 1e-12
      && hrtfConvolve([], [1]).length === 0 && hrtfSelectDirection([], 0, 0) === null;
-   $("psV8").textContent = "JSON 3 huong: muon 25° -> huong 30° (lech 5°), muon -25° -> -30°; WAV stereo 16-bit parse dung (L0 0.5, L1 -0.5, R2 0.5); SOFA HDF5 giai ma that tu fixture h5py nhung san (3 huong -30/0/30°, rate 48000, IR khop tuyet doi; file sai chu ky/cat ngan bi tu choi kem ly do); chập [1,0,0]x[0.5,0.25] = [0.5,0.25,0,0]; peak 2.0 -> he so 0.5; sampleRate JSON 48 bi tu choi, 48000 nhan, vang mat -> null (theo engine)";
-   $("psV8Ok").innerHTML = ok8 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+   _psV8El.textContent = "JSON 3 huong: muon 25° -> huong 30° (lech 5°), muon -25° -> -30°; WAV stereo 16-bit parse dung (L0 0.5, L1 -0.5, R2 0.5); SOFA HDF5 giai ma that tu fixture h5py nhung san (3 huong -30/0/30°, rate 48000, IR khop tuyet doi; file sai chu ky/cat ngan bi tu choi kem ly do); chập [1,0,0]x[0.5,0.25] = [0.5,0.25,0,0]; peak 2.0 -> he so 0.5; sampleRate JSON 48 bi tu choi, 48000 nhan, vang mat -> null (theo engine)";
+   _psV8OkEl.innerHTML = ok8 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   var nsR = JSON.parse(notchSnap); PSY.notch = nsR.n; PSY.calFreq = nsR.c; syncPsyUI(); applyPsycho();
 });
 
