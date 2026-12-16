@@ -1,3 +1,4 @@
+/* vong tu dong 10:57 2026-12-16 nhom C (v758): upReadAud UP_AUDIO_FREQS.forEach(closure) + push L/R (js/11-upgrades.js, 6 tan so audiogram) -> vong for tien cap phat L/R snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu getElementById L/R + parseFloat giu nguyen, non-array giu duong forEach cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1054_C/lab/lab.js, segment): parity 3001/3001 0 bad ca hai (fuzz 3000 n0/1/2/6/10 thua lo, undefined tuong minh, thieu element, value rong/chuoi/null/undefined/so, non-array custom forEach); bench ABBA 15 vong segment median n6 1.121/1.125x thang 14/15,15/15. aeV3 khong doi theo cau truc (doc audiogram khi bam nut ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:43 2026-12-16 nhom A (v756): onePass harmanIe13FitToCurve tien tinh _isHz13 (js/11-upgrades.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261216_1043_A/lab/lab.js, segment that): parity 20001/20001 0 bad ca hai (fuzz 20000 khoa Hz/Q/Db/q/g5_airShelfDb/rong, lo thua, gia tri bien NaN/Inf/1e308/subnormal); bench ABBA 15 vong segment median 1,222/1,243x thang 14/15,13/15. aeV3 khong doi theo cau truc (harmanIe13FitToCurve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:37 2026-12-16 nhom C (v754): h13WriteUI H13_FIELDS.forEach(closure) (js/11-upgrades.js, 13 truong) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu doc fd[1]/fd[0] va ghi el.value giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1035_C/lab/lab2.js): parity 3004/3004 0 bad ca hai (fuzz 3000 n0/1/13/20/60 thua lo, thieu element, gia tri undefined, non-array/custom/throw); bench ABBA 15 vong segment median n13 1.287/1.329x, n60 1.237/1.278x thang 12-15/15. Ung vien bac cung luot: Object.keys(PSY.dyn).forEach normalizeDynEntry js/04 (parity 3004/3004, segment median 0.954-1.020x khong on dinh). aeV3 khong doi theo cau truc (ghi UI Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:00 2026-12-16 nhom C (v746): UP_AUDIO_FREQS.forEach(closure) dung hang audiogram (js/11-upgrades.js, 6 tan so) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined tuong minh van vao chuoi nhu cu), bieu thuc rows giu nguyen tung ky tu, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_0957_C/lab/lab.js, segment trich verbatim): parity 3008/3008 0 bad ca hai (fuzz 3000 n0/1/2/3/6/10/20/60 thua lo, gia tri NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object/BigInt, non-array/custom/throw, getter nem, push khi duyet, frozen); bench ABBA 15 vong segment median n6 that 1.084/1.075x thang 13/15 va 10/15, n2 1.175/1.177x, n20 1.037/1.035x, n60 1.044/1.053x. aeV3 khong doi theo cau truc (dung panel audiogram luc nap trang ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -784,11 +785,24 @@ if (typeof document !== "undefined"){
     function upSetInfo2(id, txt){ var el = document.getElementById(id); if (el) el.textContent = txt; }
     function upReadAud(){
       var L = [], R = [];
-      UP_AUDIO_FREQS.forEach(function(f){
-        var l = document.getElementById("upAudL" + f), r = document.getElementById("upAudR" + f);
-        L.push(l && l.value !== "" ? parseFloat(l.value) : NaN);
-        R.push(r && r.value !== "" ? parseFloat(r.value) : NaN);
-      });
+      if (Array.isArray(UP_AUDIO_FREQS)){ /* vong tu dong 10:57 nhom C: UP_AUDIO_FREQS.forEach(closure) doc audiogram -> vong for tien cap phat L/R snapshot do dai khi mang that (6 tan so), lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined tuong minh van doc nhu cu), thu tu getElementById L/R va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
+        var _audN = UP_AUDIO_FREQS.length; L = new Array(_audN); R = new Array(_audN); var _audK = 0;
+        for (var _audi = 0; _audi < _audN; _audi++){
+          var f = UP_AUDIO_FREQS[_audi];
+          if (f === undefined && !(_audi in UP_AUDIO_FREQS)) continue;
+          var l = document.getElementById("upAudL" + f), r = document.getElementById("upAudR" + f);
+          L[_audK] = l && l.value !== "" ? parseFloat(l.value) : NaN;
+          R[_audK] = r && r.value !== "" ? parseFloat(r.value) : NaN;
+          _audK++;
+        }
+        L.length = _audK; R.length = _audK;
+      } else {
+        UP_AUDIO_FREQS.forEach(function(f){
+          var l = document.getElementById("upAudL" + f), r = document.getElementById("upAudR" + f);
+          L.push(l && l.value !== "" ? parseFloat(l.value) : NaN);
+          R.push(r && r.value !== "" ? parseFloat(r.value) : NaN);
+        });
+      }
       return { L: L, R: R };
     }
     document.getElementById("upAudCalc").addEventListener("click", function(){
