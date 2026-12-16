@@ -1,3 +1,4 @@
+/* vong tu dong 16:26 2026-12-16 nhom A (v813): cache document.getElementById("upHarman13Info") -> _upH13InfoEl sau khi chen panel Harman13 (js/11-upgrades.js), 4 handler change/fit/apply/upSelfCheck6 dung lai thay truy van moi lan bam (panel vua tao + chen DOM ngay truoc, phan tu tinh, kiem tra if(el) va textContent giu nguyen, wrapper AutoEQ hiH ngoai scope giu truy van cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1624_A/lab/lab.js): parity 20000/20000 0 bad ca hai (co/thieu phan tu, fuzz text, so lan getElementById moi handler 1->0); bench ABBA 15 vong segment 4 handler ghi info mock median n20000 1,227/1,153x, n50000 1,130/1,117x thang 13-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:16 2026-12-16 nhom A (v801): H13_FIELDS.forEach(closure) gan listener input panel Harman13 -> vong for snapshot do dai khi mang that (js/11-upgrades.js, 13 truong), lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu getElementById/addEventListener va handler h13ShowFit giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1511_A/lab/lab.js): parity 3016/3016 0 bad ca hai (n0/1/2/13/31, thieu phan tu, thua lo, undefined/null, non-array custom/null/chuoi, fuzz 3000, handler goi nguoc); bench ABBA 15 vong median n13 1,285/1,298x, n31 1,285/1,284x thang 13-15/15. Ung vien bac cung luot: hoist $(aePhoneSearch) x2 0,82-0,85x, Object.keys(AE_TARGETS).forEach->for n28 0,61-0,63x. aeV3 khong doi theo cau truc (gan listener UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:40 2026-12-16 nhom A (v797): hoist document.getElementById goi 2 lan cung id -> bien cuc bo 1 lan (js/11-upgrades.js, 4 diem cung idiom: upPersApply baseId + upCurrentRigText tgtId + upRigSuggestBtn tgtId deu getElementById("aeTarget") kiem tra roi doc .value, upMeasImport getElementById("upMeasFile").files x2 -> _upMeasEl/_upFiles; getElementById tra cung phan tu, value/files doc 1 lan, thieu aeTarget van roi "harmanOE", thieu upMeasFile van nem TypeError nhu cu, sel truy van lai sau upRigCheck giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1440_A/lab/lab.js): parity 40000/40000 0 bad ca hai (fuzz 20000 value bien + co/khong phan tu + files null/undefined/rong/co file, so lan goi 2->1 khi co phan tu, 1->1 khi vang); bench ABBA 15 vong segment mock median aeTarget co phan tu 1,593/1,638x thang 15/15 va 13/15, upMeasFile co file 1,465/1,482x thang 15/15 ca hai, rong 1,570/1,599x, vang mat trung tinh ~1,0x (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:18 2026-12-16 nhom A (v793): h13FillTargets Object.keys(AE_TARGETS).forEach(closure) doc AE_TARGETS[id] 2 lan/target -> vong for + hoist _ftT doc 1 lan (js/11-upgrades.js, ~29 target, chay luc khoi tao + moi lan focus o chon target Harman13), thu tu khoa/createElement/value/textContent/appendChild giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1415_A/lab/lab.js+lab2.js): parity gop 11000/11000 0 bad (fill 3000 fuzz n0/1/2/5/29, harmanIE13, thieu knots, muc null nem cung loai); bench ABBA 15 vong segment mock median n29 for+hoist 1,148/1,162x thang 13/15 va 15/15 (for khong hoist 0,990/0,987x - hoist la nguon thang, khac lan bac forEach->for truoc; mock re, createElement/appendChild that dat hon nen loi ich tuong doi nho hon). Ung vien bac cung luot: H13_FIELDS handler forEach->for 0,881x, AE_SAMPLES.forEach->for 0,991x, aePhoneCountLine cache _ks.length 1,003x. aeV3 khong doi theo cau truc (dien o chon target UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2539,6 +2540,7 @@ if (typeof document !== "undefined"){
     var anchor = document.getElementById("upIso2023Panel") || document.getElementById("aePanel");
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(panel, anchor.nextSibling);
     else document.body.appendChild(panel);
+    var _upH13InfoEl = document.getElementById("upHarman13Info"); /* vong tu dong 16:26 nhom A (v813): cache upHarman13Info sau khi chen panel, 4 handler Harman13 (change/fit/apply/selfcheck6) dung lai thay getElementById moi lan bam */
     if (Array.isArray(H13_FIELDS)){ /* vong tu dong 15:16 nhom A: H13_FIELDS.forEach(closure) gan listener input panel Harman13 -> vong for snapshot do dai khi mang that (13 truong), lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu getElementById/addEventListener va handler h13ShowFit giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
       var _hln = H13_FIELDS.length;
       for (var _hli = 0; _hli < _hln; _hli++){
@@ -2562,7 +2564,7 @@ if (typeof document !== "undefined"){
         var fit = h13FitBest(h13TargetPts());
         h13WriteUI(fit.params);
         h13SyncTargetUI();
-        var el = document.getElementById("upHarman13Info");
+        var el = _upH13InfoEl;
         if (el) el.textContent = "Đã chuyển target sang " + h13TargetName() + " và tối ưu lại 13 tham số: RMS " + fit.rmsError.toFixed(4) + " dB · max " + fit.maxError.toFixed(4) + " dB trên " + fit.knots22 + " knots.";
       });
     }
@@ -2575,7 +2577,7 @@ if (typeof document !== "undefined"){
       var fit = harmanIe13FitToCurve(h13TargetPts(), h13ReadUI());
       h13WriteUI(fit.params);
       h13SyncTargetUI();
-      var el = document.getElementById("upHarman13Info");
+      var el = _upH13InfoEl;
       if (el) el.textContent = "Đã tối ưu lại theo target " + h13TargetName() + ": RMS " + fit.rmsError.toFixed(4) + " dB · max " + fit.maxError.toFixed(4) + " dB trên " + fit.knots22 + " knots.";
     });
     document.getElementById("h13ApplyEqBtn").addEventListener("click", function(){
@@ -2596,7 +2598,7 @@ if (typeof document !== "undefined"){
         aeSelectPhone("sample:" + AE_SAMPLES[0].id);
       var btn = document.getElementById("btnAutoEq");
       if (btn) btn.click();
-      var el = document.getElementById("upHarman13Info");
+      var el = _upH13InfoEl;
       if (el) el.textContent = "Đã đăng ký target mô hình 13 tham số (khớp " + h13TargetName() + ") và chạy AutoEQ (solver chạy trong Web Worker qua nút Chạy AutoEQ).";
     });
     /* Trạng thái Khối 6 cho preset v2: chụp/khôi phục qua capturePresetV2 /
@@ -2623,7 +2625,7 @@ if (typeof document !== "undefined"){
       }
     };
     document.getElementById("upSelfCheck6Btn").addEventListener("click", function(){
-      var r = upSelfCheck6(), el = document.getElementById("upHarman13Info");
+      var r = upSelfCheck6(), el = _upH13InfoEl;
       if (el) el.textContent = "Tự kiểm Khối 6: " + r.pass + "/" + r.total + " PASS" + (r.msgs.length ? " — " + r.msgs.join(" | ") : " — tất cả đạt.");
     });
   } catch (e) {}
