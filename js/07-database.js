@@ -1,3 +1,4 @@
+/* vong tu dong 09:45 2026-12-16 nhom D (v743): expRender qudelix filter qudClamp===null x3 -> !isFinite x3 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:18 2026-12-16 nhom D (v739): shareFmt Math.pow(10,dp) -> hang 10/100 khi dp===1/2 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:41 2026-12-16 nhom D (v731): DB_GRID tien cap phat 121 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:34 2026-12-16 nhom D (v715): dbExtParseCsv charAt->charCodeAt tach token (js/07-database.js) - chi tiet tai diem va. */
@@ -3746,8 +3747,26 @@ function expRender(kind, src, meta){
        byte-identical voi ban cu. Pha C chi chen buoc loai band khong
        huu han truoc buoc sap xep nay. */
     var qudInvalid = 0;
+    /* (vong tu dong 09:45 2026-12-16 nhom D - AP DUNG v743): predicate loc band
+       qudelix bo 3 lan goi qudClamp chi de kiem null - qudClamp tra null khi
+       va chi khi !isFinite(v) (dong dau ham), nen !isFinite(b.freq/gain/q)
+       cho cung phan loai, cung thu tu doc freq->gain->q va short-circuit,
+       cung ep kieu isFinite (chuoi so/null/bool/object valueOf/Symbol/BigInt
+       nem cung loai), gia tri kep van tinh o vong ghi dong nhu cu nen text
+       giong tung ky tu. Lab flat single-realm x2 process
+       (hidden_files/run_20261216_0940_D/lab/lab4.js): parity 40000/40000
+       0 bad ca hai (fuzz 20000 B n0-24, freq/gain/q bien NaN/Inf/-0/1e-35/
+       ngoai dai/chuoi/null/undefined/bool/mang/object, on/type bien);
+       bench ABBA 15 vong segment loc+sort+cat+ghi dong median n10
+       1,104/1,218x, n20 1,164/1,165x, co band hong 1,108/1,111x thang
+       13-14/15. Ung vien bac cung luot: irAscii quet ASCII charCodeAt
+       (parity 160020/160020 nhung ascii 0,953-0,977x, vn 0,838-0,845x),
+       expSlug slice-truoc/gated (ten ngan 0,938-0,974x), shareParseBands
+       tien cap phat out (~1,00x). aeV3 khong doi theo cau truc (xuat
+       Qudelix ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+       2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
     var qb = B.slice().filter(function(b){
-      if (qudClamp(b.freq, 10, 22000) === null || qudClamp(b.gain, -30, 30) === null || qudClamp(b.q, 0.1, 30) === null){ qudInvalid++; return false; }
+      if (!isFinite(b.freq) || !isFinite(b.gain) || !isFinite(b.q)){ qudInvalid++; return false; }
       return true;
     }).sort(function(a, b){ return a.freq - b.freq; }).slice(0, 10);
     if (B.length > 10) lines.push("# CANH BAO: nguon co " + B.length + " band, file nay chi chua 10 band dau theo thu tu tan so — KHONG tuong duong dap tuyen day du. Muon khop 1:1, chuyen engine sang 10 band truoc khi xuat.");
