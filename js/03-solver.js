@@ -1,3 +1,4 @@
+/* vong tu dong 16:05 2026-12-16 nhom A (v809): hoist $(id) x2 -> _aePhoneSearchEl (dang ky input/focus aePhoneSearch) + _aeRmsAEl (applyOut ghi aeRmsA + cong M2) trong js/03-solver.js, $ la getElementById thuan nen thu tu dang ky/gan va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1605_A/lab/lab.js): parity 20002/20002 0 bad ca hai (co/thieu phan tu, fuzz 20000 errAfter/swM2/ssM2, so lan goi $ reg 2->1, rms M2 2->1); bench ABBA 15 vong segment mock $ median reg n100000 1,172/1,154x thang 9-11/15, rmsM2 1,029/1,073x thang 9/15, rmsNoM2 0,978/0,991x (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dang ky UI + hien thi ket qua ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:41 2026-12-16 nhom A (v805): list.forEach(closure) dung nut ket qua aeRenderStepResults (js/03-solver.js, <=120 nut) -> vong for snapshot do dai khi mang that + let p tung vong cho handler click bat dung p, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu createElement/doc id/name/meta/rig/addEventListener/appendChild giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1539_A/lab/lab.js): parity 3024/3024 0 bad ca hai (n0/1/2/5/120, thua lo, undefined/null, name non-string, non-array custom/chuoi/null, fuzz 3000, handler click goi nguoc kiem bat p); bench ABBA 15 vong median n120 1,002/1,074x thang 9-11/15, n30 1,045/1,028x thang 12-13/15, n5 1,083/1,041x thang 13/15 (mock createElement re hon DOM that nen loi ich tuong doi nho hon). aeV3 khong doi theo cau truc (dung nut UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:51 2026-12-16 nhom A (v789): aeSamplePoints duong nhanh (js/03-solver.js) pts=[]+push ~475 diem -> tien cap phat new Array(481) ghi chi so _pn + pts.length=_pn, hoist knots dau/cuoi _k0f/_k0v/_knf/_knv thay doc knots[0][0]/knots[n-1][0] moi diem luoi (knots da validate o useFast). Lab flat single-realm x2 process (hidden_files/run_20261216_1341_A/lab/lab2.js, ham that trich verbatim + aeInterp): parity 2025/2025 0 bad ca hai (fuzz 2000 knots sap/chua sap/NaN/Inf/-0, bien null/undefined/so/chuoi/knots hong, cache lan 2 + co lap dot bien); bench ABBA 15 vong toan ham median knots22 1,182/1,233x, knots5 1,296/1,303x, knots100 1,181/1,220x thang 13-15/15. Ung vien bac cung luot: aeWeight fast-path guard (0,94-1,00x), upParseMicCal trim shortcut (segment 1,81x nhung toan ham ~0,62-1,02x), aeInNull snapshot/flat (0,88-0,96x khi co null), reg div-hoist objective (0,99-1,01x). aeV3 khong doi theo cau truc (aeSamplePoints ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:19 2026-12-16 nhom A (v785): toks=[]+push toi da 2 token moi dong trong aeParseMeasurement (js/03-solver.js) -> hai bien _tok0/_tok1 + dem _ntok, bo cap phat mang+push tung dong, thu tu slice/parseFloat va dieu kien dung vong giu nguyen nen points/skipped/loi giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1317_A/lab/lab.js, ham that trich verbatim orig/work): parity 3013/3013 0 bad ca hai (fuzz 3000 file tron delim space/tab/phay/cham-phay/comment/header/1-token/NaN/Infinity/hex, bien null/undefined/so/bool/object); bench ABBA 15 vong toan ham 481 dong median space 1,140/1,092x, csv 1,120/1,106x, head 1,086/1,112x. Ung vien bac cung luot: aeStepScore toks.indexOf->for thu cong/padded-string (0,85-0,97x), list.forEach render120 (~1,0x nhieu), types.every->for (~0,96x), aeRms hoist errArr[i] (~1,0x). aeV3 khong doi theo cau truc (parser nhap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7005,8 +7006,9 @@ function aeSelectPhone(id){
   aeRenderPhoneSelect();
   aeUpdateTarget();
 })();
-$("aePhoneSearch").addEventListener("input", function(){ var el=this; clearTimeout(el._srT); el._srT=setTimeout(function(){ aeRenderStepResults(); }, 80); });
-$("aePhoneSearch").addEventListener("focus", function(){ aeRenderStepResults(); });
+var _aePhoneSearchEl = $("aePhoneSearch"); /* vong tu dong 16:05 nhom A (v809): hoist $(id) x2 -> _aePhoneSearchEl dang ky input/focus + _aeRmsAEl trong applyOut ($ la getElementById thuan, thu tu dang ky/gan textContent va diem nem TypeError khi thieu phan tu giu nguyen) */
+_aePhoneSearchEl.addEventListener("input", function(){ var el=this; clearTimeout(el._srT); el._srT=setTimeout(function(){ aeRenderStepResults(); }, 80); });
+_aePhoneSearchEl.addEventListener("focus", function(){ aeRenderStepResults(); });
 $("aeRig").addEventListener("change", function(){
   if (AE.phoneId && AE_PHONES[AE.phoneId]) AE_PHONES[AE.phoneId].rig = this.value;
   if (AE.points){ AE.rig = this.value; aeSetMeasurement(AE.points, AE.name, this.value, AE.source); }
@@ -7061,7 +7063,7 @@ $("btnAutoEq").addEventListener("click", function(){
   AE.tgtG = out.tgtG;
   var red = out.errBefore>0 ? (1-out.errAfter/out.errBefore)*100 : 0;
   $("aeRmsB").textContent = out.errBefore.toFixed(2);
-  $("aeRmsA").textContent = out.errAfter.toFixed(2);
+  var _aeRmsAEl = $("aeRmsA"); _aeRmsAEl.textContent = out.errAfter.toFixed(2);
   /* V-M1 (vòng tự động 03:14 08/12/2026, Roon Q2): hiển thị M2 (treble-fit,
      RMS20k-W = sqrt(ΣW·e²/ΣW) trên lưới solver 1/24-oct 240 điểm 20 Hz–20 kHz,
      W = out.weights) cạnh M0 (RMS-after 20 Hz–10 kHz). Chỉ hiển thị, không chạm
@@ -7075,7 +7077,7 @@ $("btnAutoEq").addEventListener("click", function(){
       var eM2 = out.err[iM2] - out.res.total[iM2];
       swM2 += wM2; ssM2 += wM2*eM2*eM2;
     }
-    if (swM2 > 0) $("aeRmsA").textContent += " · M2 (treble-fit) " + Math.sqrt(ssM2/swM2).toFixed(2) + " dB";
+    if (swM2 > 0) _aeRmsAEl.textContent += " · M2 (treble-fit) " + Math.sqrt(ssM2/swM2).toFixed(2) + " dB";
   }
   /* RMS có trọng số tri giác W(f) (2026-10-31): solver tối ưu theo W(f) nhưng
      trước đây chỉ báo RMS thường; nay báo thêm RMS trọng số trên cùng dải
