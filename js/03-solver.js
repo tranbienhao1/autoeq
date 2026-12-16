@@ -1,3 +1,4 @@
+/* vong tu dong 17:25 2026-12-16 nhom A (v825): aeSetMeasurement (js/03-solver.js) bo 12 lan $(id) moi lan chon tai nghe/doi rig -> cache _aeMeasRigEl/_aeMeasInfoEl/_aeLgRawTxtEl/_aeErrEl/_aeBtnAutoEqEl/_aeChipRawEl/_aeChipTgtEl/_aeChipEqEl/_aeLgRawEl/_aeLgTgtEl/_aeLgEqEl/_aeLayerNoteEl ngay truoc ham, thu tu gan value/innerHTML/textContent/disabled/style va diem nem TypeError khi thieu phan tu giu nguyen (lgRawTxt thieu van bo qua nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1724_A/lab/lab.js, ham that trich verbatim): parity 1755/1755 0 bad ca hai (ten chuoi/co </rong/so/null/undefined/mang/object x rig hop le/la/null x thieu tung id x nulls 0/1/2), $ 12->0/lan goi; bench ABBA 15 vong toan ham stub median n20000 2,129/2,122x n50000 2,118/2,094x thang 15/15 ca hai (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeSetMeasurement UI truoc solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:07 2026-12-16 nhom A (v821): curSig trong btnAutoEq (js/03-solver.js) bo 10 lan $(id) moi lan goi -> cache _aeSigTargetEl/_aeSigBandsEl/_aeSigPreserveEl/_aeSigSmoothEl + dung lai 6 _aeAdj*El (aeTilt/aeBass/aeEar/aeRangeOn/aeRangeLo/aeRangeHi), thu tu doc value/checked va chuoi sig giu nguyen, thieu phan tu van nem TypeError tai curSig. Lab flat single-realm x2 process (hidden_files/run_20261216_1707_A/lab/lab.js): parity 6000/6000 0 bad ca hai (ten null/undefined/NaN/String object/mang/object, thieu tung id, fs NaN/Inf/-0), $ 10->0/lan goi; bench ABBA 15 vong n100000 median 1,409/1,307x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (curSig UI truoc/sau solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:45 2026-12-16 nhom A (v817): cache 11 phan tu tinh aeAdj doc moi lan goi -> _aeAdjTiltEl/_aeAdjBassEl/_aeAdjEarEl/_aeAdjRangeOnEl/_aeAdjRangeLoEl/_aeAdjRangeHiEl/_aeAdjGainCapEl/_aeAdjCutOnlyEl/_aeAdjDeadbandEl/_aeAdjRoundEl/_aeAdjRoonEl (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu doc value/checked/getAttribute, try/catch va diem nem TypeError khi thieu aeTilt/aeBass/aeEar giu nguyen, $ calls/lan goi 8-11 -> 0). Lab flat single-realm x2 process (hidden_files/run_20261216_1644_A/lab/lab.js, aeAdj trich verbatim orig/work): parity 20000/20000 0 bad ca hai (fuzz value/checked/aria bien + thieu tung phan tu); bench ABBA 15 vong segment mock $ median rangeOn n100000 1,687/1,698x, rangeOff 1,626/1,580x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeAdj doc UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:05 2026-12-16 nhom A (v809): hoist $(id) x2 -> _aePhoneSearchEl (dang ky input/focus aePhoneSearch) + _aeRmsAEl (applyOut ghi aeRmsA + cong M2) trong js/03-solver.js, $ la getElementById thuan nen thu tu dang ky/gan va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1605_A/lab/lab.js): parity 20002/20002 0 bad ca hai (co/thieu phan tu, fuzz 20000 errAfter/swM2/ssM2, so lan goi $ reg 2->1, rms M2 2->1); bench ABBA 15 vong segment mock $ median reg n100000 1,172/1,154x thang 9-11/15, rmsM2 1,029/1,073x thang 9/15, rmsNoM2 0,978/0,991x (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dang ky UI + hien thi ket qua ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6769,21 +6770,22 @@ function aeUpdateTarget(){
   $("aeTargetNote").textContent = AE_TARGETS[id].note+". Target và đáp tuyến tai nghe đều chuẩn hoá 0 dB tại 1 kHz trước khi trừ nhau (correction = Target − đáp tuyến tai nghe).";
   drawGraph();
 }
+var _aeMeasRigEl = $("aeRig"), _aeMeasInfoEl = $("aeMeasInfo"), _aeLgRawTxtEl = $("lgRawTxt"), _aeErrEl = $("aeErr"), _aeBtnAutoEqEl = $("btnAutoEq"), _aeChipRawEl = $("chipRaw"), _aeChipTgtEl = $("chipTgt"), _aeChipEqEl = $("chipEq"), _aeLgRawEl = $("lgRaw"), _aeLgTgtEl = $("lgTgt"), _aeLgEqEl = $("lgEq"), _aeLayerNoteEl = $("aeLayerNote"); /* vong tu dong 17:25 2026-12-16 nhom A: cache 12 phan tu tinh aeSetMeasurement (index.html, script nap cuoi body, $ la getElementById thuan) */
 function aeSetMeasurement(pts, name, rig, source){
   var prep = aePrepare(pts, aeCurrentSmoothMode());
   AE.points = pts; AE.ptsN = prep.ptsN; AE.rawG = prep.rawG; AE.sm = prep.sm; AE.nulls = prep.nulls;
   AE.name = name; AE.rig = rig; AE.source = source;
   AE.rawFn = aeGridFn(prep.rawG); AE.smFn = aeGridFn(prep.sm);
-  $("aeRig").value = rig;
-  $("aeMeasInfo").innerHTML = "Đáp tuyến tai nghe: <b>"+((typeof name === "string" && name.indexOf("<") < 0) ? name : name.replace(/</g,"&lt;"))+"</b> · rig <b>"+AE_RIGLBL[rig]+"</b> · "+pts.length+" điểm đo · chuẩn hoá 0 dB @ 1 kHz"+
+  _aeMeasRigEl.value = rig;
+  _aeMeasInfoEl.innerHTML = "Đáp tuyến tai nghe: <b>"+((typeof name === "string" && name.indexOf("<") < 0) ? name : name.replace(/</g,"&lt;"))+"</b> · rig <b>"+AE_RIGLBL[rig]+"</b> · "+pts.length+" điểm đo · chuẩn hoá 0 dB @ 1 kHz"+
     (prep.nulls.length ? " · phát hiện <b>"+prep.nulls.length+" null hẹp</b> (sẽ bị loại khỏi hiệu chỉnh)" : " · không phát hiện null hẹp")+
     ". Đây là đường nguồn: bộ tối ưu tính correction từ đáp tuyến của tai nghe này về target đã chọn, trên bản đã làm mượt " + AE_SMOOTH_LBL[aeCurrentSmoothMode()] + ".";
-  var lrt = $("lgRawTxt"); if (lrt) lrt.textContent = "Đáp tuyến tai nghe: "+name+" (chưa làm mượt)";
-  $("aeErr").style.display = "none";
-  $("btnAutoEq").disabled = false;
-  $("chipRaw").disabled = false; $("chipTgt").disabled = false; $("chipEq").disabled = false; /* vong tu dong 22:19 nhom A (v638): chip literal forEach -> unroll 3 cau (aeSetMeasurement + aeInit), thu tu goi $/gan disabled/classList.add giu nguyen, bo mang literal + closure */
-  $("lgRaw").style.display = ""; $("lgTgt").style.display = ""; $("lgEq").style.display = "";
-  $("aeLayerNote").textContent = "bấm để ẩn/hiện từng lớp";
+  var lrt = _aeLgRawTxtEl; if (lrt) lrt.textContent = "Đáp tuyến tai nghe: "+name+" (chưa làm mượt)";
+  _aeErrEl.style.display = "none";
+  _aeBtnAutoEqEl.disabled = false;
+  _aeChipRawEl.disabled = false; _aeChipTgtEl.disabled = false; _aeChipEqEl.disabled = false; /* vong tu dong 22:19 nhom A (v638): chip literal forEach -> unroll 3 cau (aeSetMeasurement + aeInit), thu tu goi $/gan disabled/classList.add giu nguyen, bo mang literal + closure */
+  _aeLgRawEl.style.display = ""; _aeLgTgtEl.style.display = ""; _aeLgEqEl.style.display = "";
+  _aeLayerNoteEl.textContent = "bấm để ẩn/hiện từng lớp";
   aeUpdateTarget();
 }
 /* ---------- Danh sách tai nghe — Bước 1 của AutoEQ ----------
