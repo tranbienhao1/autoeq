@@ -1,3 +1,4 @@
+/* vong tu dong 20:42 2026-12-16 nhom C (v855): cache psPresetJson/psPresetMsg/psDl -> _psPresetJsonEl/_psPresetMsgEl/_psDlEl ngay truoc handler psCap, thay 14 diem $(id) (chup preset, dang ky tai, 3 duong nhap APO/bundle/v2 va catch loi nhap) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/disabled/dang ky handler va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2038_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (mat na thieu 8 to hop x500 seed; $ calls 12500->0); bench ABBA 15 vong mock $ median n20000 1,107/1,061x, n50000 1,116/1,108x, n200000 1,110/1,108x thang 8-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (preset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:21 2026-12-16 nhom C (v851): cache them hrtfAz/hrtfEl/hrtfFile/hrtfClear -> _hrtfAzEl/_hrtfElEl/_hrtfFileEl/_hrtfClearEl o dong cache hrtfRefreshUI san co, dung lai _hrtfInfoEl/_hrtfToggleEl o hrtfLoadSet/hrtfHandleFile/handler toggle/clear/az/el/file (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); hrtfLoadSet bo 4 truy van/lan, nhanh toggle bo 2, hrtfHandleFile bo 1, thu tu ghi value/textContent/dang ky handler/this-binding va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x3 process (hidden_files/run_20261216_2020_C/lab/lab.js): parity 1024/1024 0 bad ca ba (mat na thieu 64 to hop 6 phan tu x 16 seed, full-mask $ calls segment 12->6); bench ABBA 15 vong loadSet+toggle median n20000 2,133x, n50000 1,965x, n200000 1,875x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HRTF UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:03 2026-12-16 nhom C (v847): 4 handler input slider psRef/psListen/psDepth/psNotchQ dung lai cache _psRefOutEl/_psListenOutEl/_psDepthOutEl/_psQOutEl da khoi tao o syncPsyUI (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan) thay $(id) moi lan keo slider; thu tu ghi PSY/textContent, goi syncPsyUI/applyPsycho va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2001_C/lab/lab.js, 4 handler trich verbatim orig/new): parity 1600/1600 0 bad ca hai (fuzz value bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x mat na thieu 16 to hop 4 phan tu; $ calls 1600->0); bench ABBA 15 vong mock $ median n20000 1,125/1,044x, n50000 1,127/1,063x, n200000 1,097/1,034x thang 9-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider psycho UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:39 2026-12-16 nhom C (v843): calSetFreq dung lai _psCalFreqEl/_psCalOutEl (cache san o syncPsyUI) + cache psSweep -> _psSweepEl ngay truoc calSetFreq (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); calSetFreq chay moi 50 ms khi quet tone va moi input slider psCalFreq, calStopSweep chay moi input slider do — bo 2 truy van DOM/lan calSetFreq va 1/lan calStopSweep; thu tu ghi PSY.calFreq/value/textContent/setTargetAtTime, xoa timer/classList va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1938_C/lab/lab.js, 2 ham that trich verbatim orig/new doi ten chong hoist): parity 2176/2176 0 bad ca hai (fuzz f bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x thieu tung to hop 3 phan tu x calOsc/AC x timer/sweepOn; $ calls 3808->0); bench ABBA 15 vong mock $ median slider-path n20000 1,086/1,067x, n50000 1,240/1,224x, n200000 1,323/1,025x, timer-path n50000 1,338/1,113x, n200000 1,474/1,832x (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cal tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6399,13 +6400,14 @@ function applyPresetV2(p){
   selBand = Math.max(0, Math.min(5, bands.length - 1));
   syncPsyUI(); applyPsycho(); updateAll(true); pushXCoeffs();
 }
+var _psPresetJsonEl=$("psPresetJson"),_psPresetMsgEl=$("psPresetMsg"),_psDlEl=$("psDl"); /* vong tu dong 20:42 nhom C: cache 3 phan tu tinh preset (xem comment dau file) */
 $("psCap").addEventListener("click", function(){
   lastPreset = capturePresetV2();
-  $("psPresetJson").textContent = JSON.stringify(lastPreset, null, 1);
-  $("psPresetMsg").textContent = "đã chụp v2 · "+new Date().toLocaleTimeString("vi-VN");
-  $("psDl").disabled = false;
+  _psPresetJsonEl.textContent = JSON.stringify(lastPreset, null, 1);
+  _psPresetMsgEl.textContent = "đã chụp v2 · "+new Date().toLocaleTimeString("vi-VN");
+  _psDlEl.disabled = false;
 });
-$("psDl").addEventListener("click", function(){
+_psDlEl.addEventListener("click", function(){
   if (!lastPreset) return;
   var blob = new Blob([JSON.stringify(lastPreset, null, 1)], { type:"application/json" });
   var a = document.createElement("a");
@@ -6493,10 +6495,10 @@ $("psImp").addEventListener("change", function(){
         var _apoNm = f.name || "preset", _apoDot = typeof _apoNm === "string" ? _apoNm.lastIndexOf(".") : -1; ap.p.name = (typeof _apoNm === "string" ? (_apoDot >= 0 ? _apoNm.slice(0, _apoDot) : _apoNm) : _apoNm.replace(/\.[^.]*$/, "")) + " (APO)"; /* vong tu dong 03:26 nhom C: (f.name||"preset").replace(/\.[^.]*$/,"") -> lastIndexOf(".")+slice khi name la chuoi (regex khop tu dau cham cuoi vi sau no khong con dau cham), non-string giu duong replace cu, doc f.name 1 lan */
         applyPresetV2(ap.p);
         lastPreset = ap.p;
-        $("psPresetJson").textContent = JSON.stringify(ap.p, null, 1);
-        $("psDl").disabled = false;
+        _psPresetJsonEl.textContent = JSON.stringify(ap.p, null, 1);
+        _psDlEl.disabled = false;
         var apOver = (typeof bands !== "undefined" && ap.p.eq.bands.length > bands.length) ? (ap.p.eq.bands.length - bands.length) : 0;
-        $("psPresetMsg").textContent = "đã nhập preset Equalizer APO: " + ap.p.eq.bands.length + " band" +
+        _psPresetMsgEl.textContent = "đã nhập preset Equalizer APO: " + ap.p.eq.bands.length + " band" +
           (ap.preamp === null ? "" : " · preamp " + manualPreDb.toFixed(2) + " dB (đã kẹp theo khoảng preamp thủ công)") +
           (apOver ? " · đã bỏ " + apOver + " band vượt quá số band engine (" + bands.length + ")" : "") +
           (ap.off ? " · đã bỏ " + ap.off + " band OFF" : "") +
@@ -6508,17 +6510,17 @@ $("psImp").addEventListener("change", function(){
       if ((parsed && parsed.kind === "web-autoeq-preset-bundle-v1" && Array.isArray(parsed.presets)) || Array.isArray(parsed)){
         var impItems = Array.isArray(parsed) ? parsed : parsed.presets;
         var imp = importPresetBundle(impItems);
-        if (imp.first){ try { applyPresetV2(imp.first); } catch (e){} lastPreset = imp.first; $("psPresetJson").textContent = JSON.stringify(imp.first, null, 1); $("psDl").disabled = false; }
-        $("psPresetMsg").textContent = imp.msg;
+        if (imp.first){ try { applyPresetV2(imp.first); } catch (e){} lastPreset = imp.first; _psPresetJsonEl.textContent = JSON.stringify(imp.first, null, 1); _psDlEl.disabled = false; }
+        _psPresetMsgEl.textContent = imp.msg;
         return;
       }
       var mig = migratePreset(parsed);
       applyPresetV2(mig.p);
       lastPreset = mig.p;
-      $("psPresetJson").textContent = JSON.stringify(mig.p, null, 1);
-      $("psDl").disabled = false;
-      $("psPresetMsg").textContent = mig.migrated ? "đã MIGRATE v1 → v2 và áp dụng" : "đã nhập & áp dụng preset v2";
-    } catch (err){ $("psPresetMsg").textContent = "lỗi nhập preset: "+err.message; }
+      _psPresetJsonEl.textContent = JSON.stringify(mig.p, null, 1);
+      _psDlEl.disabled = false;
+      _psPresetMsgEl.textContent = mig.migrated ? "đã MIGRATE v1 → v2 và áp dụng" : "đã nhập & áp dụng preset v2";
+    } catch (err){ _psPresetMsgEl.textContent = "lỗi nhập preset: "+err.message; }
   };
   rd.readAsText(f);
 });
