@@ -1,3 +1,4 @@
+/* vong tu dong 20:06 2026-12-16 nhom D (v848): cache dbSearch/dbCount/dbResults -> _dbSearchEl/_dbCountEl/_dbResultsEl ngay truoc dbRenderResults, dang ky input dbSearch dung lai cache (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); dbRenderResults chay moi lan go tim (debounce 80ms) bo 3 truy van DOM/lan, thu tu doc value/ghi textContent/innerHTML, nhanh thieu phan tu (dbCount co gac, dbSearch/dbResults nem TypeError cung diem) va this-binding handler giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2006_D/lab/lab.js, dbRenderResults trich verbatim orig/new): parity 3600/3600 0 bad ca hai (mat na thieu 8 to hop x 9 truy van bien rong/khoang trang/hoa/<>& x50, $ calls 7200->0; dang ky input thieu phan tu cung TypeError); bench segment 3 truy van mock $ median n200000 1,055/1,056x, n500000 1,069/1,057x thang 13-14/15, bench toan ham ~1,0x nhieu (dung 24 nut chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tim kiem kho UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:00 2026-12-16 nhom D (v808): hoist $(id) goi trung tai 2 diem js/07-database.js - btnHwSolve (disabled trong hwInit + addEventListener ngoai) -> _btnHwSolveEl khai bao truoc hwInit, geqSel (khoi phuc localStorage + addEventListener + handler change doc .value) -> _geqSelEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/dang ky va 1 lan/change). Lab flat single-realm x2 process (hidden_files/run_20261216_1559_D/lab/lab.js): parity 32000/32000 0 bad ca hai (quet co/thieu phan tu x gk null/rong/hop le/khong hop le/__proto__/so x localStorage get/set nem, so log/store/value/disabled/listener/throw, so lan goi $ 102400->64000); bench ABBA 15 vong segment mock $ median geqRegister n100000 1,136/1,216x, btnRegister 1,251/1,245x, geqChange 1,633/1,517x thang 9-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (btnHwSolve/geqSel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:35 2026-12-16 nhom D (v804): hoist $(id) goi trung 2 lan lien tiep tai 3 diem js/07-database.js - dvRender dvCand -> _dvCand (gan trong dieu kien, giu short-circuit !B khong goi $), dang ky batchSearch input/focus -> _batchSearchEl, tgtCmpFinish tgtCmpTable innerHTML/querySelectorAll -> _tgtCmpTableEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/diem). Lab flat single-realm x2 process (hidden_files/run_20261216_1535_D/lab/lab.js): parity 60000/60000 0 bad ca hai (fuzz co/khong phan tu x gia tri bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, so textContent/innerHTML/listener/throw, so lan goi $ 95415->55929); bench ABBA 15 vong segment mock $ map-lookup median n100000 dvCand 1,488/1,489x, batchSearch 1,112/1,120x, tgtCmpTable 1,389/1,348x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dvRender/batchSearch/tgtCmpFinish UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:07 2026-12-16 nhom D (v800): clamp10 expTp65Fit bs.map clone+kep gain -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -1124,8 +1125,9 @@ function dbScore(q, name){
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
 }
+var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"); /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
 function dbRenderResults(){
-  var q = $("dbSearch").value;
+  var q = _dbSearchEl.value;
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
   var list;
   if (!dbNormStr(q)){
@@ -1192,11 +1194,11 @@ function dbRenderResults(){
     scored.sort(function(a, b){ return b.s - a.s; });
     list = q.trim() ? scored.slice(0, 8) : scored.slice(0, 24);
   }
-  var cnt = $("dbCount");
+  var cnt = _dbCountEl;
   if (cnt) cnt.textContent = q.trim()
     ? "Tìm thấy "+list.length+" tai nghe khớp trong kho dữ liệu thật ("+DB_PHONES.length+" tai nghe — toàn bộ cũng có sẵn ở ô tìm kiếm Bước 1 của AutoEQ)."
     : "Kho dữ liệu thật: "+DB_PHONES.length+" tai nghe — hiển thị "+list.length+"/"+DB_PHONES.length+" đầu tiên (gõ để tìm nhanh trong toàn bộ kho; mọi tai nghe cũng có sẵn ở ô tìm kiếm Bước 1 của AutoEQ).";
-  var box = $("dbResults");
+  var box = _dbResultsEl;
   box.innerHTML = "";
   if (!list.length){
     /* (vong tu dong 02:00 2026-12-16 nhom D - AP DUNG v681): q.replace(/</g,"&lt;") dung thong bao "Khong thay tai nghe khop" trong dbRenderResults -> indexOf("<") shortcut tra thang chuoi khi khong co "<" (q luon la chuoi tu $("dbSearch").value, truy van that khong chua "<"), chuoi innerHTML giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0200_D/lab/lab.js): parity 60009/60009 0 bad ca hai (fuzz 60000 chuoi chua <>&/surrogate/NUL/unicode); bench ABBA 15 vong toan doan median typical 2,508/2,621x, long 2,438/2,572x, short 2,477/2,623x thang 14-15/15, co "<" 0,930/0,932x (khong xay ra voi truy van that). aeV3 khong doi theo cau truc (thong bao khong khop UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -1519,7 +1521,7 @@ function dbIdbSelfCheck(){
   }, 0);
 })();
 
-$("dbSearch").addEventListener("input", function(){ var el=this; clearTimeout(el._srT); el._srT=setTimeout(dbRenderResults, 80); });
+_dbSearchEl.addEventListener("input", function(){ var el=this; clearTimeout(el._srT); el._srT=setTimeout(dbRenderResults, 80); });
 $("dbFile").addEventListener("change", function(){
   var f = this.files && this.files[0]; if (!f) return;
   var rd = new FileReader();
