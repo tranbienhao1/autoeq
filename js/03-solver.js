@@ -1,3 +1,4 @@
+/* vong tu dong 13:51 2026-12-16 nhom A (v789): aeSamplePoints duong nhanh (js/03-solver.js) pts=[]+push ~475 diem -> tien cap phat new Array(481) ghi chi so _pn + pts.length=_pn, hoist knots dau/cuoi _k0f/_k0v/_knf/_knv thay doc knots[0][0]/knots[n-1][0] moi diem luoi (knots da validate o useFast). Lab flat single-realm x2 process (hidden_files/run_20261216_1341_A/lab/lab2.js, ham that trich verbatim + aeInterp): parity 2025/2025 0 bad ca hai (fuzz 2000 knots sap/chua sap/NaN/Inf/-0, bien null/undefined/so/chuoi/knots hong, cache lan 2 + co lap dot bien); bench ABBA 15 vong toan ham median knots22 1,182/1,233x, knots5 1,296/1,303x, knots100 1,181/1,220x thang 13-15/15. Ung vien bac cung luot: aeWeight fast-path guard (0,94-1,00x), upParseMicCal trim shortcut (segment 1,81x nhung toan ham ~0,62-1,02x), aeInNull snapshot/flat (0,88-0,96x khi co null), reg div-hoist objective (0,99-1,01x). aeV3 khong doi theo cau truc (aeSamplePoints ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:19 2026-12-16 nhom A (v785): toks=[]+push toi da 2 token moi dong trong aeParseMeasurement (js/03-solver.js) -> hai bien _tok0/_tok1 + dem _ntok, bo cap phat mang+push tung dong, thu tu slice/parseFloat va dieu kien dung vong giu nguyen nen points/skipped/loi giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1317_A/lab/lab.js, ham that trich verbatim orig/work): parity 3013/3013 0 bad ca hai (fuzz 3000 file tron delim space/tab/phay/cham-phay/comment/header/1-token/NaN/Infinity/hex, bien null/undefined/so/bool/object); bench ABBA 15 vong toan ham 481 dong median space 1,140/1,092x, csv 1,120/1,106x, head 1,086/1,112x. Ung vien bac cung luot: aeStepScore toks.indexOf->for thu cong/padded-string (0,85-0,97x), list.forEach render120 (~1,0x nhieu), types.every->for (~0,96x), aeRms hoist errArr[i] (~1,0x). aeV3 khong doi theo cau truc (parser nhap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:54 2026-12-16 nhom A (v781): Object.keys(AE_PHONES).forEach(closure) dem nhom trong aePhoneCountLine (js/03-solver.js, quet luoi 1 lan tren ~5000 muc DB) -> vong for tren mang khoa + hoist _g=AE_PHONES[_ks[_ki]].group (doc group 1 lan thay 2 lan/muc), thu tu khoa Object.keys va cong _c giu nguyen nen so dem giong tung bit, muc null van nem TypeError nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1254_A/lab/lab2.js+lab4.js): parity 3000/3000 0 bad (group db/sample/user/other/undefined/null/0/__proto__/constructor/toString, muc null nem cung loai); bench ABBA 15 vong n5000 median 1,037x thang 12/15 va 1,028x thang 11/15 (ban for khong hoist 0,980x bac). Ung vien bac cung luot: h13NmPolish simplex/vals tien cap phat n13 0,993/1,011x nhieu, onePass cache H13_KEYS.length 0,999x. aeV3 khong doi theo cau truc (dem nhom UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:05 2026-12-16 nhom A (v773): hoist Math.abs(t1cPeakR) trong vong quet peak T1c aeSolve+aeSolveB2 (js/03-solver.js, 2 diem) -> t1cPeakAbs bat bien ===Math.abs(t1cPeakR), _t1cAbs tinh 1 lan/diem luoi <=10kHz, NaN/-0/Inf so sanh nhu cu nen t1cPeakF/t1cPeakR giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1203_A/lab/lab.js): parity 20000/20000 0 bad ca hai (n0/1/2/10/121/241/481/958, fuzz NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool/mang/object, lo thua, bien 10000Hz); bench ABBA 15 vong segment quet median n121 1,048/1,019x, n241 1,015/1,032x, n481 1,012/1,030x thang 10-13/15. aeV3 khong doi theo cau truc (quet peak T1c chi khi RMS>0,50 va <=10 band, ngoai vong diem NM), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5891,21 +5892,23 @@ function aeSamplePoints(sample){
   var n = knots.length;
   var logK = new Array(n);
   for (var i2 = 0; i2 < n; i2++) logK[i2] = Math.log(knots[i2][0]);
-  var pts = [];
+  var pts = new Array(481), _pn = 0; /* vong tu dong 13:51 nhom A: aeSamplePoints duong nhanh tien cap phat pts 481 + ghi chi so _pn thay push, hoist _k0f/_k0v/_knf/_knv (knots da validate sap tang, f huu han >0 o vong useFast; knots noi bo phang) thay doc knots[0]/knots[n-1] moi diem luoi, pts.length=_pn sau vong nen mang tra ve dac cung do dai/tung [f,v] nhu push */
   var lo = 0;
+  var _k0f = knots[0][0], _k0v = knots[0][1], _knf = knots[n-1][0], _knv = knots[n-1][1];
   for (var k = 0; k <= 480; k++){
     var f = _aeSampFreqs[k]; if (f > 20000) break;
     var v;
-    if (f <= knots[0][0]) v = knots[0][1];
-    else if (f >= knots[n-1][0]) v = knots[n-1][1];
+    if (f <= _k0f) v = _k0v;
+    else if (f >= _knf) v = _knv;
     else {
       while (lo + 1 < n && knots[lo+1][0] <= f) lo++;
       var hi = lo + 1;
       var t = (_aeSampLogF[k] - logK[lo])/(logK[hi] - logK[lo]);
       v = knots[lo][1] + t*(knots[hi][1] - knots[lo][1]);
     }
-    pts.push([f, v]);
+    pts[_pn++] = [f, v];
   }
+  pts.length = _pn;
   if (_cacheable){ _aeSampCache.push({ s: sample, knots: sample.knots, pts: pts }); if (_aeSampCache.length > 16) _aeSampCache.shift(); }
   return pts;
 }
