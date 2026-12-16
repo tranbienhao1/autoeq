@@ -1,3 +1,4 @@
+/* vong tu dong 15:57 2026-12-16 nhom C (v807): hoist $(id) goi trung 2 lan -> _psToneEl (calStopTone/calStartTone) va _earProbeBtnEl (earProbeStop/earProbeStart) tai lan dung dau ($ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList va diem nem TypeError khi thieu phan tu giu nguyen) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren 4 ham that trich verbatim (hidden_files/run_20261216_1554_C/lab/lab.js): parity 10240/10240 0 bad ca hai (quet toan bo to hop phan tu co/thieu x initEngine/calOsc/AC/calOn/earProbeOn/timer/node, so log/textContent/return/throw/trang thai, so lan goi $ 10680->7120); bench ABBA 15 vong segment mock $ median n50000 1,279/2,389x, n100000 1,280/1,279x thang 13-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (nut tone/ear-probe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:32 2026-12-16 nhom C (v803): refreshDynPanel hoist $("psDynToggle") goi trung 2 lan lien tiep -> _psDynTgl tai lan dung dau ($ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList.toggle va doc d.on giu nguyen, thieu phan tu van nem TypeError cung diem, tong $ 23->22/lan goi) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1530_C/lab/lab.js + lab2.js): parity 3000/3000 0 bad ca hai (fuzz d/sc/bands bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined, thieu psDynToggle/psDynBand/psThr, so textContent/value/log toggle + throw); bench ABBA 15 vong toan ham stub $ map-lookup median n20000 1,025/1,019x, n50000 1,041/0,999x thang 7-14/15, segment median n50000 1,003/1,072x, n100000 1,089/1,034x thang 8-11/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (refreshDynPanel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:03 2026-12-16 nhom C (v799): syncPsyUI hoist $(id) goi trung 2 lan lien tiep (psBypass/psLoudToggle/psNotchToggle/psXfToggle -> _psBypass/_psLoudTgl/_psNotchTgl/_psXfTgl tai lan dung dau, $ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList.toggle va doc PSY giu nguyen, tong $ 27->23/lan goi) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1500_C/lab/lab.js): parity 3000/3000 0 bad ca hai (fuzz PSY bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, so sanh textContent/value/log toggle + throw); bench ABBA 15 vong toan ham stub $ map-lookup (re hon getElementById that) median n50000 1.040/1.042x, n100000 1.005/1.042x thang 8-12/15. aeV3 khong doi theo cau truc (syncPsyUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:32 2026-12-16 nhom C (v795): hrtfRefreshUI hoist $(id) goi trung (hrtfToggle x3, hrtfAzOut/hrtfElOut x2 -> _ht/_haz/_hel goi 1 lan, $ la getElementById thuan tra cung phan tu, thu tu doc HRTF.on/az/el va chuoi textContent/toggle giu nguyen, thieu phan tu van bo qua nhu cu) (js/04-psychoacoustics.js). Lab flat single-realm x2 process (hidden_files/run_20261216_1429_C/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz 20000 phan tu co/khong x HRTF.on/az/el bien true/false/0/1/chuoi/null/undefined/NaN/-0/1e308, trang thai textContent + log toggle giong tung ky tu); bench ABBA 15 vong segment mock $ median full 1.107/1.265x thang 15/15 ca hai, toggle-only 1.201/1.200x thang 15/15, so lan goi $ 10->6 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (hrtfRefreshUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5715,7 +5716,7 @@ function calStopTone(){
     calOsc = null; calGainNode = null;
   }
   calOn = false;
-  $("psTone").textContent = "▶ Tone tại tần số đã chọn"; $("psTone").classList.remove("active");
+  var _psToneEl = $("psTone"); _psToneEl.textContent = "▶ Tone tại tần số đã chọn"; _psToneEl.classList.remove("active");
 }
 async function calStartTone(){
   var ok = await initEngine(); if (!ok) return false;
@@ -5727,7 +5728,7 @@ async function calStartTone(){
   calOsc.start();
   calGainNode.gain.setTargetAtTime(0.12, AC.currentTime, 0.05);
   calOn = true;
-  $("psTone").textContent = "⏸ Dừng tone"; $("psTone").classList.add("active");
+  var _psToneEl = $("psTone"); _psToneEl.textContent = "⏸ Dừng tone"; _psToneEl.classList.add("active");
   return true;
 }
 $("psTone").addEventListener("click", async function(){ if (calOn) calStopTone(); else await calStartTone(); });
@@ -5790,7 +5791,7 @@ function earProbeStop(){
   if (earProbeNode && AC){
     try { earProbeNode.gain.setTargetAtTime(0, AC.currentTime, 0.03); } catch(e){}
   }
-  $("earProbeBtn").textContent = "\u25b6 Quet notch do tren nhac dang phat"; $("earProbeBtn").classList.remove("active");
+  var _earProbeBtnEl = $("earProbeBtn"); _earProbeBtnEl.textContent = "\u25b6 Quet notch do tren nhac dang phat"; _earProbeBtnEl.classList.remove("active");
   earResRefresh();
 }
 async function earProbeStart(){
@@ -5802,7 +5803,7 @@ async function earProbeStart(){
     earProbeNode.Q.setTargetAtTime(EAR_PROBE_Q, AC.currentTime, 0.03);
   } catch(e){}
   earProbeOn = true; earProbeT0 = performance.now();
-  $("earProbeBtn").textContent = "\u23f8 Dung quet notch do"; $("earProbeBtn").classList.add("active");
+  var _earProbeBtnEl = $("earProbeBtn"); _earProbeBtnEl.textContent = "\u23f8 Dung quet notch do"; _earProbeBtnEl.classList.add("active");
   earProbeTimer = setInterval(function(){
     var ph = ((performance.now()-earProbeT0)/EAR_PROBE_MS) % 1;
     earProbeFreq = earProbeFreqAt(ph);
