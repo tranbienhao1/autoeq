@@ -1,3 +1,4 @@
+/* (vong tu dong 22:45 2026-12-16, nhom C - AP DUNG v879): cache _blindResultEl/_blindLufsToggleEl o dong cache blind san co, thay 4 diem $(id) (blindLoad dat checked, handler start/reveal ghi blindResult, dang ky change); phan tu tinh index.html, script nap sau DOM, $ getElementById thuan, blindLoad chi goi sau dong cache; thu tu ghi/nhanh thieu phan tu/diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2245_C/lab/lab.js): parity 8000/8000 0 bad ca hai, $ 85603->16000; bench ABBA 15 vong segment mock $ median n20000 6,948/7,228x, n50000 15,960/16,007x, n200000 15,716/15,723x thang 15/15 (mock $ re hon getElementById that). aeV3 khong doi theo cau truc (Blind UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:28 2026-12-16, nhom C - AP DUNG v875): dung lai 18 cache san co (_psBypassEl/_psLoudToggleEl/_psRefEl/_psListenEl/_psNotchToggleEl/_psDepthEl/_psNotchQEl/_blindCandsEl/_blindRateSegEl/_psXfToggleEl/_psXfSegEl/_psMixEl/_psItdEl/_psDynToggleEl/_psScFreqEl/_psScQEl/_psScSegEl/_psDetSegEl, nap truoc segment) o dang ky handler thay $(id) truy van lai luc nap trang; phan tu tinh index.html, $ getElementById thuan, thu tu dang ky va diem nem TypeError khi thieu phan tu giu nguyen (cache null). Lab flat single-realm x2 process (hidden_files/run_20261216_2228_C/lab/lab2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 18 phan tu, $ 25921->0); bench ABBA 15 vong segment mock $ median n20000 1,094/1,068x, n50000 1,094/1,078x, n200000 1,096/1,089x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dang ky handler UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:09 2026-12-16, nhom C - AP DUNG v871): cache btnPsVerify + 16 o psV1..psV8Ok -> _btnPsVerifyEl/_psV*El ngay truoc handler kiem chung Giai doan 3 (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); moi click bo 16 truy van DOM, thu tu ghi textContent/innerHTML va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2209_C/lab/lab.js, segment 16 ghi): parity 2851/2851 0 bad ca hai (thieu tung phan tu x50 + 2000 mat na ngau nhien); bench ABBA 15 vong segment mock $ median n20000 1,039/1,067x, n50000 1,037/1,063x, n200000 1,034/1,065x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler kiem chung psV ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:46 2026-12-16, nhom C - AP DUNG v867): cache $("earProbeBtn") -> _earProbeBtnEl cung dong cache earResRefresh (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); earProbeStart/earProbeStop bo 1 truy van DOM/lan, dang ky click dung cache, 2 handler earMarkSmooth/earApplyRes dung lai _earResInfoEl co san thay $("earResInfo"); thu tu ghi textContent/classList, nhanh thieu phan tu va diem nem TypeError giu nguyen ($ 4->0 moi chu ky start+stop+2 handler, cache 1 lan luc nap). Lab flat single-realm x2 process (hidden_files/run_20261216_2146_C/lab/lab.js + bench2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu earProbeBtn/earResInfo 4 to hop x 2000 chuoi 1-20 thao tac, $ 54685->16000 gom cache); bench ABBA 15 vong segment mock $ median n200000 1,084/1,402x, n1000000 1,338/1,278x thang 10-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (earProbe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5968,11 +5969,11 @@ function blindLoad(){
     var s = JSON.parse(raw); if (!s || s.v !== 1 || !Array.isArray(s.cands)) return;
     blind.cands = s.cands.map(blindSanitizeCand).filter(function(c){ return c.bands.length > 0; }).slice(0, BLIND_MAX);
     if (isFinite(s.seq)) blind.seq = Math.max(blind.seq, Math.floor(s.seq));
-    if (typeof s.lufsOn === "boolean"){ blind.lufsOn = s.lufsOn; var tg = $("blindLufsToggle"); if (tg) tg.checked = s.lufsOn; }
+    if (typeof s.lufsOn === "boolean"){ blind.lufsOn = s.lufsOn; var tg = _blindLufsToggleEl; if (tg) tg.checked = s.lufsOn; }
   } catch (e) {}
 }
 function blindSoloOn(){ return (typeof SOLO !== "undefined" && SOLO && SOLO.on); }
-var _blindCandsEl=$("blindCands"),_blindSampleInfoEl=$("blindSampleInfo"),_blindRateSegEl=$("blindRateSeg"),_blindInfoEl=$("blindInfo"); /* vong tu dong 18:07 nhom C: cache 4 phan tu tinh blindRefresh/blindInfo (xem comment dau file) */
+var _blindCandsEl=$("blindCands"),_blindSampleInfoEl=$("blindSampleInfo"),_blindRateSegEl=$("blindRateSeg"),_blindInfoEl=$("blindInfo"),_blindResultEl=$("blindResult"),_blindLufsToggleEl=$("blindLufsToggle"); /* vong tu dong 18:07 nhom C: cache 4 phan tu tinh blindRefresh/blindInfo (xem comment dau file) */
 function blindRefresh(){
   var list = _blindCandsEl;
   list.innerHTML = "";
@@ -6046,7 +6047,7 @@ $("blindStartBtn").addEventListener("click", function(){
   blindComputeLufs();
   blind.order = blindShuffleIdx(blind.cands.length);
   blind.pos = 0; blind.ratings = {}; blind.listened = {}; blind.started = true; blind.revealed = false;
-  $("blindResult").textContent = "—";
+  _blindResultEl.textContent = "—";
   blindRefresh(); blindInfo("đã xáo trộn " + blind.order.length + " mẫu — tên ứng viên đang ẩn; bấm “Nghe mẫu này” cho Mẫu 1");
 });
 $("blindListenBtn").addEventListener("click", function(){
@@ -6093,7 +6094,7 @@ $("blindRevealBtn").addEventListener("click", function(){
     rank.forEach(function(r){ sum += r.rating; });
     _rankTxt = rank.map(function(r, i){ return "Hạng " + (i + 1) + ": " + blind.cands[r.cand].name + " (Mẫu " + r.sample + ") — " + r.rating + "/5"; }).join(" · ");
   }
-  $("blindResult").textContent = _rankTxt + " · Điểm trung bình: " + (sum / rank.length).toFixed(2) + "/5";
+  _blindResultEl.textContent = _rankTxt + " · Điểm trung bình: " + (sum / rank.length).toFixed(2) + "/5";
   blind.revealed = true;
   blindRefresh(); blindInfo("đã hiện kết quả — cấu hình thắng là “" + blind.cands[rank[0].cand].name + "”; chỉ áp dụng khi bạn bấm tay nút bên dưới");
 });
@@ -6120,7 +6121,7 @@ $("blindStopBtn").addEventListener("click", function(){
      trước đây không chạm tới abxMsg nên câu đó ở lại dù đã dừng (lab abxmsg). */
   abxMsg("Đã dừng chấm mù — có thể nghe lại slot A/B/X hoặc bật chế độ X.");
 });
-$("blindLufsToggle").addEventListener("change", function(){
+_blindLufsToggleEl.addEventListener("change", function(){
   blind.lufsOn = !!this.checked;
   blindSave();
   if (blind.started) pushConfig();
