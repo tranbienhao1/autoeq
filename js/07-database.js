@@ -1,3 +1,4 @@
+/* vong tu dong 13:14 2026-12-16 nhom D (v784): qrEncode bits+finalBits tien cap phat ghi chi so thay push tung bit (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-16 nhom D (v780): qrEncode bytes=[]+push(charCodeAt) tung byte UTF-8 cua link chia se -> new Array(utf.length) ghi chi so (js/07-database.js; utf luon la chuoi tu unescape(encodeURIComponent(text)) nen do dai co dinh, mang cuoi dac giong tung phan tu). Lab flat single-realm x2 process (hidden_files/run_20261216_1240_D/lab/lab.js): parity 20007/20007 0 bad ca hai (bien rong/emoji/tieng Viet/NUL/5000 ky tu + fuzz 20000); bench ABBA 15 vong segment median len100 1,237/1,311x, len500 1,343/1,242x, len2000 1,832/1,903x, vn500 1,194/1,276x thang 9-15/15. Ung vien bac cung luot: reg g/12 hoist, dbNormStr/dbValidateVals/dedupe cache length, geqTrig cache grid length, shiftMap/qbForEach (~1,0-1,06x nhieu), namesForEach/sanitizeMap/expSlug indexOf (0,84-0,97x). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:00 2026-12-16 nhom D (v772): dbLevCap8 + dbLevCapN so khop ky tu a[i-1]===b[j-1] (chuoi 1 code unit moi o DP) -> a.charCodeAt(i-1)===b.charCodeAt(j-1) so nguyen code unit, cung ket qua cost 0/1 ke ca surrogate (chi so luon trong dai). Lab flat single-realm x2 process (hidden_files/run_20261216_1158_D/lab/lab4.js): parity 60054/60054 0 bad ca hai (cap 0..12, fuzz 60000 cap/chuoi gan-xa); bench ABBA 15 vong median q10cap7 1,030/1,027x, q5cap4 1,055/1,022x, q18cap7 1,031/1,013x, nomatch 1,047/1,007x thang 10-13/15. Ung vien bac cung luot: STREAMMAGIC_ANCHORS.map->for (0,88-0,99x), hwInitBands forEach->for (~1,00x nhieu), dbLevCapN bo quet _allInf theo doi rowMin (0,92-0,95x). aeV3 khong doi theo cau truc (tim kiem DB ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:38 2026-12-16 nhom D (v767): expDo hoist filename(expSlug(meta.headphone)) 2 lan -> _expFn 1 lan (js/07-database.js) - chi tiet tai diem va. */
@@ -4653,14 +4654,15 @@ function qrEncode(text){
     if (4 + cb + 8 * bytes.length <= d * 8){ ver = v; dc = d; ec = ecc; blk = nb; break; }
   }
   if (!ver) return null;
-  var size = 17 + 4 * ver, bits = [];
-  function pushBits(val, len){ var t; for (t = len - 1; t >= 0; t--) bits.push((val >> t) & 1); }
+  /* (vong tu dong 13:14 2026-12-16 nhom D - AP DUNG v784): qrEncode bits=[]+push tung bit (4+8/16+8*bytes.length bit roi terminator/can 8) va finalBits=[]+push (8*finalCw.length bit) -> tien cap phat dung do dai cuoi + ghi chi so _bp/_fb; _rawBits/term tinh truoc cho cung bits.length va cung tung bit 0/1 nhu push (bytes/finalCw la mang noi bo dac, ver/dc da chot truoc doan nay nen khong doi thu tu doc/ loi nem). Lab flat single-realm (hidden_files/run_20261216_1312_D/lab/lab.js+pilot.js, ham that trich verbatim): parity toan ham 362/362 0 bad (rong/link/tieng Viet/emoji, len 1..4000 gom bien 2953/2954 vuot dung luong -> null, null/undefined/so/bool/object/Symbol/BigInt/surrogate nem cung loai, fuzz 300 chuoi); bench ABBA 15 vong segment dung bits+finalBits x2 process median len50 1,623/1,719x, len200 2,268/2,303x, len1000 1,983/1,970x thang 15/15 (toan ham qrPenalty chi phoi: len1000 1,016x, max2900 1,283x thang 11-13/15). Ung vien bac cung luot: infos.forEach unroll irWavBlob (1,262/1,350x nhung thang 8-11/15, segment nho), _top60.map->for (1,111-1,126x). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var size = 17 + 4 * ver, _rawBits = 4 + ((ver <= 9) ? 8 : 16) + 8 * bytes.length;
+  var cap = dc * 8, term = Math.min(4, cap - _rawBits), t;
+  var bits = new Array(Math.ceil((_rawBits + term) / 8) * 8), _bp = 0;
+  function pushBits(val, len){ var t; for (t = len - 1; t >= 0; t--) bits[_bp++] = (val >> t) & 1; }
   pushBits(4, 4);
   pushBits(bytes.length, (ver <= 9) ? 8 : 16);
   for (i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
-  var cap = dc * 8, term = Math.min(4, cap - bits.length), t;
-  for (t = 0; t < term; t++) bits.push(0);
-  while (bits.length % 8 !== 0) bits.push(0);
+  while (_bp < bits.length) bits[_bp++] = 0;
   var dataCw = [], k, j, w;
   for (k = 0; k < bits.length; k += 8){
     w = 0;
@@ -4682,8 +4684,8 @@ function qrEncode(text){
       if (ci < blocks[bj].length) finalCw.push(blocks[bj][ci]);
   for (var ei = 0; ei < ec; ei++)
     for (bj = 0; bj < ecBlocks.length; bj++) finalCw.push(ecBlocks[bj][ei]);
-  var finalBits = [];
-  for (i = 0; i < finalCw.length; i++) for (j = 7; j >= 0; j--) finalBits.push((finalCw[i] >> j) & 1);
+  var finalBits = new Array(finalCw.length * 8), _fb = 0;
+  for (i = 0; i < finalCw.length; i++) for (j = 7; j >= 0; j--) finalBits[_fb++] = (finalCw[i] >> j) & 1;
   var M = [], F = [], y, x;
   for (y = 0; y < size; y++){
     M.push(new Array(size));
