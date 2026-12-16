@@ -1,3 +1,4 @@
+/* vong tu dong 13:39 2026-12-16 nhom D (v788): batchSelInfo hoist batchSelCount() 2 lan -> _bsc 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-16 nhom D (v784): qrEncode bits+finalBits tien cap phat ghi chi so thay push tung bit (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-16 nhom D (v780): qrEncode bytes=[]+push(charCodeAt) tung byte UTF-8 cua link chia se -> new Array(utf.length) ghi chi so (js/07-database.js; utf luon la chuoi tu unescape(encodeURIComponent(text)) nen do dai co dinh, mang cuoi dac giong tung phan tu). Lab flat single-realm x2 process (hidden_files/run_20261216_1240_D/lab/lab.js): parity 20007/20007 0 bad ca hai (bien rong/emoji/tieng Viet/NUL/5000 ky tu + fuzz 20000); bench ABBA 15 vong segment median len100 1,237/1,311x, len500 1,343/1,242x, len2000 1,832/1,903x, vn500 1,194/1,276x thang 9-15/15. Ung vien bac cung luot: reg g/12 hoist, dbNormStr/dbValidateVals/dedupe cache length, geqTrig cache grid length, shiftMap/qbForEach (~1,0-1,06x nhieu), namesForEach/sanitizeMap/expSlug indexOf (0,84-0,97x). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:00 2026-12-16 nhom D (v772): dbLevCap8 + dbLevCapN so khop ky tu a[i-1]===b[j-1] (chuoi 1 code unit moi o DP) -> a.charCodeAt(i-1)===b.charCodeAt(j-1) so nguyen code unit, cung ket qua cost 0/1 ke ca surrogate (chi so luon trong dai). Lab flat single-realm x2 process (hidden_files/run_20261216_1158_D/lab/lab4.js): parity 60054/60054 0 bad ca hai (cap 0..12, fuzz 60000 cap/chuoi gan-xa); bench ABBA 15 vong median q10cap7 1,030/1,027x, q5cap4 1,055/1,022x, q18cap7 1,031/1,013x, nomatch 1,047/1,007x thang 10-13/15. Ung vien bac cung luot: STREAMMAGIC_ANCHORS.map->for (0,88-0,99x), hwInitBands forEach->for (~1,00x nhieu), dbLevCapN bo quet _allInf theo doi rowMin (0,92-0,95x). aeV3 khong doi theo cau truc (tim kiem DB ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -4046,8 +4047,25 @@ function batchRestoreSel(){
 function batchSelCount(){ return Object.keys(BATCH_SEL).length; }
 function batchSelInfo(){
   var el = $("batchSelInfo"); if (!el) return;
-  el.textContent = batchSelCount()
-    ? ("Đã chọn " + batchSelCount() + " tai nghe cho lần chạy hàng loạt — lựa chọn được lưu tự động, mở lại trang vẫn còn.")
+  /* (vong tu dong 13:39 2026-12-16 nhom D - AP DUNG v788): batchSelInfo goi
+     batchSelCount() (Object.keys(BATCH_SEL).length) 2 lan khi da chon (kiem
+     tra + dung chuoi) -> hoist _bsc tinh 1 lan (BATCH_SEL la object thuong noi
+     bo, khong doi giua 2 lan goi trong cung ham dong bo, chuoi textContent
+     giong tung ky tu; el thieu van return truoc khi dem nhu cu). Ung vien bac
+     cung luot: DB_PHONES.forEach dang ky kho -> for (n5000 0,993/1,062x thang
+     7-9/15), list.forEach dbRenderResults segment mock DOM nhieu, entries.filter
+     validate (decode 121 diem ap dao), buildBandStrips forEach->for (0,95x).
+     Lab flat single-realm x2 process (hidden_files/run_20261216_1334_D/lab/lab2.js,
+     ham that trich verbatim): parity 3010/3010 0 bad ca hai (fuzz 3000 sel
+     n0/1/2/5/10/60/500 + el thieu + BATCH_SEL null/undefined/so/chuoi/mang/
+     ke thua); bench ABBA 15 vong median n1 1,157/1,130x, n10 1,218/1,217x,
+     n60 1,969/2,003x, n500 1,998/2,006x thang 12-15/15 (n0 trung tinh).
+     aeV3 khong doi theo cau truc (batchSelInfo UI ngoai duong aeSolve <=10
+     band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA
+     trinh duyet day du chua chay duoc tren VM. */
+  var _bsc = batchSelCount();
+  el.textContent = _bsc
+    ? ("Đã chọn " + _bsc + " tai nghe cho lần chạy hàng loạt — lựa chọn được lưu tự động, mở lại trang vẫn còn.")
     : "Chưa chọn tai nghe nào — gõ vào ô tìm kiếm rồi tích chọn, lựa chọn được lưu tự động.";
 }
 function batchCurrentList(){
