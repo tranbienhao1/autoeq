@@ -1,3 +1,4 @@
+/* vong tu dong 16:45 2026-12-16 nhom A (v817): cache 11 phan tu tinh aeAdj doc moi lan goi -> _aeAdjTiltEl/_aeAdjBassEl/_aeAdjEarEl/_aeAdjRangeOnEl/_aeAdjRangeLoEl/_aeAdjRangeHiEl/_aeAdjGainCapEl/_aeAdjCutOnlyEl/_aeAdjDeadbandEl/_aeAdjRoundEl/_aeAdjRoonEl (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu doc value/checked/getAttribute, try/catch va diem nem TypeError khi thieu aeTilt/aeBass/aeEar giu nguyen, $ calls/lan goi 8-11 -> 0). Lab flat single-realm x2 process (hidden_files/run_20261216_1644_A/lab/lab.js, aeAdj trich verbatim orig/work): parity 20000/20000 0 bad ca hai (fuzz value/checked/aria bien + thieu tung phan tu); bench ABBA 15 vong segment mock $ median rangeOn n100000 1,687/1,698x, rangeOff 1,626/1,580x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeAdj doc UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:05 2026-12-16 nhom A (v809): hoist $(id) x2 -> _aePhoneSearchEl (dang ky input/focus aePhoneSearch) + _aeRmsAEl (applyOut ghi aeRmsA + cong M2) trong js/03-solver.js, $ la getElementById thuan nen thu tu dang ky/gan va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1605_A/lab/lab.js): parity 20002/20002 0 bad ca hai (co/thieu phan tu, fuzz 20000 errAfter/swM2/ssM2, so lan goi $ reg 2->1, rms M2 2->1); bench ABBA 15 vong segment mock $ median reg n100000 1,172/1,154x thang 9-11/15, rmsM2 1,029/1,073x thang 9/15, rmsNoM2 0,978/0,991x (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dang ky UI + hien thi ket qua ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:41 2026-12-16 nhom A (v805): list.forEach(closure) dung nut ket qua aeRenderStepResults (js/03-solver.js, <=120 nut) -> vong for snapshot do dai khi mang that + let p tung vong cho handler click bat dung p, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu createElement/doc id/name/meta/rig/addEventListener/appendChild giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1539_A/lab/lab.js): parity 3024/3024 0 bad ca hai (n0/1/2/5/120, thua lo, undefined/null, name non-string, non-array custom/chuoi/null, fuzz 3000, handler click goi nguoc kiem bat p); bench ABBA 15 vong median n120 1,002/1,074x thang 9-11/15, n30 1,045/1,028x thang 12-13/15, n5 1,083/1,041x thang 13/15 (mock createElement re hon DOM that nen loi ich tuong doi nho hon). aeV3 khong doi theo cau truc (dung nut UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:51 2026-12-16 nhom A (v789): aeSamplePoints duong nhanh (js/03-solver.js) pts=[]+push ~475 diem -> tien cap phat new Array(481) ghi chi so _pn + pts.length=_pn, hoist knots dau/cuoi _k0f/_k0v/_knf/_knv thay doc knots[0][0]/knots[n-1][0] moi diem luoi (knots da validate o useFast). Lab flat single-realm x2 process (hidden_files/run_20261216_1341_A/lab/lab2.js, ham that trich verbatim + aeInterp): parity 2025/2025 0 bad ca hai (fuzz 2000 knots sap/chua sap/NaN/Inf/-0, bien null/undefined/so/chuoi/knots hong, cache lan 2 + co lap dot bien); bench ABBA 15 vong toan ham median knots22 1,182/1,233x, knots5 1,296/1,303x, knots100 1,181/1,220x thang 13-15/15. Ung vien bac cung luot: aeWeight fast-path guard (0,94-1,00x), upParseMicCal trim shortcut (segment 1,81x nhung toan ham ~0,62-1,02x), aeInNull snapshot/flat (0,88-0,96x khi co null), reg div-hoist objective (0,99-1,01x). aeV3 khong doi theo cau truc (aeSamplePoints ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6715,45 +6716,46 @@ function aeApplyToEngine(resBands){
   selBand = idx[0];
   return idx;
 }
+var _aeAdjTiltEl = $("aeTilt"), _aeAdjBassEl = $("aeBass"), _aeAdjEarEl = $("aeEar"), _aeAdjRangeOnEl = $("aeRangeOn"), _aeAdjRangeLoEl = $("aeRangeLo"), _aeAdjRangeHiEl = $("aeRangeHi"), _aeAdjGainCapEl = $("aeGainCapSel"), _aeAdjCutOnlyEl = $("aeCutOnly"), _aeAdjDeadbandEl = $("aeDeadbandSel"), _aeAdjRoundEl = $("aeRoundSel"), _aeAdjRoonEl = $("roonModeBtn"); /* vong tu dong 16:45 nhom A: cache 11 phan tu tinh aeAdj doc moi lan goi (index.html, script nap cuoi body, $ la getElementById thuan) */
 function aeAdj(){
-  var a = { tilt: parseFloat($("aeTilt").value), bass: parseFloat($("aeBass").value), ear: parseFloat($("aeEar").value) };
+  var a = { tilt: parseFloat(_aeAdjTiltEl.value), bass: parseFloat(_aeAdjBassEl.value), ear: parseFloat(_aeAdjEarEl.value) };
   if (!isFinite(a.tilt)) a.tilt = 0;
   if (!isFinite(a.bass)) a.bass = 0;
   if (!isFinite(a.ear)) a.ear = 0;
   try {
-    var rOn = $("aeRangeOn");
+    var rOn = _aeAdjRangeOnEl;
     if (rOn && rOn.checked){
-      var rLo2 = parseFloat($("aeRangeLo").value), rHi2 = parseFloat($("aeRangeHi").value);
+      var rLo2 = parseFloat(_aeAdjRangeLoEl.value), rHi2 = parseFloat(_aeAdjRangeHiEl.value);
       if (isFinite(rLo2) && isFinite(rHi2)) a.range = { lo:rLo2, hi:rHi2 };
     }
   } catch (e) {}
   try {
-    var gc = $("aeGainCapSel");
+    var gc = _aeAdjGainCapEl;
     if (gc){
       var gv = parseFloat(gc.value);
       if (isFinite(gv) && gv > 0) a.gainCap = gv;
     }
   } catch (e) {}
   try {
-    var co = $("aeCutOnly");
+    var co = _aeAdjCutOnlyEl;
     if (co && co.checked) a.cutOnly = true;
   } catch (e) {}
   try {
-    var db = $("aeDeadbandSel");
+    var db = _aeAdjDeadbandEl;
     if (db){
       var dv = parseFloat(db.value);
       if (isFinite(dv) && dv > 0) a.deadband = dv;
     }
   } catch (e) {}
   try {
-    var rd = $("aeRoundSel");
+    var rd = _aeAdjRoundEl;
     if (rd){
       var rv = parseFloat(rd.value);
       if (isFinite(rv) && rv > 0) a.gainRound = rv;
     }
   } catch (e) {}
   try {
-    var rm = $("roonModeBtn");
+    var rm = _aeAdjRoonEl;
     if (rm && rm.getAttribute("aria-pressed") === "true") a.roon = true;
   } catch (e) {}
   return a;
