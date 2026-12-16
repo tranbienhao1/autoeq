@@ -6897,9 +6897,10 @@ function _aeStepSortedList(keys){
   return sorted.slice();
 }
 /* --- Mở rộng 2026-11-24 (vòng tự động 08:24, hướng D — ÁP DỤNG, vá code, bản đa file): Lượt nhóm D (sau C 07:54, ÁP DỤNG; lượt D 08:03 trước đó thất bại token-truncated nên lượt này làm lại đúng nhóm D). Ứng viên D duy nhất: gộp vòng lọc trong nhánh q của aeRenderStepResults (js/03-solver.js) — trước đây map toàn bộ AE_PHONES (tới 5.000 mục) thành mảng all rồi map lần nữa tạo wrapper {p,s} cho MỌI tai nghe trước khi filter s>10, cấp phát ~5.000 wrapper thừa mỗi lần gõ tìm kiếm; nay một vòng duy nhất chỉ push {p,s} khi s>10 rồi sort/slice/map như cũ — cùng thứ tự keys, cùng comparator, sort ổn định nên đầu ra GIỐNG TỪNG BIT theo cấu trúc (kể cả lỗi ném khi AE_PHONES[id] undefined/null, tên getter ném lỗi). Lab (hidden_files/run_20261124_0824_D/, extract verbatim + harness, 2 lần độc lập + bench luân phiên): parity 763/763 GIỐNG TỪNG BIT; bench full-render paired-median xen kẽ 15 vòng — lần 1 F1 1,0369x/F2 1,0710x/F3 1,0516x/F4 1,0471x (thắng 13–15/15), lần 2 F1 1,0517x/F2 1,0490x/F3 1,0882x/F4 1,0760x (thắng 13–14/15); bench luân phiên 30 vòng A1 1,1066x (23/30)/A2 1,0789x (29/30), no-match/many-match trung tính ~1,00x; bench đảo thứ tự (new-first, 15 vòng) cho kết quả trung tính/âm (0,9585–1,0118x) — ghi nhận là nhiễu thứ tự đo trên VM chia sẻ, kết luận dựa trên bench luân phiên triệt tiêu bias. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
+var _aeStepResultsEl = $("aePhoneResults"), _aeStepSearchEl = $("aePhoneSearch"), _aeStepSelEl = $("aePhoneSel"), _aeStepFileEl = $("aeFile"); /* vong tu dong 17:45 2026-12-16 nhom A: cache 4 phan tu tinh aeRenderStepResults/aeShowSelectedPhone (render moi lan go tim kiem/focus/chon tai nghe; index.html, script nap cuoi body, $ la getElementById thuan, thieu phan tu van null nhu cu) */
 function aeRenderStepResults(){
-  var box = $("aePhoneResults"); if (!box) return;
-  var si = $("aePhoneSearch");
+  var box = _aeStepResultsEl; if (!box) return;
+  var si = _aeStepSearchEl;
   var q = si ? si.value.trim() : "";
   /* ô tìm kiếm đang chứa đúng tên tai nghe đang chọn (trạng thái sau khi chọn)
      thì coi như chưa lọc, để danh sách không bị thu hẹp khó hiểu */
@@ -6940,7 +6941,7 @@ function aeRenderStepResults(){
     var _nm = p.name; _nm = (typeof _nm === "string" && _nm.indexOf("<") < 0) ? _nm : _nm.replace(/</g, "&lt;"); /* vong tu dong 00:18 nhom A (v662): escape "<" ten+meta trong aeRenderStepResults list item -> indexOf shortcut khi khong co "<" (ten/meta that khong chua "<"), typeof guard giu duong replace cu cho name non-string/custom, thu tu doc p.name -> aePhoneMeta(p) -> p.rig giu nguyen, chuoi innerHTML giong tung ky tu */
     var _mt = aePhoneMeta(p); if (_mt.indexOf("<") >= 0) _mt = _mt.replace(/</g, "&lt;");
     b.innerHTML = '<span><span class="nm">' + _nm + '</span><span class="mt">' + _mt + '</span></span><span class="rigbadge">' + (p.rig === "5128" ? "B&K 5128" : p.rig === "711" ? "711" : "rig khác") + '</span>';
-    b.addEventListener("click", function(){ aeSelectPhone(p.id); var f = $("aeFile"); if (f) f.value = ""; });
+    b.addEventListener("click", function(){ aeSelectPhone(p.id); var f = _aeStepFileEl; if (f) f.value = ""; });
     box.appendChild(b);
     }
   } else list.forEach(function(p){
@@ -6950,7 +6951,7 @@ function aeRenderStepResults(){
     var _nm = p.name; _nm = (typeof _nm === "string" && _nm.indexOf("<") < 0) ? _nm : _nm.replace(/</g, "&lt;"); /* vong tu dong 00:18 nhom A (v662): escape "<" ten+meta trong aeRenderStepResults list item -> indexOf shortcut khi khong co "<" (ten/meta that khong chua "<"), typeof guard giu duong replace cu cho name non-string/custom, thu tu doc p.name -> aePhoneMeta(p) -> p.rig giu nguyen, chuoi innerHTML giong tung ky tu */
     var _mt = aePhoneMeta(p); if (_mt.indexOf("<") >= 0) _mt = _mt.replace(/</g, "&lt;");
     b.innerHTML = '<span><span class="nm">' + _nm + '</span><span class="mt">' + _mt + '</span></span><span class="rigbadge">' + (p.rig === "5128" ? "B&K 5128" : p.rig === "711" ? "711" : "rig khác") + '</span>';
-    b.addEventListener("click", function(){ aeSelectPhone(p.id); var f = $("aeFile"); if (f) f.value = ""; });
+    b.addEventListener("click", function(){ aeSelectPhone(p.id); var f = _aeStepFileEl; if (f) f.value = ""; });
     box.appendChild(b);
   });
   var hint = document.createElement("p");
@@ -6959,13 +6960,13 @@ function aeRenderStepResults(){
   box.appendChild(hint);
 }
 function aeShowSelectedPhone(){
-  var el = $("aePhoneSel"); if (!el) return;
+  var el = _aeStepSelEl; if (!el) return;
   var p = AE_PHONES[AE.phoneId];
   if (!p){ el.textContent = "Chưa chọn tai nghe nào — tìm ở ô trên hoặc thêm tai nghe qua file đo."; return; }
   var _nm2 = p.name; _nm2 = (typeof _nm2 === "string" && _nm2.indexOf("<") < 0) ? _nm2 : _nm2.replace(/</g, "&lt;"); /* vong tu dong 00:40 nhom A (v666): escape "<" ten+meta trong aeShowSelectedPhone -> indexOf shortcut khi khong co "<" (ten/meta that khong chua "<"), typeof guard giu duong replace cu cho name non-string/custom/String object, meta luon la chuoi tu aePhoneMeta, thu tu doc p.name -> aePhoneMeta(p) giu nguyen, chuoi innerHTML giong tung ky tu */
   var _mt2 = aePhoneMeta(p); if (_mt2.indexOf("<") >= 0) _mt2 = _mt2.replace(/</g, "&lt;");
   el.innerHTML = "Đang chọn: <b>" + _nm2 + "</b> · " + _mt2;
-  var si = $("aePhoneSearch");
+  var si = _aeStepSearchEl;
   if (si && document.activeElement !== si) si.value = p.name;
 }
 function aeRegisterPhone(p){
