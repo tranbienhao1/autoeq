@@ -1,3 +1,4 @@
+/* vong tu dong 16:09 2026-12-16 nhom B (v810): dang ky play/pause tren $("audioEl") va dragover/drop tren $("tpPanel") (js/01-engine.js) moi id doc 2 lan -> _audioElReg/_tpPanelEl doc 1 lan, $ la ham thuan document.getElementById (dong 100), thu tu dang ky/handler giu nguyen, thieu phan tu van nem TypeError tai diem dang ky dau tien nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1609_B/lab/lab.js): parity 40008/40008 0 bad ca hai (co/thieu phan tu + fuzz hien dien, so lan goi $ moi diem 2->1 khi co, 1->1 khi thieu); bench ABBA 15 vong segment mock $ median n20000 1,297/1,357x, n50000 1,279/1,308x thang 15/15 ca hai (mock $ re hon getElementById that nen loi ich that lon hon; dang ky luc nap trang, khong phai duong nong). aeV3 khong doi theo cau truc (dang ky UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:26 2026-12-16 nhom B (v802): handler nut wasmBench hoist $("wasmBench")/$("wasmInfo") (getElementById) moi id doc 2 lan -> _wb/_wi2 doc 1 lan (js/01-engine.js), $ la ham thuan document.getElementById, thu tu wasmBenchmark/gan textContent/wasmRefreshPanel giu nguyen, thieu phan tu bo qua, b null + co wasmInfo van nem TypeError nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1524_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz co/khong phan tu x b null/undefined/speedup/jsMs/wasmMs/maxDev/reps/reason bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object, so lan goi $ 72030->40000); bench ABBA 15 vong segment mock $ median n20000 1,085/1,058x, n50000 1,086/1,071x thang 10-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:26 2026-12-16 nhom B (v794): wasmRefreshPanel hoist $("wasmState")/$("wasmInfo") (getElementById) moi cai doc 2 lan -> _ws/_wi doc 1 lan (js/01-engine.js), $ la ham thuan document.getElementById, thu tu doc WASM.enabled/tried/lastCheck/lastBench va chuoi textContent giu nguyen, thieu phan tu/WASM null van nem/bo qua nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1424_B/lab/lab.js): parity 20004/20004 0 bad ca hai (fuzz 20000 enabled/tried/lastCheck/lastBench bien null/NaN/thieu truong/toFixed nem + phan tu co/khong + WASM null); bench ABBA 15 vong segment mock $ median panel day du 1,110/1,023x thang 14/15 va 11/15, panel chua kiem 1,542/1,551x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). Ung vien bac cung luot: updateLatency hoist (firLen-1)/2 (parity 5000/5000 nhung 1,001/0,998x). aeV3 khong doi theo cau truc (wasmRefreshPanel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:08 2026-12-16 nhom B (v749): computeAutoPre 2 Math.pow (mf=20*pow(1000,_mk/960), stepR=pow(1000,1/960)) + sqrt gr -> exp(_mk*ln1000/960) + hang stepR/gr tinh san dung double goc. Lab flat single-realm x2 process (hidden_files/run_20261216_1008_B/lab/lab3.js): parity segment 2009 ca (_mk -2..2000 + NaN/Inf/-0/0,5/1e308) 520 giong tung bit, lech tuong doi toi da 2,72e-15, 0 mismatch phi huu han; bench ABBA 15 vong segment median 1,244/1,291x thang 15/15 ca hai. Ung vien bac cung luot: uxInitCompact panels forEach+some->for (parity 20039/20039 nhung 0,86-1,13x), qaRealFails tien cap phat (parity 20004/20004 nhung 0,65-0,92x). aeV3 khong doi theo cau truc (computeAutoPre ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2215,8 +2216,7 @@ $("btnPlay").addEventListener("click", async function(){
   }
   syncPlayBtn();
 });
-$("audioEl").addEventListener("play", syncPlayBtn);
-$("audioEl").addEventListener("pause", syncPlayBtn);
+var _audioElReg = $("audioEl"); _audioElReg.addEventListener("play", syncPlayBtn); _audioElReg.addEventListener("pause", syncPlayBtn);
 $("seek").addEventListener("input", function(){
   if (sourceKind==="file" && typeof tpMode!=="undefined" && tpMode==="buffer" && tpIndex>=0) tpSeekBuffer(this.value/1000*tpDurCurrent());
   else if (sourceKind==="file" && fileDur) $("audioEl").currentTime = this.value/1000*fileDur;
@@ -2453,8 +2453,8 @@ $("tpClearAB").addEventListener("click", function(){
   if (wasLoop && tpMode==="buffer" && tpBufPlaying) tpStartBufferAt(tpBufPos());
   tpRenderAB();
 });
-$("tpPanel").addEventListener("dragover", function(e){ e.preventDefault(); });
-$("tpPanel").addEventListener("drop", function(e){
+var _tpPanelEl = $("tpPanel"); _tpPanelEl.addEventListener("dragover", function(e){ e.preventDefault(); });
+_tpPanelEl.addEventListener("drop", function(e){
   e.preventDefault();
   if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) tpHandleFiles(e.dataTransfer.files, { playNew: tpTracks.length===0 });
 });
