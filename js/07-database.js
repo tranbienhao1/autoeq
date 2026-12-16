@@ -1,3 +1,4 @@
+/* vong tu dong 20:24 2026-12-16 nhom D (v852): cache expMsg/aeTarget -> _expMsgEl/_aeTargetEl o dong cache dbSearch san co, 15 diem goi $(id) trong js/07 (8 ghi expMsg.textContent xuat preset/IR, 7 doc aeTarget.value/var sel) dung lai cache (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); thu tu ghi/doc va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2024_D/lab/lab.js, segment 8 ghi + 7 doc): parity 2000/2000 0 bad ca hai (mat na thieu 4 to hop x500 seed, $ calls 15->0 sau cache); bench ABBA 15 vong median n20000 1,501/1,519x, n50000 1,495/1,617x, n200000 1,519/1,505x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat preset/IR + doc target UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:06 2026-12-16 nhom D (v848): cache dbSearch/dbCount/dbResults -> _dbSearchEl/_dbCountEl/_dbResultsEl ngay truoc dbRenderResults, dang ky input dbSearch dung lai cache (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); dbRenderResults chay moi lan go tim (debounce 80ms) bo 3 truy van DOM/lan, thu tu doc value/ghi textContent/innerHTML, nhanh thieu phan tu (dbCount co gac, dbSearch/dbResults nem TypeError cung diem) va this-binding handler giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2006_D/lab/lab.js, dbRenderResults trich verbatim orig/new): parity 3600/3600 0 bad ca hai (mat na thieu 8 to hop x 9 truy van bien rong/khoang trang/hoa/<>& x50, $ calls 7200->0; dang ky input thieu phan tu cung TypeError); bench segment 3 truy van mock $ median n200000 1,055/1,056x, n500000 1,069/1,057x thang 13-14/15, bench toan ham ~1,0x nhieu (dung 24 nut chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tim kiem kho UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:00 2026-12-16 nhom D (v808): hoist $(id) goi trung tai 2 diem js/07-database.js - btnHwSolve (disabled trong hwInit + addEventListener ngoai) -> _btnHwSolveEl khai bao truoc hwInit, geqSel (khoi phuc localStorage + addEventListener + handler change doc .value) -> _geqSelEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/dang ky va 1 lan/change). Lab flat single-realm x2 process (hidden_files/run_20261216_1559_D/lab/lab.js): parity 32000/32000 0 bad ca hai (quet co/thieu phan tu x gk null/rong/hop le/khong hop le/__proto__/so x localStorage get/set nem, so log/store/value/disabled/listener/throw, so lan goi $ 102400->64000); bench ABBA 15 vong segment mock $ median geqRegister n100000 1,136/1,216x, btnRegister 1,251/1,245x, geqChange 1,633/1,517x thang 9-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (btnHwSolve/geqSel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:35 2026-12-16 nhom D (v804): hoist $(id) goi trung 2 lan lien tiep tai 3 diem js/07-database.js - dvRender dvCand -> _dvCand (gan trong dieu kien, giu short-circuit !B khong goi $), dang ky batchSearch input/focus -> _batchSearchEl, tgtCmpFinish tgtCmpTable innerHTML/querySelectorAll -> _tgtCmpTableEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/diem). Lab flat single-realm x2 process (hidden_files/run_20261216_1535_D/lab/lab.js): parity 60000/60000 0 bad ca hai (fuzz co/khong phan tu x gia tri bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, so textContent/innerHTML/listener/throw, so lan goi $ 95415->55929); bench ABBA 15 vong segment mock $ map-lookup median n100000 dvCand 1,488/1,489x, batchSearch 1,112/1,120x, tgtCmpTable 1,389/1,348x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dvRender/batchSearch/tgtCmpFinish UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1125,7 +1126,7 @@ function dbScore(q, name){
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
 }
-var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"); /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
+var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"); /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
 function dbRenderResults(){
   var q = _dbSearchEl.value;
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
@@ -2341,7 +2342,7 @@ _btnHwSolveEl.addEventListener("click", function(){
   setTimeout(function(){
     try {
       var prep = { ptsN: AE.ptsN, rawG: AE.rawG, sm: AE.sm, nulls: AE.nulls };
-      var adj = aeAdj(), targetId = $("aeTarget").value;
+      var adj = aeAdj(), targetId = _aeTargetEl.value;
       aeComputeAsync(prep, targetId, adj, 10, false, false, undefined, function(unc){
       try {
       var ew = hwErrAndWeights(prep, targetId, adj);
@@ -2442,7 +2443,7 @@ function expSource(){
   } else _esB = bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on }; });
   return { bands: _esB,
            preamp: appliedPreDb(), profile: "Engine trực tiếp — " + bands.length + " band, không qua Hardware Solver",
-           target: $("aeTarget").value, headphone: AE.name || (DB.cur ? DB.cur.headphone : ""), rig: AE.rig || "other" };
+           target: _aeTargetEl.value, headphone: AE.name || (DB.cur ? DB.cur.headphone : ""), rig: AE.rig || "other" };
 }
 function expMetaFor(src, date){
   return { headphone: src.headphone || "Preset EQ hiện tại (chưa gắn đường đo)", rig: src.rig || "other",
@@ -3997,7 +3998,7 @@ function expRender(kind, src, meta){
 function expDo(kind, filename, mime){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
-  if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
+  if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var meta = expMetaFor(src);
   /* (vong tu dong 11:38 nhom D 2026-12-16 - AP DUNG v767): expDo tinh
      filename(expSlug(meta.headphone)) 2 lan (ten file tai + dong thong bao)
@@ -4018,7 +4019,7 @@ function expDo(kind, filename, mime){
      2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   var _expFn = filename(expSlug(meta.headphone));
   dlText(_expFn, expRender(kind, src, meta), mime);
-  $("expMsg").textContent = "Đã xuất " + _expFn + " — " + src.bands.length + " band · pre-amp " + fmtDb(src.preamp) + " dB · " + meta.profile + ".";
+  _expMsgEl.textContent = "Đã xuất " + _expFn + " — " + src.bands.length + " band · pre-amp " + fmtDb(src.preamp) + " dB · " + meta.profile + ".";
 }
 $("expSrc").addEventListener("change", expMetaLine);
 $("expApo").addEventListener("click", function(){ expDo("apo", function(s){ return s + "_apo-peace.txt"; }); });
@@ -4187,7 +4188,7 @@ function batchRun(){
   if (!ids.length){ if (info) info.textContent = "Chưa chọn tai nghe nào — gõ vào ô tìm kiếm rồi tích chọn ít nhất một tai nghe."; return; }
   var capped = ids.length > 20;
   if (capped) ids = ids.slice(0, 20);
-  var targetId = $("aeTarget").value;
+  var targetId = _aeTargetEl.value;
   var targetName = (AE_TARGETS[targetId] ? AE_TARGETS[targetId].name : targetId);
   var nB = parseInt($("aeBands").value, 10);
   var preserve = !!$("aePreserveChar").checked;
@@ -4267,7 +4268,7 @@ function batchDownload(){
     var info = $("batchInfo"); if (info) info.textContent = "Chưa có kết quả hàng loạt — bấm “Chạy AutoEQ hàng loạt” trước rồi mới tải file.";
     return;
   }
-  dlText("web-autoeq-batch_" + expSlug($("aeTarget").value) + ".txt", BATCH_LAST.text);
+  dlText("web-autoeq-batch_" + expSlug(_aeTargetEl.value) + ".txt", BATCH_LAST.text);
 }
 var _batchSearchEl = $("batchSearch"); _batchSearchEl.addEventListener("input", batchRenderList);
 _batchSearchEl.addEventListener("focus", batchRenderList);
@@ -4298,7 +4299,7 @@ batchRenderList();
 var TGT_CMP_LAST = null;
 function tgtCmpEsc(s){ var _t = String(s); return _t.indexOf("<") === -1 ? _t : _t.replace(/</g, "&lt;"); } /* vong tu dong 00:35 2026-12-16 nhom D (v665): indexOf shortcut, ten target that khong chua "<" tra thang chuoi, co "<" giu duong replace cu; parity 3031/3031, rows28 1,37-1,41x, single 2,46-2,48x, duong co "<" 0,88x (khong xay ra voi ten noi bo). aeV3 khong doi theo cau truc. */
 function tgtCmpChoose(tid){
-  var sel = $("aeTarget");
+  var sel = _aeTargetEl;
   if (!sel || !AE_TARGETS[tid]) return;
   sel.value = tid;
   try { aeUpdateTarget(); } catch (e) {}
@@ -4311,7 +4312,7 @@ function tgtCmpRun(){
     if (info) info.textContent = "Chưa chọn tai nghe — chọn tai nghe ở Bước 1 rồi bấm lại.";
     return;
   }
-  var sel = $("aeTarget");
+  var sel = _aeTargetEl;
   if (!sel) return;
   var prep = { ptsN: AE.ptsN, rawG: AE.rawG, sm: AE.sm, nulls: AE.nulls };
   var adj = aeAdj();
@@ -4428,7 +4429,7 @@ function shareStateString(){
   var b20 = (typeof BAND_STORE !== "undefined" && BAND_STORE[20]) ? BAND_STORE[20] : [];
   var parts = ["1",
     encodeURIComponent((typeof AE !== "undefined" && AE.phoneId) ? AE.phoneId : ""),
-    $("aeTarget").value,
+    _aeTargetEl.value,
     shareFmt($("aeTilt").value, 2), shareFmt($("aeBass").value, 1), shareFmt($("aeEar").value, 1),
     ($("aePreserveChar").checked ? "1" : "0"),
     String(parseInt($("aeBands").value, 10) || 10),
@@ -5075,7 +5076,7 @@ function irLatencyMs(phase, N, fs, mixPct){
 function expIr(phase){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
-  if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
+  if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
   var meta = expMetaFor(src);
   var mixPct = irMixPct();
@@ -5084,7 +5085,7 @@ function expIr(phase){
   var blob = irWavBlob(built.taps, fs, meta);
   var name = expSlug(meta.headphone) + "_ir-" + (phase === "lin" ? "linear-phase" : (phase === "mix" ? "mixed-phase-a" + mixPct : "minimum-phase")) + "_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
-  $("expMsg").textContent = "Đã xuất IR " + meta.phaseLabel + ": " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · 32-bit float stereo)" +
+  _expMsgEl.textContent = "Đã xuất IR " + meta.phaseLabel + ": " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · 32-bit float stereo)" +
     (built.gainDb ? " · IR được hạ " + built.gainDb.toFixed(2) + " dB để đỉnh mẫu không vượt 0.99 (đáp tuyến dB dịch tương ứng)." : " · đỉnh mẫu " + built.peak.toFixed(3) + " (không cần chuẩn hoá).") +
     " · Trễ " + irLatencyMs(phase, N, fs, mixPct).toFixed(2) + " ms";
 }
@@ -5095,7 +5096,7 @@ if ($("irMix")){ $("irMix").addEventListener("input", irMixSync); irMixSync(); }
 function expIr16(phase){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
-  if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
+  if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
   var meta = expMetaFor(src);
   var mixPct = irMixPct();
@@ -5104,7 +5105,7 @@ function expIr16(phase){
   var blob = irWavBlob16(built.taps, fs, meta);
   var name = expSlug(meta.headphone) + "_ir-" + (phase === "lin" ? "linear-phase" : (phase === "mix" ? "mixed-phase-a" + mixPct : "minimum-phase")) + "_16bit-tpdf_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
-  $("expMsg").textContent = "Đã xuất IR " + meta.phaseLabel + " 16-bit PCM + TPDF: " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · 16-bit PCM stereo, dither TPDF trước lượng tử hoá)" +
+  _expMsgEl.textContent = "Đã xuất IR " + meta.phaseLabel + " 16-bit PCM + TPDF: " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · 16-bit PCM stereo, dither TPDF trước lượng tử hoá)" +
     (built.gainDb ? " · IR được hạ " + built.gainDb.toFixed(2) + " dB để đỉnh mẫu không vượt 0.99 (đáp tuyến dB dịch tương ứng)." : " · đỉnh mẫu " + built.peak.toFixed(3) + " (không cần chuẩn hoá).");
 }
 $("expIr16Min").addEventListener("click", function(){ expIr16("min"); });
@@ -5117,7 +5118,7 @@ $("expIr16Mix").addEventListener("click", function(){ expIr16("mix"); });
 function expRoon(){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
-  if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
+  if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
   var meta = expMetaFor(src);
   meta.phaseLabel = "Minimum Phase";
@@ -5126,7 +5127,7 @@ function expRoon(){
   var name = expSlug(meta.headphone) + "_roon-convolution_" + fs + "hz_" + N + "taps.wav";
   dlBlob(name, blob);
   var dAb = irAbErr(src.bands, src.preamp, fs, N, "min", 0); /* Q3-B2 (v242): Δ IR-vs-PEQ thật, lab Q3-B1; cảnh báo khi max > 0,01 dB (ngưỡng strict Q2-gate, ngang nhiễu đầu vào) */
-  $("expMsg").textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được) · Trễ " + irLatencyMs("min", N, fs, 0).toFixed(2) + " ms" +
+  _expMsgEl.textContent = "Đã xuất IR cho Roon (Convolution): " + name + " (" + fs.toLocaleString("vi-VN") + " Hz · " + N + " taps · Minimum Phase, 32-bit float stereo) — nạp file này làm Convolution filter trong Roon DSP (Roon không có định dạng preset text nhập được) · Trễ " + irLatencyMs("min", N, fs, 0).toFixed(2) + " ms" +
     " · IR≈PEQ Δ RMS " + dAb.rms.toFixed(3) + " dB / max " + dAb.max.toFixed(3) + " dB" + (dAb.max > 0.01 ? " — cảnh báo: sai số >0,01 dB, cân nhắc tăng taps / giảm fs" : "");
 }
 expMetaLine();
