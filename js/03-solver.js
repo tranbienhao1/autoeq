@@ -7007,7 +7007,7 @@ function aeSelectPhone(id){
   AE_SAMPLES.forEach(function(s){
     AE_PHONES["sample:"+s.id] = { id:"sample:"+s.id, name:s.name, rig:s.rig, group:"sample", entry:s };
   });
-  var ts = $("aeTarget");
+  var ts = _aeSigTargetEl; /* vong tu dong 20:11 2026-12-16 nhom A: aeInit/dang ky handler/file handler/btnAutoEq dung lai cache san co _aeSigTargetEl/_aeChipRawEl/_aeChipTgtEl/_aeChipEqEl/_aeMeasRigEl/_aeErrEl/_aeBtnAutoEqEl/_aeSigBandsEl/_aeSigPreserveEl thay $(id) (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, thu tu doc/ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen) */
   /* 9 target đã được nạp sẵn ngay trong HTML tĩnh (kèm lựa chọn mặc định
      Harman Over-Ear 2018) để ô chọn hiện đầy đủ ngay cả trước khi JS chạy —
      chỉ bổ sung bằng JS khi ô đang trống, tránh nhân đôi mục. */
@@ -7015,14 +7015,14 @@ function aeSelectPhone(id){
     Object.keys(AE_TARGETS).forEach(function(k){ var o=document.createElement("option"); o.value=k; o.textContent=AE_TARGETS[k].name; ts.appendChild(o); });
   }
   ts.value = "harmanOE";
-  $("chipRaw").classList.add("on"); $("chipTgt").classList.add("on"); $("chipEq").classList.add("on"); /* vong tu dong 22:19 nhom A (v638): chip literal forEach -> unroll, chi tiet tai diem aeSetMeasurement */
+  _aeChipRawEl.classList.add("on"); _aeChipTgtEl.classList.add("on"); _aeChipEqEl.classList.add("on"); /* vong tu dong 22:19 nhom A (v638): chip literal forEach -> unroll, chi tiet tai diem aeSetMeasurement */
   aeRenderPhoneSelect();
   aeUpdateTarget();
 })();
 var _aePhoneSearchEl = $("aePhoneSearch"); /* vong tu dong 16:05 nhom A (v809): hoist $(id) x2 -> _aePhoneSearchEl dang ky input/focus + _aeRmsAEl trong applyOut ($ la getElementById thuan, thu tu dang ky/gan textContent va diem nem TypeError khi thieu phan tu giu nguyen) */
 _aePhoneSearchEl.addEventListener("input", function(){ var el=this; clearTimeout(el._srT); el._srT=setTimeout(function(){ aeRenderStepResults(); }, 80); });
 _aePhoneSearchEl.addEventListener("focus", function(){ aeRenderStepResults(); });
-$("aeRig").addEventListener("change", function(){
+_aeMeasRigEl.addEventListener("change", function(){
   if (AE.phoneId && AE_PHONES[AE.phoneId]) AE_PHONES[AE.phoneId].rig = this.value;
   if (AE.points){ AE.rig = this.value; aeSetMeasurement(AE.points, AE.name, this.value, AE.source); }
 });
@@ -7035,31 +7035,31 @@ $("aeFile").addEventListener("change", function(){
       var _fn = f.name, nm;
       if (typeof _fn === "string"){ var _ft = _fn.slice(-4).toLowerCase(); nm = (_ft === ".csv" || _ft === ".txt") ? _fn.slice(0, -4) : _fn; } /* vong tu dong 03:13 nhom A: bo duoi .csv/.txt chi kiem 4 ky tu cuoi thay regex replace, name non-string giu duong cu */
       else nm = _fn.replace(/\.(csv|txt)$/i, "");
-      var p = aeRegisterPhone({ id:"user:"+nm, name:nm, rig:$("aeRig").value, group:"user", points:parsed.points });
+      var p = aeRegisterPhone({ id:"user:"+nm, name:nm, rig:_aeMeasRigEl.value, group:"user", points:parsed.points });
       aeSelectPhone(p.id);
     }catch(err){
-      var eb = $("aeErr"); eb.textContent = "Không đọc được file đo: "+err.message; eb.style.display = "block";
+      var eb = _aeErrEl; eb.textContent = "Không đọc được file đo: "+err.message; eb.style.display = "block";
     }
   };
-  rd.onerror = function(){ var eb=$("aeErr"); eb.textContent="Không đọc được file đã chọn."; eb.style.display="block"; };
+  rd.onerror = function(){ var eb=_aeErrEl; eb.textContent="Không đọc được file đã chọn."; eb.style.display="block"; };
   rd.readAsText(f);
 });
-$("aeTarget").addEventListener("change", aeUpdateTarget);
+_aeSigTargetEl.addEventListener("change", aeUpdateTarget);
 var _aeTiltOutEl = $("aeTiltOut"), _aeBassOutEl = $("aeBassOut"), _aeEarOutEl = $("aeEarOut"); /* vong tu dong 18:54 2026-12-16 nhom A: cache 3 output tinh slider Tilt/Bass/Ear (keo slider ban input lien tuc, index.html, script nap cuoi body, $ la getElementById thuan, slider dung lai _aeAdj*El) */
 _aeAdjTiltEl.addEventListener("input", function(){ _aeTiltOutEl.textContent = parseFloat(this.value).toFixed(2)+" dB/oct"; scheduleAeTarget(); });
 _aeAdjBassEl.addEventListener("input", function(){ _aeBassOutEl.textContent = parseFloat(this.value).toFixed(1)+" dB"; scheduleAeTarget(); });
 _aeAdjEarEl.addEventListener("input", function(){ _aeEarOutEl.textContent = parseFloat(this.value).toFixed(1)+" dB"; scheduleAeTarget(); });
-$("chipRaw").addEventListener("click", function(){ AE.show.raw = !AE.show.raw; this.classList.toggle("on", AE.show.raw); drawGraph(); });
-$("chipTgt").addEventListener("click", function(){ AE.show.target = !AE.show.target; this.classList.toggle("on", AE.show.target); drawGraph(); });
-$("chipEq").addEventListener("click", function(){ AE.show.eq = !AE.show.eq; this.classList.toggle("on", AE.show.eq); drawGraph(); });
+_aeChipRawEl.addEventListener("click", function(){ AE.show.raw = !AE.show.raw; this.classList.toggle("on", AE.show.raw); drawGraph(); });
+_aeChipTgtEl.addEventListener("click", function(){ AE.show.target = !AE.show.target; this.classList.toggle("on", AE.show.target); drawGraph(); });
+_aeChipEqEl.addEventListener("click", function(){ AE.show.eq = !AE.show.eq; this.classList.toggle("on", AE.show.eq); drawGraph(); });
 /* ---------- Chạy AutoEQ & áp vào engine ---------- */
 var _aeOutRmsBEl = $("aeRmsB"), _aeOutRmsAEl = $("aeRmsA"), _aeOutRmsWEl = $("aeRmsW"), _aeOutRmsRangeEl = $("aeRmsRange"), _aeOutRedEl = $("aeRed"), _aeOutMsEl = $("aeMs"), _aeOutPreEl = $("aePre"), _aeOutUsedMeasEl = $("aeUsedMeas"), _aeOutUsedTgtEl = $("aeUsedTgt"), _aeOutPreserveResEl = $("aePreserveRes"), _aeOutResMetaEl = $("aeResMeta"), _aeOutBandTableEl = $("aeBandTable"), _aeOutWarnEl = $("aeWarn"); /* vong tu dong 18:18 2026-12-16 nhom A: cache 13 phan tu tinh applyOut ghi moi lan ap ket qua solve (index.html, script nap cuoi body, $ la getElementById thuan, aeTarget dung lai _aeSigTargetEl) */
-$("btnAutoEq").addEventListener("click", function(){
+_aeBtnAutoEqEl.addEventListener("click", function(){
   if (!AE.points) return;
   var btn = this;
   if (btn.disabled) return;
   var prep = { ptsN:AE.ptsN, rawG:AE.rawG, sm:AE.sm, nulls:AE.nulls };
-  var nB = parseInt($("aeBands").value, 10);
+  var nB = parseInt(_aeSigBandsEl.value, 10);
   /* 31band Phase 3 P3.2 — vòng tự động 18:16 2026-12-06: gỡ kẹp P1.2 — nB đi
      thẳng 31 vào solver (engine nay đủ 31 slot từ P3.1); kẹp đã gỡ. */
   var bestOfAuto = (typeof AUTO !== "undefined" && AUTO.bestOfPending);
@@ -7135,7 +7135,7 @@ $("btnAutoEq").addEventListener("click", function(){
   }
   AE.last = out;
   }
-  aeComputeAsync(prep, $("aeTarget").value, aeAdj(), nB, !!$("aePreserveChar").checked, bestOfAuto, fsUsed, function(out){
+  aeComputeAsync(prep, _aeSigTargetEl.value, aeAdj(), nB, !!_aeSigPreserveEl.checked, bestOfAuto, fsUsed, function(out){
     btn.disabled = false;
     /* Neu trong luc giai, nguoi dung da chon tai nghe/target khac hoac doi
        thong so, ket qua nay da cu: bo qua va chay lai voi trang thai moi. */
