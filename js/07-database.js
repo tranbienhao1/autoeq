@@ -1,3 +1,4 @@
+/* vong tu dong 15:07 2026-12-16 nhom D (v800): clamp10 expTp65Fit bs.map clone+kep gain -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:34 2026-12-16 nhom D (v796): batchCurrentList hoist $("batchSearch") 2 lan -> _bse 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:39 2026-12-16 nhom D (v788): batchSelInfo hoist batchSelCount() 2 lan -> _bsc 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-16 nhom D (v784): qrEncode bits+finalBits tien cap phat ghi chi so thay push tung bit (js/07-database.js) - chi tiet tai diem va. */
@@ -3309,7 +3310,11 @@ function expTp65Fit(errDb, freqs, weights, fs){
   for (var j = 0; j < errDb.length; j++) err2[j] = errDb[j] - mx;
   var r = aeSolve(freqs, err2, weights, 10, false, fs);
   var bands = r.bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: b.on !== false }; });
-  function clamp10(bs){ return bs.map(function(b){ return { type: b.type, freq: b.freq, gain: Math.max(-10, Math.min(10, b.gain)), q: b.q, on: true }; }); }
+  /* (vong tu dong 15:07 nhom D 2026-12-16 - AP DUNG v800): clamp10 expTp65Fit bo bs.map(closure) clone+kep gain +-10 (goi toi 5 lan/fit) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc type/freq/gain/q va Math.max(-10,Math.min(10,gain)) giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261216_1507_D/lab/lab.js): parity 3007/3007 0 bad ca hai (fuzz 3000 n0/1/2/3/5/7/10/20/31/60 thua, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/object, non-array/custom map, frozen); bench ABBA 15 vong median n7 1,107/1,128x, n10 1,076/1,097x, n20 1,068/1,054x, n31 1,061/1,050x thang 11-15/15. aeV3 khong doi theo cau truc (expTp65Fit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  function clamp10(bs){
+    if (Array.isArray(bs)){ var _c10o = new Array(bs.length); for (var _c10i = 0, _c10n = bs.length; _c10i < _c10n; _c10i++){ var _c10x = bs[_c10i]; if (_c10x === undefined && !(_c10i in bs)) continue; _c10o[_c10i] = { type: _c10x.type, freq: _c10x.freq, gain: Math.max(-10, Math.min(10, _c10x.gain)), q: _c10x.q, on: true }; } return _c10o; }
+    return bs.map(function(b){ return { type: b.type, freq: b.freq, gain: Math.max(-10, Math.min(10, b.gain)), q: b.q, on: true }; });
+  }
   /* Tinh chỉnh coordinate descent có bounds [−10, +10] theo target đã shift:
      bù lại phần mất khi kẹp gain (band LS bị kẹp 2 dB làm IE300 mất shape). */
   function refine(bs){
