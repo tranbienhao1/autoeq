@@ -1,3 +1,4 @@
+/* vong tu dong 22:41 2026-12-16 nhom B (v878): cache specInfo/specState/specToggle/specModeBtn/specClearBtn/specCanvas/specCheck -> _specInfoEl/_specStateEl/_specToggleEl/_specModeBtnEl/_specClearBtnEl/_specCanvasEl/_specCheckEl ngay truoc specSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; thay 10 diem $(id) (specSetInfo/specSetState/dang ky 3 handler/mode/clear/specSelfCheck), moi chu ky toggle+mode+info+clear bo 8 truy van DOM sau cache 7 lan luc nap, thu tu ghi textContent/raf, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm (hidden_files/run_20261216_2241_B/lab/lab.js, segment orig/new): parity 8192/8192 0 bad (mat na thieu 128 to hop 7 phan tu x64 seed, chuoi hanh dong toggle/mode/clear/on/off/info); bench ABBA 15 vong mock $ median n20000 1,074x thang 10/15, n50000 1,085x thang 11/15, n200000 1,052x thang 12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Spectrogram/RTA UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:00 2026-12-16 nhom B (v858): cache $("errBox")/$("stEngine")/$("dotEngine")/$("stFs")/$("stLatency")/$("vGd")/$("btnBypass") -> _errBoxEl/_stEngineEl/_dotEngineEl/_stFsEl/_stLatencyEl/_vGdEl/_btnBypassEl ngay truoc showErr (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; showErr/hideErr/initEngine (start/fs x2/ok/err)/updateLatency bo tong 13 truy van DOM moi chu trinh trang thai, thu tu ghi textContent/className/disabled/display, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2059_B/lab/lab.js, segment orig/new): parity 3584/3584 0 bad ca hai (mat na thieu 128 to hop x 28 fuzz msg/fs/firLen/ready; $ segment 13->7 cache mot lan, production cache 1 lan luc nap roi 0/lan goi); bench ABBA 15 vong mock $ median n20000 5,454/5,278x, n50000 4,879/4,286x, n200000 5,432/5,075x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai engine UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:18 2026-12-16 nhom B (v850): cache $("sysInfo")/$("micInfo")/$("micResult") -> _sysInfoEl/_micInfoEl/_micResultEl ngay truoc sysSetInfo, sysStart/micStart dung lai _audioElPlay/_srcKindEl/_trackNameEl (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; sysSetInfo/micSetInfo (timer 50ms khi do mic)/micRenderResult moi luot bo 1, sysStart/micStart moi luot bo 3 truy van DOM, thu tu ghi textContent/innerHTML/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2015_B/lab/lab_orig.js, lab_new.js, 6 ham trich verbatim): parity chuan hoa (bo so lan $) 647/647 giong het ca hai (mat na thieu 64 to hop x micMeasured bien + sys/mic start ok/noaudio/deny/err/none x init x sweep, $ trong cum ->0); bench phan tu plain median setInfoPair n500000 94,442/31,010 -> 20,307/14,452 ms, render n100000 1279,485/534,240 -> 774,423/479,861 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (sys/mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-16 nhom B (v846): dung lai cache san co _audioElPlay/_srcKindEl/_trackNameEl/_tCurEl/_seekEl/_tDurEl o 8 diem con sot trong tpPlayElementTrack/tpPlayTrack/tpSeekBuffer/tpCurrentPos (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, cache da khoi tao truoc cac ham nay chay; thu tu ghi textContent/innerHTML/value/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1954_B/lab/lab_orig.js, lab_new.js, 4 ham trich verbatim): parity hash giong het 12800/12800 ca hai (mat na thieu 64 to hop x fuzz tpMode/sourceKind/fileDur/ten track, $ mau 6->0); bench tpCurrentPos mock $ median n500000 4,838->3,748 ms va 6,550->3,404 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -3054,13 +3055,14 @@ function specColor(db){
   var hue=240*(1-v);
   return "hsl(" + hue.toFixed(0) + ",90%," + (20+40*v).toFixed(0) + "%)";
 }
+var _specInfoEl = $("specInfo"), _specStateEl = $("specState"), _specToggleEl = $("specToggle"), _specModeBtnEl = $("specModeBtn"), _specClearBtnEl = $("specClearBtn"), _specCanvasEl = $("specCanvas"), _specCheckEl = $("specCheck"); /* vong tu dong 22:41 nhom B: cache phan tu tinh Spectrogram/RTA */
 function specSetInfo(){
-  var el=$("specInfo"); if (!el) return;
+  var el=_specInfoEl; if (!el) return;
   el.textContent = (specMode==="spec" ? "Spectrogram" : "RTA 1/24-octave (239 band)") + " · dải 20 Hz – 20 kHz · analyser FFT 2048 · " + (specOn ? "đang vẽ" : "đang tắt");
 }
 function specSetState(on){
   specOn=on;
-  var st=$("specState"), tg=$("specToggle");
+  var st=_specStateEl, tg=_specToggleEl;
   if (on && (typeof analyser==="undefined" || !analyser)){
     specOn=false;
     if (st) st.textContent="Cần engine đang chạy — bấm nguồn phát trước rồi bật lại";
@@ -3371,15 +3373,15 @@ function specDraw(){
   }
   if (specOn) specRaf=requestAnimationFrame(specDraw);
 }
-$("specToggle").addEventListener("click", function(){ specSetState(!specOn); });
-$("specModeBtn").addEventListener("click", function(){
+_specToggleEl.addEventListener("click", function(){ specSetState(!specOn); });
+_specModeBtnEl.addEventListener("click", function(){
   specMode = (specMode==="spec") ? "rta" : "spec";
-  var mb=$("specModeBtn"); if (mb) mb.textContent = "Chế độ: " + (specMode==="spec" ? "Spectrogram" : "RTA 1/24-octave");
-  if (specOn){ var st=$("specState"); if (st) st.textContent = (specMode==="spec" ? "Spectrogram" : "RTA") + " đang chạy"; }
+  var mb=_specModeBtnEl; if (mb) mb.textContent = "Chế độ: " + (specMode==="spec" ? "Spectrogram" : "RTA 1/24-octave");
+  if (specOn){ var st=_specStateEl; if (st) st.textContent = (specMode==="spec" ? "Spectrogram" : "RTA") + " đang chạy"; }
   specSetInfo();
 });
-$("specClearBtn").addEventListener("click", function(){
-  var cv=$("specCanvas"); if (!cv) return;
+_specClearBtnEl.addEventListener("click", function(){
+  var cv=_specCanvasEl; if (!cv) return;
   var ctx=cv.getContext("2d"); if (!ctx) return;
   ctx.fillStyle="#0a0c0f"; ctx.fillRect(0, 0, cv.width, cv.height);
 });
@@ -3401,7 +3403,7 @@ function specSelfCheck(){
   var fl=specFillLut(), lut2=specColorLut();
   ck(fl.length===256 && fl[0]==="rgb("+lut2[0][0]+","+lut2[0][1]+","+lut2[0][2]+")" && fl[255]==="rgb("+lut2[255][0]+","+lut2[255][1]+","+lut2[255][2]+")");
   ck(specFillLut()===fl);
-  var el=$("specCheck"); if (el) el.textContent = "PASS " + pass + "/" + total + " — band 1/24-octave, trung bình band, chuẩn hoá dB, trục tần logarit";
+  var el=_specCheckEl; if (el) el.textContent = "PASS " + pass + "/" + total + " — band 1/24-octave, trung bình band, chuẩn hoá dB, trục tần logarit";
   specSetInfo();
   return { pass:pass, total:total };
 }
