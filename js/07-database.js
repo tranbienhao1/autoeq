@@ -1,3 +1,4 @@
+/* vong tu dong 06:42 2026-12-17 nhom D (v956): dbExtParseCsv bo mang toks cap phat moi dong du lieu -> 2 bien vo huong _t0/_t1 + dem _tn (chi can 2 token dau; thu tu quet/_dbTokClean/dieu kien _tn<2 va bieu thuc parseFloat giu nguyen tung toan hang, tuong tu dbParseMeasurement v952). Lab flat single-realm x2 process (hidden_files/run_20261217_0639_D/lab/lab.js, ham that trich verbatim): parity 3093/3093 0 bad ca hai (0..5000 dong x 5 delim x extra, comment/ngoac kep/chau Au/loi dong/null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median csv241 1,082/1,112x, csv1000 1,091/1,109x, csv5000 1,090/1,106x, semi241 1,045/1,088x, space241 1,056/1,123x thang 8-14/15, comment241 trung tinh 1,005/0,985x (khong cham code). aeV3 khong doi theo cau truc (parser nhap pack CSV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:06 2026-12-17 nhom D (v952): dbParseMeasurement bo mang toks cap phat moi dong du lieu -> 2 bien vo huong _t0/_t1 + dem _tn (chi can 2 token dau, thu tu quet/_dbTokClean/dieu kien _tn<2 va bieu thuc parseFloat giu nguyen tung toan hang; diem dbExtParseCsv tuong tu de luot D sau). Lab flat single-realm x2 process (hidden_files/run_20261217_0601_D/lab/lab_toks.js, ham that trich verbatim): parity 3040/3040 0 bad ca hai (8/121/241/1000/5000 dong x 4 delim, comment/header/rig/trung/dao thu tu/loi dong/null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median valid241 1,062/1,128x, valid1000 1,073/1,137x, valid5000 1,061/1,311x, csv241 1,037/1,090x, comment241 1,065/1,124x thang 12-15/15. Ung vien bac cung luot: pts/bad/headText/ded tien cap phat dbParseMeasurement (parity 3040/3040 nhung 2/3 process hoi quy 0,947-0,996x). aeV3 khong doi theo cau truc (parser nhap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:51 2026-12-16 nhom D (v896): geqBuild doc $("geqSel").value -> _geqSelEl.value dung lai cache san co o dong dang ky (phan tu tinh index.html id duy nhat, $ la getElementById thuan, geqBuild chi goi qua click geqBuild/geqDownload sau khi script nap xong nen cache da gan; thieu phan tu cache=null van nem TypeError cung diem sau expMetaLine/expSource, thu tu doc value/localStorage/geqFit/ghi DOM giu nguyen, bo 1 truy van DOM moi lan tao/tai Graphic EQ, khong them cache luc nap). Lab flat single-realm x2 process (hidden_files/run_20261216_2351_D/lab/lab.js): parity 8000/8000 0 bad ca hai (co/thieu geqSel x value a/b/zzz/rong/null/undefined/0/42 x src null/co x fit null/co x localStorage nem x displayFs bien, $ calls 6400->0); bench ABBA 15 vong segment doc value mock $ median n20000 1,103/1,107x, n50000 1,094/1,099x, n200000 1,089/1,114x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (geqBuild UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:47 2026-12-16 nhom C (v895): cache luoi dbIdbStatus/dbIdbSwStatus -> _dbIdbStatusEl/_dbIdbSwStatusEl (sentinel undefined) trong dbIdbSetStatus/dbIdbSetSwStatus (js/07-database.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, nhanh thieu phan tu (null) va thu tu ghi textContent giu nguyen, moi setter tiet kiem 1 truy van DOM tu lan goi thu 2. Lab flat single-realm x2 process (hidden_files/run_20261216_2346_C/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz co/thieu tung phan tu x 6 lan goi tron 2 setter x gia tri bien/chuoi/null/undefined/object, $ calls 120000->39284); bench ABBA 15 vong median n20000 1,593/1,840x, n50000 1,693/1,636x, n200000 1,645/1,705x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai IndexedDB/SW ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -666,26 +667,25 @@ function dbExtParseCsv(text){
     var first = raw.charAt(0);
     if (first === "*" || first === "#" || first === ";") continue;
     var delim = raw.indexOf("\t") >= 0 ? "\t" : (raw.indexOf(";") >= 0 ? ";" : (raw.indexOf(",") >= 0 ? "," : " "));
-    var toks = [];
+    var _t0, _t1, _tn = 0;
     if (delim === " "){
       var _parts = raw.split(/\s+/);
-      for (var _pi = 0; _pi < _parts.length && toks.length < 2; _pi++){
+      for (var _pi = 0; _pi < _parts.length && _tn < 2; _pi++){
         var _tok = _dbTokClean(_parts[_pi]);
-        if (_tok.length > 0) toks.push(_tok);
+        if (_tok.length > 0){ if (_tn === 0) _t0 = _tok; else _t1 = _tok; _tn++; }
       }
     } else {
       /* (vong tu dong 06:34 2026-12-16 nhom D - AP DUNG v715): vong tach token dbExtParseCsv raw.charAt(_ci) so chuoi delim -> _dc=delim.charCodeAt(0) tinh 1 lan + raw.charCodeAt(_ci)===_dc (nhanh else delim noi bo chi tab/;/, ma 9/59/44; _ci==raw.length cho NaN khong phai delim nhu "" cu; surrogate/NBSP/BOM khong phai delim ca hai). Lab flat single-realm x2 process (hidden_files/run_20261216_0630_D/lab/lab.js+seg.js): parity 60035/60035 0 bad ca hai (fuzz 60000 tron delim/comment/unicode/surrogate/NBSP/BOM/ZWSP + fixture csv/semi/tab/space 121+481); bench ABBA 15 vong segment median csv121 1,124/1,154x, semi121 1,078/1,087x, tab121 1,072/1,100x, csv481 1,053/1,112x thang 12-15/15; toan ham csv121 1,068/1,036x, semi121 1,103/1,052x, tab121 1,097/1,052x, csv481 1,088/1,090x (space121 khong cham code 1,048/0,903x lam moc nhieu). aeV3 khong doi theo cau truc (parser nhap pack CSV ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
       var _start = 0, _dc = delim.charCodeAt(0);
-      for (var _ci = 0; _ci <= raw.length && toks.length < 2; _ci++){
+      for (var _ci = 0; _ci <= raw.length && _tn < 2; _ci++){
         if (_ci === raw.length || raw.charCodeAt(_ci) === _dc){
           var _tok2 = _dbTokClean(raw.slice(_start, _ci));
-          if (_tok2.length > 0) toks.push(_tok2);
+          if (_tok2.length > 0){ if (_tn === 0) _t0 = _tok2; else _t1 = _tok2; _tn++; }
           _start = _ci + 1;
         }
       }
     }
-    if (toks.length < 2) continue;
-    var _t0 = toks[0], _t1 = toks[1];
+    if (_tn < 2) continue;
     if ((delim === ";" || delim === "\t" || delim === " ") && /^-?\d+,\d+$/.test(_t0)) _t0 = _t0.replace(",", ".");
     if ((delim === ";" || delim === "\t" || delim === " ") && /^-?\d+,\d+$/.test(_t1)) _t1 = _t1.replace(",", ".");
     var f = parseFloat(_t0), v = parseFloat(_t1);
