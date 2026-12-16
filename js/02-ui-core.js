@@ -1,3 +1,4 @@
+/* vong tu dong 19:19 2026-12-16 nhom D (v840): cache roonModeBtn/firLenSeg/firLenOut/btnBypass/blindInfo -> _roonModeBtnEl/_firLenSegEl/_firLenOutEl/_btnBypassEl/_blindInfoBypEl ngay truoc setRoonMode (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan). setRoonMode bo 1, click roonModeBtn bo 2, click firLenSeg bo 2, click btnBypass nhanh blind bo 1 truy van DOM/lan; thu tu ghi aria-pressed/textContent/classList.toggle/scrollIntoView, nhanh thieu phan tu (setRoonMode return, dang ky handler nem TypeError cung diem) va this-binding giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1919_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu tung phan tu x on bien NaN/-0/chuoi/null/object x chuoi 6 su kien roon/set/fir/bypass x blind started; $ calls 168308->100000, con lai la 5 lan cache/dang ky); benchFire ABBA 15 vong segment 3 handler median n50000 1,159/1,191x, n200000 1,148/1,210x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Roon/FIR/Bypass UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:08 2026-12-16 nhom D (v832): cache 5 phan tu tinh setMode -> _modeIirEl/_modeFirEl/_firCtlEl/_stModeEl/_firInfoEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:40 2026-12-16 nhom D (v828): meterLoop cache psDynLive/spec/getContext vao _els (moi khung $ 2->0, getContext 1->0) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:19 2026-12-16 nhom D (v824): cache 7 phan tu tinh updateCoeffPanel -> _coefTitleEl/_hzLineEl/_cB0El/_cB1El/_cB2El/_cA1El/_cA2El (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -467,16 +468,17 @@ _modeFirEl.addEventListener("click", function(){ setMode("fir"); });
    như mọi setting khác; autoSaveState/autoApplySnapshot lưu/khôi phục qua đó).
    Không gọi autoSaveState trực tiếp — như btnLimiter/setMode, trạng thái được
    lưu qua beforeunload/visibilitychange/save sau solve (js/09-auto.js). */
+var _roonModeBtnEl = $("roonModeBtn"), _firLenSegEl = $("firLenSeg"), _firLenOutEl = $("firLenOut"), _btnBypassEl = $("btnBypass"), _blindInfoBypEl = $("blindInfo"); /* vong tu dong 19:19 nhom D: cache 5 phan tu tinh cum Roon/FIR/Bypass (xem comment dau file) */
 function setRoonMode(on){
-  var b = $("roonModeBtn"); if (!b) return;
+  var b = _roonModeBtnEl; if (!b) return;
   b.setAttribute("aria-pressed", on ? "true" : "false");
   b.textContent = on ? "Chế độ Roon: Bật" : "Chế độ Roon: Tắt";
 }
-$("roonModeBtn").addEventListener("click", function(){
-  var b = $("roonModeBtn");
+_roonModeBtnEl.addEventListener("click", function(){
+  var b = _roonModeBtnEl;
   setRoonMode(b.getAttribute("aria-pressed") !== "true");
 });
-$("firLenSeg").addEventListener("click", function(e){
+_firLenSegEl.addEventListener("click", function(e){
   var btn = e.target.closest("button"); if(!btn) return;
   firLen = parseInt(btn.dataset.n, 10);
   /* (vong tu dong 12:16 2026-12-16 nhom D - AP DUNG v776): handler firLenSeg bo
@@ -492,16 +494,16 @@ $("firLenSeg").addEventListener("click", function(e){
      0,965-1,008x). aeV3 khong doi theo cau truc (handler chon do dai FIR ngoai
      duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh
      duyet day du chua chay duoc tren VM. */
-  var _flc = $("firLenSeg").children;
+  var _flc = _firLenSegEl.children;
   for (var _fli = 0, _fll = _flc.length; _fli < _fll; _fli++){ var _flx = _flc[_fli]; if (_flx === undefined && !(_fli in _flc)) continue; _flx.classList.toggle("on", _flx === btn); }
-  $("firLenOut").textContent = firLen+" tap";
+  _firLenOutEl.textContent = firLen+" tap";
   pushFir(); setMode("fir");
 });
-$("btnBypass").addEventListener("click", function(){
+_btnBypassEl.addEventListener("click", function(){
   /* Pha B 2026-11-07: dong huong dan khi tu choi Bypass nam o panel cham mu
      cuoi trang (ngoai viewport khi bam Bypass o dau trang) nen cuon toi no
      (block:"nearest": khong cuon neu da thay, cuon toi thieu neu chua thay). */
-  if (typeof blind !== "undefined" && blind && blind.started){ blindInfo("Đang chấm mù — bấm “Dừng / khôi phục” trước khi bật/tắt Bypass, để các mẫu không nghe giống nhau (phẳng)."); $("blindInfo").scrollIntoView({block:"nearest"}); return; }
+  if (typeof blind !== "undefined" && blind && blind.started){ blindInfo("Đang chấm mù — bấm “Dừng / khôi phục” trước khi bật/tắt Bypass, để các mẫu không nghe giống nhau (phẳng)."); _blindInfoBypEl.scrollIntoView({block:"nearest"}); return; }
   bypass = !bypass;
   this.textContent = "Bypass: "+(bypass?"BẬT — EQ bị vòng qua":"Tắt");
   this.classList.toggle("active", bypass);
