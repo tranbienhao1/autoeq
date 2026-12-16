@@ -1,3 +1,4 @@
+/* vong tu dong 03:20 2026-12-17 nhom B (v930): qaDrawPhaseGd (goi sau moi drawGraph) hoist tick pha wrapped [180,90,0,-90,-180] -> _qaPhaseTicks dung chung + 2 yFmt thuan khong capture -> _qaPhaseYFmt/_qaGdYFmt cap module, bo 1 mang + 2 closure cap phat moi lan ve; qaDrawSmall chi doc yTicks va goi opt.yFmt(v) (this khong dung), nhanh unwrapped/GD ticks dong giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0317_B/lab/lab.js): parity 6061/6061 0 bad ca hai (opt pha/GD wrapped+unwrapped gMax bien NaN/Inf/-0/1e308, fuzz 3000 formatter + bien null/undefined/chuoi/bool/object nem cung loai); bench ABBA 15 vong segment dung 2 opt median 1,110/1,119x thang 15/15 ca hai (canvas that pha loang ti le). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:54 2026-12-17 nhom B (v926): cache _qaExportBtnEls (19 nut xuat tinh index.html, id duy nhat, QA_EXPORT_BTNS khong bi sua noi nao) mot lan luc nap js/08-qa.js, qaApplyGate dung lai thay 19 truy van $(id) moi lan goi; $ la getElementById thuan, thu tu gan disabled/nhanh locked/html giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0254_B/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (fuzz mat na thieu nut x disabled ban dau x locked); bench ABBA 15 vong segment mock $ median n20000 5,643/5,703x, n50000 5,652/5,548x, n200000 5,628/5,640x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon; qaApplyGate chay sau moi lan render dashboard QA, khong phai duong nong). aeV3 khong doi theo cau truc (cong QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:05 2026-12-17 nhom B (v918): cache $("qaOfflineWorkletInfo") mot lan luc dang ky handler qaOfflineWorkletBtn -> _qaOfflineWorkletInfoEl, handler click dung lai thay truy van DOM moi click (js/08-qa.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, cache chi doc sau khi btn ton tai nen thu tu dang ky, nhanh say() va diem nem giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0205_B/lab/lab.js, segment orig/new): parity 12000/12000 0 bad ca hai (mat na thieu btn/info 4 to hop x 0-5 click x500); bench ABBA 15 vong segment mock $ median n50000 2,107/2,157x, n200000 2,156/2,156x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon; click thu cong, khong phai duong nong). */
 /* (vong tu dong 00:17 2026-12-17, nhom B - AP DUNG v902): cache qaIrCv/qaIrNote -> _qaIrCvEl/_qaIrNoteEl ngay truoc qaDrawIr (js/08-qa.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; qaDrawIr (goi ca moi resize khi QA6.ir) bo 1, ghi qaIrNote trong qaRunSuite bo 1 truy van DOM/luot, thu tu ve/ghi textContent, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0017_B/lab/lab.js, qaDrawIr trich verbatim orig/new): parity 4000/4000 0 bad ca hai (W/H/dpr bien NaN/am/0, mat na thieu cv/note, log canvas+width/height+textContent), $ segment 7764->0; bench ABBA 15 vong acquisition mock $ median n20000 2,515/2,616x, n50000 2,752/2,734x, n200000 2,765/2,649x thang 13-15/15 (ve canvas toan ham ~1,0x vi ve chiem phan lon, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (ve IR QA/resize ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -336,6 +337,9 @@ function qaDrawSmall(cv, freqs, vals, opt){
   g.fillStyle = opt.color; g.textAlign = "left"; g.fillText(opt.title, padL + 2, padT + 10);
 }
 var _qaPhaseReadEl = $("qaPhaseRead"), _qaGdReadEl = $("qaGdRead"), _qaPhaseCvEl = $("qaPhaseCv"), _qaGdCvEl = $("qaGdCv"), _qaGdWarnEl = $("qaGdWarn");
+var _qaPhaseTicks = [180, 90, 0, -90, -180]; /* vong tu dong 03:20 nhom B: tick pha wrapped co dinh dung chung, qaDrawSmall chi doc yTicks */
+function _qaPhaseYFmt(v){ return Math.round(v) + "°"; } /* vong tu dong 03:20 nhom B: yFmt pha thuan, khong capture */
+function _qaGdYFmt(v){ return v.toFixed(1); } /* vong tu dong 03:20 nhom B: yFmt GD thuan, khong capture */
 function qaDrawPhaseGd(){
   try {
     var fs = displayFs || 48000;
@@ -403,13 +407,13 @@ function qaDrawPhaseGd(){
     } else {
       phVals = new Array(d.phU.length);
       for (var _pi = 0; _pi < d.phU.length; _pi++) phVals[_pi] = qaWrapDeg(d.phU[_pi]*180/Math.PI);
-      pMin = -180; pMax = 180; pTicks = [180, 90, 0, -90, -180];
+      pMin = -180; pMax = 180; pTicks = _qaPhaseTicks;
     }
     qaDrawSmall(_qaPhaseCvEl, d.freqs, phVals, { yMin: pMin, yMax: pMax, yTicks: pTicks, zero: 0,
-      yFmt: function(v){ return Math.round(v) + "°"; }, color: "#3fd2dc", title: QA6.unwrapped ? "Phase (unwrapped)" : "Phase (wrapped)" });
+      yFmt: _qaPhaseYFmt, color: "#3fd2dc", title: QA6.unwrapped ? "Phase (unwrapped)" : "Phase (wrapped)" });
     var gMax = Math.max(1.2, Math.max.apply(null, d.gdMs)*1.15);
     qaDrawSmall(_qaGdCvEl, d.freqs, d.gdMs, { yMin: 0, yMax: gMax, yTicks: [gMax*0.98, gMax/2, 0], zero: 0,
-      yFmt: function(v){ return v.toFixed(1); }, color: "#ffb224", title: "Group Delay (ms)",
+      yFmt: _qaGdYFmt, color: "#ffb224", title: "Group Delay (ms)",
       thresh: (mode === "iir" && gMax > 5) ? 5 : null, threshLbl: "ngưỡng cảnh báo 5 ms" });
     var warn = _qaGdWarnEl;
     if (mode === "iir" && QA6.gdMaxLow !== null && QA6.gdMaxLow > 5){
