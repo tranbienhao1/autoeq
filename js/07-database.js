@@ -1,3 +1,4 @@
+/* (vong tu dong 23:13 2026-12-16, nhom C - AP DUNG v887): cache _shareVolEl/_shareLinkEl/_shareQrEl truoc shareStateString, dung lai _pv2AeTiltEl/_pv2AeBassEl/_pv2AeEarEl (js/04 nap truoc js/07) thay 7 truy van $(id)/chu ky shareStateString+shareBuild+shareCopy; phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc value/parseInt, nhanh thieu phan tu, diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2313_C/lab/lab.js): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu); bench ABBA 15 vong segment mock $ median n20000 1,217/1,209x, n50000 1,232/1,202x, n200000 1,226/1,213x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (share UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:02 2026-12-16 nhom D (v884): cache irMix/irMixOut/irFs/irTaps -> _irMixEl/_irMixOutEl/_irFsEl/_irTapsEl ngay truoc irMixPct, thay 8 diem $(id) (irMixPct, irMixSync, 3 lan doc irFs/irTaps trong expIr/expIr16/expRoon, dang ky input irMix) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu doc/parse/ghi va nhanh thieu phan tu (irMix/irMixOut co gac, irFs/irTaps nem TypeError cung diem) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2302_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop 4 phan tu x500 seed, $ 126941->32000 gom cache); bench ABBA 15 vong segment acquisition median n20000 4,211/4,194x, n50000 10,051/10,078x, n200000 10,109/10,109x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat IR UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:48 2026-12-16 nhom D (v880): cache dbErr/dbInfo/dbRigSel -> _dbErrEl/_dbInfoEl/_dbRigSelEl o dong cache dbSearch san co, thay 5 diem $(id) (dbLoadMeasurement ghi dbErr/dbInfo moi lan chon tai nghe, handler import doc dbRigSel + 2 ghi dbErr khi loi) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu ghi/doc va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2248_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x1000 seed; $ 16000->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,620/1,600x, n50000 1,568/1,590x, n200000 1,564/1,560x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (chon/import tai nghe UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:36 2026-12-16 nhom D (v876): cache tgtCmpInfo/tgtCmpRun/tgtCmpTable/aePreserveChar -> _tgtCmpInfoEl/_tgtCmpRunEl/_tgtCmpTableEl/_aePreserveCharEl o dong cache dbSearch san co, dung lai _aeBandsEl (js/02), thay 11 diem $(id) (tgtCmpChoose/tgtCmpRun/tgtCmpFinish/dang ky click tgtCmpRun/batchRun/shareStateString) (phan tu tinh index.html id duy nhat, js/02+js/07 nap sau DOM, $ la getElementById thuan); thu tu doc value/checked/ghi textContent/innerHTML/disabled, nhanh gac if(info)/if(cmpBtn) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2233_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x250 seed, value/checked bien; $ 35500->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,351/1,325x, n50000 1,333/1,331x, n200000 1,340/1,335x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tgtCmp/batch/share UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -4431,13 +4432,14 @@ function shareBandsStr(list){
   }
   return _s;
 }
+var _shareVolEl = $("vol"), _shareLinkEl = $("shareLink"), _shareQrEl = $("shareQr"); /* vong tu dong 23:13 nhom C: cache vol/shareLink/shareQr tinh, dung lai _pv2AeTiltEl/_pv2AeBassEl/_pv2AeEarEl (js/04 nap truoc js/07) trong shareStateString/shareBuild/shareCopy thay 7 truy van $(id)/chu ky; phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc value/parseInt, nhanh thieu phan tu va diem nem TypeError giu nguyen */
 function shareStateString(){
   var b10 = (typeof BAND_STORE !== "undefined" && BAND_STORE[10]) ? BAND_STORE[10] : [];
   var b20 = (typeof BAND_STORE !== "undefined" && BAND_STORE[20]) ? BAND_STORE[20] : [];
   var parts = ["1",
     encodeURIComponent((typeof AE !== "undefined" && AE.phoneId) ? AE.phoneId : ""),
     _aeTargetEl.value,
-    shareFmt($("aeTilt").value, 2), shareFmt($("aeBass").value, 1), shareFmt($("aeEar").value, 1),
+    shareFmt(_pv2AeTiltEl.value, 2), shareFmt(_pv2AeBassEl.value, 1), shareFmt(_pv2AeEarEl.value, 1),
     (_aePreserveCharEl.checked ? "1" : "0"),
     String(parseInt(_aeBandsEl.value, 10) || 10),
     String(bandCount),
@@ -4445,7 +4447,7 @@ function shareStateString(){
     (preMode === "manual" ? "manual" : "auto"),
     shareFmt(manualPreDb, 1), shareFmt(extraHeadDb, 1),
     (limiterOn ? "1" : "0"),
-    String(parseInt($("vol").value, 10) || 0),
+    String(parseInt(_shareVolEl.value, 10) || 0),
     (PSY.loud.on ? "1" : "0"), shareFmt(PSY.loud.ref, 1), shareFmt(PSY.loud.listen, 1),
     shareBandsStr(b10), shareBandsStr(b20)];
   /* share v3 (P2.2 v205): them field b31 khi bandCount===31 — link 10/20
@@ -4538,11 +4540,11 @@ function waeqApplyFromUrl(){
 function shareBuild(){
   var link = shareBuildLink();
   SHARE.link = link; SHARE.built = true;
-  var inp = $("shareLink");
+  var inp = _shareLinkEl;
   if (inp) inp.value = link;
   var qr = null;
   try { qr = qrEncode(link); } catch (e) { qr = null; }
-  var cv = $("shareQr");
+  var cv = _shareQrEl;
   if (qr && cv) qrDrawQr(cv, qr);
   var msg = _shareMsgEl;
   if (msg){
@@ -4552,7 +4554,7 @@ function shareBuild(){
 }
 function shareCopy(){
   if (!SHARE.link) shareBuild();
-  var inp = $("shareLink");
+  var inp = _shareLinkEl;
   function done(ok){
     var msg = _shareMsgEl;
     if (msg) msg.textContent = ok ? "Đã sao chép link vào clipboard." : "Không sao chép tự động được — hãy bôi đen link ở ô trên và sao chép thủ công (Ctrl+C).";
