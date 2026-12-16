@@ -1,3 +1,4 @@
+/* vong tu dong 14:40 2026-12-16 nhom A (v797): hoist document.getElementById goi 2 lan cung id -> bien cuc bo 1 lan (js/11-upgrades.js, 4 diem cung idiom: upPersApply baseId + upCurrentRigText tgtId + upRigSuggestBtn tgtId deu getElementById("aeTarget") kiem tra roi doc .value, upMeasImport getElementById("upMeasFile").files x2 -> _upMeasEl/_upFiles; getElementById tra cung phan tu, value/files doc 1 lan, thieu aeTarget van roi "harmanOE", thieu upMeasFile van nem TypeError nhu cu, sel truy van lai sau upRigCheck giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1440_A/lab/lab.js): parity 40000/40000 0 bad ca hai (fuzz 20000 value bien + co/khong phan tu + files null/undefined/rong/co file, so lan goi 2->1 khi co phan tu, 1->1 khi vang); bench ABBA 15 vong segment mock median aeTarget co phan tu 1,593/1,638x thang 15/15 va 13/15, upMeasFile co file 1,465/1,482x thang 15/15 ca hai, rong 1,570/1,599x, vang mat trung tinh ~1,0x (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:18 2026-12-16 nhom A (v793): h13FillTargets Object.keys(AE_TARGETS).forEach(closure) doc AE_TARGETS[id] 2 lan/target -> vong for + hoist _ftT doc 1 lan (js/11-upgrades.js, ~29 target, chay luc khoi tao + moi lan focus o chon target Harman13), thu tu khoa/createElement/value/textContent/appendChild giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1415_A/lab/lab.js+lab2.js): parity gop 11000/11000 0 bad (fill 3000 fuzz n0/1/2/5/29, harmanIE13, thieu knots, muc null nem cung loai); bench ABBA 15 vong segment mock median n29 for+hoist 1,148/1,162x thang 13/15 va 15/15 (for khong hoist 0,990/0,987x - hoist la nguon thang, khac lan bac forEach->for truoc; mock re, createElement/appendChild that dat hon nen loi ich tuong doi nho hon). Ung vien bac cung luot: H13_FIELDS handler forEach->for 0,881x, AE_SAMPLES.forEach->for 0,991x, aePhoneCountLine cache _ks.length 1,003x. aeV3 khong doi theo cau truc (dien o chon target UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:29 2026-12-16 nhom C (v787): literal ["lowpass","highpass","bandpass","notch","allpass"].forEach(closure) do gain-free Jury trong upSelfCheck4 (js/11-upgrades.js) -> vong for tren _juryTys, thu tu goi rbjCoeffs(_ty,1000,-12/+12,0.5,FS) va gan _juryGainFree/_juryProbeA giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1329_C/lab/lab.js, rbjCoeffs that trich verbatim): parity 200/200 0 bad ca hai (khoa + 5 truong he so Object.is, gainFree 5/5 true); bench ABBA 15 vong segment median 1.024x thang 15/15, 1.041x thang 14/15. Ung vien bac cung luot (pilot.js): Object.keys(PSY.dyn).forEach 1.019x, types.every 1.042x thang 9/15, secs.every 0.989x, H13_KEYS.forEach 0.896x, blind.cands.forEach 1.004x, Object.keys(AE_TARGETS).forEach 0.970x. aeV3 khong doi theo cau truc (upSelfCheck4 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:35 2026-12-16 nhom C (v779): files.forEach(closure) trong handler upRunFiles (js/11-upgrades.js, files tu Array.prototype.slice.call) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach, let f tung vong cho callback async, non-array giu duong forEach cu. Lab flat single-realm x2 process: parity 5000/5000 + async-capture 3000/3000 0 bad ca hai, bench ABBA 15 vong segment median n3 1,174/1,198x, n10 1,112/1,089x thang 14-15/15 (mock re, upReadFile that doc file async nen loi ich tuong doi nho hon). Ung vien bac cung luot: loudTrigFor snapshot hoist _snap/_sn (0,98-1,04x khong on dinh). aeV3 khong doi theo cau truc (nap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. */
@@ -962,7 +963,7 @@ if (typeof document !== "undefined"){
     document.getElementById("upPersApply").addEventListener("click", function(){
       try{
         if (typeof AE_TARGETS === "undefined") throw new Error("Chưa có thư viện target (AE_TARGETS).");
-        var baseId = document.getElementById("aeTarget") ? document.getElementById("aeTarget").value : "harmanOE";
+        var _aeTgtEl = document.getElementById("aeTarget"); var baseId = _aeTgtEl ? _aeTgtEl.value : "harmanOE"; /* vong tu dong 14:40 nhom A: hoist getElementById("aeTarget") x2 -> _aeTgtEl (4 diem cung idiom, chi tiet dau file) */
         if (baseId === "personal"){
           var persBaseId = AE_TARGETS.personal && AE_TARGETS.personal.base;
           baseId = (typeof persBaseId === "string" && persBaseId !== "personal" && AE_TARGETS[persBaseId]) ? persBaseId : "harmanOE";
@@ -1298,7 +1299,7 @@ if (typeof document !== "undefined"){
     function upSetInfo3(id, txt){ var el = document.getElementById(id); if (el) el.textContent = txt; }
     function upCurrentRigText(){
       if (typeof AE === "undefined" || !AE.name) return "Chưa có đường đo — chọn tai nghe ở Bước 1 trước.";
-      var tgtId = document.getElementById("aeTarget") ? document.getElementById("aeTarget").value : "harmanOE";
+      var _aeTgtEl = document.getElementById("aeTarget"); var tgtId = _aeTgtEl ? _aeTgtEl.value : "harmanOE"; /* vong tu dong 14:40 nhom A: hoist getElementById("aeTarget") x2 -> _aeTgtEl */
       var tgts = (typeof AE_TARGETS !== "undefined") ? AE_TARGETS : null;
       var rc = upRigCheck(AE.rig, tgtId, tgts);
       var meta = UP.meta ? (" Nguồn: " + (UP.meta.source || "—") + "; ngày đo: " + (UP.meta.date || "—") + ".") : "";
@@ -1310,7 +1311,7 @@ if (typeof document !== "undefined"){
     document.getElementById("upRigSuggestBtn").addEventListener("click", function(){
       try{
         if (typeof AE === "undefined" || !AE.rig) throw new Error("Chưa có đường đo.");
-        var tgtId = document.getElementById("aeTarget") ? document.getElementById("aeTarget").value : "harmanOE";
+        var _aeTgtEl = document.getElementById("aeTarget"); var tgtId = _aeTgtEl ? _aeTgtEl.value : "harmanOE"; /* vong tu dong 14:40 nhom A: hoist getElementById("aeTarget") x2 -> _aeTgtEl */
         var rc = upRigCheck(AE.rig, tgtId, (typeof AE_TARGETS !== "undefined") ? AE_TARGETS : null);
         if (rc.status !== "mismatch"){ upSetInfo3("upRigInfo", "Không cần đổi: " + rc.message); return; }
         var sel = document.getElementById("aeTarget");
@@ -1327,7 +1328,7 @@ if (typeof document !== "undefined"){
       upSetInfo3("upRigInfo", "Đã lưu metadata: nguồn “" + (src || "—") + "”, rig " + upNormalizeRig(rig).label + ", ngày đo " + (UP.meta.date || "—") + ". Metadata này đi kèm đường đo hiện tại (không ghi đè lên kho gốc).");
     });
     document.getElementById("upMeasImport").addEventListener("click", function(){
-      var f = document.getElementById("upMeasFile").files && document.getElementById("upMeasFile").files[0];
+      var _upMeasEl = document.getElementById("upMeasFile"); var _upFiles = _upMeasEl.files; var f = _upFiles && _upFiles[0]; /* vong tu dong 14:40 nhom A: hoist getElementById("upMeasFile") x2 + .files x2 -> _upMeasEl/_upFiles, thieu phan tu van nem nhu cu */
       if (!f){ upSetInfo3("upRigInfo", "Chưa chọn file đo."); return; }
       var rd = new FileReader();
       rd.onload = function(){
