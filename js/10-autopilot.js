@@ -1,3 +1,4 @@
+/* vong tu dong 18:24 2026-12-16 nhom B (v834): cache 6 phan tu tinh uxCompactToggle/uxStyleAuto/uxStyleWarm/uxStyleVocal/uxStylePreserve/uxPilotStatus -> _ux*El ngay truoc uxSyncToggle trong uxInitCompact (js/10-autopilot.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; uxMarkStyle bo 5 lan truy van DOM moi lan doi phong cach, uxStyle/uxSyncToggle/handler xuat APO bo 1 lan moi luot, dang ky listener dung lai ref cache; thu tu remove/add class "on", ghi textContent/aria-pressed va hanh vi thieu phan tu giu nguyen (khoa ke thua toString/constructor/__proto__ van khong add nhu cu nho kiem hasOwnProperty). Lab flat single-realm x2 process (hidden_files/run_20261216_1824_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu tung phan tu x seed class on x khoa hop le/ke thua/null/object x compact x autoApplySoundStyle nem, $ calls segment 74175->0); bench ABBA 15 vong uxSyncToggle+uxStyle median n20000 1,786/1,818x, n50000 1,793/1,791x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI phong cach ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:11 2026-12-16 nhom B (v822): autoApplySoundStyle cache luoi 7 phan tu tinh aeTilt/aeTiltOut/aeBass/aeBassOut/aeEar/aeEarOut/aePreserveChar -> _aas*El (js/10-autopilot.js), $ la getElementById thuan, phan tu tinh index.html; moi lan goi sau lan dau bo 7 lan truy van DOM (tu kiem uxAutoPilotSelfCheck goi 4 phong cach: 28->7), thu tu gan value/textContent/checked, aeUpdateTarget/autoMaybeSolve va diem nem khi thieu phan tu/$ nem giu nguyen nho sentinel undefined tung phan tu. Lab flat single-realm x2 process (hidden_files/run_20261216_1711_B/lab/lab.js): parity 896/896 0 bad ca hai (khoa hop le/la/ke thua/null/NaN/object x thieu tung id x $ nem tung vi tri, 2 lan goi); bench ABBA 15 vong n20000 median 1,839/1,826x, n100000 1,826/1,853x thang 15/15 ca hai (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (autoApplySoundStyle ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:55 2026-12-16 nhom B (v798): hoist $(id) goi 2 lan cung idiom trong js/10-autopilot.js — autoApplySoundStyle $("aePreserveChar") -> _apc, uxStyle + handler xuat APO $("uxPilotStatus") x4 -> _ups (gan trong dieu kien, catch van truy van lai), target $("aeTarget") -> _aeTgtEl gan trong ternary giu nguyen thu tu danh gia; $ la getElementById thuan tra cung phan tu, thieu phan tu van bo qua/roi "harmanOE" nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1455_B/lab/lab.js, segment mock $): parity 20000/20000 0 bad ca hai (fuzz phan tu co/khong x preserve/key/target bien + throw, so lan goi $ 170548 -> 100000); bench ABBA 15 vong segment median preserve 1,694/1,852x, style 1,495/1,511x thang 15/15 ca hai, export 1,261/1,277x thang 13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:58 2026-12-16 nhom B (v790): uxInitCompact Array.prototype.forEach.call(div.panel) + qaHeads.some/advHeads.some closure moi panel -> vong for tren _uxPanels snapshot length + for qaHeads/advHeads short-circuit cung thu tu (uu tien ux-qa-panel truoc ux-adv-panel, panel thieu h2 bo qua, classList.add dung 1 lan nhu cu) (js/10-autopilot.js). Lab flat single-realm x2 process (hidden_files/run_20261216_1354_B/lab/lab.js, segment that mock DOM): parity 3000/3000 0 bad ca hai (fuzz n0/1/2/5/17/60, tieu de null/rong/khop qa/adv/ca hai/khong khop); bench ABBA 15 vong segment median 20 panel 1,056/1,053x, 60 panel 1,088/1,003x, 120 panel 1,067/1,050x thang 8-13/15 (mock DOM lam loang, pilot khong mock 60 panel 1,215/1,218x). Ung vien bac cung luot: qaConditionals hoist _res/_rn (n500 0,996/1,004x), maxDiff cache length (0,994/1,001x), wasmBytes cache bin.length (1,014/0,958x). aeV3 khong doi theo cau truc (uxInitCompact phan loai panel ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -363,30 +364,31 @@ function uxAutoPilotSelfCheck(){
     var compact = true;
     try { var cv = window.localStorage.getItem("webAutoEq.compactUx.v1"); if (cv === "0") compact = false; } catch (e) {}
     document.body.classList.toggle("compact-ux", compact);
+    var _uxCompactToggleEl = $("uxCompactToggle"), _uxStyleAutoEl = $("uxStyleAuto"), _uxStyleWarmEl = $("uxStyleWarm"), _uxStyleVocalEl = $("uxStyleVocal"), _uxStylePreserveEl = $("uxStylePreserve"), _uxPilotStatusEl = $("uxPilotStatus");
     function uxSyncToggle(){
-      var b = $("uxCompactToggle"); if (!b) return;
+      var b = _uxCompactToggleEl; if (!b) return;
       var on = document.body.classList.contains("compact-ux");
       b.textContent = "Giao diện tinh gọn: " + (on ? "Bật" : "Tắt");
       b.setAttribute("aria-pressed", on ? "true" : "false");
     }
     uxSyncToggle();
     function uxMarkStyle(key){
-      var _sids = ["uxStyleAuto", "uxStyleWarm", "uxStyleVocal", "uxStylePreserve"];
-      for (var _si = 0; _si < _sids.length; _si++){
-        var b = $(_sids[_si]); if (b) b.classList.remove("on");
+      var _sels = [_uxStyleAutoEl, _uxStyleWarmEl, _uxStyleVocalEl, _uxStylePreserveEl];
+      for (var _si = 0; _si < _sels.length; _si++){
+        var b = _sels[_si]; if (b) b.classList.remove("on");
       }
-      var map = { auto: "uxStyleAuto", warm: "uxStyleWarm", vocal: "uxStyleVocal", preserve: "uxStylePreserve" };
-      var cur = $(map[key] || "uxStyleAuto"); if (cur) cur.classList.add("on");
+      var map = { auto: _uxStyleAutoEl, warm: _uxStyleWarmEl, vocal: _uxStyleVocalEl, preserve: _uxStylePreserveEl };
+      var cur = map[key] !== undefined ? (Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null) : _uxStyleAutoEl; if (cur) cur.classList.add("on");
     }
     function uxStyle(key){
       var _ups;
-      try { autoApplySoundStyle(key); uxMarkStyle(key); if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Đã áp phong cách " + key + " (tilt/bass/ear theo bảng Chặng 4) — solver chạy qua Chế độ Tự Động nếu đang bật."; }
-      catch (e) { if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Lỗi áp phong cách: " + e.message; }
+      try { autoApplySoundStyle(key); uxMarkStyle(key); if ((_ups = _uxPilotStatusEl)) _ups.textContent = "Đã áp phong cách " + key + " (tilt/bass/ear theo bảng Chặng 4) — solver chạy qua Chế độ Tự Động nếu đang bật."; }
+      catch (e) { if ((_ups = _uxPilotStatusEl)) _ups.textContent = "Lỗi áp phong cách: " + e.message; }
     }
-    var b = $("uxStyleAuto"); if (b) b.addEventListener("click", function(){ uxStyle("auto"); });
-    b = $("uxStyleWarm"); if (b) b.addEventListener("click", function(){ uxStyle("warm"); });
-    b = $("uxStyleVocal"); if (b) b.addEventListener("click", function(){ uxStyle("vocal"); });
-    b = $("uxStylePreserve"); if (b) b.addEventListener("click", function(){ uxStyle("preserve"); });
+    var b = _uxStyleAutoEl; if (b) b.addEventListener("click", function(){ uxStyle("auto"); });
+    b = _uxStyleWarmEl; if (b) b.addEventListener("click", function(){ uxStyle("warm"); });
+    b = _uxStyleVocalEl; if (b) b.addEventListener("click", function(){ uxStyle("vocal"); });
+    b = _uxStylePreserveEl; if (b) b.addEventListener("click", function(){ uxStyle("preserve"); });
     var xb = $("uxExportApo");
     if (xb) xb.addEventListener("click", function(){
       try {
@@ -403,10 +405,10 @@ function uxAutoPilotSelfCheck(){
         var src = { bands: _cb, preamp: (typeof appliedPreDb === "function" ? appliedPreDb() : 0), profile: "Web AutoEQ 1-chạm", target: (_aeTgtEl = $("aeTarget")) ? _aeTgtEl.value : "harmanOE", headphone: (typeof AE !== "undefined" && AE.name) ? AE.name : "", rig: (typeof AE !== "undefined" && AE.rig) ? AE.rig : "" };
         var txt = expRender("apo", src, expMetaFor(src, new Date()));
         dlText("web-autoeq-1cham.apo", txt, "text/plain");
-        if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Đã xuất APO 1 chạm: web-autoeq-1cham.apo (" + src.bands.length + " band, pre-amp " + src.preamp.toFixed(2) + " dB).";
-      } catch (e) { if ((_ups = $("uxPilotStatus"))) _ups.textContent = "Xuất APO lỗi: " + e.message; }
+        if ((_ups = _uxPilotStatusEl)) _ups.textContent = "Đã xuất APO 1 chạm: web-autoeq-1cham.apo (" + src.bands.length + " band, pre-amp " + src.preamp.toFixed(2) + " dB).";
+      } catch (e) { if ((_ups = _uxPilotStatusEl)) _ups.textContent = "Xuất APO lỗi: " + e.message; }
     });
-    var tb = $("uxCompactToggle");
+    var tb = _uxCompactToggleEl;
     if (tb) tb.addEventListener("click", function(){
       var on = !document.body.classList.contains("compact-ux");
       document.body.classList.toggle("compact-ux", on);
