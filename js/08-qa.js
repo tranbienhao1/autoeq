@@ -1,3 +1,4 @@
+/* (vong tu dong 15:44 2026-12-16, nhom B - AP DUNG v806): handler btnQaAll hoist $(id) x2 -> _dbRes/_dbSearchEl/_btnBypass (dbShown snapshot, qaRestorePhones dieu kien dbSearch, khoi phuc bypass; thu tu danh gia/short-circuit/textContent/classList.toggle giu nguyen, phan tu thieu van null nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1544_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz phan tu co/thieu, value bien undefined/null/chuoi/so/bool/NaN, bypass bat/tat, chuoi goi $ rut gon dung cac lan trung lien tiep); bench ABBA 15 vong segment median 1,303/1,318x thang 11/15 ca hai (mock $ re hon getElementById that). aeV3 khong doi theo cau truc (handler QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:24 2026-12-16, nhom B - AP DUNG v786): qaNullIirWithLimiter vong quet peak pk cache _nPk=y.length snapshot + _av=Math.abs(y[i]) doc 1 lan/mau thay doc y.length moi vong + Math.abs 2 lan khi vuot dinh (y Float64Array 16384 tu qaRunWorklet, length bat bien, NaN/-0/Inf so sanh nhu cu nen pk giong tung bit). Lab flat single-realm x2 process (hidden_files/run_20261216_1324_B/lab/lab.js, lab2.js): parity 20005/20005 0 bad ca hai (fuzz 20000 n0/1/2/5/17/100/16384 thua lo, NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool/object + Float64Array); bench ABBA 15 vong segment median n16384 1,207/1,207x thang 13-14/15, n65536 1,172/1,181x. Ung vien bac cung luot: qaNoise chia->nhan (1,005/1,018x), cache cs.length vong resp 20 band (0,999/0,998x), qaRmsDbfs hoist+min (1,082/1,050x yeu hon), trig grid hoist (1,033/1,048x). aeV3 khong doi theo cau truc (qaNullIirWithLimiter QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 13:00 2026-12-16, nhom B - AP DUNG v782): qaNullFir + qaNullFirWorklet vong nghich dao M=32768 bo cos/sin tung diem th=2pi*k*(2D)/M -> quay truy hoi (c,sn) buoc _thC=2pi*(2D)/M, neo lai cos/sin(k*_thC) moi 1024 diem (D chi so dinh nguyen 0..1022, M co dinh; bieu thuc den/ir/ii/vr/vi/zr/zi giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1300_B/lab/lab.js): parity 589824 diem D 0/1/2/17/255/511/512/1022/1023 + cuc doan 0/-0/1e-300/1e300/NaN/Inf/subnormal, 0 bad, 0 mismatch phi huu han, lech tuong doi toi da 3,08e-11; bench ABBA 15 vong segment median D511 4,431/4,980x, D1022 4,208/3,484x, D17 3,910/4,130x thang 15/15. Ung vien bac cung luot: qaActiveCoeffs tien cap phat (0,29-0,98x), wasmJsArray bo Math.max (0,80x), qaCascade Float64Array he so (0,73-0,76x), qaLimiter hoist abs (1,009/1,018x yeu), qaCrossfeed hoist mix*0,85 (khong on dinh N4096). aeV3 khong doi theo cau truc (qaNullFir QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:30 2026-12-16, nhom B - AP DUNG v778): qaRealFails hoist _res=QA6.results + _rn=_res.length snapshot khoi vong quet (truoc day moi phan tu doc lai chuoi QA6.results.length + QA6.results[_i] + kiem `in QA6.results`; QA6.results la mang object literal tu row()/qaCollectStageRows, lo thua bo qua nhu cu, chi kiem `in` khi undefined, dieu kien pass/kind va thu tu push giu nguyen, non-array giu duong filter cu ke ca throw). Lab flat single-realm x2 process (hidden_files/run_20261216_1230_B/lab/lab2.js, lab3.js): parity 20005/20005 0 bad ca hai (fuzz 20000 n0/1/2/5/20/60/120 lo thua, undefined tuong minh, pass/kind bien, non-array); bench ABBA 15 vong segment median n80 all-pass 1,429/1,422x thang 15/13. Ung vien bac cung luot: qaCoeffsFor cache length (1,000-1,009x), wasmB64Bytes/wasmDspBytes cache bin.length (0,989-1,086x nhieu), qaActiveCoeffs cache length (1,003-1,061x yeu). aeV3 khong doi theo cau truc (qaRealFails QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2220,19 +2221,19 @@ $("btnQaAll").addEventListener("click", async function(){
      được phép làm thay đổi danh sách tai nghe (kho 12 + mẫu + của người dùng)
      hay tai nghe đang chọn. Sau khi chạy xong, ô chọn được dựng lại từ registry
      và tai nghe đang chọn được khôi phục — rồi đối chiếu số mục trước/sau. */
-  var _aePhoneCount;
+  var _aePhoneCount, _dbRes, _dbSearchEl;
   var aeSnap = (typeof AE !== "undefined") ? {
     phoneId: AE.phoneId || "", points: AE.points, name: AE.name, rig: AE.rig, source: AE.source,
     phoneCount: (typeof AE_PHONES !== "undefined" ? (_aePhoneCount = Object.keys(AE_PHONES).length) : (_aePhoneCount = 0)),
     optCount: _aePhoneCount,
     dbCount: (typeof DB_PHONES !== "undefined" ? DB_PHONES.length : 0),
-    dbShown: ($("dbResults") ? $("dbResults").children.length : 0),
+    dbShown: ((_dbRes = $("dbResults")) ? _dbRes.children.length : 0),
     sampleCount: (typeof AE_SAMPLES !== "undefined" ? AE_SAMPLES.length : 0)
   } : null;
   function qaRestorePhones(){
     if (!aeSnap) return;
     if (typeof aeRenderPhoneSelect === "function") aeRenderPhoneSelect();
-    if (typeof dbRenderResults === "function" && $("dbSearch") && !$("dbSearch").value) dbRenderResults();
+    if (typeof dbRenderResults === "function" && (_dbSearchEl = $("dbSearch")) && !_dbSearchEl.value) dbRenderResults();
     if (aeSnap.points && AE.points !== aeSnap.points){
       AE.phoneId = aeSnap.phoneId;
       aeSetMeasurement(aeSnap.points, aeSnap.name, aeSnap.rig, aeSnap.source);
@@ -2260,8 +2261,9 @@ $("btnQaAll").addEventListener("click", async function(){
     if (mode !== modeSnap) setMode(modeSnap);
     if (bypass !== bypassSnap){
       bypass = bypassSnap;
-      $("btnBypass").textContent = "Bypass: " + (bypass ? "BẬT — EQ bị vòng qua" : "Tắt");
-      $("btnBypass").classList.toggle("active", bypass);
+      var _btnBypass = $("btnBypass");
+      _btnBypass.textContent = "Bypass: " + (bypass ? "BẬT — EQ bị vòng qua" : "Tắt");
+      _btnBypass.classList.toggle("active", bypass);
       pushConfig(); drawGraph();
     }
     qaRestorePhones();
