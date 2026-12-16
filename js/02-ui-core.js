@@ -1,3 +1,4 @@
+/* vong tu dong 18:08 2026-12-16 nhom D (v832): cache 5 phan tu tinh setMode -> _modeIirEl/_modeFirEl/_firCtlEl/_stModeEl/_firInfoEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:40 2026-12-16 nhom D (v828): meterLoop cache psDynLive/spec/getContext vao _els (moi khung $ 2->0, getContext 1->0) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:19 2026-12-16 nhom D (v824): cache 7 phan tu tinh updateCoeffPanel -> _coefTitleEl/_hzLineEl/_cB0El/_cB1El/_cB2El/_cA1El/_cA2El (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:05 2026-12-16 nhom D (v820): cache 9 phan tu readout refreshDerived -> _kvMaxPosEl/_kvMaxFreqEl/_kvPreampEl/_readout1kEl/_r31El/_r250El/_r1kEl/_r4kEl/_r16kEl (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -446,20 +447,21 @@ $("btnVerify").addEventListener("click", function(){
 });
 
 /* ---------------- Mode / bypass / reset / presets ---------------- */
+var _modeIirEl = $("modeIir"), _modeFirEl = $("modeFir"), _firCtlEl = $("firCtl"), _stModeEl = $("stMode"), _firInfoEl = $("firInfo"); /* vong tu dong 18:08 2026-12-16 nhom D (v832): cache 5 phan tu tinh ma setMode ghi moi lan goi (nut IIR/FIR, firLenSeg, khoi phuc snapshot/QA) thay 5 lan $(id) getElementById, handler click dung lai cache thay 2 lan truy van dang ky; phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu gan mode/ghi DOM/diem nem TypeError khi thieu phan tu va nhanh chan LR/MS giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1808_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz m/firLen/displayFs bien NaN/Inf/chuoi/null/object, LR/MS split, thieu tung phan tu, $ calls 64733->0); bench ABBA 15 vong toan ham median n20000 1,780/1,979x, n50000 1,464/1,690x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (setMode UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 function setMode(m){
   if (m==="fir" && typeof LR_MODE!=="undefined" && LR_MODE!=="linked"){ if (typeof lrSetInfo==="function") lrSetInfo("Đang tách kênh L/R — về Liên kết trước khi chuyển sang chế độ FIR (FIR dùng một bộ taps chung)."); return; }
   if (m==="fir" && typeof MS_MODE!=="undefined" && MS_MODE!=="linked"){ if (typeof lrSetInfo==="function") lrSetInfo("Đang tách kênh Mid/Side — về Liên kết trước khi chuyển sang chế độ FIR (FIR dùng một bộ taps chung)."); return; }
   mode = m;
-  $("modeIir").classList.toggle("on", m==="iir");
-  $("modeFir").classList.toggle("on", m==="fir");
-  $("firCtl").style.display = (m==="fir") ? "block" : "none";
-  $("stMode").textContent = (m==="iir") ? "Minimum Phase · IIR" : "Linear Phase · FIR";
+  _modeIirEl.classList.toggle("on", m==="iir");
+  _modeFirEl.classList.toggle("on", m==="fir");
+  _firCtlEl.style.display = (m==="fir") ? "block" : "none";
+  _stModeEl.textContent = (m==="iir") ? "Minimum Phase · IIR" : "Linear Phase · FIR";
   var gd = (firLen-1)/2;
-  $("firInfo").innerHTML = "Group delay = (N−1)/2 = <b>"+gd+" samples</b> ≈ "+(gd/displayFs*1000).toFixed(2)+" ms @ "+displayFs+" Hz — hằng số ở mọi tần số (pha tuyến tính). IR được suy ra từ đáp tuyến EQ: lấy mẫu biên độ → IFFT 4096 → cửa sổ Hann → FIR đối xứng." + " Chập bằng Partitioned FFT Convolution (Overlap-Add, block 128 mẫu, FFT 256, " + Math.ceil(firLen/128) + " partition) — chập trực tiếp chỉ là dự phòng khi quantum khác 128 mẫu.";
+  _firInfoEl.innerHTML = "Group delay = (N−1)/2 = <b>"+gd+" samples</b> ≈ "+(gd/displayFs*1000).toFixed(2)+" ms @ "+displayFs+" Hz — hằng số ở mọi tần số (pha tuyến tính). IR được suy ra từ đáp tuyến EQ: lấy mẫu biên độ → IFFT 4096 → cửa sổ Hann → FIR đối xứng." + " Chập bằng Partitioned FFT Convolution (Overlap-Add, block 128 mẫu, FFT 256, " + Math.ceil(firLen/128) + " partition) — chập trực tiếp chỉ là dự phòng khi quantum khác 128 mẫu.";
   pushConfig(); updateLatency(); drawGraph();
 }
-$("modeIir").addEventListener("click", function(){ setMode("iir"); });
-$("modeFir").addEventListener("click", function(){ setMode("fir"); });
+_modeIirEl.addEventListener("click", function(){ setMode("iir"); });
+_modeFirEl.addEventListener("click", function(){ setMode("fir"); });
 /* --- Chế độ Roon (v223, Roon mode Q1 — vòng tự động 03:54): toggle bật/tắt chế độ Roon.
    Trạng thái duy nhất nằm ở aria-pressed của #roonModeBtn (aeAdj đọc từ DOM
    như mọi setting khác; autoSaveState/autoApplySnapshot lưu/khôi phục qua đó).
