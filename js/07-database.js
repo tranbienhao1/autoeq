@@ -3994,8 +3994,9 @@ function expDo(kind, filename, mime){
      lab3.js, dbNormStr/expSlug trich verbatim): parity 6000/6000 0 bad ca
      hai (ten bien rong/null/undefined/so/unicode VN/emoji/dai 100, 5 hau to,
      filename calls 2->1); bench ABBA 15 vong segment median typical
-     1,623/1,824x, long 1,669/1,815x, short 1,352/1,493x, vn 1,475/1,617x
-     thang 15/15 moi o ca hai. Ung vien bac cung luot: clamp10 bs.map->for
+     1,735/1,704x, long 1,880/1,938x, short 1,528/1,925x, vn 1,942/1,923x
+     thang 14-15/15 moi o ca hai (comment so lieu sua dung o ban upload
+     v768 cung luot, code khong doi). Ung vien bac cung luot: clamp10 bs.map->for
      (parity 3007/3007 nhung bench nhieu 0,97-1,12x khong on dinh duoi tai
      may), host/rBands clone map->for (~0,94x). aeV3 khong doi theo cau truc
      (expDo xuat file ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
