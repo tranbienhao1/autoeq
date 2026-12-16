@@ -1,3 +1,4 @@
+/* vong tu dong 01:02 2026-12-17 nhom D (v912): buildBandStrips lay 7 phan tu con moi dai band bang 7 lan d.querySelector (vgain/gval input/qslider/qv/onoff/freq/type) sau khi vua dung d.innerHTML co dinh trong cung ham -> chi so d.children theo dung thu tu innerHTML vua dung (0 freq, 1 type, 2 vgain, 3 gval>input, 4 qrow>label>qv + qslider, 5 onoff; khong khoang trang giua cac phan tu, appendChild khong doi cay con), bo 7 truy van DOM/band moi lan dung dai (nap trang + doi so band 10/20/31), thu tu dang ky handler/bandEls.push va closure capture i/vg/gn/qs/tg giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0058_D/lab/lab2.js): parity 1400/1400 0 bad ca hai (n0/1/2/10/20/31/60 x200, identity tung node + listener log, querySelector 7/band -> 0); bench ABBA 15 vong segment acquisition median n10 6,394/6,953x, n20 6,161/6,437x, n31 6,225/6,110x thang 15/15 (mock querySelector duyet cay nho, chi so segment; loi ich that la bo 7 truy van DOM/band). Ung vien bac cung luot: DB_PHONES.forEach -> for dang ky kho (parity 4056/4056 nhung bench dao chieu 0,79-0,82x sau parity/deopt, khong vung). aeV3 khong doi theo cau truc (buildBandStrips dung UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:42 2026-12-17 nhom D (v908): drawGraph gan gtx.fillStyle="#5f6a78" 20 lan/lan ve (10 tick tan + 9 tick dB + nhan dB, cung gia tri, stroke khong dung fillStyle, khong save/restore xen giua) -> gan 1 lan truoc vong tick tan, bo 19 lan gan trung; log stroke/fillText (text/x/y/fillStyle/textAlign) va trang thai canvas cuoi giong het. Lab flat single-realm x2 process (hidden_files/run_20261217_0040_D/lab/lab.js): parity 4000/4000 0 bad ca hai (W bien 0/100/333/560/800/1024/1920/NaN/Inf/am x H ngau nhien), fillStyle sets 20->1; bench ABBA 15 vong segment median n20000 1,099/1,184x, n50000 1,100/1,093x, n200000 1,178/1,132x thang 9-13/15. aeV3 khong doi theo cau truc (drawGraph ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:25 2026-12-17 nhom D (v904): cache aeBandTable -> _aeBandTableEl cho syncAeBandTable (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 00:09 2026-12-17 nhom D (v900): meterLoop doc sc.clientWidth 2 lan/khung (3 lan khi resize canvas pho) -> hoist W=sc.clientWidth 1 lan truoc so sanh/gan sc.width, dung lai cho clearRect/ve cot; clientWidth la layout read, gia tri khong doi giua cac lan doc trong cung khung (khong co ghi DOM xen giua), setTransform khong anh huong layout nen thu tu tuong duong, sc.width/height/W/clearRect giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0007_D/lab/lab.js): parity 12960/12960 0 bad ca hai (cw/dpr/width bien NaN/Inf/am/phan so, log setTransform/clearRect + width/height Object.is), clientWidth calls 38500->12960; bench ABBA 15 vong segment mock getter median n20000 1,273/1,266x, n50000 1,217/1,325x, n200000 1,209/1,196x thang 9-13/15 (mock getter re hon layout read that nen loi ich that lon hon). aeV3 khong doi theo cau truc (meterLoop ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -207,9 +208,10 @@ function buildBandStrips(){
       '<button class="onoff on" aria-pressed="true">BẬT</button>'+
       '<button class="dbl">nhấp đôi slider: về 0 dB</button>';
     host.appendChild(d);
-    var vg = d.querySelector(".vgain"), gn = d.querySelector(".gval input"),
-        qs = d.querySelector(".qslider"), qv = d.querySelector(".qv"),
-        tg = d.querySelector(".onoff");
+    var _ch = d.children;
+    var vg = _ch[2], gn = _ch[3].children[0],
+        qs = _ch[4].children[1], qv = _ch[4].children[0].children[1],
+        tg = _ch[5];
     vg.addEventListener("input", function(){ bands[i].gain = parseFloat(vg.value); scheduleUpdateAll(true); });
     vg.addEventListener("change", function(){ bands[i].gain = parseFloat(vg.value); if (!flushScheduleUpdateAll()) updateAll(true); });
     vg.addEventListener("dblclick", function(){ bands[i].gain = 0; updateAll(true); });
@@ -221,7 +223,7 @@ function buildBandStrips(){
     qs.addEventListener("change", function(){ bands[i].q = parseFloat(qs.value); if (!flushScheduleUpdateAll()) updateAll(true); });
     tg.addEventListener("click", function(ev){ ev.stopPropagation(); bands[i].on = !bands[i].on; updateAll(true); });
     d.addEventListener("click", function(){ selBand = i; updateAll(false); });
-    bandEls.push({ root:d, vg:vg, gn:gn, qs:qs, qv:qv, tg:tg, fq:d.querySelector(".freq"), tp:d.querySelector(".type") });
+    bandEls.push({ root:d, vg:vg, gn:gn, qs:qs, qv:qv, tg:tg, fq:_ch[0], tp:_ch[1] });
   });
 }
 buildBandStrips();
