@@ -1,3 +1,4 @@
+/* (vong tu dong 13:00 2026-12-16, nhom B - AP DUNG v782): qaNullFir + qaNullFirWorklet vong nghich dao M=32768 bo cos/sin tung diem th=2pi*k*(2D)/M -> quay truy hoi (c,sn) buoc _thC=2pi*(2D)/M, neo lai cos/sin(k*_thC) moi 1024 diem (D chi so dinh nguyen 0..1022, M co dinh; bieu thuc den/ir/ii/vr/vi/zr/zi giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1300_B/lab/lab.js): parity 589824 diem D 0/1/2/17/255/511/512/1022/1023 + cuc doan 0/-0/1e-300/1e300/NaN/Inf/subnormal, 0 bad, 0 mismatch phi huu han, lech tuong doi toi da 3,08e-11; bench ABBA 15 vong segment median D511 4,431/4,980x, D1022 4,208/3,484x, D17 3,910/4,130x thang 15/15. Ung vien bac cung luot: qaActiveCoeffs tien cap phat (0,29-0,98x), wasmJsArray bo Math.max (0,80x), qaCascade Float64Array he so (0,73-0,76x), qaLimiter hoist abs (1,009/1,018x yeu), qaCrossfeed hoist mix*0,85 (khong on dinh N4096). aeV3 khong doi theo cau truc (qaNullFir QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:30 2026-12-16, nhom B - AP DUNG v778): qaRealFails hoist _res=QA6.results + _rn=_res.length snapshot khoi vong quet (truoc day moi phan tu doc lai chuoi QA6.results.length + QA6.results[_i] + kiem `in QA6.results`; QA6.results la mang object literal tu row()/qaCollectStageRows, lo thua bo qua nhu cu, chi kiem `in` khi undefined, dieu kien pass/kind va thu tu push giu nguyen, non-array giu duong filter cu ke ca throw). Lab flat single-realm x2 process (hidden_files/run_20261216_1230_B/lab/lab2.js, lab3.js): parity 20005/20005 0 bad ca hai (fuzz 20000 n0/1/2/5/20/60/120 lo thua, undefined tuong minh, pass/kind bien, non-array); bench ABBA 15 vong segment median n80 all-pass 1,429/1,422x thang 15/13. Ung vien bac cung luot: qaCoeffsFor cache length (1,000-1,009x), wasmB64Bytes/wasmDspBytes cache bin.length (0,989-1,086x nhieu), qaActiveCoeffs cache length (1,003-1,061x yeu). aeV3 khong doi theo cau truc (qaRealFails QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:07 2026-12-16, nhom B - AP DUNG v774): vong quet peak pkS/pkN trong kiem limiter QA (js/08-qa.js) cache _oS=rS.out/_oN=rN.out/_nPk=_oS.length + _aS/_aN=Math.abs doc 1 lan/mau thay doc rS.out/rN.out + Math.abs 2 lan khi vuot dinh (rS/rN object literal tu runLim, out Float64Array 6144; lech do dai van doc _oN[q] undefined -> NaN nhu cu, NaN/-0/Inf so sanh nhu cu nen pkS/pkN giong tung bit). Lab flat single-realm x2 process (hidden_files/run_20261216_1207_B/lab/lab2.js): parity 20100/20100 0 bad ca hai (fuzz 20000 n0/1/2/5/17/100/6144 lech do dai +-1, lo thua, NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool + 100 Float64Array 6144); bench ABBA 15 vong segment median n6144 1,109/1,110x, n24576 1,098/1,139x, n98304 1,102/1,103x thang 11-15/15. Ung vien bac cung luot: cache _nAct/_nPsy vong bin buildFirTaps (parity 30735/30735, median ~0,99-1,01x khong on dinh, da tung bac). aeV3 khong doi theo cau truc (quet peak limiter QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 11:28 2026-12-16, nhom B - AP DUNG v765): qaDrawPhaseGd quet gdMaxLow/gdAt1k: nhanh cache-miss mang that gop d.freqs.forEach(closure) + vong quet rieng tinh _scanKMax/_scanKAt1k thanh 1 vong for snapshot do dai (lo thua/undefined cho so sanh false nhu cu, dieu kien gdMaxLow/gdAt1k null giu nguyen ke ca gdMs null, non-array giu duong forEach+quet cu ke ca throw/custom) + nhanh cache-hit hoist QA6.gdMaxLow ra bien cuc bo _gml gan 1 lan cuoi vong. Lab flat single-realm x2 process (hidden_files/run_20261216_1128_B/lab/lab.js): parity 60010/60010 0 bad ca hai (fuzz 20000 n0/1/2/3/5/10/57/241 thua lo, freq/gd bien NaN/Inf/-0/1e308/subnormal/null/undefined/chuoi/bool/object, gdMs lech do dai, grid co/khong, non-array/custom forEach/throw); bench ABBA 15 vong segment median cold241 2,307/2,350x thang 15/15, hit57 1,085/1,055x thang 13/15. Ung vien bac cung luot: maxDiff cache a.length (0,997/1,011x). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -695,13 +696,14 @@ function qaNullFir(fs){
   var yr = new Float64Array(M), yi = new Float64Array(M);
   for (k = 0; k < M; k++){ yr[k] = Xr[k]*hr[k] - Xi[k]*hi[k]; yi[k] = Xr[k]*hi[k] + Xi[k]*hr[k]; }
   var zr = new Float64Array(M), zi = new Float64Array(M);
+  var _thC = 2*Math.PI*(2*D)/M, _cd = Math.cos(_thC), _sd = -Math.sin(_thC), c = 1, sn = 0; /* vong tu dong 13:00 nhom B: quay truy hoi (c,sn) buoc _thC, neo lai cos/sin(k*_thC) moi 1024 diem thay cos/sin tung diem M=32768 */
   for (k = 0; k < M; k++){
+    if (k > 0){ if ((k & 1023) === 0){ var th = k*_thC; c = Math.cos(th); sn = -Math.sin(th); } else { var _nc = c*_cd - sn*_sd; sn = sn*_cd + c*_sd; c = _nc; } }
     var den = Math.max(hr[k]*hr[k] + hi[k]*hi[k], 1e-12);
     var ir = hr[k]/den, ii = -hi[k]/den;
     /* Bộ nghịch đảo mang trễ tuyến tính riêng bằng 2D: 1/H tự nó đã khử trễ D của FIR,
        nên cộng 2D để đáp tuyến pha tổng = −2ωD, tức tín hiệu ra trễ đúng 2D so với gốc —
        phần dư được tính sau khi bù đúng tổng trễ 2D này. */
-    var th = 2*Math.PI*k*(2*D)/M, c = Math.cos(th), sn = -Math.sin(th);
     var vr = ir*c - ii*sn, vi = ir*sn + ii*c;
     zr[k] = yr[k]*vr - yi[k]*vi; zi[k] = yr[k]*vi + yi[k]*vr;
   }
@@ -901,10 +903,11 @@ function qaNullFirWorklet(fs){
   var Xr = xr.slice(), Xi = xi.slice();
   fft(hr, hi, false);
   var zr = new Float64Array(M), zi = new Float64Array(M), k;
+  var _thC = 2*Math.PI*(2*D)/M, _cd = Math.cos(_thC), _sd = -Math.sin(_thC), c = 1, sn = 0; /* vong tu dong 13:00 nhom B: quay truy hoi (c,sn) nhu qaNullFir */
   for (k = 0; k < M; k++){
+    if (k > 0){ if ((k & 1023) === 0){ var th = k*_thC; c = Math.cos(th); sn = -Math.sin(th); } else { var _nc = c*_cd - sn*_sd; sn = sn*_cd + c*_sd; c = _nc; } }
     var den = Math.max(hr[k]*hr[k] + hi[k]*hi[k], 1e-12);
     var ir = hr[k]/den, ii = -hi[k]/den;
-    var th = 2*Math.PI*k*(2*D)/M, c = Math.cos(th), sn = -Math.sin(th);
     var vr = ir*c - ii*sn, vi = ir*sn + ii*c;
     zr[k] = Xr[k]*vr - Xi[k]*vi; zi[k] = Xr[k]*vi + Xi[k]*vr;
   }
