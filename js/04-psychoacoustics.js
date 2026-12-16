@@ -1,3 +1,4 @@
+/* vong tu dong 21:30 2026-12-16 nhom C (v863): cache psTone -> _psToneEl o dong cache psSweep truoc calSetFreq, dung lai _psSweepEl/_psCalFreqEl da cache o dang ky click psSweep/input psCalFreq, thay 5 diem $(id) (calStopTone/calStartTone moi lan bat/tat tone + 3 dang ky) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/classList, calOn va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2128_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi start/stop/sweep 1-20 lan x mat na thieu psTone/psSweep/psCalFreq; $ calls 43683->12000); bench ABBA 15 vong segment mock $ ghi nhan median n50000 5,874/6,621x, n100000 7,080/6,624x, n200000 4,871/6,889x thang 10-15/15 (segment mock, loi ich that la bo truy van getElementById moi lan bat/tat tone). aeV3 khong doi theo cau truc (handler hieu chuan tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:08 2026-12-16 nhom C (v859): handler input dynSlider (5 slider psThr/psRatio/psAtk/psRel/psRange) cache phan tu output trong closure _outEl luc dang ky + dung lai _psDyn30El/_psDyn10El da cache o refreshDynPanel, thay 3 diem $(id) moi lan keo slider (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi d[key]/textContent, goi pushConfig va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2106_C/lab/lab.js, handler trich segment orig/new): parity 4000/4000 0 bad ca hai (fuzz value bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x mat na thieu 8 to hop psDyn30/psDyn10/output x 5 key; $ calls 7000->4000 gom 1 lan dang ky, moi input 3->0); bench ABBA 15 vong mock $ median n20000 1,132/1,072x, n50000 1,131/1,067x, n200000 1,260/1,111x thang 9-13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider Dynamic EQ UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:42 2026-12-16 nhom C (v855): cache psPresetJson/psPresetMsg/psDl -> _psPresetJsonEl/_psPresetMsgEl/_psDlEl ngay truoc handler psCap, thay 14 diem $(id) (chup preset, dang ky tai, 3 duong nhap APO/bundle/v2 va catch loi nhap) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/disabled/dang ky handler va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2038_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (mat na thieu 8 to hop x500 seed; $ calls 12500->0); bench ABBA 15 vong mock $ median n20000 1,107/1,061x, n50000 1,116/1,108x, n200000 1,110/1,108x thang 8-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (preset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:21 2026-12-16 nhom C (v851): cache them hrtfAz/hrtfEl/hrtfFile/hrtfClear -> _hrtfAzEl/_hrtfElEl/_hrtfFileEl/_hrtfClearEl o dong cache hrtfRefreshUI san co, dung lai _hrtfInfoEl/_hrtfToggleEl o hrtfLoadSet/hrtfHandleFile/handler toggle/clear/az/el/file (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); hrtfLoadSet bo 4 truy van/lan, nhanh toggle bo 2, hrtfHandleFile bo 1, thu tu ghi value/textContent/dang ky handler/this-binding va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x3 process (hidden_files/run_20261216_2020_C/lab/lab.js): parity 1024/1024 0 bad ca ba (mat na thieu 64 to hop 6 phan tu x 16 seed, full-mask $ calls segment 12->6); bench ABBA 15 vong loadSet+toggle median n20000 2,133x, n50000 1,965x, n200000 1,875x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HRTF UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5713,7 +5714,7 @@ $("psNight").addEventListener("click", function(){
 
 /* ---------- Sự kiện: hiệu chuẩn ống tai (tone/quét tích hợp qua engine) ---------- */
 var calOsc = null, calGainNode = null, calOn = false, sweepOn = false, sweepTimer = null, sweepT0 = 0;
-var _psSweepEl = $("psSweep"); /* vong tu dong 19:39 nhom C: cache psSweep tinh cho calStopSweep; calSetFreq dung lai _psCalFreqEl/_psCalOutEl da cache o syncPsyUI (xem comment dau file) */
+var _psSweepEl = $("psSweep"), _psToneEl = $("psTone"); /* vong tu dong 21:30 nhom C: cache psTone tinh cho calStopTone/calStartTone/dang ky click, dung lai _psSweepEl/_psCalFreqEl o dang ky psSweep/psCalFreq (xem comment dau file) */ /* vong tu dong 19:39 nhom C: cache psSweep tinh cho calStopSweep; calSetFreq dung lai _psCalFreqEl/_psCalOutEl da cache o syncPsyUI (xem comment dau file) */
 function calSetFreq(f){
   PSY.calFreq = f;
   _psCalFreqEl.value = f; _psCalOutEl.textContent = Math.round(f)+" Hz";
@@ -5732,7 +5733,7 @@ function calStopTone(){
     calOsc = null; calGainNode = null;
   }
   calOn = false;
-  var _psToneEl = $("psTone"); _psToneEl.textContent = "▶ Tone tại tần số đã chọn"; _psToneEl.classList.remove("active");
+  _psToneEl.textContent = "▶ Tone tại tần số đã chọn"; _psToneEl.classList.remove("active");
 }
 async function calStartTone(){
   var ok = await initEngine(); if (!ok) return false;
@@ -5744,11 +5745,11 @@ async function calStartTone(){
   calOsc.start();
   calGainNode.gain.setTargetAtTime(0.12, AC.currentTime, 0.05);
   calOn = true;
-  var _psToneEl = $("psTone"); _psToneEl.textContent = "⏸ Dừng tone"; _psToneEl.classList.add("active");
+  _psToneEl.textContent = "⏸ Dừng tone"; _psToneEl.classList.add("active");
   return true;
 }
-$("psTone").addEventListener("click", async function(){ if (calOn) calStopTone(); else await calStartTone(); });
-$("psSweep").addEventListener("click", async function(){
+_psToneEl.addEventListener("click", async function(){ if (calOn) calStopTone(); else await calStartTone(); });
+_psSweepEl.addEventListener("click", async function(){
   if (sweepOn){ calStopSweep(); return; }
   if (!calOn){ var ok = await calStartTone(); if (!ok) return; }
   sweepOn = true; sweepT0 = performance.now();
@@ -5758,7 +5759,7 @@ $("psSweep").addEventListener("click", async function(){
     calSetFreq(5500*Math.exp(ph*0.5465437063680699)); /* vong tu dong 01:31 nhom C 2026-12-15 AP DUNG v445: cal sweep 5500*Math.pow(9500/5500,ph) ph trong [0,1) -> 5500*Math.exp(ph*ln(9500/5500)); lab flat single-realm 2 process parity 1.400.015 ca (1.223.907 giong tung bit, lech tuong doi toi da 3,30e-16, 0 mismatch phi huu han), bench ABBA 15 vong median 1,611x/1,625x thang 15/15 ca hai. aeV3 khong doi theo cau truc (cal sweep ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   }, 50);
 });
-$("psCalFreq").addEventListener("input", function(){ calStopSweep(); calSetFreq(parseFloat(this.value)); });
+_psCalFreqEl.addEventListener("input", function(){ calStopSweep(); calSetFreq(parseFloat(this.value)); });
 $("psMark").addEventListener("click", function(){
   PSY.notch.freq = Math.round(PSY.calFreq);
   PSY.notch.on = true;
