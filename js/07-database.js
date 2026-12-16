@@ -1,3 +1,4 @@
+/* vong tu dong 16:00 2026-12-16 nhom D (v808): hoist $(id) goi trung tai 2 diem js/07-database.js - btnHwSolve (disabled trong hwInit + addEventListener ngoai) -> _btnHwSolveEl khai bao truoc hwInit, geqSel (khoi phuc localStorage + addEventListener + handler change doc .value) -> _geqSelEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/dang ky va 1 lan/change). Lab flat single-realm x2 process (hidden_files/run_20261216_1559_D/lab/lab.js): parity 32000/32000 0 bad ca hai (quet co/thieu phan tu x gk null/rong/hop le/khong hop le/__proto__/so x localStorage get/set nem, so log/store/value/disabled/listener/throw, so lan goi $ 102400->64000); bench ABBA 15 vong segment mock $ median geqRegister n100000 1,136/1,216x, btnRegister 1,251/1,245x, geqChange 1,633/1,517x thang 9-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (btnHwSolve/geqSel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:35 2026-12-16 nhom D (v804): hoist $(id) goi trung 2 lan lien tiep tai 3 diem js/07-database.js - dvRender dvCand -> _dvCand (gan trong dieu kien, giu short-circuit !B khong goi $), dang ky batchSearch input/focus -> _batchSearchEl, tgtCmpFinish tgtCmpTable innerHTML/querySelectorAll -> _tgtCmpTableEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/diem). Lab flat single-realm x2 process (hidden_files/run_20261216_1535_D/lab/lab.js): parity 60000/60000 0 bad ca hai (fuzz co/khong phan tu x gia tri bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, so textContent/innerHTML/listener/throw, so lan goi $ 95415->55929); bench ABBA 15 vong segment mock $ map-lookup median n100000 dvCand 1,488/1,489x, batchSearch 1,112/1,120x, tgtCmpTable 1,389/1,348x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dvRender/batchSearch/tgtCmpFinish UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:07 2026-12-16 nhom D (v800): clamp10 expTp65Fit bs.map clone+kep gain -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:34 2026-12-16 nhom D (v796): batchCurrentList hoist $("batchSearch") 2 lan -> _bse 1 lan (js/07-database.js) - chi tiet tai diem va. */
@@ -2296,6 +2297,7 @@ function hwRenderSpec(){
     '<div class="kv"><span>Q</span><b>' + P.qMin + " – " + P.qMax + step(P.qStep, "") + '</b></div>' +
     '<p class="note" style="margin:8px 0 0">' + P.note + '</p>';
 }
+var _btnHwSolveEl = $("btnHwSolve");
 (function hwInit(){
   var sel = $("hwProfile");
   /* (vong tu dong 05:35 2026-12-16 nhom D - AP DUNG v707): hwInit
@@ -2323,9 +2325,9 @@ function hwRenderSpec(){
   sel.value = "moondropDsp";
   sel.addEventListener("change", hwRenderSpec);
   hwRenderSpec();
-  $("btnHwSolve").disabled = false;
+  _btnHwSolveEl.disabled = false;
 })();
-$("btnHwSolve").addEventListener("click", function(){
+_btnHwSolveEl.addEventListener("click", function(){
   var wl = $("hwWarn"), out = $("hwOut");
   if (!AE.points){
     out.innerHTML = "";
@@ -4028,8 +4030,9 @@ $("expRoon").addEventListener("click", function(){ expRoon(); });
 $("expEasy").addEventListener("click", function(){ expDo("easyeffects", function(s){ return s + "_easyeffects.json"; }, "application/json;charset=utf-8"); });
 $("expProq").addEventListener("click", function(){ expDo("proq", function(s){ return s + "_proq-bands.txt"; }); });
 $("expRoonTable").addEventListener("click", function(){ expDo("roonTable", function(s){ return s + "_roon-bands.txt"; }); }); /* (vòng tự động 03:34, Roon mode Q1 — v220): nút xuất bảng band nhập tay Roon. */
-try { var gk = localStorage.getItem("webAutoEq.geqset.v1"); if (gk && GEQ_SETS[gk]) $("geqSel").value = gk; } catch (e) {}
-$("geqSel").addEventListener("change", function(){ try { localStorage.setItem("webAutoEq.geqset.v1", $("geqSel").value); } catch (e) {} });
+var _geqSelEl = $("geqSel");
+try { var gk = localStorage.getItem("webAutoEq.geqset.v1"); if (gk && GEQ_SETS[gk]) _geqSelEl.value = gk; } catch (e) {}
+_geqSelEl.addEventListener("change", function(){ try { localStorage.setItem("webAutoEq.geqset.v1", _geqSelEl.value); } catch (e) {} });
 $("geqBuild").addEventListener("click", geqBuild);
 $("geqDownload").addEventListener("click", geqDownload);
 /* --- AutoEQ hang loat (vong tu dong 19:44, huong B muc 2) ---
