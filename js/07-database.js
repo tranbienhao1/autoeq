@@ -1,3 +1,4 @@
+/* vong tu dong 11:18 2026-12-16 nhom D (v763): sb() trong irWavBlob + irWavBlob16 (2 diem giong het) a=[]+push -> new Array(_sl) ghi chi so, cache _sl=str.length (js/07-database.js; str luon la chuoi noi bo: id chunk 4 ky tu, irAscii(text), wStr literal; mang cuoi dac giong tung phan tu charCodeAt&0xFF). Lab flat single-realm x2 process (hidden_files/run_20261216_1114_D/lab/lab.js+lab2.js, ham that trich verbatim): parity toan ham 600/600 byte WAV giong het ca hai (300 trial x float32/PCM16, n0..1024, meta dai/rong/Unicode, NaN preamp), segment sb parity 3008/3008 (fuzz chuoi 0..1000 + surrogate/Unicode); bench ABBA 15 vong segment median len4 1.451/1.457x, len50 1.598/1.605x, len250 1.683/1.675x, perCall 13 chuoi/lan goi 1.630/1.629x thang 15/15 moi o ca hai (toan ham Blob/GC nhieu: n1024 1.082x, n4096 1.021x). aeV3 khong doi theo cau truc (xuat IR WAV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:58 2026-12-16 nhom D (v759): expTp65Fit refine trial bs.map clone -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:24 2026-12-16 nhom D (v751): expBoseApoText/expTp65ApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:04 2026-12-16 nhom D (v747): expStreamMagicApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
@@ -4873,7 +4874,7 @@ function irAscii(s){
 }
 function irWavBlob(taps, fs, meta){
   var nCh = 2, n = taps.length, i;
-  function sb(str){ var a = []; for (var j = 0; j < str.length; j++) a.push(str.charCodeAt(j) & 0xFF); return a; }
+  function sb(str){ var _sl = str.length, a = new Array(_sl); for (var j = 0; j < _sl; j++) a[j] = str.charCodeAt(j) & 0xFF; return a; }
   function infoChunk(id, text){
     var b = sb(irAscii(text)), sz = b.length, pad = sz % 2;
     var out = new Uint8Array(8 + sz + pad), dvv = new DataView(out.buffer);
@@ -4945,7 +4946,7 @@ function tpdfQuantize16(x, rng){
 }
 function irWavBlob16(taps, fs, meta, rng){
   var nCh = 2, n = taps.length, i;
-  function sb(str){ var a = []; for (var j = 0; j < str.length; j++) a.push(str.charCodeAt(j) & 0xFF); return a; }
+  function sb(str){ var _sl = str.length, a = new Array(_sl); for (var j = 0; j < _sl; j++) a[j] = str.charCodeAt(j) & 0xFF; return a; }
   function infoChunk(id, text){
     var b = sb(irAscii(text)), sz = b.length, pad = sz % 2;
     var out = new Uint8Array(8 + sz + pad), dvv = new DataView(out.buffer);
