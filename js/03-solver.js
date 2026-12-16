@@ -1,3 +1,4 @@
+/* vong tu dong 06:12 2026-12-17 nhom A (v953): aeRenderStepResults dua cur len dau khi list>1000 dung thang 120 muc dau thay splice+unshift+slice (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:47 2026-12-17 nhom A (v949): aeParseMeasurement pts/ded tien cap phat + gan chi so + trim co dieu kien (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:15 2026-12-17 nhom A (v945): aeApplyToEngine idx.indexOf(cand) -> so sanh _idxLast khi n<=last+1, du phong indexOf khi n>last+1 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:39 2026-12-17 nhom A (v941): aeDetectNulls dung thang _aeNullGridF lam freqs khi n===_aeNullGridN thay cap phat+sao chep 958 phan tu (js/03-solver.js) - chi tiet tai diem va. */
@@ -6956,8 +6957,8 @@ function aeRenderStepResults(){
     for (var _ti120 = 0; _ti120 < _tn120; _ti120++) list[_ti120] = _top120[_ti120].p; /* vong tu dong 18:31 nhom A: _top120.map(closure) -> vong for tien cap phat (_top120 noi bo dac, chi splice {p,s} tran 120 trong cung ham, thu tu doc .p giu nguyen) */
   } else {
     list = _aeStepSortedList(keys);
-    if (cur){ var ci = list.indexOf(cur); if (ci > 0){ list.splice(ci, 1); list.unshift(cur); } }
-    list = list.slice(0, 120);
+    if (cur){ var ci = list.indexOf(cur); /* vong tu dong 06:12 nhom A: cur len dau aeRenderStepResults khi list>1000 dung thang 120 muc dau tien (cur + 119 muc dau bo ci) thay splice+unshift dich ~n phan tu 2 lan roi slice; n<=1000/ci<=0 giu duong cu, thu tu/duplicates giong tung phan tu vi chi lay dung tien to sau khi dua cur len dau */ if (ci > 0 && list.length > 1000){ var _nl = new Array(120); _nl[0] = cur; var _nj = 1; for (var _ni = 0; _nj < 120; _ni++){ if (_ni !== ci) _nl[_nj++] = list[_ni]; } list = _nl; } else { if (ci > 0){ list.splice(ci, 1); list.unshift(cur); } list = list.slice(0, 120); } }
+    else list = list.slice(0, 120);
   }
   box.innerHTML = "";
   if (!list.length){
