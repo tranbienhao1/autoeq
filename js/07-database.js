@@ -4375,7 +4375,20 @@ function tgtCmpRun(){
   });
   TGT_CMP_LAST = rows;
   var html = "<tr><th>Target</th><th>RMS trước (dB)</th><th>RMS sau (dB)</th><th>Pre-amp (dB)</th><th></th></tr>";
-  rows.forEach(function(r, k){
+  /* (vong tu dong 02:14 2026-12-17 nhom D - AP DUNG v920): tgtCmpFinish rows.forEach(closure) dung bang so sanh target (~28 dong) -> vong for snapshot do dai khi mang that (rows la mang cuc bo tgtCmpRun), lo thua bo qua nhu forEach (chi kiem `in` khi undefined), non-array giu duong forEach cu ke ca throw/custom, thu tu doc err/name/before/after/pre/id va chuoi html giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261217_0214_D/lab/lab.js): parity 6205/6205 0 bad ca hai (fuzz 6000 rows thua/name/err/before/after/pre bien + non-array/custom + getter order); bench ABBA 15 vong segment median rows28 1,059/1,006x, rows8 1,046/1,030x, rows1 1,174/1,111x, rows28err 1,096/1,003x thang 9-15/15. aeV3 khong doi theo cau truc (tgtCmpFinish UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(rows)){
+    for (var _tcK = 0, _tcN = rows.length; _tcK < _tcN; _tcK++){
+      var r = rows[_tcK];
+      if (r === undefined && !(_tcK in rows)) continue;
+      var k = _tcK;
+    if (r.err !== undefined){
+      html += "<tr><td>" + tgtCmpEsc(r.name) + "</td><td colspan=\"4\">Lỗi: " + tgtCmpEsc(r.err) + "</td></tr>";
+      continue;
+    }
+    var best = (k === 0) ? " \u2605 khớp sát nhất" : "";
+    html += "<tr" + (k === 0 ? " style=\"font-weight:bold\"" : "") + "><td>" + tgtCmpEsc(r.name) + best + "</td><td>" + r.before.toFixed(2) + "</td><td>" + r.after.toFixed(2) + "</td><td>" + fmtDb(r.pre) + "</td><td><button class=\"btn small\" data-tgt=\"" + r.id + "\">Chọn target này</button></td></tr>";
+    }
+  } else rows.forEach(function(r, k){
     if (r.err !== undefined){
       html += "<tr><td>" + tgtCmpEsc(r.name) + "</td><td colspan=\"4\">Lỗi: " + tgtCmpEsc(r.err) + "</td></tr>";
       return;
