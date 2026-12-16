@@ -7009,7 +7009,10 @@ function aeSelectPhone(id){
 }
 /* ---------- Khởi tạo control AutoEQ ---------- */
 (function aeInit(){
-  AE_SAMPLES.forEach(function(s){
+  if (Array.isArray(AE_SAMPLES)){ /* vong tu dong 02:24 2026-12-17 nhom A (v921): AE_SAMPLES.forEach(closure) dang ky 3 mau trong aeInit -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined/null tuong minh van nem cung TypeError), thu tu doc s.id x2/s.name/s.rig va ghi AE_PHONES giu nguyen, non-array giu duong forEach cu ke ca throw/custom; ung vien gop Object.keys(AE_TARGETS).forEach -> for bi bac cung luot (0,977-0,995x). Lab flat single-realm x2 process (hidden_files/run_20261217_0224_A/lab/lab.js): parity 6007/6007 0 bad ca hai (fuzz 6000 thua lo/undefined/null/id trung/bien, targets null/create/append throw, non-array custom/chuoi/null, getter order id,id,name,rig); bench ABBA 15 vong segment median s3+t0 1,058/1,062x thang 14/12-15, s3+t28 1,001/1,020x. aeV3 khong doi theo cau truc (dang ky mau luc khoi tao UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    for (var _si=0,_sn=AE_SAMPLES.length;_si<_sn;_si++){ var s=AE_SAMPLES[_si]; if (s===undefined && !(_si in AE_SAMPLES)) continue;
+      AE_PHONES["sample:"+s.id] = { id:"sample:"+s.id, name:s.name, rig:s.rig, group:"sample", entry:s }; }
+  } else AE_SAMPLES.forEach(function(s){
     AE_PHONES["sample:"+s.id] = { id:"sample:"+s.id, name:s.name, rig:s.rig, group:"sample", entry:s };
   });
   var ts = _aeSigTargetEl; /* vong tu dong 20:11 2026-12-16 nhom A: aeInit/dang ky handler/file handler/btnAutoEq dung lai cache san co _aeSigTargetEl/_aeChipRawEl/_aeChipTgtEl/_aeChipEqEl/_aeMeasRigEl/_aeErrEl/_aeBtnAutoEqEl/_aeSigBandsEl/_aeSigPreserveEl thay $(id) (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, thu tu doc/ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen) */
