@@ -1,3 +1,4 @@
+/* (vong tu dong 05:54 2026-12-17, nhom C - AP DUNG v951): pts/bad/ded trong upParseMicCal (js/11-upgrades.js) []+push -> tien cap phat new Array(lines.length)/new Array(pts.length) + gan chi so _pn/_badN/_dn, trim co dieu kien truoc kiem tra bad/<8 va truoc return nen do dai/thong diep loi/skipped giu nguyen; thu tu parse/sort/dedup trung binh trung giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0554_C/lab/lab.js, ham that trich verbatim): parity 3048/3048 0 bad ca hai (241/1000 dong, comment, trung, dao thu tu, loi dong, ngoai dai, null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median valid241 1,202/1,027x, valid1000 1,083/1,032x, valid5000 1,059/1,022x, comment241 1,060/1,005x, dup1000 1,015/1,009x thang 8-15/15. aeV3 khong doi theo cau truc (parser file hieu chuan mic ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 05:31 2026-12-17 nhom C - AP DUNG v947: luoi 241 diem trong upSelfCheck6 (js/11-upgrades.js) dung lai cache luoi _upSc6Grid xay mot lan bang dung bieu thuc 20*exp(gi*ln1000/240) thay dung lai 241 Math.exp moi lan tu kiem; harmanIe13EvalGrid chi doc freqs (da kiem code) va giu identity mang nen cache luong giac last-array cua EvalGrid trung ngay tu lan goi dau cua cac lan tu kiem sau, gia tri luoi/base/dead giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0524_C/lab/lab2.js, segment orig/new + EvalGrid stub doc-only): parity 52/52 0 bad ca hai (241 gia tri Object.is, base Object.is, dead giong, identity tai dung, bien 20/20000); bench ABBA 15 vong segment build-only median 698/662x, segment 14 lan EvalGrid stub median 1,051/1,064x thang 8/12-15 (EvalGrid that nang hon nen ti le toan ham nho hon, chua ke loi ich trung cache luong giac). Ung vien bac cung luot: blindRankPairs slice().filter(closure) -> nen tai cho js/04 (parity 8509/8509 nhung toan ham n4 that 0,940/0,917x hoi quy). aeV3 khong doi theo cau truc (upSelfCheck6 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:58 2026-12-17 nhom C - AP DUNG v943: points/spreads trong upAverageRuns/upAverageRunsFast (js/11-upgrades.js) tien cap phat new Array(freqs.length) + gan chi so _pnOut thay []+push ca hai duong, trim co dieu kien khi skip (vals rong); lab flat single-realm x2 process (hidden_files/run_20261217_0454_C/lab/lab.js+lab2.js, ham that trich verbatim): parity 3032/3032 + 3004/3004 truc tiep 0 bad ca hai (slow/fast 63-500 diem, chua sap, trung, NaN/Inf/-0/1e308/subnormal, fuzz 6000, 0 dot bien input); bench ABBA 15 vong toan ham median slow20x3 1,006/1,001x, fast241x3 1,007/1,013x, fast500x4 1,019/1,001x, segment emit n241 1,973/2,003x, n500 1,923/1,887x thang 14-15/15. aeV3 khong doi theo cau truc (trung binh do lap ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:44 2026-12-17 nhom A - AP DUNG v933: cache luong giac last-array _h13GridLastF/_h13GridLastE cho harmanIe13EvalGrid nhanh _fin (js/11-upgrades.js) - upSelfCheck6 goi 14 lan cung grid 241 diem, harmanIe13SolveAutoEq goi AE.freqs 481 diem lap lai; lan dau marker warm, lan hai dung {fs,n,fr,cw,sw}, lan sau doi chieu tung tan so roi tra bang cos/sin thay tinh lai, dot bien/doi fs/NaN/lo thua dung lai hoac tat cache, bieu thuc section va thu tu cong giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0338_A/lab/lab2.js, ham that trich verbatim): parity 14237/14237 0 bad ca hai (chuoi lap cung mang marker/build/hit/dot bien/doi fs + fuzz 3000 thua lo/undefined/null/NaN/bien + non-array/chuoi/null); bench ABBA 15 vong warm median n241 1,243/1,260x, n481 1,262/1,250x thang 13-15/15, cold mang moi moi lan 0,970-0,990x (khong phai duong that: caller luon lap cung mang). Ung vien bac cung luot: snapshot freqs.length + bo in trong EvalGrid (parity lech freqs chuoi, bench nhieu thang ~nua vong). aeV3 khong doi theo cau truc (EvalGrid ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -210,7 +211,7 @@ function upGuardIntervals(vals, freqs){
   return out;
 }
 function upParseMicCal(text){
-  var lines = String(text).split(/\r?\n/), pts = [], bad = [], skipped = 0;
+  var lines = String(text).split(/\r?\n/), pts = new Array(lines.length), bad = new Array(lines.length), skipped = 0, _pn = 0, _badN = 0; /* vong tu dong 05:54 nhom C (v951): pts/bad tien cap phat theo lines.length + gan chi so _pn/_badN thay []+push trong upParseMicCal, trim co dieu kien truoc kiem tra bad/<8 nen do dai/thong diep loi giu nguyen */
   for (var li = 0; li < lines.length; li++){
     var raw = lines[li].trim();
     if (!raw){ continue; }
@@ -226,22 +227,24 @@ function upParseMicCal(text){
       _nt++;
     }
     if (isFinite(f) && isFinite(v)){
-      if (f >= 10 && f <= 24000 && v > -100 && v < 200){ pts.push([f, v]); continue; }
-      bad.push(li + 1); continue;
+      if (f >= 10 && f <= 24000 && v > -100 && v < 200){ pts[_pn++] = [f, v]; continue; }
+      bad[_badN++] = li + 1; continue;
     }
-    if (first >= 48 && first <= 57) bad.push(li + 1); else skipped++;
+    if (first >= 48 && first <= 57) bad[_badN++] = li + 1; else skipped++;
   }
+  if (bad.length !== _badN) bad.length = _badN; if (pts.length !== _pn) pts.length = _pn;
   if (bad.length){ var _bs = "", _bn = bad.length < 8 ? bad.length : 8; for (var _bi = 0; _bi < _bn; _bi++){ if (_bi) _bs += ", "; _bs += bad[_bi]; } throw new Error("Dòng hiệu chuẩn không đọc được ở dòng: " + _bs + " — file cần 2 cột: tần số (Hz) và dB."); } /* vong tu dong 23:31 nhom A: bad.slice(0,8).join(", ") trong upParseMicCal -> cong chuoi vong for (bad noi bo chi chua so dong li+1 tu 2 diem push, dac, khong getter nen chuoi loi giong tung ky tu, bo cap phat mang slice + join) */
   if (pts.length < 8) throw new Error("Chỉ tìm thấy " + pts.length + " điểm hiệu chuẩn hợp lệ (cần tối thiểu 8).");
   var _ptsSorted = true; /* vong tu dong 17:05 2026-12-15 nhom C: bo pts.sort khi file hieu chuan da sap tang (pts dac do push, f huu han 10..24000 da loc, quet cap ke khong giam thi stable sort la no-op ke ca trung f; chua sap giu native sort cu nguyen ven) */
   for (var _psi = 1; _psi < pts.length; _psi++){ if (!(pts[_psi - 1][0] <= pts[_psi][0])){ _ptsSorted = false; break; } }
   if (!_ptsSorted) pts.sort(function(a, b){ return a[0] - b[0]; });
-  var ded = [], _dedCnt = 0; /* vong tu dong 10:54 nhom C: count dedupe trong _dedCnt, ded chua thang [f,v] nen bo ded.map sao chep toan bo diem */
+  var ded = new Array(pts.length), _dedCnt = 0, _dn = 0; /* vong tu dong 05:54 nhom C (v951): ded tien cap phat theo pts.length + _dn thay push/length-1, trim truoc return */ /* vong tu dong 10:54 nhom C: count dedupe trong _dedCnt, ded chua thang [f,v] nen bo ded.map sao chep toan bo diem */
   for (var i = 0; i < pts.length; i++){
-    if (ded.length && Math.abs(ded[ded.length-1][0] - pts[i][0]) < 1e-9){
-      var d = ded[ded.length-1]; d[1] = (d[1] * _dedCnt + pts[i][1]) / (_dedCnt + 1); _dedCnt++;
-    } else { ded.push([pts[i][0], pts[i][1]]); _dedCnt = 1; }
+    if (_dn && Math.abs(ded[_dn-1][0] - pts[i][0]) < 1e-9){
+      var d = ded[_dn-1]; d[1] = (d[1] * _dedCnt + pts[i][1]) / (_dedCnt + 1); _dedCnt++;
+    } else { ded[_dn++] = [pts[i][0], pts[i][1]]; _dedCnt = 1; }
   }
+  if (ded.length !== _dn) ded.length = _dn;
   return { points: ded, skipped: skipped };
 }
 function upMicCalAt(calPts, f){ return upInterp(calPts, f) - upInterp(calPts, 1000); }
