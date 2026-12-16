@@ -1,3 +1,4 @@
+/* vong tu dong 06:49 2026-12-17 nhom A (v957): aeApplyToEngine idx tien cap phat + ghi chi so o duong thuong n<=last+1, du phong giu push/indexOf (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 06:12 2026-12-17 nhom A (v953): aeRenderStepResults dua cur len dau khi list>1000 dung thang 120 muc dau thay splice+unshift+slice (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:47 2026-12-17 nhom A (v949): aeParseMeasurement pts/ded tien cap phat + gan chi so + trim co dieu kien (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:15 2026-12-17 nhom A (v945): aeApplyToEngine idx.indexOf(cand) -> so sanh _idxLast khi n<=last+1, du phong indexOf khi n>last+1 (js/03-solver.js) - chi tiet tai diem va. */
@@ -6718,22 +6719,25 @@ function aeApplyToEngine(resBands){
   if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(resBands.length > 20 ? 31 : 20);
   var rb = resBands;
   if (rb.length > bands.length && typeof console !== "undefined" && console.warn) console.warn("aeApplyToEngine: solver trả "+rb.length+" band nhưng engine chỉ có "+bands.length+" slot (đang tách kênh? setBandCount bị chặn) — không gộp band; ánh xạ chỉ số có thể ghi đè slot áp chót.");
-  var n = rb.length, idx = [0], nP = n-2, j, last = bands.length - 1, _idxLast = 0;
+  var n = rb.length, idx, nP = n-2, j, last = bands.length - 1, _idxLast = 0, _ik = 1; /* vong tu dong 06:49 nhom A (v957): idx tien cap phat new Array(n>1?n:2) + ghi chi so _ik o duong thuong n<=last+1 (do dai cuoi cung dung n khi n>=2, 2 khi n<2 nhu [0]+push(last)), duong du phong n>last+1 giu [0]+push+indexOf cu (indexOf tren mang tien cap phat co lo cham hon 0,886x pilot); cand/_idxLast giu nguyen nen idx giong tung bit */
   /* (vong tu dong 05:15 nhom A 2026-12-17 v945: khi n<=last+1 (duong thuong: engine da mo du slot) cand don dieu khong giam va chi co the trung phan tu cuoi _idxLast nen thay idx.indexOf(cand) O(n) moi vong bang so sanh _idxLast; n>last+1 (tach kenh, setBandCount bi chan) giu nguyen vong indexOf cu vi cand co the quay lui trung phan tu cu hon. Lab flat single-realm x2 process: parity 14561/14561 0 bad ca hai (exhaustive n/last 0..80 + fuzz 8000), bench ABBA 15 vong segment median n10/last19 2,168/2,257x, n20/last19 2,822/3,039x, n31/last30 3,883/4,406x thang 15/15, duong du phong n31/last19 1,004/1,000x trung tinh.) */
   if (n <= last+1){
+    idx = new Array(n>1?n:2); idx[0] = 0;
     for (j=0;j<nP;j++){
       var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
       while (cand===_idxLast && cand<last-1) cand++;
-      idx.push(cand); _idxLast = cand;
+      idx[_ik++] = cand; _idxLast = cand;
     }
+    idx[_ik] = last;
   } else {
+    idx = [0];
     for (j=0;j<nP;j++){
       var cand2 = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
       while (idx.indexOf(cand2)>=0 && cand2<last-1) cand2++;
       idx.push(cand2);
     }
+    idx.push(last);
   }
-  idx.push(last);
   var BS = bandSet();
   if (Array.isArray(bands) && Array.isArray(rb)){
     for (var _bi=0,_bn=bands.length;_bi<_bn;_bi++){ var _b=bands[_bi]; if (_b===undefined && !(_bi in bands)) continue; _b.gain=0; _b.q=BS.defq[_bi]; _b.on=true; _b.freq=BS.freqs[_bi]; _b.type=BS.types[_bi]; }
