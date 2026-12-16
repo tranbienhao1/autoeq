@@ -1,3 +1,4 @@
+/* vong tu dong 16:41 2026-12-16 nhom D (v816): cache gtip/hoverRead -> _gtipEl/_hoverReadEl cho mousemove/mouseleave do thi (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:20 2026-12-16 nhom D (v812): hoist $(id) x2 -> _bc10El/_bc20El/_aeBandsEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 14:07 2026-12-16 nhom D (v792): dang ky preset forEach.call(querySelectorAll) -> vong for snapshot + let btn (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:16 2026-12-16 nhom D (v776): handler firLenSeg Array.prototype.forEach.call(children) -> vong for snapshot do dai (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1099,22 +1100,23 @@ function drawGraph(){
   if (typeof drawEqNodes==="function") drawEqNodes(gtx, X, Y);
   graph._X=X; graph._Y=Y; graph._dims={padL:padL,padT:padT,gw:gw,gh:gh,fMin:fMin,fMax:fMax,dbMin:dbMin,dbMax:dbMax};
 }
+var _gtipEl = $("gtip"), _hoverReadEl = $("hoverRead"); /* vong tu dong 16:41 2026-12-16 nhom D (v816): cache gtip/hoverRead (phan tu tinh index.html, $ la getElementById thuan) - mousemove/mouseleave do thi dung lai thay 2 lan truy van moi su kien; thieu phan tu van nem TypeError khi su kien xay ra nhu cu. Lab flat single-realm x2 process: parity 20000/20000 0 bad ca hai (fuzz clientX bien NaN/Inf + thieu tung phan tu + khong _dims, $ calls 42115->0); bench ABBA 15 vong segment (move trong + move ngoai + leave) median n20000 1,161/1,059x, n50000 1,185/1,058x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (hover UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 graph.addEventListener("mousemove", function(e){
   var r=graph.getBoundingClientRect(), d=graph._dims; if(!d) return;
   var x=e.clientX-r.left;
   var t=(x-d.padL)/d.gw;
-  if (t<0||t>1){ hoverF=null; $("gtip").style.display="none"; $("hoverRead").textContent=""; drawGraph(); return; }
+  if (t<0||t>1){ hoverF=null; _gtipEl.style.display="none"; _hoverReadEl.textContent=""; drawGraph(); return; }
   var f=d.fMin*Math.exp(t*6.907755278982137); /* (vòng tự động 23:41 nhóm D 2026-12-14 — ÁP DỤNG v414: hover mousemove d.fMin*Math.pow(d.fMax/d.fMin,t) -> d.fMin*Math.exp(t*6.907755278982137) (ln1000 vì fMin/fMax cố định 20/20000 trong drawGraph, t đã kẹp [0,1] ở nhánh trên; cùng hằng số v398/v402/v406). Lab flat single-realm biểu thức thật x2 process: parity 500.008 ca (lưới 100.001 điểm t + biên + fuzz 400.000) 205.578 giống từng bit, lệch tương đối tối đa 9,57e-16 (1,46e-11 Hz), 0 mismatch phi hữu hạn, 1 ca lệch Math.round hiển thị ở đúng biên .5; bench ABBA 15 vòng median 1,221x/1,209x thắng 14/15 cả hai. aeV3 không đổi theo cấu trúc (hover ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
   hoverF=f;
   var v=totalDbAt(f, displayFs);
-  var tip=$("gtip");
+  var tip=_gtipEl;
   tip.style.display="block";
   tip.style.left=Math.min(r.width-140, x+14)+"px"; tip.style.top="10px";
   tip.innerHTML='<span class="f">'+fmtFreq(Math.round(f))+'</span> · '+fmtDb(v)+' dB';
-  $("hoverRead").textContent = "Con trỏ: "+fmtFreq(Math.round(f))+" → "+fmtDb(v)+" dB";
+  _hoverReadEl.textContent = "Con trỏ: "+fmtFreq(Math.round(f))+" → "+fmtDb(v)+" dB";
   drawGraph();
 });
-graph.addEventListener("mouseleave", function(){ hoverF=null; $("gtip").style.display="none"; $("hoverRead").textContent=""; drawGraph(); });
+graph.addEventListener("mouseleave", function(){ hoverF=null; _gtipEl.style.display="none"; _hoverReadEl.textContent=""; drawGraph(); });
 window.addEventListener("resize", drawGraph);
 
 /* ---------------- Meters + spectrum loop ---------------- */
