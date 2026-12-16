@@ -1,3 +1,4 @@
+/* vong tu dong 00:50 2026-12-17 nhom B (v910): dang ky handler btnPlay/vol/tpLoop dung lai cache _btnPlayEl/_volInitEl/_tpLoopEl (da khoi tao truoc do cung file) thay $("btnPlay")/$("vol")/$("tpLoop") (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, cache khong bi gan lai, thu tu dang ky/handler va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0049_B/lab/lab.js, segment 3 diem dang ky orig/new): parity 16000/16000 0 bad ca hai (mat na thieu 8 to hop x throw dang ky tung nut, $ 3->0); bench ABBA 15 vong segment mock $ median n20000 1,737/1,803x, n50000 1,786/1,745x, n200000 1,751/1,858x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon; dang ky luc nap trang, khong phai duong nong). aeV3 khong doi theo cau truc (dang ky handler transport/vol UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:33 2026-12-17 nhom B (v906): tpDecodeTrack dung lai cache _tDurEl (da khoi tao o isPlaying/syncPlayBtn) thay $("tDur") moi lan giai ma track hien tai (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, thu tu ghi fileDur/textContent/tpSetInfo, nhanh idx lech/loi giai ma va diem nem TypeError khi thieu tDur giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0033_B/lab/lab.js, tpDecodeTrack trich verbatim orig/new): parity 11520/11520 0 bad ca hai (co/thieu tDur x dur bien NaN/Inf/-0 x tpMode x idx x loi giai ma/thieu AC/thieu file, $ 720->0); bench ABBA 15 vong segment mock $ median n20000 1,098/1,095x, n50000 1,022/1,114x, n200000 1,119/1,059x thang 8-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (giai ma transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:58 2026-12-16 nhom B (v898): cache vol/audioEl/btnAutoEq/btnPlay -> _volInitEl/_audioElInit/_btnAutoEqInitEl/_btnPlayInitEl o dong cache errBox san co truoc initEngine (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; initEngine bo 4 truy van DOM moi lan khoi tao/thu lai engine, thu tu doc value/tao MediaElementSource/click giai lai/disabled, nhanh thieu phan tu va diem nem TypeError giu nguyen (cache null). Lab flat single-realm x2 process (hidden_files/run_20261216_2358_B/lab/lab.js): parity 2560/2560 0 bad ca hai (mat na thieu 16 to hop x vol bien x disabled/click-throw/mediaSrc/needResolve; $ 5120->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,215/1,054x, n50000 1,298/1,157x, n200000 1,270/1,175x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (khoi tao engine UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:43 2026-12-16 nhom B (v894): cache hwInfo/hwCheck/hwUsbBtn/hwSerBtn/hwHidBtn/hwSimBtn/hwSendBtn/hwDiscBtn -> _hw*El ngay truoc hwSetInfo (js/01-engine.js); phan tu tinh index.html id duy nhat, script nap sau DOM, $ la getElementById thuan; hwSetInfo (20 diem goi ket noi/gui/ngat) bo 1 truy van DOM/lan, dang ky 6 handler va hwSelfCheck dung lai cache; cache 8 lan luc nap thay 7 truy van dang ky+tu kiem cu nen hoa von sau 1 lan hwSetInfo, thu tu ghi textContent/dang ky, nhanh thieu phan tu va diem nem TypeError khi thieu nut dang ky giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2342_B/lab/lab.js, segment orig/new): parity 10240/10240 0 bad ca hai (mat na thieu 256 to hop 8 phan tu x40 seed, chuoi dang ky+tu kiem+3 hwSetInfo+click; $ segment 61120->81920 do cache 8/trial va chi 3 hwSetInfo/trial, production hoa von sau 1 lan goi); bench ABBA 15 vong hwSetInfo mock $ median n20000 1,583/2,023x, n50000 2,397/2,318x, n200000 2,263/2,133x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI dong bo phan cung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2215,7 +2216,7 @@ function syncPlayBtn(){
   if (sourceKind==="file") _tDurEl.textContent = fmtTime((typeof tpMode!=="undefined" && tpMode==="buffer") ? tpDurCurrent() : (_audioElPlay.duration||0));
   else if (bufKind) _tDurEl.textContent = fmtTime(fileDur);
 }
-$("btnPlay").addEventListener("click", async function(){
+_btnPlayEl.addEventListener("click", async function(){
   var ok = await initEngine(); if (!ok) return;
   if (AC.state==="suspended") await AC.resume();
   var el = _audioElPlay;
@@ -2238,7 +2239,7 @@ $("seek").addEventListener("input", function(){
   if (sourceKind==="file" && typeof tpMode!=="undefined" && tpMode==="buffer" && tpIndex>=0) tpSeekBuffer(this.value/1000*tpDurCurrent());
   else if (sourceKind==="file" && fileDur) _audioElPlay.currentTime = this.value/1000*fileDur;
 });
-$("vol").addEventListener("input", function(){ if (masterGain) masterGain.gain.value = this.value/100; });
+_volInitEl.addEventListener("input", function(){ if (masterGain) masterGain.gain.value = this.value/100; });
 var _tCurEl = $("tCur"), _seekEl = $("seek"), _audioElTick = $("audioEl");
 setInterval(function(){
   if (sourceKind==="file" && typeof tpMode!=="undefined" && tpMode==="buffer" && tpIndex>=0){
@@ -2462,7 +2463,7 @@ $("tpSetB").addEventListener("click", function(){
   if (tpMode==="buffer" && tpBufPlaying) tpStartBufferAt(tpBufPos());
   tpRenderAB();
 });
-$("tpLoop").addEventListener("click", function(){
+_tpLoopEl.addEventListener("click", function(){
   tpAB.loop = !tpAB.loop;
   if (tpMode==="buffer" && tpBufPlaying) tpStartBufferAt(tpBufPos());
   tpRenderAB();
