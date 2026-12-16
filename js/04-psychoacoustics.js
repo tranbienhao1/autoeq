@@ -1,3 +1,4 @@
+/* (vong tu dong 21:46 2026-12-16, nhom C - AP DUNG v867): cache $("earProbeBtn") -> _earProbeBtnEl cung dong cache earResRefresh (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); earProbeStart/earProbeStop bo 1 truy van DOM/lan, dang ky click dung cache, 2 handler earMarkSmooth/earApplyRes dung lai _earResInfoEl co san thay $("earResInfo"); thu tu ghi textContent/classList, nhanh thieu phan tu va diem nem TypeError giu nguyen ($ 4->0 moi chu ky start+stop+2 handler, cache 1 lan luc nap). Lab flat single-realm x2 process (hidden_files/run_20261216_2146_C/lab/lab.js + bench2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu earProbeBtn/earResInfo 4 to hop x 2000 chuoi 1-20 thao tac, $ 54685->16000 gom cache); bench ABBA 15 vong segment mock $ median n200000 1,084/1,402x, n1000000 1,338/1,278x thang 10-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (earProbe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:30 2026-12-16 nhom C (v863): cache psTone -> _psToneEl o dong cache psSweep truoc calSetFreq, dung lai _psSweepEl/_psCalFreqEl da cache o dang ky click psSweep/input psCalFreq, thay 5 diem $(id) (calStopTone/calStartTone moi lan bat/tat tone + 3 dang ky) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/classList, calOn va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2128_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi start/stop/sweep 1-20 lan x mat na thieu psTone/psSweep/psCalFreq; $ calls 43683->12000); bench ABBA 15 vong segment mock $ ghi nhan median n50000 5,874/6,621x, n100000 7,080/6,624x, n200000 4,871/6,889x thang 10-15/15 (segment mock, loi ich that la bo truy van getElementById moi lan bat/tat tone). aeV3 khong doi theo cau truc (handler hieu chuan tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:08 2026-12-16 nhom C (v859): handler input dynSlider (5 slider psThr/psRatio/psAtk/psRel/psRange) cache phan tu output trong closure _outEl luc dang ky + dung lai _psDyn30El/_psDyn10El da cache o refreshDynPanel, thay 3 diem $(id) moi lan keo slider (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi d[key]/textContent, goi pushConfig va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2106_C/lab/lab.js, handler trich segment orig/new): parity 4000/4000 0 bad ca hai (fuzz value bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x mat na thieu 8 to hop psDyn30/psDyn10/output x 5 key; $ calls 7000->4000 gom 1 lan dang ky, moi input 3->0); bench ABBA 15 vong mock $ median n20000 1,132/1,072x, n50000 1,131/1,067x, n200000 1,260/1,111x thang 9-13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider Dynamic EQ UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:42 2026-12-16 nhom C (v855): cache psPresetJson/psPresetMsg/psDl -> _psPresetJsonEl/_psPresetMsgEl/_psDlEl ngay truoc handler psCap, thay 14 diem $(id) (chup preset, dang ky tai, 3 duong nhap APO/bundle/v2 va catch loi nhap) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/disabled/dang ky handler va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2038_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (mat na thieu 8 to hop x500 seed; $ calls 12500->0); bench ABBA 15 vong mock $ median n20000 1,107/1,061x, n50000 1,116/1,108x, n200000 1,110/1,108x thang 8-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (preset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5782,7 +5783,7 @@ $("psMark").addEventListener("click", function(){
 var EAR_FLO = 5500, EAR_FHI = 9500, EAR_PROBE_DEPTH = -12, EAR_PROBE_Q = 8, EAR_PROBE_MS = 12000, EAR_AGREE_SEMI = 2;
 var earProbeNode = null, earProbeOn = false, earProbeTimer = null, earProbeT0 = 0, earProbeFreq = 7000;
 var earRes = { sweep: null, noise: null };
-var _earProbeInfoEl = $("earProbeInfo"), _earSweepMarkEl = $("earSweepMark"), _earNoiseMarkEl = $("earNoiseMark"), _earResInfoEl = $("earResInfo"); /* vong tu dong 16:36 nhom C (v815): cache 4 phan tu tinh earResRefresh (index.html, script sau DOM) thay $(id) moi lan goi - earResRefresh chay moi 50 ms khi quet notch; textContent/thu tu ghi/throw khi thieu phan tu giu nguyen, handler earMarkSmooth/earApplyRes ngoai scope giu truy van cu */
+var _earProbeInfoEl = $("earProbeInfo"), _earSweepMarkEl = $("earSweepMark"), _earNoiseMarkEl = $("earNoiseMark"), _earResInfoEl = $("earResInfo"), _earProbeBtnEl = $("earProbeBtn"); /* vong tu dong 16:36 nhom C (v815): cache 4 phan tu tinh earResRefresh (index.html, script sau DOM) thay $(id) moi lan goi - earResRefresh chay moi 50 ms khi quet notch; textContent/thu tu ghi/throw khi thieu phan tu giu nguyen, handler earMarkSmooth/earApplyRes ngoai scope giu truy van cu */
 function earProbeFreqAt(ph){
   if (!isFinite(ph)) ph = 0;
   ph = Math.max(0, Math.min(1, ph));
@@ -5809,7 +5810,7 @@ function earProbeStop(){
   if (earProbeNode && AC){
     try { earProbeNode.gain.setTargetAtTime(0, AC.currentTime, 0.03); } catch(e){}
   }
-  var _earProbeBtnEl = $("earProbeBtn"); _earProbeBtnEl.textContent = "\u25b6 Quet notch do tren nhac dang phat"; _earProbeBtnEl.classList.remove("active");
+  _earProbeBtnEl.textContent = "\u25b6 Quet notch do tren nhac dang phat"; _earProbeBtnEl.classList.remove("active");
   earResRefresh();
 }
 async function earProbeStart(){
@@ -5821,7 +5822,7 @@ async function earProbeStart(){
     earProbeNode.Q.setTargetAtTime(EAR_PROBE_Q, AC.currentTime, 0.03);
   } catch(e){}
   earProbeOn = true; earProbeT0 = performance.now();
-  var _earProbeBtnEl = $("earProbeBtn"); _earProbeBtnEl.textContent = "\u23f8 Dung quet notch do"; _earProbeBtnEl.classList.add("active");
+  _earProbeBtnEl.textContent = "\u23f8 Dung quet notch do"; _earProbeBtnEl.classList.add("active");
   earProbeTimer = setInterval(function(){
     var ph = ((performance.now()-earProbeT0)/EAR_PROBE_MS) % 1;
     earProbeFreq = earProbeFreqAt(ph);
@@ -5831,15 +5832,15 @@ async function earProbeStart(){
   earResRefresh();
   return true;
 }
-$("earProbeBtn").addEventListener("click", async function(){ if (earProbeOn) earProbeStop(); else await earProbeStart(); });
+_earProbeBtnEl.addEventListener("click", async function(){ if (earProbeOn) earProbeStop(); else await earProbeStart(); });
 $("earMarkSmooth").addEventListener("click", function(){
-  if (!earProbeOn){ $("earResInfo").textContent = "hay bam \u201cQuet notch do\u201d truoc, nghe roi moi danh dau diem em nhat"; return; }
+  if (!earProbeOn){ _earResInfoEl.textContent = "hay bam \u201cQuet notch do\u201d truoc, nghe roi moi danh dau diem em nhat"; return; }
   earRes.noise = Math.round(earProbeFreq); earResRefresh();
   if (typeof autoSaveState === "function"){ try { autoSaveState(); } catch(e){} }
 });
 $("earApplyRes").addEventListener("click", function(){
   var c = (earRes.sweep && earRes.noise) ? earResCompare(earRes.sweep, earRes.noise) : null;
-  if (!c || !c.agree){ $("earResInfo").textContent = "chua ap dung: can ca hai danh dau va khop trong +-2 ban am"; return; }
+  if (!c || !c.agree){ _earResInfoEl.textContent = "chua ap dung: can ca hai danh dau va khop trong +-2 ban am"; return; }
   PSY.notch.freq = Math.round(c.suggested); PSY.notch.on = true;
   syncPsyUI(); applyPsycho(); earResRefresh();
   if (typeof autoSaveState === "function"){ try { autoSaveState(); } catch(e){} }
