@@ -1,3 +1,4 @@
+/* vong tu dong 10:04 2026-12-16 nhom D (v747): expStreamMagicApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-16 nhom D (v743): expRender qudelix filter qudClamp===null x3 -> !isFinite x3 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:18 2026-12-16 nhom D (v739): shareFmt Math.pow(10,dp) -> hang 10/100 khi dp===1/2 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:41 2026-12-16 nhom D (v731): DB_GRID tien cap phat 121 (js/07-database.js) - chi tiet tai diem va. */
@@ -3137,13 +3138,27 @@ function expStreamMagicApoText(fit){
      map LS->LOWSHELF / HS->HIGHSHELF / PK->PEAKING; LSC/HSC bị bỏ qua lặng
      (lab 652: dry-run chỉ parse 5/7 band khi dùng mã APO). */
   var T = { peaking: "PK", lowshelf: "LS", highshelf: "HS", lowpass: "LP", highpass: "HP" };
-  var lines = ["# Web AutoEQ — Cambridge Audio StreamMagic (CXN 100) export",
-    "# 7 neo co dinh: LS 80 Hz / PK 120/315/800/2000/5000 Hz / HS 8000 Hz; gain -6..+3 dB",
-    "Preamp: " + fit.preamp.toFixed(2) + " dB"];
-  fit.bands.forEach(function(b, i){
-    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
-  });
-  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+  /* (vong tu dong 10:04 2026-12-16 nhom D - AP DUNG v747): expStreamMagicApoText
+     bo mang lines + fit.bands.forEach(closure) + join -> cong chuoi truc tiep,
+     vong for snapshot do dai (lo thua bo qua nhu forEach, chi kiem `in` khi
+     undefined; validate da bao dam bands la mang band hop le <=7 truoc khi toi
+     day), thu tu doc fit.preamp.toFixed -> b.type/Math.round(b.freq)/
+     b.gain.toFixed/b.q.toFixed giu nguyen nen text giong tung ky tu. Lab flat
+     single-realm x2 process (hidden_files/run_20261216_1002_D/lab/lab.js, ham
+     that trich verbatim): parity 30005/30005 0 bad ca hai (fuzz 30000
+     type/freq/gain/q/preamp bien + thua/null/non-array); bench ABBA 15 vong
+     toan ham median n7 1,455/1,466x, n3 1,494/1,593x, n0 2,173/2,019x thang
+     15/15 moi o. aeV3 khong doi theo cau truc (export StreamMagic ngoai duong
+     aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du
+     chua chay duoc tren VM. */
+  var text = "# Web AutoEQ — Cambridge Audio StreamMagic (CXN 100) export\n# 7 neo co dinh: LS 80 Hz / PK 120/315/800/2000/5000 Hz / HS 8000 Hz; gain -6..+3 dB\nPreamp: " + fit.preamp.toFixed(2) + " dB";
+  var _fb = fit.bands;
+  for (var _fi = 0, _fn = _fb.length; _fi < _fn; _fi++){
+    var b = _fb[_fi];
+    if (b === undefined && !(_fi in _fb)) continue;
+    text += "\nFilter " + (_fi + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
+  }
+  return { ok: true, errs: [], text: text + "\n" };
 }
 
 /* (v249, Radar #653, 19:2x 09/12/2026) — #653 — Export FiiO Snowsky Melody: 10 band, shelf Q ghi x sqrt(2).
