@@ -1,3 +1,4 @@
+/* vong tu dong 11:54 2026-12-16 nhom C (v771): h13ReadUI H13_FIELDS.forEach(closure) (js/11-upgrades.js, 13 truong) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu doc fd[1]/fd[0], getElementById va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1154_C/lab/lab.js, segment that): parity 20007/20007 0 bad ca hai (fuzz 20000 n0/1/2/13/20/60 lo thua/undefined/null, khoa trung, thieu element, value rong/chuoi/NaN/Inf/null/undefined/so/bool, defaults bien, non-array custom forEach/throw/string/null/so/object); bench ABBA 15 vong segment mock median n13 1,097/1,135x thang 15/15 va 13/15, n60 1,085/1,086x thang 11/15 va 14/15 (mock re, chi phi JS; getElementById that dat hon nen loi ich tuong doi nho hon). aeV3 khong doi theo cau truc (doc UI Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:41 2026-12-16 nhom A (v769): blind.order.forEach(closure) gom items Blind (js/11-upgrades.js) -> vong for snapshot do dai khi mang that, chi tiet tai diem va. Lab flat single-realm x2 process: parity 6008/6008 0 bad ca hai; bench ABBA 15 vong median n8 1,185/1,172x, n20 1,150/1,148x, n60 1,182/1,176x. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:31 2026-12-16 nhom C (v766): UP_AUDIO_FREQS.forEach(closure) khoi phuc audiogram da luu (js/11-upgrades.js, 6 tan so) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), chi so sa.L/sa.R va thu tu getElementById L/R giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1131_C/lab/lab.js, segment that): parity 20006/20006 0 bad ca hai (fuzz 20000 n0/1/2/6/10/60 thua lo/undefined/null/NaN/chuoi, L/R bien NaN/Inf/chuoi/null/-0/thua, throw giua chung, non-array custom forEach/string); bench ABBA 15 vong segment mock median n6 1,099/1,064x thang 13/15, n60 1,063/1,070x thang 12/15 (mock re, chi phi JS; getElementById that dat hon nen loi ich tuong doi nho hon). aeV3 khong doi theo cau truc (khoi phuc audiogram luc khoi tao ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:57 2026-12-16 nhom C (v758): upReadAud UP_AUDIO_FREQS.forEach(closure) + push L/R (js/11-upgrades.js, 6 tan so audiogram) -> vong for tien cap phat L/R snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu getElementById L/R + parseFloat giu nguyen, non-array giu duong forEach cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1054_C/lab/lab.js, segment): parity 3001/3001 0 bad ca hai (fuzz 3000 n0/1/2/6/10 thua lo, undefined tuong minh, thieu element, value rong/chuoi/null/undefined/so, non-array custom forEach); bench ABBA 15 vong segment median n6 1.121/1.125x thang 14/15,15/15. aeV3 khong doi theo cau truc (doc audiogram khi bam nut ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2435,7 +2436,15 @@ function h13FitBest(pts){
 }
 function h13ReadUI(){
   var p = {};
-  H13_FIELDS.forEach(function(fd){
+  if (Array.isArray(H13_FIELDS)){ /* vong tu dong 11:54 nhom C: H13_FIELDS.forEach(closure) doc UI Harman13 -> vong for snapshot do dai khi mang that (13 truong), lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu doc fd[1]/fd[0], getElementById va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
+    var _hrn = H13_FIELDS.length;
+    for (var _hri = 0; _hri < _hrn; _hri++){
+      var _hrfd = H13_FIELDS[_hri];
+      if (_hrfd === undefined && !(_hri in H13_FIELDS)) continue;
+      var _hrel = document.getElementById(_hrfd[1]);
+      p[_hrfd[0]] = _hrel ? parseFloat(_hrel.value) : HARMAN_IE_13_DEFAULTS[_hrfd[0]];
+    }
+  } else H13_FIELDS.forEach(function(fd){
     var el = document.getElementById(fd[1]);
     p[fd[0]] = el ? parseFloat(el.value) : HARMAN_IE_13_DEFAULTS[fd[0]];
   });
