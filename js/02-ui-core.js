@@ -1,3 +1,4 @@
+/* vong tu dong 19:45 2026-12-16 nhom D (v844): cache 6 phan tu tinh updateVerify (vResp/vRespOk/vPre/vPreOk/wasmV1/wasmV1Ok) -> _vRespEl/_vRespOkEl/_vPreEl/_vPreOkEl/_wasmV1El/_wasmV1OkEl ngay truoc updateVerify (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan). updateVerify chay moi refreshDerived (moi updateAll/keo band) bo 4 truy van DOM/lan o nhanh panel + 2-3 o nhanh wasm. Thu tu ghi textContent/innerHTML, VERIFY1_LAST, nhanh thieu phan tu (nem TypeError cung diem, wasmV1 thieu van gac, wasmV1Ok thieu van roi catch ghi loi len wasmV1) giu nguyen. Ung vien bac cung luot: cache aeBandTable syncAeBandTable (parity 4000/4000 nhung bench mock 0,93-0,95x duong khong doi). Lab flat single-realm x2 process (hidden_files/run_20261216_1942_D/lab/lab2.js, updateVerify trich verbatim orig/new): parity 6000/6000 0 bad ca hai (fuzz cau hinh kiem chung/thua/NaN x thieu tung to hop 6 phan tu x VERIFY1_LAST x wasm bat/tat/thieu/nem; $ calls 26671->0); bench ABBA 15 vong toan ham mock $ median else n10 1,194/1,205x, else n31 1,194/1,182x, last n10 1,061/1,083x, test n10 1,125/1,151x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (updateVerify panel kiem chung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:19 2026-12-16 nhom D (v840): cache roonModeBtn/firLenSeg/firLenOut/btnBypass/blindInfo -> _roonModeBtnEl/_firLenSegEl/_firLenOutEl/_btnBypassEl/_blindInfoBypEl ngay truoc setRoonMode (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan). setRoonMode bo 1, click roonModeBtn bo 2, click firLenSeg bo 2, click btnBypass nhanh blind bo 1 truy van DOM/lan; thu tu ghi aria-pressed/textContent/classList.toggle/scrollIntoView, nhanh thieu phan tu (setRoonMode return, dang ky handler nem TypeError cung diem) va this-binding giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1919_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu tung phan tu x on bien NaN/-0/chuoi/null/object x chuoi 6 su kien roon/set/fir/bypass x blind started; $ calls 168308->100000, con lai la 5 lan cache/dang ky); benchFire ABBA 15 vong segment 3 handler median n50000 1,159/1,191x, n200000 1,148/1,210x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Roon/FIR/Bypass UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:08 2026-12-16 nhom D (v832): cache 5 phan tu tinh setMode -> _modeIirEl/_modeFirEl/_firCtlEl/_stModeEl/_firInfoEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:40 2026-12-16 nhom D (v828): meterLoop cache psDynLive/spec/getContext vao _els (moi khung $ 2->0, getContext 1->0) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -362,6 +363,7 @@ function updateCoeffPanel(){
    cấu hình kiểm chứng, updateVerify ghi đè panel về "—" — kể cả ngay sau khi
    chạy QA xong và trạng thái được khôi phục — nên panel trông như chưa từng đo. */
 var VERIFY1_LAST = null;
+var _vRespEl = $("vResp"), _vRespOkEl = $("vRespOk"), _vPreEl = $("vPre"), _vPreOkEl = $("vPreOk"), _wasmV1El = $("wasmV1"), _wasmV1OkEl = $("wasmV1Ok"); /* vong tu dong 19:45 nhom D: cache 6 phan tu tinh updateVerify (xem comment dau file) */
 function updateVerify(fromButton){
   var r = totalDbAt(1000, displayFs);
   /* Band kiểm chứng là band đang nằm đúng tại 1 kHz (chế độ 10 band: band 6;
@@ -389,29 +391,29 @@ function updateVerify(fromButton){
   if (isTest){
     var err = Math.abs(r-6);
     VERIFY1_LAST = { resp:r, err:err, pre:autoPreDb, at:new Date() };
-    $("vResp").textContent = fmtDb(r)+" dB (sai số "+err.toFixed(3)+" dB)";
-    $("vRespOk").innerHTML = err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>';
-    $("vPre").textContent = fmtDb(autoPreDb)+" dB";
-    $("vPreOk").innerHTML = Math.abs(autoPreDb-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>';
+    _vRespEl.textContent = fmtDb(r)+" dB (sai số "+err.toFixed(3)+" dB)";
+    _vRespOkEl.innerHTML = err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+    _vPreEl.textContent = fmtDb(autoPreDb)+" dB";
+    _vPreOkEl.innerHTML = Math.abs(autoPreDb-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>';
   } else if (VERIFY1_LAST){
     var L = VERIFY1_LAST;
-    $("vResp").textContent = "lần đo kiểm chứng gần nhất ("+L.at.toLocaleTimeString("vi-VN")+"): "+fmtDb(L.resp)+" dB (sai số "+L.err.toFixed(3)+" dB) · đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
-    $("vRespOk").innerHTML = (L.err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
-    $("vPre").textContent = "lần đo kiểm chứng gần nhất: "+fmtDb(L.pre)+" dB · pre-amp theo đáp tuyến hiện tại: "+fmtDb(autoPreDb)+" dB";
-    $("vPreOk").innerHTML = (Math.abs(L.pre-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
+    _vRespEl.textContent = "lần đo kiểm chứng gần nhất ("+L.at.toLocaleTimeString("vi-VN")+"): "+fmtDb(L.resp)+" dB (sai số "+L.err.toFixed(3)+" dB) · đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
+    _vRespOkEl.innerHTML = (L.err<=0.1 ? '<span class="pass">ĐẠT ±0.1 dB</span>' : '<span class="fail">CHƯA ĐẠT</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
+    _vPreEl.textContent = "lần đo kiểm chứng gần nhất: "+fmtDb(L.pre)+" dB · pre-amp theo đáp tuyến hiện tại: "+fmtDb(autoPreDb)+" dB";
+    _vPreOkEl.innerHTML = (Math.abs(L.pre-(-7))<=0.15 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">KIỂM TRA LẠI</span>')+' <span style="color:var(--dim);font-weight:400">(lần đo gần nhất)</span>';
   } else {
-    $("vResp").textContent = "chưa ở cấu hình kiểm chứng — đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
-    $("vRespOk").textContent = "—";
-    $("vPre").textContent = fmtDb(autoPreDb)+" dB (theo đáp tuyến hiện tại)";
-    $("vPreOk").textContent = "—";
+    _vRespEl.textContent = "chưa ở cấu hình kiểm chứng — đáp tuyến 1 kHz hiện tại: "+fmtDb(r)+" dB";
+    _vRespOkEl.textContent = "—";
+    _vPreEl.textContent = fmtDb(autoPreDb)+" dB (theo đáp tuyến hiện tại)";
+    _vPreOkEl.textContent = "—";
   }
   try {
     var wc = (typeof wasmSelfCheck === "function") ? wasmSelfCheck() : null;
-    if (wc && $("wasmV1")){
-      $("wasmV1").textContent = wc.enabled ? ("WASM SIMD đang bật · lệch tối đa " + wc.maxDev.toFixed(5) + " dB (ngưỡng 0,05 dB)") : ("JS dự phòng (WASM không khả dụng hoặc tự kiểm không đạt: " + (wc.reason || "?") + ")");
-      $("wasmV1Ok").innerHTML = (wc.enabled && wc.maxDev <= 0.05) ? '<span class="pass">ĐẠT</span>' : (wc.enabled ? '<span class="fail">VƯỢT NGƯỠNG</span>' : '<span class="pass">DỰ PHÒNG</span>');
+    if (wc && _wasmV1El){
+      _wasmV1El.textContent = wc.enabled ? ("WASM SIMD đang bật · lệch tối đa " + wc.maxDev.toFixed(5) + " dB (ngưỡng 0,05 dB)") : ("JS dự phòng (WASM không khả dụng hoặc tự kiểm không đạt: " + (wc.reason || "?") + ")");
+      _wasmV1OkEl.innerHTML = (wc.enabled && wc.maxDev <= 0.05) ? '<span class="pass">ĐẠT</span>' : (wc.enabled ? '<span class="fail">VƯỢT NGƯỠNG</span>' : '<span class="pass">DỰ PHÒNG</span>');
     }
-  } catch (e) { if ($("wasmV1")) $("wasmV1").textContent = "lỗi tự kiểm: " + e.message; }
+  } catch (e) { if (_wasmV1El) _wasmV1El.textContent = "lỗi tự kiểm: " + e.message; }
 }
 $("btnVerify").addEventListener("click", function(){
   var BS = bandSet(), ti = 0, bd = 1e9;
