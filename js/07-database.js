@@ -1,3 +1,4 @@
+/* vong tu dong 23:02 2026-12-16 nhom D (v884): cache irMix/irMixOut/irFs/irTaps -> _irMixEl/_irMixOutEl/_irFsEl/_irTapsEl ngay truoc irMixPct, thay 8 diem $(id) (irMixPct, irMixSync, 3 lan doc irFs/irTaps trong expIr/expIr16/expRoon, dang ky input irMix) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu doc/parse/ghi va nhanh thieu phan tu (irMix/irMixOut co gac, irFs/irTaps nem TypeError cung diem) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2302_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop 4 phan tu x500 seed, $ 126941->32000 gom cache); bench ABBA 15 vong segment acquisition median n20000 4,211/4,194x, n50000 10,051/10,078x, n200000 10,109/10,109x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat IR UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:48 2026-12-16 nhom D (v880): cache dbErr/dbInfo/dbRigSel -> _dbErrEl/_dbInfoEl/_dbRigSelEl o dong cache dbSearch san co, thay 5 diem $(id) (dbLoadMeasurement ghi dbErr/dbInfo moi lan chon tai nghe, handler import doc dbRigSel + 2 ghi dbErr khi loi) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu ghi/doc va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2248_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x1000 seed; $ 16000->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,620/1,600x, n50000 1,568/1,590x, n200000 1,564/1,560x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (chon/import tai nghe UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:36 2026-12-16 nhom D (v876): cache tgtCmpInfo/tgtCmpRun/tgtCmpTable/aePreserveChar -> _tgtCmpInfoEl/_tgtCmpRunEl/_tgtCmpTableEl/_aePreserveCharEl o dong cache dbSearch san co, dung lai _aeBandsEl (js/02), thay 11 diem $(id) (tgtCmpChoose/tgtCmpRun/tgtCmpFinish/dang ky click tgtCmpRun/batchRun/shareStateString) (phan tu tinh index.html id duy nhat, js/02+js/07 nap sau DOM, $ la getElementById thuan); thu tu doc value/checked/ghi textContent/innerHTML/disabled, nhanh gac if(info)/if(cmpBtn) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2233_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x250 seed, value/checked bien; $ 35500->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,351/1,325x, n50000 1,333/1,331x, n200000 1,340/1,335x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tgtCmp/batch/share UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:54 2026-12-16 nhom D (v868): cache dbExtInfo/dbFetchGhPath -> _dbExtInfoEl/_dbFetchGhPathEl ngay truoc dbExtSetInfo, thay truy van $(id) moi lan dbExtSetInfo ghi thong bao nap goi mo rong + moi click tai GitHub doc path (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); nhanh gac if(el)/pathEl? va try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2154_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 4 to hop x2000, chuoi 1-20 thao tac; $ 2->0 moi cap set+path sau cache 1 lan), bench ABBA 15 vong segment mock $ median n50000 1,526/1,463x, n200000 1,532/1,526x, n1000000 1,525/1,500x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI kho mo rong ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5056,8 +5057,9 @@ function irWavBlob16(taps, fs, meta, rng){
   return new Blob([buf], { type: "audio/wav" });
 }
 
+var _irMixEl = $("irMix"), _irMixOutEl = $("irMixOut"), _irFsEl = $("irFs"), _irTapsEl = $("irTaps");
 function irMixPct(){
-  var el = $("irMix");
+  var el = _irMixEl;
   var v = el ? parseFloat(el.value) : 50;
   if (!isFinite(v)) v = 50;
   if (v < 0) v = 0;
@@ -5066,7 +5068,7 @@ function irMixPct(){
 }
 function irMixSync(){
   var p = irMixPct();
-  var o = $("irMixOut");
+  var o = _irMixOutEl;
   if (o) o.textContent = p + "%" + (p === 0 ? " (= Minimum Phase)" : (p === 100 ? " (≈ Linear Phase)" : (p === 50 ? " (cân bằng)" : "")));
 }
 /* Q3-C1 (v241): độ trễ khối (bulk delay) của IR, ms — lin: N/2 mẫu, mix:
@@ -5083,7 +5085,7 @@ function expIr(phase){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
-  var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
+  var fs = parseInt(_irFsEl.value, 10), N = parseInt(_irTapsEl.value, 10);
   var meta = expMetaFor(src);
   var mixPct = irMixPct();
   meta.phaseLabel = phase === "lin" ? "Linear Phase" : (phase === "mix" ? "Mixed Phase (excess " + mixPct + "%)" : "Minimum Phase");
@@ -5098,12 +5100,12 @@ function expIr(phase){
 $("expIrMin").addEventListener("click", function(){ expIr("min"); });
 $("expIrLin").addEventListener("click", function(){ expIr("lin"); });
 $("expIrMix").addEventListener("click", function(){ expIr("mix"); });
-if ($("irMix")){ $("irMix").addEventListener("input", irMixSync); irMixSync(); }
+if (_irMixEl){ _irMixEl.addEventListener("input", irMixSync); irMixSync(); }
 function expIr16(phase){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
-  var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
+  var fs = parseInt(_irFsEl.value, 10), N = parseInt(_irTapsEl.value, 10);
   var meta = expMetaFor(src);
   var mixPct = irMixPct();
   meta.phaseLabel = phase === "lin" ? "Linear Phase" : (phase === "mix" ? "Mixed Phase (excess " + mixPct + "%)" : "Minimum Phase");
@@ -5125,7 +5127,7 @@ function expRoon(){
   expMetaLine(); /* v213 00:07 07/12/2026: nhu geqBuild — refresh dong #expMeta tai thoi diem xuat */
   var src = expSource();
   if (!src){ _expMsgEl.textContent = "Chưa có nguồn band để xuất IR — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
-  var fs = parseInt($("irFs").value, 10), N = parseInt($("irTaps").value, 10);
+  var fs = parseInt(_irFsEl.value, 10), N = parseInt(_irTapsEl.value, 10);
   var meta = expMetaFor(src);
   meta.phaseLabel = "Minimum Phase";
   var built = irBuild(src.bands, src.preamp, fs, N, "min", 0);
