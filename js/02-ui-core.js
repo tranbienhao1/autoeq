@@ -1,3 +1,4 @@
+/* vong tu dong 05:07 2026-12-17 nhom D (v944): syncBandUI ca 2 nhanh cache chuoi toFixed gain/Q tren e._gng/_gns + e._qvq/_qvs (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 04:34 2026-12-17 nhom D (v940): updateCoeffPanel chu ky chuoi noi 7 truong -> mang phang COEF_SIG so === tung truong (NaN bang NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 04:05 2026-12-17 nhom D (v936): dbBar (v+60)/63*100 + Math.max/min -> nhan hang 100/63 + clamp ternary (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 03:35 2026-12-17 nhom D (v932): updateVerify (chay moi refreshDerived/updateAll/keo band) ghi textContent/innerHTML cho 6 phan tu vResp/vRespOk/vPre/vPreOk/wasmV1/wasmV1Ok moi lan goi ke ca chuoi khong doi -> cache chuoi ghi gan nhat _uvRespT/_uvRespOkT/_uvPreT/_uvPreOkT/_uvWasmT/_uvWasmOkT, chi ghi khi chuoi doi (cung nguyen tac setTxt/meterLoop: ghi lai cung chuoi van thay nut text/lam ban layout); chi updateVerify ghi 6 phan tu nay (grep toan js/), chuoi van tinh theo thu tu cu, cache chi cap nhat sau ghi thanh cong nen thieu phan tu van nem TypeError cung diem va lan sau van thu ghi lai, nhanh wasm null khong ghi giu nguyen DOM+cache. Lab flat single-realm x2 process (hidden_files/run_20261217_0331_D/lab/lab.js, updateVerify trich verbatim orig/new): parity 4000/4000 0 bad ca hai (chuoi 1-5 lan goi, cau hinh kiem chung/last/else, thieu tung to hop 6 phan tu, wasm bat/tat/thieu/nem, r/pre bien NaN/Inf; trang thai DOM cuoi+loi+VERIFY1_LAST giong het, ghi DOM 65345->42774); bench ABBA 15 vong toan ham mock DOM median khong doi 1,181/1,182x, r doi 1,103/1,107x thang 13-14/15 (mock setter re hon ghi DOM that). aeV3 khong doi theo cau truc (updateVerify panel kiem chung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -311,9 +312,34 @@ function syncBandUI(){
        aeV3 khong doi theo cau truc (syncBandUI ngoai duong aeSolve <=10 band;
        gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc
        tren VM. */
-    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = b.gain.toFixed(1))) e.gn.value = gns;
+        /* (vong tu dong 05:07 2026-12-17 nhom D - AP DUNG v944): syncBandUI ca 2
+       nhanh (mang that + forEach du phong) b.gain.toFixed(1) + b.q.toFixed(2)
+       tinh lai moi band moi lan updateAll ke ca khi gain/q khong doi (keo 1
+       band van tinh 2*(n-1) chuoi thua) -> cache chuoi tren chinh object
+       bandEls e._gng/_gns (gain->chuoi 1 thap phan) + e._qvq/_qvs (q->chuoi 2
+       thap phan), cung tien le e._off/e._sel/e._tgp; chi dung cache khi khoa
+       === gia tri hien tai va chuoi cache khac undefined (gain/q undefined
+       lan dau khong trung cache rong), cache chi ghi sau toFixed thanh cong
+       nen gain/q khong phai so van nem cung loi moi lan, NaN khong bao gio
+       trung khoa nen van tinh lai nhu cu, -0/0 cung chuoi "0.0"/"0.00",
+       thu tu doc activeElement -> e.gn.value -> chuoi va short-circuit khi
+       dang focus giu nguyen (dang focus khong tinh/khong ghi cache gain).
+       Lab flat single-realm x2 process (hidden_files/run_20261217_0502_D/
+       lab/lab2.js, segment orig/new): parity 16000/16000 0 bad ca hai (chuoi
+       4 buoc x4000, n0/1/2/10/20/31, gain/q bien 0/-0/NaN/Inf/1e21/chuoi/
+       null/undefined/bool/object, activeElement ngau nhien, ghi de DOM
+       ngoai); bench ABBA 15 vong segment median khong doi n10 4,163/3,990x,
+       n20 4,570/4,407x, n31 4,837/4,360x, 1 band doi n31 4,303/4,200x, n10
+       3,480/3,348x thang 15/15 (chi segment 2 dong toFixed, toan syncBandUI
+       con fmtFreq/parseFloat/String nen loi ich toan ham nho hon). Ung vien
+       bac cung luot: dbIdbRestorePhones nested forEach->for js/07 (parity
+       3013/3013 nhung bench toan ham nhieu 0,99-1,07x dao chieu). aeV3 khong
+       doi theo cau truc (syncBandUI UI ngoai duong aeSolve <=10 band), khong
+       do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet
+       day du chua chay duoc tren VM. */
+    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = (e._gng === b.gain && e._gns !== undefined) ? e._gns : (gns = b.gain.toFixed(1), e._gng = b.gain, e._gns = gns))) e.gn.value = gns;
     if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
-    var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
+    var qvs = (e._qvq === b.q && e._qvs !== undefined) ? e._qvs : (qvs = b.q.toFixed(2), e._qvq = b.q, e._qvs = qvs); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
     var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
     var tgp = String(b.on); if (e._tgp !== tgp){ e.tg.setAttribute("aria-pressed", tgp); e._tgp = tgp; }
@@ -330,9 +356,9 @@ function syncBandUI(){
     var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
     var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
     if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
-    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = b.gain.toFixed(1))) e.gn.value = gns;
+    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = (e._gng === b.gain && e._gns !== undefined) ? e._gns : (gns = b.gain.toFixed(1), e._gng = b.gain, e._gns = gns))) e.gn.value = gns;
     if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
-    var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
+    var qvs = (e._qvq === b.q && e._qvs !== undefined) ? e._qvs : (qvs = b.q.toFixed(2), e._qvq = b.q, e._qvs = qvs); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
     var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
     var tgp = String(b.on); if (e._tgp !== tgp){ e.tg.setAttribute("aria-pressed", tgp); e._tgp = tgp; }
