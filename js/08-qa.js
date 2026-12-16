@@ -1,3 +1,4 @@
+/* (vong tu dong 11:28 2026-12-16, nhom B - AP DUNG v765): qaDrawPhaseGd quet gdMaxLow/gdAt1k: nhanh cache-miss mang that gop d.freqs.forEach(closure) + vong quet rieng tinh _scanKMax/_scanKAt1k thanh 1 vong for snapshot do dai (lo thua/undefined cho so sanh false nhu cu, dieu kien gdMaxLow/gdAt1k null giu nguyen ke ca gdMs null, non-array giu duong forEach+quet cu ke ca throw/custom) + nhanh cache-hit hoist QA6.gdMaxLow ra bien cuc bo _gml gan 1 lan cuoi vong. Lab flat single-realm x2 process (hidden_files/run_20261216_1128_B/lab/lab.js): parity 60010/60010 0 bad ca hai (fuzz 20000 n0/1/2/3/5/10/57/241 thua lo, freq/gd bien NaN/Inf/-0/1e308/subnormal/null/undefined/chuoi/bool/object, gdMs lech do dai, grid co/khong, non-array/custom forEach/throw); bench ABBA 15 vong segment median cold241 2,307/2,350x thang 15/15, hit57 1,085/1,055x thang 13/15. Ung vien bac cung luot: maxDiff cache a.length (0,997/1,011x). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 11:07 2026-12-16, nhom B - AP DUNG v761): qaIrCapture 2 vong quet peak hI/hF cache _nI/_nF=h.length snapshot + _avI/_avF=Math.abs doc 1 lan/phan tu (hI/hF Float64Array tu qaCascade/qaFirTapsFor, length bat bien, NaN/-0/Inf so sanh nhu cu, pk/amp giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1105_B/lab/lab.js): parity 20007/20007 0 bad ca hai (typed n0/1/2/5/100/4096/32768, fuzz 20000 thua lo/undefined/null/chuoi/bool/object/NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong segment median n4096 1,092/1,090x, n32768 1,063/1,074x thang 13-15/15. Ung vien pilot: chi hoist abs 0,89-0,94x, chi cache length 1,00-1,03x. aeV3 khong doi theo cau truc (qaIrCapture QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 10:50 2026-12-16, nhom B - AP DUNG v757): qaDrawIr/plot hoist Math.min(h.length,(x+1)*step) thanh _end + Math.abs(mx) thanh _amx (bat bien _amx===Math.abs(mx), cap nhat cung luc mx) khoi vong trong quet peak tung cot pixel. Lab flat single-realm x2 process (hidden_files/run_20261216_1049_B/lab/lab.js): parity 3000/3000 0 bad ca hai (n0/1/2/5/100/999/4096/32768, W1..1024, Float64Array + mang thuong lo thua, NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool); bench ABBA 15 vong segment median n32768/W800 1,424/1,581x, n4096/W800 1,314/1,424x, n1023/W600 1,267/1,249x thang 14-15/15. aeV3 khong doi theo cau truc (ve IR QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 10:34 2026-12-16, nhom B - AP DUNG v753): handler btnQaSuite vong loc ket qua cu stage.charAt(0)!=="6" -> typeof stage==="string" ? charCodeAt(0)!==54 : charAt(0)!=="6" (stage chuoi bo cap phat chuoi 1 ky tu + so sanh chuoi, stage khong phai chuoi giu duong charAt cu ke ca custom charAt/String object/throw, lo thua/undefined tuong minh nhu cu, non-array giu duong filter cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1031_B/lab/lab.js, bench process rieng tranh o nhiem da hinh tu fuzz parity): parity 20004/20004 0 bad ca hai (fuzz 20000 n0/1/2/5/10/60/200 lo thua, stage chuoi bien rong/unicode/surrogate, String object, custom charAt, null/undefined/so/bool/NaN, getter nem); bench ABBA 15 vong segment median n60 1,153/1,118x, n200 1,069/1,116x, n1000 1,093/1,121x thang 10-14/15. aeV3 khong doi theo cau truc (handler QA Suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -328,11 +329,20 @@ function qaDrawPhaseGd(){
     var _gdGrid = (typeof QA_GD_GRID !== "undefined") ? QA_GD_GRID[fs] : null;
     if (_gdGrid && _gdGrid._scanKMax !== undefined){
       var _kMax = _gdGrid._scanKMax, _kAt1k = _gdGrid._scanKAt1k;
-      var _qf = d.freqs, _qg = d.gdMs;
+      var _qf = d.freqs, _qg = d.gdMs, _gml = null;
       for (var _qi = 0; _qi <= _kMax; _qi++){
-        if (_qf[_qi] <= 100 && (QA6.gdMaxLow === null || _qg[_qi] > QA6.gdMaxLow)) QA6.gdMaxLow = _qg[_qi];
+        if (_qf[_qi] <= 100 && (_gml === null || _qg[_qi] > _gml)) _gml = _qg[_qi];
       }
+      QA6.gdMaxLow = _gml;
       QA6.gdAt1k = (_kAt1k >= 0) ? _qg[_kAt1k] : null;
+    } else if (Array.isArray(d.freqs)){
+      var _kMax2 = -1, _kAt1k2 = -1, _qf2 = d.freqs, _qg2 = d.gdMs, _qn2 = _qf2.length;
+      for (var _qi2 = 0; _qi2 < _qn2; _qi2++){
+        var _f2 = _qf2[_qi2];
+        if (_f2 <= 100){ _kMax2 = _qi2; if (QA6.gdMaxLow === null || _qg2[_qi2] > QA6.gdMaxLow) QA6.gdMaxLow = _qg2[_qi2]; }
+        if (_f2 >= 1000){ if (_kAt1k2 < 0) _kAt1k2 = _qi2; if (QA6.gdAt1k === null) QA6.gdAt1k = _qg2[_qi2]; }
+      }
+      if (_gdGrid){ _gdGrid._scanKMax = _kMax2; _gdGrid._scanKAt1k = _kAt1k2; }
     } else {
       d.freqs.forEach(function(f, i){
         if (f <= 100 && (QA6.gdMaxLow === null || d.gdMs[i] > QA6.gdMaxLow)) QA6.gdMaxLow = d.gdMs[i];
