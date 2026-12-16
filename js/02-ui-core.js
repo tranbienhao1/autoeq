@@ -1,3 +1,4 @@
+/* vong tu dong 17:19 2026-12-16 nhom D (v824): cache 7 phan tu tinh updateCoeffPanel -> _coefTitleEl/_hzLineEl/_cB0El/_cB1El/_cB2El/_cA1El/_cA2El (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:05 2026-12-16 nhom D (v820): cache 9 phan tu readout refreshDerived -> _kvMaxPosEl/_kvMaxFreqEl/_kvPreampEl/_readout1kEl/_r31El/_r250El/_r1kEl/_r4kEl/_r16kEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:41 2026-12-16 nhom D (v816): cache gtip/hoverRead -> _gtipEl/_hoverReadEl cho mousemove/mouseleave do thi (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:20 2026-12-16 nhom D (v812): hoist $(id) x2 -> _bc10El/_bc20El/_aeBandsEl (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -332,6 +333,7 @@ function syncBandUI(){
 }
 
 /* ---------------- Coefficient panel ---------------- */
+var _coefTitleEl = $("coefTitle"), _hzLineEl = $("hzLine"), _cB0El = $("cB0"), _cB1El = $("cB1"), _cB2El = $("cB2"), _cA1El = $("cA1"), _cA2El = $("cA2"); /* vong tu dong 17:19 2026-12-16 nhom D (v824): cache 7 phan tu tinh ma updateCoeffPanel ghi moi lan chu ky doi (keo/chinh band dang chon qua refreshDerived) thay 7 lan $(id) getElementById; phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu tinh bandCoeffs/ghi textContent/innerHTML va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1718_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz bands/selBand/displayFs bien NaN/Inf/-0/chuoi/null + thieu tung phan tu + goi lap trung chu ky, $ calls 30993->0); bench ABBA 15 vong toan ham (chu ky doi moi lan) median n20000 1,067/1,075x n50000 1,077/1,077x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (panel he so UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 var COEF_SIG = "";
 function updateCoeffPanel(){
   var b = bands[selBand];
@@ -343,13 +345,13 @@ function updateCoeffPanel(){
   if (sig === COEF_SIG) return;
   COEF_SIG = sig;
   var c = bandCoeffs(selBand, displayFs);
-  $("coefTitle").textContent = "Band "+(selBand+1)+" · "+fmtFreq(b.freq)+" · "+TYPELBL[b.type]+" · "+fmtDb(b.gain,1)+" dB · Q "+b.q.toFixed(2);
-  $("hzLine").innerHTML = "H(z) = ( <b>"+c.b0.toFixed(6)+"</b> "+(c.b1<0?"−":"+")+" <b>"+Math.abs(c.b1).toFixed(6)+"</b>·z⁻¹ "+(c.b2<0?"−":"+")+" <b>"+Math.abs(c.b2).toFixed(6)+"</b>·z⁻² ) / ( 1 "+(c.a1<0?"−":"+")+" <b>"+Math.abs(c.a1).toFixed(6)+"</b>·z⁻¹ "+(c.a2<0?"−":"+")+" <b>"+Math.abs(c.a2).toFixed(6)+"</b>·z⁻² ) · fs = "+displayFs+" Hz";
-  $("cB0").textContent = c.b0.toFixed(10);
-  $("cB1").textContent = c.b1.toFixed(10);
-  $("cB2").textContent = c.b2.toFixed(10);
-  $("cA1").textContent = c.a1.toFixed(10);
-  $("cA2").textContent = c.a2.toFixed(10);
+  _coefTitleEl.textContent = "Band "+(selBand+1)+" · "+fmtFreq(b.freq)+" · "+TYPELBL[b.type]+" · "+fmtDb(b.gain,1)+" dB · Q "+b.q.toFixed(2);
+  _hzLineEl.innerHTML = "H(z) = ( <b>"+c.b0.toFixed(6)+"</b> "+(c.b1<0?"−":"+")+" <b>"+Math.abs(c.b1).toFixed(6)+"</b>·z⁻¹ "+(c.b2<0?"−":"+")+" <b>"+Math.abs(c.b2).toFixed(6)+"</b>·z⁻² ) / ( 1 "+(c.a1<0?"−":"+")+" <b>"+Math.abs(c.a1).toFixed(6)+"</b>·z⁻¹ "+(c.a2<0?"−":"+")+" <b>"+Math.abs(c.a2).toFixed(6)+"</b>·z⁻² ) · fs = "+displayFs+" Hz";
+  _cB0El.textContent = c.b0.toFixed(10);
+  _cB1El.textContent = c.b1.toFixed(10);
+  _cB2El.textContent = c.b2.toFixed(10);
+  _cA1El.textContent = c.a1.toFixed(10);
+  _cA2El.textContent = c.a2.toFixed(10);
 }
 
 /* ---------------- Verification ---------------- */
