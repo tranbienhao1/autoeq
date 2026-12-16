@@ -1,3 +1,4 @@
+/* vong tu dong 22:36 2026-12-16 nhom D (v876): cache tgtCmpInfo/tgtCmpRun/tgtCmpTable/aePreserveChar -> _tgtCmpInfoEl/_tgtCmpRunEl/_tgtCmpTableEl/_aePreserveCharEl o dong cache dbSearch san co, dung lai _aeBandsEl (js/02), thay 11 diem $(id) (tgtCmpChoose/tgtCmpRun/tgtCmpFinish/dang ky click tgtCmpRun/batchRun/shareStateString) (phan tu tinh index.html id duy nhat, js/02+js/07 nap sau DOM, $ la getElementById thuan); thu tu doc value/checked/ghi textContent/innerHTML/disabled, nhanh gac if(info)/if(cmpBtn) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2233_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x250 seed, value/checked bien; $ 35500->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,351/1,325x, n50000 1,333/1,331x, n200000 1,340/1,335x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tgtCmp/batch/share UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:54 2026-12-16 nhom D (v868): cache dbExtInfo/dbFetchGhPath -> _dbExtInfoEl/_dbFetchGhPathEl ngay truoc dbExtSetInfo, thay truy van $(id) moi lan dbExtSetInfo ghi thong bao nap goi mo rong + moi click tai GitHub doc path (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); nhanh gac if(el)/pathEl? va try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2154_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 4 to hop x2000, chuoi 1-20 thao tac; $ 2->0 moi cap set+path sau cache 1 lan), bench ABBA 15 vong segment mock $ median n50000 1,526/1,463x, n200000 1,532/1,526x, n1000000 1,525/1,500x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (UI kho mo rong ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:12 2026-12-16 nhom D (v860): cache batchList/batchInfo/batchRun/batchText/batchTable -> _batchListEl/_batchInfoEl/_batchRunEl/_batchTextEl/_batchTableEl o dong cache dbSearch san co + batchCurrentList dung lai _batchSearchEl, thay 9 diem $(id) (batchCurrentList/batchRenderList/batchRun/batchFinish/batchDownload/dang ky click batchRun) (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); thu tu doc value/ghi textContent/innerHTML/disabled, nhanh gac if(el)/if(!box) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2110_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu x125 seed; $ calls 64000->0 sau cache); bench ABBA 15 vong mock $ median n20000 6,048/5,506x, n50000 5,711/5,669x, n200000 5,745/5,696x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (batch UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:45 2026-12-16 nhom D (v856): cache hwProfile/geqText/geqInfo/shareMsg -> _hwProfileEl/_geqTextEl/_geqInfoEl/_shareMsgEl o dong cache dbSearch san co, thay 16 diem $(id) (hwRenderSpec/hwInit/HW solver, geqBuild/geqDownload, waeqApplyFromUrl/shareBuild/shareCopy) (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); thu tu doc value/ghi textContent, nhanh shareMsg co gac if(el) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2045_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop x500 seed; $ calls 36000->0); bench ABBA 15 vong mock $ median n20000 1,421/1,446x, n50000 1,463/1,416x, n200000 1,498/1,350x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HW/GEQ/share UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1130,7 +1131,7 @@ function dbScore(q, name){
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
 }
-var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"), _hwProfileEl = $("hwProfile"), _geqTextEl = $("geqText"), _geqInfoEl = $("geqInfo"), _shareMsgEl = $("shareMsg"), _batchListEl = $("batchList"), _batchInfoEl = $("batchInfo"), _batchRunEl = $("batchRun"), _batchTextEl = $("batchText"), _batchTableEl = $("batchTable"); /* vong tu dong 21:12 nhom D: cache cum batch tinh (xem comment dau file) */ /* vong tu dong 20:45 nhom D: cache hwProfile/geqText/geqInfo/shareMsg tinh (xem comment dau file) */ /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
+var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"), _hwProfileEl = $("hwProfile"), _geqTextEl = $("geqText"), _geqInfoEl = $("geqInfo"), _shareMsgEl = $("shareMsg"), _batchListEl = $("batchList"), _batchInfoEl = $("batchInfo"), _batchRunEl = $("batchRun"), _batchTextEl = $("batchText"), _batchTableEl = $("batchTable"), _tgtCmpInfoEl = $("tgtCmpInfo"), _tgtCmpRunEl = $("tgtCmpRun"), _tgtCmpTableEl = $("tgtCmpTable"), _aePreserveCharEl = $("aePreserveChar"); /* vong tu dong 21:12 nhom D: cache cum batch tinh (xem comment dau file) */ /* vong tu dong 20:45 nhom D: cache hwProfile/geqText/geqInfo/shareMsg tinh (xem comment dau file) */ /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
 function dbRenderResults(){
   var q = _dbSearchEl.value;
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
@@ -4194,8 +4195,8 @@ function batchRun(){
   if (capped) ids = ids.slice(0, 20);
   var targetId = _aeTargetEl.value;
   var targetName = (AE_TARGETS[targetId] ? AE_TARGETS[targetId].name : targetId);
-  var nB = parseInt($("aeBands").value, 10);
-  var preserve = !!$("aePreserveChar").checked;
+  var nB = parseInt(_aeBandsEl.value, 10);
+  var preserve = !!_aePreserveCharEl.checked;
   var adj = aeAdj();
   var rows = [], sections = [], skipped = [];
   var batchBtn = _batchRunEl;
@@ -4307,11 +4308,11 @@ function tgtCmpChoose(tid){
   if (!sel || !AE_TARGETS[tid]) return;
   sel.value = tid;
   try { aeUpdateTarget(); } catch (e) {}
-  var info = $("tgtCmpInfo");
+  var info = _tgtCmpInfoEl;
   if (info) info.textContent = "Đã chọn target \u201c" + AE_TARGETS[tid].name + "\u201d — bấm \u201cBước 3 — Chạy AutoEQ\u201d để áp lên engine (EQ engine chưa đổi).";
 }
 function tgtCmpRun(){
-  var info = $("tgtCmpInfo");
+  var info = _tgtCmpInfoEl;
   if (!AE.points){
     if (info) info.textContent = "Chưa chọn tai nghe — chọn tai nghe ở Bước 1 rồi bấm lại.";
     return;
@@ -4320,10 +4321,10 @@ function tgtCmpRun(){
   if (!sel) return;
   var prep = { ptsN: AE.ptsN, rawG: AE.rawG, sm: AE.sm, nulls: AE.nulls };
   var adj = aeAdj();
-  var nB = parseInt($("aeBands").value, 10);
-  var preserve = !!$("aePreserveChar").checked;
+  var nB = parseInt(_aeBandsEl.value, 10);
+  var preserve = !!_aePreserveCharEl.checked;
   var rows = [];
-  var cmpBtn = $("tgtCmpRun");
+  var cmpBtn = _tgtCmpRunEl;
   if (cmpBtn) cmpBtn.disabled = true;
   var ci = 0;
   function tgtCmpStep(){
@@ -4374,7 +4375,7 @@ function tgtCmpRun(){
     var best = (k === 0) ? " \u2605 khớp sát nhất" : "";
     html += "<tr" + (k === 0 ? " style=\"font-weight:bold\"" : "") + "><td>" + tgtCmpEsc(r.name) + best + "</td><td>" + r.before.toFixed(2) + "</td><td>" + r.after.toFixed(2) + "</td><td>" + fmtDb(r.pre) + "</td><td><button class=\"btn small\" data-tgt=\"" + r.id + "\">Chọn target này</button></td></tr>";
   });
-  var _tgtCmpTableEl = $("tgtCmpTable"); _tgtCmpTableEl.innerHTML = html;
+  _tgtCmpTableEl.innerHTML = html;
   var btns = _tgtCmpTableEl.querySelectorAll("button[data-tgt]");
   btns.forEach(function(b){
     b.addEventListener("click", function(){ tgtCmpChoose(this.getAttribute("data-tgt")); });
@@ -4387,8 +4388,8 @@ function tgtCmpRun(){
   }
   tgtCmpStep();
 }
-$("tgtCmpRun").addEventListener("click", function(){
-  var info = $("tgtCmpInfo");
+_tgtCmpRunEl.addEventListener("click", function(){
+  var info = _tgtCmpInfoEl;
   if (info) info.textContent = "Đang chạy AutoEQ cho mọi target — chờ vài giây, bảng sẽ hiện khi xong…";
   setTimeout(tgtCmpRun, 30);
 });
@@ -4435,8 +4436,8 @@ function shareStateString(){
     encodeURIComponent((typeof AE !== "undefined" && AE.phoneId) ? AE.phoneId : ""),
     _aeTargetEl.value,
     shareFmt($("aeTilt").value, 2), shareFmt($("aeBass").value, 1), shareFmt($("aeEar").value, 1),
-    ($("aePreserveChar").checked ? "1" : "0"),
-    String(parseInt($("aeBands").value, 10) || 10),
+    (_aePreserveCharEl.checked ? "1" : "0"),
+    String(parseInt(_aeBandsEl.value, 10) || 10),
     String(bandCount),
     (mode === "fir" ? "fir" : "iir"),
     (preMode === "manual" ? "manual" : "auto"),
