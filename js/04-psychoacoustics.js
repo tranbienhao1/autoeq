@@ -1,3 +1,4 @@
+/* vong tu dong 19:05 2026-12-16 nhom C (v839): cache 16 phan tu tinh applyPresetV2 -> _pv2ExtraHeadEl/_pv2ExtraOutEl/_pv2ManualPreEl/_pv2ManualOutEl/_pv2PreModeOutEl/_pv2PreAutoEl/_pv2PreManualEl/_pv2ManualWrapEl/_pv2AeTargetEl/_pv2AeTiltEl/_pv2AeTiltOutEl/_pv2AeBassEl/_pv2AeBassOutEl/_pv2AeEarEl/_pv2AeEarOutEl/_pv2AeBandsEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); applyPresetV2 chay moi lan ap preset/import, moi lan bo toi 16 truy van DOM, thu tu ghi value/textContent/classList.toggle/style.display, goi setMode/aeUpdateTarget/syncPsyUI/applyPsycho/updateAll/pushXCoeffs va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1905_C/lab/lab.js, ham that trich verbatim orig/new doi ten chong hoist + mock $): parity 20000/20000 0 bad ca hai (fuzz eq/autoeq/psycho/h13 bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool, bands 0-31 lo thua, thieu tung phan tu, $ calls 182781 -> 0); bench ABBA 15 vong toan ham mock $ median n20000 1,307/1,207x n50000 1,187/1,271x thang 13-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (apply preset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:32 2026-12-16 nhom C (v835): cache 6 phan tu tinh hrtfRefreshUI -> _hrtfStateEl/_hrtfInfoEl/_hrtfSelEl/_hrtfToggleEl/_hrtfAzOutEl/_hrtfElOutEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); hrtfRefreshUI chay moi lan keo slider az/el, bat/tat, xoa/nop bo HRTF, moi lan bo 6 truy van DOM, thu tu ghi textContent/classList.toggle va nhanh bo qua khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1832_C/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz mat n 64 to hop co/thieu x on/az/el bien true/false/0/1/chuoi/null/undefined/NaN/-0/1e308 x set null/co, sel -1/0/1, sampleRate 0/44100/48000, AC null/48000, cross on/off, $ calls 120000->0); bench ABBA 15 vong toan ham n50000 median full-set 1,158/1,170x thang 14/15, no-set 1,104/1,234x thang 11/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (hrtfRefreshUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:07 2026-12-16 nhom C (v831): cache blindCands/blindSampleInfo/blindRateSeg/blindInfo -> _blindCandsEl/_blindSampleInfoEl/_blindRateSegEl/_blindInfoEl ngay truoc blindRefresh (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); blindRefresh (moi thao tac Blind A/B: them/xoa/nghe/cham/chuyen mau) bo 3 truy van DOM/lan, blindInfo bo 1/lan, thu tu ghi innerHTML/textContent/classList.toggle va diem nem TypeError khi thieu phan tu giu nguyen (seg thieu van bo qua nhu cu). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1759_C/lab/gen.py+lab.js): parity 20000/20000 0 bad ca hai (fuzz cands 0-4/started/pos/order/listened/ratings/lufs-trims NaN-Inf/audPos/revealed/msg + thieu tung id, $ calls 68226->0); bench ABBA 15 vong segment 4 lookup median n200000 2,092x thang 15/15, blindInfo 1,920x thang 15/15, blindRefresh empty 1,065x thang 15/15, full4 ~0,96-0,98x nhieu vi createElement chi phoi va mock $ re hon getElementById that nen loi ich that lon hon. aeV3 khong doi theo cau truc (Blind UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:35 2026-12-16 nhom C (v827): cache 23 phan tu tinh syncPsyUI -> _psBypassEl / _psLoudToggleEl / _psRefEl / _psRefOutEl / _psListenEl / _psListenOutEl / _psCalFreqEl / _psCalOutEl / _psNotchToggleEl / _psDepthEl / _psDepthOutEl / _psNotchQEl / _psQOutEl / _psNotchInfoEl / _psNotchStateEl / _psXfToggleEl / _psMixEl / _psMixOutEl / _psItdEl / _psItdOutEl / _psItdSamplesEl / _psXfStateEl / _psXfSegEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); syncPsyUI chay moi lan doi trang thai Psycho/keo slider notch-crossfeed/preset, moi lan bo 23 truy van DOM, thu tu ghi textContent/value/classList.toggle, goi syncLoudReadouts/refreshDynPanel va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1732_C/lab/lab.js, ham that trich verbatim + fmtDb/fmtFreq that + mock $): parity 20000/20000 0 bad ca hai (fuzz PSY bypass/loud/calFreq/notch/cross bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool + displayFs bien + thieu tung phan tu, $ calls 283242 -> 0); bench ABBA 15 vong toan ham median n20000 1,293/1,324x n50000 1,360/1,323x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (syncPsyUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6287,6 +6288,7 @@ function migratePreset(p){
   if (p.version === 2) return { p:p, migrated:false };
   throw new Error("Không nhận diện được phiên bản preset (cần version 1 hoặc 2).");
 }
+var _pv2ExtraHeadEl = $("extraHead"), _pv2ExtraOutEl = $("extraOut"), _pv2ManualPreEl = $("manualPre"), _pv2ManualOutEl = $("manualOut"), _pv2PreModeOutEl = $("preModeOut"), _pv2PreAutoEl = $("preAuto"), _pv2PreManualEl = $("preManual"), _pv2ManualWrapEl = $("manualWrap"), _pv2AeTargetEl = $("aeTarget"), _pv2AeTiltEl = $("aeTilt"), _pv2AeTiltOutEl = $("aeTiltOut"), _pv2AeBassEl = $("aeBass"), _pv2AeBassOutEl = $("aeBassOut"), _pv2AeEarEl = $("aeEar"), _pv2AeEarOutEl = $("aeEarOut"), _pv2AeBandsEl = $("aeBands"); /* vong tu dong 19:05 nhom C (v839): cache 16 phan tu tinh applyPresetV2 (index.html, script sau DOM, $ getElementById thuan) thay $(id) moi lan ap preset; thu tu ghi value/textContent/classList/style va diem nem TypeError khi thieu phan tu giu nguyen */
 function applyPresetV2(p){
   if (p.eq && p.eq.bands){
     if (Array.isArray(p.eq.bands)){ /* vong tu dong 16:20 nhom C: p.eq.bands.forEach(closure) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), hoist bands[i]/pb.type doc 1 lan, thu tu parseFloat/clamp/gan freq/gain/q/type/on giu nguyen, non-array giu duong forEach cu ke ca throw/custom forEach */
@@ -6332,26 +6334,26 @@ function applyPresetV2(p){
     var mpv = parseFloat(p.eq.manualPreDb), ehv = parseFloat(p.eq.extraHeadDb);
     if (isFinite(mpv)) manualPreDb = clampN(mpv, -30, 6);
     if (isFinite(ehv)) extraHeadDb = clampN(ehv, 0, 6);
-    $("extraHead").value = extraHeadDb; $("extraOut").textContent = extraHeadDb.toFixed(1)+" dB";
-    $("manualPre").value = manualPreDb; $("manualOut").textContent = manualPreDb.toFixed(1)+" dB";
-    $("preModeOut").textContent = preMode === "auto" ? "Tự động" : "Thủ công";
-    $("preAuto").classList.toggle("on", preMode === "auto");
-    $("preManual").classList.toggle("on", preMode === "manual");
-    $("manualWrap").style.display = preMode === "manual" ? "block" : "none";
+    _pv2ExtraHeadEl.value = extraHeadDb; _pv2ExtraOutEl.textContent = extraHeadDb.toFixed(1)+" dB";
+    _pv2ManualPreEl.value = manualPreDb; _pv2ManualOutEl.textContent = manualPreDb.toFixed(1)+" dB";
+    _pv2PreModeOutEl.textContent = preMode === "auto" ? "Tự động" : "Thủ công";
+    _pv2PreAutoEl.classList.toggle("on", preMode === "auto");
+    _pv2PreManualEl.classList.toggle("on", preMode === "manual");
+    _pv2ManualWrapEl.style.display = preMode === "manual" ? "block" : "none";
     setMode(p.eq.mode === "fir" ? "fir" : "iir");
   }
   if (p.autoeq){
-    if (AE_TARGETS[p.autoeq.target]) $("aeTarget").value = p.autoeq.target;
+    if (AE_TARGETS[p.autoeq.target]) _pv2AeTargetEl.value = p.autoeq.target;
     /* Pha C 2026-11-05: nhu tren — chuoi rac "abc" truoc day lot thang vao
        input (aeAdj().tilt = NaN, target NaN); nBands "abc"/99 cung lot thang.
        parseFloat + kep theo dung khoang slider (tilt [-1,1], bass [-6,6],
        ear [-4,4], nBands [5,20]); khong huu han thi giu gia tri hien tai. */
     var tv = parseFloat(p.autoeq.tilt), bv = parseFloat(p.autoeq.bass), ev = parseFloat(p.autoeq.ear);
-    if (isFinite(tv)){ var _aeTiltEl = $("aeTilt"); _aeTiltEl.value = clampN(tv, -1, 1); $("aeTiltOut").textContent = parseFloat(_aeTiltEl.value).toFixed(2)+" dB/oct"; }
-    if (isFinite(bv)){ var _aeBassEl = $("aeBass"); _aeBassEl.value = clampN(bv, -6, 6); $("aeBassOut").textContent = parseFloat(_aeBassEl.value).toFixed(1)+" dB"; }
-    if (isFinite(ev)){ var _aeEarEl = $("aeEar"); _aeEarEl.value = clampN(ev, -4, 4); $("aeEarOut").textContent = parseFloat(_aeEarEl.value).toFixed(1)+" dB"; }
+    if (isFinite(tv)){ var _aeTiltEl = _pv2AeTiltEl; _aeTiltEl.value = clampN(tv, -1, 1); _pv2AeTiltOutEl.textContent = parseFloat(_aeTiltEl.value).toFixed(2)+" dB/oct"; }
+    if (isFinite(bv)){ var _aeBassEl = _pv2AeBassEl; _aeBassEl.value = clampN(bv, -6, 6); _pv2AeBassOutEl.textContent = parseFloat(_aeBassEl.value).toFixed(1)+" dB"; }
+    if (isFinite(ev)){ var _aeEarEl = _pv2AeEarEl; _aeEarEl.value = clampN(ev, -4, 4); _pv2AeEarOutEl.textContent = parseFloat(_aeEarEl.value).toFixed(1)+" dB"; }
     var nbv = parseInt(p.autoeq.nBands, 10);
-    if (isFinite(nbv) && nbv >= 5 && nbv <= 31) $("aeBands").value = String(nbv <= 10 ? 10 : nbv <= 20 ? 20 : 31);
+    if (isFinite(nbv) && nbv >= 5 && nbv <= 31) _pv2AeBandsEl.value = String(nbv <= 10 ? 10 : nbv <= 20 ? 20 : 31);
     aeUpdateTarget();
   }
   if (p.psycho){
