@@ -1,3 +1,4 @@
+/* vong tu dong 14:34 2026-12-16 nhom D (v796): batchCurrentList hoist $("batchSearch") 2 lan -> _bse 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:39 2026-12-16 nhom D (v788): batchSelInfo hoist batchSelCount() 2 lan -> _bsc 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:14 2026-12-16 nhom D (v784): qrEncode bits+finalBits tien cap phat ghi chi so thay push tung bit (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:40 2026-12-16 nhom D (v780): qrEncode bytes=[]+push(charCodeAt) tung byte UTF-8 cua link chia se -> new Array(utf.length) ghi chi so (js/07-database.js; utf luon la chuoi tu unescape(encodeURIComponent(text)) nen do dai co dinh, mang cuoi dac giong tung phan tu). Lab flat single-realm x2 process (hidden_files/run_20261216_1240_D/lab/lab.js): parity 20007/20007 0 bad ca hai (bien rong/emoji/tieng Viet/NUL/5000 ky tu + fuzz 20000); bench ABBA 15 vong segment median len100 1,237/1,311x, len500 1,343/1,242x, len2000 1,832/1,903x, vn500 1,194/1,276x thang 9-15/15. Ung vien bac cung luot: reg g/12 hoist, dbNormStr/dbValidateVals/dedupe cache length, geqTrig cache grid length, shiftMap/qbForEach (~1,0-1,06x nhieu), namesForEach/sanitizeMap/expSlug indexOf (0,84-0,97x). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -4070,7 +4071,22 @@ function batchSelInfo(){
 }
 function batchCurrentList(){
   batchRestoreSel();
-  var q = $("batchSearch") ? $("batchSearch").value.trim() : "";
+  /* (vong tu dong 14:34 2026-12-16 nhom D - AP DUNG v796): batchCurrentList
+     goi $("batchSearch") 2 lan (kiem tra ton tai + doc value) -> hoist _bse
+     goi 1 lan ($ la getElementById thuan tra cung phan tu, q trim/gia tri
+     thieu phan tu giu nguyen). Lab flat single-realm x2 process
+     (hidden_files/run_20261216_1434_D/lab/lab.js): parity 20043/20043 0 bad
+     ca hai (fuzz 20000 co/khong phan tu x value bien + value non-string nem
+     cung loai, so lan goi $ 2->1 khi co phan tu); bench ABBA 15 vong segment
+     median co phan tu 1,171/1,199x thang 15/15 va 12/15, vang mat trung tinh
+     0,996/1,028x (cung 1 lan goi). Ung vien bac cung luot: dang ky
+     bc10/bc20/aeBands hoist (0,889/0,957x), irMix hoist (1,116/1,182x nhung
+     chi chay 1 lan luc nap trang). aeV3 khong doi theo cau truc
+     (batchCurrentList UI tim kiem hang loat ngoai duong aeSolve <=10 band),
+     khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh
+     duyet day du chua chay duoc tren VM. */
+  var _bse = $("batchSearch");
+  var q = _bse ? _bse.value.trim() : "";
   var keys = Object.keys(AE_PHONES);
   var list;
   if (q){
