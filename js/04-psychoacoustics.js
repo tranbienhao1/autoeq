@@ -1,3 +1,4 @@
+/* (vong tu dong 04:27 2026-12-17, nhom C - AP DUNG v939): queue.shift() trong sofaReadOh1 (js/04-psychoacoustics.js) -> con tro chi so _qi (while _qi<queue.length, c=queue[_qi++]); queue chi noi bo ham, readBlock chi push them vao cuoi nen thu tu FIFO/seenCont/thong diep loi giu nguyen tung buoc, bo dich chuyen phan tu con lai cua shift moi lan lay continuation. Lab flat single-realm x2 process (hidden_files/run_20261217_0424_C/lab/lab.js, ham that trich verbatim, fixture HDF5 tong hop): parity 3037/3037 0 bad ca hai (N0..100, trung continuation, loi version/cat/ngoai file + fuzz dot bien 3000); bench ABBA 15 vong toan ham median N4 1,090/1,093x, N16 1,083/1,088x, N64 1,099/1,101x, N256 1,281/1,258x, N1024 1,284/1,281x thang 12-15/15. aeV3 khong doi theo cau truc (doc object header SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 03:54 2026-12-17, nhom C - AP DUNG v935): dirs=[]+push(dir) trong sofaExtractHrtf (js/04-psychoacoustics.js) -> tien cap phat new Array(M) + dirs[m]=dir khi 0<=M<=16777216 (M=ir.dims[0] so huong, file SOFA that thuong tram-nghin huong), ngoai khoang giu [] va gan chi so tuan tu cho ket qua giong push; thu tu kiem tra sofaFail/tao dir/left/right giu nguyen, dirs khong lo ra ngoai khi nem nen khong quan sat duoc khac biet. Lab flat single-realm x2 process (hidden_files/run_20261217_0354_C/lab/lab3.js): parity 42/42 0 bad ca hai (M 0..3000); bench ABBA 15 vong segment median M100 1,213/1,295x, M1000 1,798/1,813x, M5000 1,494/1,505x thang 13-15/15. Ung vien truoc hoist literal upSelfCheck4 bi bac (median 0,999/1,031x nhieu). aeV3 khong doi theo cau truc (nap SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 01:42 2026-12-17, nhom C - AP DUNG v915): Object.keys(PSY.dyn).forEach(closure) trong applyPresetV2 -> vong for snapshot khoa (js/04-psychoacoustics.js); Object.keys luon tra mang that nen khong can nhanh non-array, thu tu khoa va doc/ghi PSY.dyn[k] + normalizeDynEntry giu nguyen tung buoc. Lab flat single-realm x2 process (hidden_files/run_20261217_0142_C/lab/lab2.js): parity 1800/1800 0 bad ca hai (rong/null/undefined/so/chuoi/mang/khoa __proto__/constructor/toString); bench ABBA 15 vong segment median n4 1,028/1,038x thang 14/13, n16 1,042/1,000x, n64 1,010/1,005x. Ung vien blindRankPairs filter bi bac truoc do (n4 that 0,72x). aeV3 khong doi theo cau truc (nap preset ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:37 2026-12-17, nhom C - AP DUNG v907): pairs trong handler blindRevealBtn/blindApplyBtn []+push -> new Array(blind.order.length)+gan chi so pairs[q] (2 diem cung idiom, js/04-psychoacoustics.js); thu tu doc blind.order[q]/blind.ratings[q], sample=q+1 va noi dung tung object giu nguyen, bo cap phat lai mang khi push. Lab flat single-realm x2 process (hidden_files/run_20261217_0036_C/lab/lab2.js): parity 8000/8000 0 bad ca hai (n0/1/2/3/4/5/10/20/60 thua lo, cand/rating bien NaN/Inf/-0/chuoi/null/undefined/bool/object); bench ABBA 15 vong segment median n4 1,470/1,300x, n10 1,280/1,234x, n60 1,394/1,313x thang 13-15/15. Ung vien bac cung luot: cache luoi upSolverInfo trong wrappedCompute js/11 (parity 4000/4000 nhung bench segment dung chuoi 0,94-1,16x nhieu, mock getElementById re hon that). aeV3 khong doi theo cau truc (handler Blind reveal/apply ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6947,7 +6948,7 @@ function sofaBytesEq(u, o, sig){
   return true;
 }
 function sofaReadOh1(u, dv, addr){
-  var msgs = [], queue = [], seenCont = {}, i, t, b, sz;
+  var msgs = [], queue = [], seenCont = {}, i, t, b, sz, _qi = 0;
   function readBlock(start, len, isCont){
     var p = start, end = start + len, hdr;
     if (isCont){
@@ -6976,8 +6977,8 @@ function sofaReadOh1(u, dv, addr){
     }
   }
   readBlock(addr, 0, false);
-  while (queue.length){
-    var c = queue.shift();
+  while (_qi < queue.length){
+    var c = queue[_qi++];
     var off = sofaU64(dv, c.off), len = sofaU64(dv, c.off + 8);
     if (off < 0 || len < 0 || off + len > dv.byteLength) sofaFail("khối continuation của object header nằm ngoài file");
     var key = off + ":" + len;
