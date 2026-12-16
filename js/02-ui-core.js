@@ -1,3 +1,4 @@
+/* vong tu dong 17:40 2026-12-16 nhom D (v828): meterLoop cache psDynLive/spec/getContext vao _els (moi khung $ 2->0, getContext 1->0) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:19 2026-12-16 nhom D (v824): cache 7 phan tu tinh updateCoeffPanel -> _coefTitleEl/_hzLineEl/_cB0El/_cB1El/_cB2El/_cA1El/_cA2El (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 17:05 2026-12-16 nhom D (v820): cache 9 phan tu readout refreshDerived -> _kvMaxPosEl/_kvMaxFreqEl/_kvPreampEl/_readout1kEl/_r31El/_r250El/_r1kEl/_r4kEl/_r16kEl (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:41 2026-12-16 nhom D (v816): cache gtip/hoverRead -> _gtipEl/_hoverReadEl cho mousemove/mouseleave do thi (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1144,7 +1145,21 @@ function meterLoop(){
   /* Tối ưu độ mượt (2026-10-31): cache phần tử DOM và chỉ ghi khi giá trị
      thật sự đổi — trước đây mỗi khung hình ghi lại toàn bộ text/class dù
      trang đang idle, buộc trình duyệt tính lại style liên tục. */
-  if (!meterLoop._els) meterLoop._els = { po:$("mPeakOut"), tp:$("mTp"), pb:$("mPeakBar"), tb:$("mTpBar"), b:$("limBadge"), gr:$("kvGr"), last:{} };
+  /* (vong tu dong 17:40 2026-12-16 nhom D - AP DUNG v828): meterLoop chay moi khung hinh
+     nhung con $(psDynLive) (khi dynMeter) + $(spec) + sc.getContext("2d") moi khung;
+     nay cache dyn/sc vao meterLoop._els san co va sx luoi (chi lay context khi chua co,
+     getContext tra null/nem thi khung sau thu lai nhu cu). Phan tu tinh index.html,
+     $ la getElementById thuan; thieu phan tu van nem TypeError tai dung diem ghi/lay
+     context cu. Lab flat single-realm ham that verbatim x2 process
+     (hidden_files/run_20261216_1737_D/lab/): parity 20000/20000 0 bad ca hai (fuzz
+     peak/tp/limiter/dyn/PSY/analyser/fs/dpr + thieu tung id + getContext null/nem,
+     snapshot text/class/style/canvas/ctx-calls/raf/draw); trang thai on dinh moi khung
+     $ 2->0 (dyn bat) / 1->0 (dyn tat), getContext 1->0; bench segment ABBA 15 vong
+     median n50000 5,111/5,167x n200000 5,260/5,230x thang 15/15 (mock $/getContext re
+     hon trinh duyet that); bench toan ham ~1,00-1,03x vi vong pho 56 cot chi phoi.
+     aeV3 khong doi theo cau truc (meterLoop ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (!meterLoop._els) meterLoop._els = { po:$("mPeakOut"), tp:$("mTp"), pb:$("mPeakBar"), tb:$("mTpBar"), b:$("limBadge"), gr:$("kvGr"), dyn:$("psDynLive"), sc:$("spec"), last:{} };
   var _me = meterLoop._els, _ml = _me.last;
   var _poT = (isFinite(po)? po.toFixed(1):"−∞")+" dBFS"; if (_ml.poT!==_poT){ _ml.poT=_poT; _me.po.textContent=_poT; }
   var _tpT = (isFinite(tp)? tp.toFixed(1):"−∞")+" dBTP"; if (_ml.tpT!==_tpT){ _ml.tpT=_tpT; _me.tp.textContent=_tpT; }
@@ -1162,9 +1177,9 @@ function meterLoop(){
   if (typeof dynMeter !== "undefined" && dynMeter && dynMeter.off){
     var dSel = (typeof PSY !== "undefined" && PSY && PSY.dyn) ? PSY.dyn[selBand] : null;
     if (dSel && dSel.on && bands[selBand] && bands[selBand].on && isFinite(dynMeter.off[selBand]) && isFinite(dynMeter.lvl[selBand])){
-      $("psDynLive").textContent = "offset " + fmtDb(dynMeter.off[selBand], 1) + " dB · detector " + fmtDb(dynMeter.lvl[selBand], 1) + " dBFS";
+      _me.dyn.textContent = "offset " + fmtDb(dynMeter.off[selBand], 1) + " dB · detector " + fmtDb(dynMeter.lvl[selBand], 1) + " dBFS";
     } else {
-      $("psDynLive").textContent = "—";
+      _me.dyn.textContent = "—";
     }
     var nowDyn = (typeof performance !== "undefined" && performance.now) ? performance.now() : 0;
     if (dSel && dSel.on && (!meterLoop._lastDynDraw || nowDyn - meterLoop._lastDynDraw > 120)){
@@ -1173,7 +1188,8 @@ function meterLoop(){
     }
   }
   /* spectrum */
-  var sc=$("spec"), sx=sc.getContext("2d");
+  if (!_me.sx) _me.sx = _me.sc.getContext("2d");
+  var sc=_me.sc, sx=_me.sx;
   var dpr=window.devicePixelRatio||1;
   if (sc.width !== sc.clientWidth*dpr){ sc.width=sc.clientWidth*dpr; sc.height=74*dpr; }
   sx.setTransform(dpr,0,0,dpr,0,0);
