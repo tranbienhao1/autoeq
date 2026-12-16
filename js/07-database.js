@@ -1,3 +1,4 @@
+/* vong tu dong 20:45 2026-12-16 nhom D (v856): cache hwProfile/geqText/geqInfo/shareMsg -> _hwProfileEl/_geqTextEl/_geqInfoEl/_shareMsgEl o dong cache dbSearch san co, thay 16 diem $(id) (hwRenderSpec/hwInit/HW solver, geqBuild/geqDownload, waeqApplyFromUrl/shareBuild/shareCopy) (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); thu tu doc value/ghi textContent, nhanh shareMsg co gac if(el) va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2045_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop x500 seed; $ calls 36000->0); bench ABBA 15 vong mock $ median n20000 1,421/1,446x, n50000 1,463/1,416x, n200000 1,498/1,350x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HW/GEQ/share UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:24 2026-12-16 nhom D (v852): cache expMsg/aeTarget -> _expMsgEl/_aeTargetEl o dong cache dbSearch san co, 15 diem goi $(id) trong js/07 (8 ghi expMsg.textContent xuat preset/IR, 7 doc aeTarget.value/var sel) dung lai cache (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); thu tu ghi/doc va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2024_D/lab/lab.js, segment 8 ghi + 7 doc): parity 2000/2000 0 bad ca hai (mat na thieu 4 to hop x500 seed, $ calls 15->0 sau cache); bench ABBA 15 vong median n20000 1,501/1,519x, n50000 1,495/1,617x, n200000 1,519/1,505x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat preset/IR + doc target UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:06 2026-12-16 nhom D (v848): cache dbSearch/dbCount/dbResults -> _dbSearchEl/_dbCountEl/_dbResultsEl ngay truoc dbRenderResults, dang ky input dbSearch dung lai cache (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan); dbRenderResults chay moi lan go tim (debounce 80ms) bo 3 truy van DOM/lan, thu tu doc value/ghi textContent/innerHTML, nhanh thieu phan tu (dbCount co gac, dbSearch/dbResults nem TypeError cung diem) va this-binding handler giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2006_D/lab/lab.js, dbRenderResults trich verbatim orig/new): parity 3600/3600 0 bad ca hai (mat na thieu 8 to hop x 9 truy van bien rong/khoang trang/hoa/<>& x50, $ calls 7200->0; dang ky input thieu phan tu cung TypeError); bench segment 3 truy van mock $ median n200000 1,055/1,056x, n500000 1,069/1,057x thang 13-14/15, bench toan ham ~1,0x nhieu (dung 24 nut chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (tim kiem kho UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:00 2026-12-16 nhom D (v808): hoist $(id) goi trung tai 2 diem js/07-database.js - btnHwSolve (disabled trong hwInit + addEventListener ngoai) -> _btnHwSolveEl khai bao truoc hwInit, geqSel (khoi phuc localStorage + addEventListener + handler change doc .value) -> _geqSelEl ($ la getElementById thuan tra cung phan tu, thu tu ghi/dang ky va diem nem TypeError khi thieu phan tu giu nguyen, tong $ giam 1 lan/dang ky va 1 lan/change). Lab flat single-realm x2 process (hidden_files/run_20261216_1559_D/lab/lab.js): parity 32000/32000 0 bad ca hai (quet co/thieu phan tu x gk null/rong/hop le/khong hop le/__proto__/so x localStorage get/set nem, so log/store/value/disabled/listener/throw, so lan goi $ 102400->64000); bench ABBA 15 vong segment mock $ median geqRegister n100000 1,136/1,216x, btnRegister 1,251/1,245x, geqChange 1,633/1,517x thang 9-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (btnHwSolve/geqSel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1126,7 +1127,7 @@ function dbScore(q, name){
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
 }
-var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"); /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
+var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"), _hwProfileEl = $("hwProfile"), _geqTextEl = $("geqText"), _geqInfoEl = $("geqInfo"), _shareMsgEl = $("shareMsg"); /* vong tu dong 20:45 nhom D: cache hwProfile/geqText/geqInfo/shareMsg tinh (xem comment dau file) */ /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
 function dbRenderResults(){
   var q = _dbSearchEl.value;
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
@@ -2268,7 +2269,7 @@ function hwErrAndWeights(prep, targetId, adj){
   return { err: err, W: W };
 }
 function hwRenderSpec(){
-  var P = HW_PROFILES[$("hwProfile").value];
+  var P = HW_PROFILES[_hwProfileEl.value];
   function step(v, unit){ return v ? " · bước " + v + " " + unit : " · liên tục"; }
   /* (vong tu dong 14:54 2026-12-15 nhom D - AP DUNG v574): P.types.map(closure).join(", ")
      dung danh sach nhan filter -> vong for cong chuoi truc tiep khi mang that, snapshot
@@ -2302,7 +2303,7 @@ function hwRenderSpec(){
 }
 var _btnHwSolveEl = $("btnHwSolve");
 (function hwInit(){
-  var sel = $("hwProfile");
+  var sel = _hwProfileEl;
   /* (vong tu dong 05:35 2026-12-16 nhom D - AP DUNG v707): hwInit
      Object.keys(HW_PROFILES).forEach(closure) dung option profile phan
      cung -> vong for tren mang khoa (Object.keys luon tra mang dac chuoi,
@@ -2337,7 +2338,7 @@ _btnHwSolveEl.addEventListener("click", function(){
     wl.innerHTML = "<li>Hãy chọn tai nghe trước ở Bước 1 của panel AutoEQ (tai nghe tích hợp, tai nghe mẫu kiểm chứng, hoặc tai nghe bạn thêm qua file đo) — rồi mới chạy Hardware Solver.</li>";
     return;
   }
-  var P = HW_PROFILES[$("hwProfile").value];
+  var P = HW_PROFILES[_hwProfileEl.value];
   var btn = this; btn.disabled = true; btn.textContent = "Đang chạy lại bộ tối ưu với ràng buộc " + P.name + "…";
   setTimeout(function(){
     try {
@@ -2357,7 +2358,7 @@ _btnHwSolveEl.addEventListener("click", function(){
       var delta = rmsAfter - unc.errAfter;
       var pre = hwPreamp(sol.bands);
       var viol = hwValidate(sol.bands, P);
-      HW.last = { profileId: $("hwProfile").value, profile: P, bands: sol.bands, preamp: pre,
+      HW.last = { profileId: _hwProfileEl.value, profile: P, bands: sol.bands, preamp: pre,
                   rmsBefore: unc.errBefore, rmsUnc: unc.errAfter, rmsAfter: rmsAfter, delta: delta,
                   ms: sol.ms, target: targetId, headphone: AE.name, rig: AE.rig };
       out.innerHTML =
@@ -3446,8 +3447,8 @@ function geqBuild(){
   var src = expSource();
   if (!src){
     GEQ_LAST = null;
-    $("geqInfo").textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”.";
-    $("geqText").value = "";
+    _geqInfoEl.textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”.";
+    _geqTextEl.value = "";
     return;
   }
   var key = $("geqSel").value;
@@ -3456,20 +3457,20 @@ function geqBuild(){
   var fit = geqFit(src.bands, GEQ_SETS[key], fs);
   if (!fit){
     GEQ_LAST = null;
-    $("geqInfo").textContent = "Không giải được hệ khớp Graphic EQ — thử đổi bộ band.";
-    $("geqText").value = "";
+    _geqInfoEl.textContent = "Không giải được hệ khớp Graphic EQ — thử đổi bộ band.";
+    _geqTextEl.value = "";
     return;
   }
   var meta = expMetaFor(src);
   GEQ_LAST = { fit: fit, meta: meta, preamp: src.preamp, key: key };
-  $("geqText").value = geqText(fit, meta, src.preamp);
-  $("geqInfo").textContent = "Đã khớp " + fit.freqs.length + " band cố định từ " + src.bands.length + " band parametric · RMS " + fit.rms.toFixed(3) + " dB · lệch lớn nhất " + fit.max.toFixed(3) + " dB tại " + Math.round(fit.maxFreq) + " Hz · lưới solver 1/24 octave (" + fit.points + " điểm, 20 Hz–20 kHz).";
+  _geqTextEl.value = geqText(fit, meta, src.preamp);
+  _geqInfoEl.textContent = "Đã khớp " + fit.freqs.length + " band cố định từ " + src.bands.length + " band parametric · RMS " + fit.rms.toFixed(3) + " dB · lệch lớn nhất " + fit.max.toFixed(3) + " dB tại " + Math.round(fit.maxFreq) + " Hz · lưới solver 1/24 octave (" + fit.points + " điểm, 20 Hz–20 kHz).";
 }
 function geqDownload(){
   geqBuild();
   if (!GEQ_LAST) return;
-  dlText(expSlug(GEQ_LAST.meta.headphone) + "_graphiceq-" + GEQ_LAST.key + ".txt", $("geqText").value);
-  $("geqInfo").textContent += " Đã tải file.";
+  dlText(expSlug(GEQ_LAST.meta.headphone) + "_graphiceq-" + GEQ_LAST.key + ".txt", _geqTextEl.value);
+  _geqInfoEl.textContent += " Đã tải file.";
 }
 
 function expHead(meta, prefix){
@@ -4509,7 +4510,7 @@ function waeqApplyFromUrl(){
   var s = null;
   try { s = shareParseState(m[1]); } catch (e) { s = null; }
   if (!s){
-    var el0 = $("shareMsg");
+    var el0 = _shareMsgEl;
     if (el0) el0.textContent = "Link chia sẻ không hợp lệ — đã khôi phục từ bản lưu localStorage (nếu có).";
     return false;
   }
@@ -4524,7 +4525,7 @@ function waeqApplyFromUrl(){
   SHARE.appliedFromUrl = true;
   var info = $("autoSavedInfo");
   if (info) info.textContent = "đã khôi phục từ link chia sẻ (?waeq) — bản lưu localStorage không ghi đè lên trạng thái này khi mở trang";
-  var el = $("shareMsg");
+  var el = _shareMsgEl;
   if (el) el.textContent = "Đã khôi phục trạng thái từ link chia sẻ (?waeq). Link này chỉ mang trạng thái EQ chính (tai nghe, target, tilt/bass/ear, band 10/20/31, mode, pre-amp, limiter, âm lượng, loudness); notch/crossfeed/Dynamic EQ và điểm chấm mù vẫn lấy theo máy này, không nằm trong link.";
   return true;
 }
@@ -4537,7 +4538,7 @@ function shareBuild(){
   try { qr = qrEncode(link); } catch (e) { qr = null; }
   var cv = $("shareQr");
   if (qr && cv) qrDrawQr(cv, qr);
-  var msg = $("shareMsg");
+  var msg = _shareMsgEl;
   if (msg){
     if (qr) msg.textContent = "Link đã tạo (" + link.length + " ký tự) · mã QR version " + qr.version + " (" + qr.size + "x" + qr.size + " module, EC level L, mask " + qr.mask + ") — quét mã để mở đúng link này. Lưu ý: link trỏ tới file HTML này (đường dẫn hiện tại của trình duyệt); người nhận cần có cùng file mới mở được trạng thái.";
     else msg.textContent = "Link đã tạo (" + link.length + " ký tự) nhưng quá dài cho mã QR (tối đa version 40, EC level L) — vẫn dùng được nút sao chép link. Rút ngắn bằng cách đặt file ở đường dẫn ngắn hơn.";
@@ -4547,7 +4548,7 @@ function shareCopy(){
   if (!SHARE.link) shareBuild();
   var inp = $("shareLink");
   function done(ok){
-    var msg = $("shareMsg");
+    var msg = _shareMsgEl;
     if (msg) msg.textContent = ok ? "Đã sao chép link vào clipboard." : "Không sao chép tự động được — hãy bôi đen link ở ô trên và sao chép thủ công (Ctrl+C).";
   }
   try {
