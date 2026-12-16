@@ -1,3 +1,4 @@
+/* vong tu dong 04:39 2026-12-17 nhom A (v941): aeDetectNulls dung thang _aeNullGridF lam freqs khi n===_aeNullGridN thay cap phat+sao chep 958 phan tu (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:15 2026-12-17 nhom A (v937): aeClampBand hoist b.freq/b.gain/b.q + test trebleHz 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:50 2026-12-17 nhom A (v925): aeSolveObjective (js/03-solver.js) vong dau 481 diem hoist weights[i] vao _w doc 1 lan thay 2 lan khi errDb la mang that, thu tu cong ss/sumW giu nguyen, errDb non-array giu vong cu ke ca array-like. Lab flat single-realm x2 process (hidden_files/run_20261217_0247_A/lab/lab3.js, ham that trich verbatim): parity 3020/3020 0 bad ca hai (fuzz 3000 n1/2/10/121/481 + bien NaN/Inf/null/regCoef + sparse bands + array-like total/errDb/weights + lo thua errDb); bench ABBA 15 vong toan ham median n481 1,449/1,458x, n121 1,399/1,419x thang 15/15 ca hai. Ung vien bac cung luot: H13_KEYS.forEach upSelfCheck6 0,987-1,016x, pts.forEach nhanh <2 h13RmsOnPts 0,812-0,838x. aeV3 khong doi theo cau truc bat loi (objective nhanh hon, khong them viec tren duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:45 2026-12-17 nhom A (v909): simp trong __nmLite (Roon trial aeSolveSingleB2, js/03-solver.js) [v0.slice()]+push -> new Array(k+1)+gan chi so simp[0]/simp[j+1], thu tu v0.slice/cong steps[dims[j]] va diem nem giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0045_A/lab/lab.js): parity 20007/20007 0 bad ca hai (fuzz dims k0-5 lo thua/dim bien NaN/chuoi/null, v0 bien NaN/Inf/-0/chuoi/object, throw dims/v0 null/khong slice), bench ABBA 15 vong segment median k3 1,039-1,060x, k2 1,047-1,087x, k1 1,103-1,119x thang 10-15/15. aeV3 khong doi theo cau truc (khoi tao simplex Roon trial ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -446,7 +447,7 @@ var _aeNullGridF = new Array(_aeNullGridN), _aeNullGridLogF = new Array(_aeNullG
 for (var _ng = 0; _ng < _aeNullGridN; _ng++){ var _nf = AE_FMIN*Math.exp(_ng*0.007220283130832763); _aeNullGridF[_ng]=_nf; _aeNullGridLogF[_ng]=Math.log(_nf); } /* vong tu dong 08:28 nhom A: tien cap phat _aeNullGridF/_aeNullGridLogF (958 diem) + _aeSampFreqs/_aeSampLogF (481 diem) ghi chi so thay []+push luc nap trang, bieu thuc exp/log va thu tu ghi giu nguyen, mang cuoi dac giong tung bit */
 function aeDetectNulls(points){
   /* (vòng tự động 01:29 nhóm A): tiền cấp phát freqs/raw/depth theo n trong aeDetectNulls, ghi theo chỉ số thay push và depth=raw.map(closure) — cùng giá trị từng phần tử, cùng thứ tự nên nulls giống từng bit; lab hàm thật parity 370/370 ×2, nhanh 1,18–1,21×. --- */
-  var PO=96, n=Math.round(Math.log2(AE_FMAX/AE_FMIN)*PO)+1, freqs=new Array(n), raw=new Array(n), i;
+  var PO=96, n=Math.round(Math.log2(AE_FMAX/AE_FMIN)*PO)+1, freqs=(n===_aeNullGridN?_aeNullGridF:new Array(n)), raw=new Array(n), i;
   var _logK=null, _useFast=false;
   /* (vòng tự động 05:54 nhóm A): two-pointer cho vòng lưới nội suy của aeDetectNulls — lưới _aeNullGridF tăng nghiêm ngặt nên đoạn chứa f chỉ tiến về phía trước; trước đây mỗi điểm lưới (958 điểm) chạy tìm kiếm nhị phân O(log n) trên knots, nay khi knots đã sắp (kiểm tra trong vòng dựng logK, chỉ đọc) dùng con trỏ đơn điệu _tpLo với cùng chỉ số lo/hi và cùng biểu thức _t nên raw GIỐNG TỪNG BIT; knots chưa sắp rơi về tìm kiếm nhị phân gốc nguyên vẹn. Đo lab: vòng lưới 0,125->0,055 ms (2,3x), aeDetectNulls ~0,30->~0,23 ms. */
   var _sorted=true, _prevF=0, _tpLo=0;
@@ -460,7 +461,7 @@ function aeDetectNulls(points){
       _logK[_ki]=Math.log(_kf);
     }
   }
-  for (i=0;i<n;i++){ var f=_aeNullGridF[i]; freqs[i]=f;
+  for (i=0;i<n;i++){ var f=_aeNullGridF[i]; if (freqs!==_aeNullGridF) freqs[i]=f; /* vong tu dong 04:39 nhom A (v941): aeDetectNulls dung thang luoi _aeNullGridF lam freqs khi n===_aeNullGridN (cung cong thuc PO=96) thay cap phat + sao chep 958 phan tu moi lan goi; aeSmooth chi doc freqs (octAt hang so 1/3), widthOct/fLo/fHi/fc doc cung gia tri nen nulls giong tung bit, n khac giu duong sao chep cu */
     if (!_useFast){ raw[i]=aeInterp(points, f); }
     else if (f <= points[0][0]){ raw[i]=points[0][1]; }
     else if (f >= points[points.length-1][0]){ raw[i]=points[points.length-1][1]; }
