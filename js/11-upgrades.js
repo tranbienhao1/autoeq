@@ -1,3 +1,4 @@
+/* vong tu dong 12:35 2026-12-16 nhom C (v779): files.forEach(closure) trong handler upRunFiles (js/11-upgrades.js, files tu Array.prototype.slice.call) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach, let f tung vong cho callback async, non-array giu duong forEach cu. Lab flat single-realm x2 process: parity 5000/5000 + async-capture 3000/3000 0 bad ca hai, bench ABBA 15 vong segment median n3 1,174/1,198x, n10 1,112/1,089x thang 14-15/15 (mock re, upReadFile that doc file async nen loi ich tuong doi nho hon). Ung vien bac cung luot: loudTrigFor snapshot hoist _snap/_sn (0,98-1,04x khong on dinh). aeV3 khong doi theo cau truc (nap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. */
 /* vong tu dong 12:24 2026-12-16 nhom A (v777): h13NmPolish toU/toP/steps dung n (=H13_KEYS.length snapshot luc vao ham) thay doc H13_KEYS.length moi vong lap (js/11-upgrades.js) - toP goi moi eval obj cua NM polish harmanIe13FitToCurve, thu tu doc khoa/log10/pow va h13ClampParams giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1224_A/lab/lab2.js+lab3.js): parity 40000/40000 0 bad (fuzz 20000 p/u NaN/Inf/-0/subnormal/chuoi/bool/null/lo thua); bench ABBA 15 vong segment median toU 1,101/1,054x, toP 1,077/1,015x thang 8-12/15. Ung vien bac cung luot: reg objective cache bands.length+trial.gain (0,996-1,055x nhieu), aeInNull cache length+phan tu (0,973-1,154x khong on dinh), types.every->for (0,64-0,68x), AE_SAMPLES.forEach/fillTargets Object.keys.forEach (~1,00x). aeV3 khong doi theo cau truc (NM polish Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:13 2026-12-16 nhom C (v775): flat.every(closure) trong upSelfCheck1 (js/11-upgrades.js, flat tu upErbSmooth([5,5,5,5,5]) 5 phan tu co dinh) -> vong for snapshot do dai + break som khi mang that, lo thua bo qua nhu every (chi kiem in khi undefined), non-array giu duong every cu. Lab flat single-realm x2 process (hidden_files/run_20261216_1211_C/lab/lab2.js): parity 5005/5005 0 bad ca hai (fuzz 5000 n0-8 lo thua, bien 5+-1e-9/NaN/Inf/null/undefined/chuoi/bool/mang/object, getter early-break, non-array fallback); bench ABBA 15 vong segment median n5 1,079/1,093x thang 12-13/15 (n97 tong hop 0,903/0,882x - ngoai duong that, flat luon 5). Ung vien bac truoc: Object.keys(PSY.dyn).forEach applyPresetV2 (js/04) parity 3003/3003 nhung bench n6 1,011x n20 1,020x n100 0,997x - than normalizeDynEntry nang. aeV3 khong doi theo cau truc (upSelfCheck1 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:54 2026-12-16 nhom C (v771): h13ReadUI H13_FIELDS.forEach(closure) (js/11-upgrades.js, 13 truong) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), thu tu doc fd[1]/fd[0], getElementById va parseFloat giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261216_1154_C/lab/lab.js, segment that): parity 20007/20007 0 bad ca hai (fuzz 20000 n0/1/2/13/20/60 lo thua/undefined/null, khoa trung, thieu element, value rong/chuoi/NaN/Inf/null/undefined/so/bool, defaults bien, non-array custom forEach/throw/string/null/so/object); bench ABBA 15 vong segment mock median n13 1,097/1,135x thang 15/15 va 13/15, n60 1,085/1,086x thang 11/15 va 14/15 (mock re, chi phi JS; getElementById that dat hon nen loi ich tuong doi nho hon). aeV3 khong doi theo cau truc (doc UI Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -489,7 +490,27 @@ if (typeof document !== "undefined"){
       var files = Array.prototype.slice.call(e.target.files || []);
       if (!files.length) return;
       var runs = [], done = 0, errs = [];
-      files.forEach(function(f){
+      if (Array.isArray(files)){ /* vong tu dong 12:35 nhom C: files.forEach(closure) nap file do lap -> vong for snapshot do dai khi mang that (files tu Array.prototype.slice.call), lo thua bo qua nhu forEach (chi kiem in khi undefined), let f tung vong de callback async upReadFile giu dung file nhu closure forEach, thu tu goi upReadFile/done/errs/runs giu nguyen, non-array giu duong forEach cu ke ca throw */
+        var _fn = files.length;
+        for (var _fi = 0; _fi < _fn; _fi++){
+          let f = files[_fi];
+          if (f === undefined && !(_fi in files)) continue;
+        upReadFile(f, function(err, txt){
+          done++;
+          if (err){ errs.push(f.name + ": " + err.message); }
+          else{
+            try{
+              var parsed = (typeof aeParseMeasurement === "function") ? aeParseMeasurement(txt) : upParseMicCal(txt);
+              runs.push(parsed.points);
+            }catch(ex){ errs.push(f.name + ": " + ex.message); }
+          }
+          if (done === files.length){
+            UP.runs = runs; UP.lastAvg = null;
+            upSetInfo("upRunInfo", "Đã nạp " + runs.length + "/" + files.length + " lần đo hợp lệ." + (errs.length ? " Lỗi: " + errs.join(" | ") : ""));
+          }
+        });
+        }
+      } else files.forEach(function(f){
         upReadFile(f, function(err, txt){
           done++;
           if (err){ errs.push(f.name + ": " + err.message); }
