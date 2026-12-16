@@ -1,3 +1,4 @@
+/* vong tu dong 14:18 2026-12-16 nhom A (v793): h13FillTargets Object.keys(AE_TARGETS).forEach(closure) doc AE_TARGETS[id] 2 lan/target -> vong for + hoist _ftT doc 1 lan (js/11-upgrades.js, ~29 target, chay luc khoi tao + moi lan focus o chon target Harman13), thu tu khoa/createElement/value/textContent/appendChild giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1415_A/lab/lab.js+lab2.js): parity gop 11000/11000 0 bad (fill 3000 fuzz n0/1/2/5/29, harmanIE13, thieu knots, muc null nem cung loai); bench ABBA 15 vong segment mock median n29 for+hoist 1,148/1,162x thang 13/15 va 15/15 (for khong hoist 0,990/0,987x - hoist la nguon thang, khac lan bac forEach->for truoc; mock re, createElement/appendChild that dat hon nen loi ich tuong doi nho hon). Ung vien bac cung luot: H13_FIELDS handler forEach->for 0,881x, AE_SAMPLES.forEach->for 0,991x, aePhoneCountLine cache _ks.length 1,003x. aeV3 khong doi theo cau truc (dien o chon target UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:29 2026-12-16 nhom C (v787): literal ["lowpass","highpass","bandpass","notch","allpass"].forEach(closure) do gain-free Jury trong upSelfCheck4 (js/11-upgrades.js) -> vong for tren _juryTys, thu tu goi rbjCoeffs(_ty,1000,-12/+12,0.5,FS) va gan _juryGainFree/_juryProbeA giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1329_C/lab/lab.js, rbjCoeffs that trich verbatim): parity 200/200 0 bad ca hai (khoa + 5 truong he so Object.is, gainFree 5/5 true); bench ABBA 15 vong segment median 1.024x thang 15/15, 1.041x thang 14/15. Ung vien bac cung luot (pilot.js): Object.keys(PSY.dyn).forEach 1.019x, types.every 1.042x thang 9/15, secs.every 0.989x, H13_KEYS.forEach 0.896x, blind.cands.forEach 1.004x, Object.keys(AE_TARGETS).forEach 0.970x. aeV3 khong doi theo cau truc (upSelfCheck4 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 12:35 2026-12-16 nhom C (v779): files.forEach(closure) trong handler upRunFiles (js/11-upgrades.js, files tu Array.prototype.slice.call) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach, let f tung vong cho callback async, non-array giu duong forEach cu. Lab flat single-realm x2 process: parity 5000/5000 + async-capture 3000/3000 0 bad ca hai, bench ABBA 15 vong segment median n3 1,174/1,198x, n10 1,112/1,089x thang 14-15/15 (mock re, upReadFile that doc file async nen loi ich tuong doi nho hon). Ung vien bac cung luot: loudTrigFor snapshot hoist _snap/_sn (0,98-1,04x khong on dinh). aeV3 khong doi theo cau truc (nap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. */
 /* vong tu dong 12:24 2026-12-16 nhom A (v777): h13NmPolish toU/toP/steps dung n (=H13_KEYS.length snapshot luc vao ham) thay doc H13_KEYS.length moi vong lap (js/11-upgrades.js) - toP goi moi eval obj cua NM polish harmanIe13FitToCurve, thu tu doc khoa/log10/pow va h13ClampParams giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1224_A/lab/lab2.js+lab3.js): parity 40000/40000 0 bad (fuzz 20000 p/u NaN/Inf/-0/subnormal/chuoi/bool/null/lo thua); bench ABBA 15 vong segment median toU 1,101/1,054x, toP 1,077/1,015x thang 8-12/15. Ung vien bac cung luot: reg objective cache bands.length+trial.gain (0,996-1,055x nhieu), aeInNull cache length+phan tu (0,973-1,154x khong on dinh), types.every->for (0,64-0,68x), AE_SAMPLES.forEach/fillTargets Object.keys.forEach (~1,00x). aeV3 khong doi theo cau truc (NM polish Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2439,12 +2440,16 @@ function h13FillTargets(){
   if (!sel || typeof AE_TARGETS === "undefined") return;
   var cur = sel.value || h13TargetId;
   sel.innerHTML = "";
-  Object.keys(AE_TARGETS).forEach(function(id){
-    if (id === "harmanIE13" || !AE_TARGETS[id].knots) return;
+  var _ftKs = Object.keys(AE_TARGETS); /* vong tu dong 14:18 nhom A: h13FillTargets Object.keys(AE_TARGETS).forEach(closure) doc AE_TARGETS[id] 2 lan/target (.knots roi .name) -> vong for tren mang khoa + hoist _ftT=AE_TARGETS[_ftId] doc 1 lan, harmanIE13 bo qua truoc khi doc nhu short-circuit cu, thu tu createElement/value/textContent/appendChild giu nguyen, muc null van nem TypeError nhu cu */
+  for (var _ftKi = 0, _ftKn = _ftKs.length; _ftKi < _ftKn; _ftKi++){
+    var _ftId = _ftKs[_ftKi];
+    if (_ftId === "harmanIE13") continue;
+    var _ftT = AE_TARGETS[_ftId];
+    if (!_ftT.knots) continue;
     var o = document.createElement("option");
-    o.value = id; o.textContent = AE_TARGETS[id].name;
+    o.value = _ftId; o.textContent = _ftT.name;
     sel.appendChild(o);
-  });
+  }
   if (AE_TARGETS[cur] && cur !== "harmanIE13") sel.value = cur;
   h13TargetId = sel.value || "harmanIE";
 }
