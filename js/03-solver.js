@@ -1,3 +1,4 @@
+/* vong tu dong 19:48 2026-12-16 nhom A (v845): cache aeWorkerInfo/btnQaAll -> _aeWorkerInfoEl/_btnQaAllEl ngay truoc aeSolveInWorker (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), dung lai o fallback dong bo, kiem tra btnQaAll.disabled, handler worker ok, khoi init _wEl va wi trong btnAutoEq - bo 5 lan $(id) theo duong solve, thu tu ghi textContent/nhanh thieu phan tu/try-catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1948_A/lab/lab.js, 5 doan trich verbatim orig/new): parity 9600/9600 0 bad ca hai (mat na thieu 4 to hop x disabled bien x textContent nem), $ 43200->0; bench ABBA 15 vong median n20000 1,897/1,871x, n50000 1,913/1,906x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh aeSolveInWorker, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:30 2026-12-16 nhom A (v841): aeUpdateTarget bo 2 truy van DOM/lan goi - aeTarget dung lai _aeSigTargetEl, aeTargetNote cache _aeTargetNoteEl ngay truoc ham (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; aeUpdateTarget chay moi khung hinh keo slider Tilt/Bass/Ear qua scheduleAeTarget + moi lan doi target/preset/auto, thu tu doc value/aeAdj/aeTargetCurve, gan tgtFn/tgtG, ghi textContent, drawGraph va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1924_A/lab/lab.js, ham trich verbatim orig/new + mock $): parity 20000/20000 0 bad ca hai (fuzz id hop le/la/ke thua/null/NaN, thieu aeTarget/aeTargetNote, aeTargetCurve nem, adj bien NaN/Inf/-0, freqs 0-49 diem; $ calls 37303 -> 0, 2 -> 0/lan goi thuong); bench toan ham 240 diem median ~1,01-1,06x nhieu (map+drawGraph chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeUpdateTarget ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:54 2026-12-16 nhom A (v837): cache 3 output tinh aeTiltOut/aeBassOut/aeEarOut -> _aeTiltOutEl/_aeBassOutEl/_aeEarOutEl ngay truoc handler input slider Tilt/Bass/Ear, slider dung lai _aeAdjTiltEl/_aeAdjBassEl/_aeAdjEarEl (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; keo slider ban input lien tuc moi su kien bo 1 truy van DOM, thu tu ghi textContent/scheduleAeTarget, this-binding va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1854_A/lab/lab.js, doan handler trich verbatim orig/new): parity 20006/20006 0 bad ca hai (20000 fuzz value bien abc/rong/NaN/Infinity/-0/null/undefined + thieu tung id trong 6 id), $ reg+3 su kien 6->3, 0 lan/su kien sau do; bench ABBA 15 vong n20000 median 1,134/1,069x thang 14-15/15, n50000 1,142/1,063x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:18 2026-12-16 nhom A (v833): cache 13 phan tu tinh applyOut (aeRmsB/aeRmsA/aeRmsW/aeRmsRange/aeRed/aeMs/aePre/aeUsedMeas/aeUsedTgt/aePreserveRes/aeResMeta/aeBandTable/aeWarn -> _aeOut*El ngay truoc handler btnAutoEq, aeTarget dung lai _aeSigTargetEl) bo 14 lan $(id) moi lan ap ket qua solve (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu ghi textContent/innerHTML, kiem tra elW/elRg va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1818_A/lab/lab.js, applyOut trich verbatim orig/new): parity 2800/2800 0 bad ca hai (2000 fuzz weights/rangeRms/preserve/bestOf/warnings/errBefore=0 + thieu tung id trong 14 id + refused), $ 34350->0; bench ABBA 15 vong toan ham median n20000 1,100/1,093x, n50000 1,093/1,083x thang 12-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (applyOut hien thi sau solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5733,16 +5734,17 @@ var aeWorkerInstance = null, aeWorkerSeq = 0, aeWorkerUrl = null; /* CHAIN TASK 
    Roon BAT -> Worker (va fallback dong bo) chay aeSolveCF2/aeSolveSeededCF2
    (gate G1 + fallback strict); Roon TAT / khong truyen -> nhanh plain cu
    tung bit (aeSolve/aeSolveSeeded). */
+var _aeWorkerInfoEl = $("aeWorkerInfo"), _btnQaAllEl = $("btnQaAll"); /* vong tu dong 19:48 2026-12-16 nhom A: cache 2 phan tu tinh aeWorkerInfo/btnQaAll (index.html, script nap cuoi body, $ la getElementById thuan) */
 function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands, roonTrial){
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS; /* Pha A/C 2026-11-07: fs truyen theo job (tham so, khong dung global) nen khong race giua cac job. */
   function fallback(){
     var res = roonTrial ? (seedBands ? aeSolveSeededCF2(freqs, errDb, weights, nBands, undefined, fsv, seedBands, true) : aeSolveCF2(freqs, errDb, weights, nBands, undefined, fsv, undefined, true)) : (seedBands ? aeSolveSeeded(freqs, errDb, weights, nBands, undefined, fsv, seedBands) : aeSolve(freqs, errDb, weights, nBands, undefined, fsv));
-    try { var el = $("aeWorkerInfo"); if (el) el.textContent = "Luồng giải: Đồng bộ (fallback) — Web Worker không khả dụng hoặc đang chạy QA tổng"; } catch (e){}
+    try { var el = _aeWorkerInfoEl; if (el) el.textContent = "Luồng giải: Đồng bộ (fallback) — Web Worker không khả dụng hoặc đang chạy QA tổng"; } catch (e){}
     cb(res, "sync-fallback");
   }
   try {
     if (typeof Worker === "undefined" || typeof Blob === "undefined") return fallback();
-    var qaBtn = $("btnQaAll");
+    var qaBtn = _btnQaAllEl;
     if (qaBtn && qaBtn.disabled) return fallback();
     if (!aeWorkerInstance){
       var blob = new Blob([AE_WORKER_SRC + "\n" + AE_WORKER_BOOT], { type: "application/javascript" });
@@ -5763,7 +5765,7 @@ function aeSolveInWorker(freqs, errDb, weights, nBands, fs, cb, seedBands, roonT
       if (aeWorkerUrl){ try { URL.revokeObjectURL(aeWorkerUrl); } catch (e){} aeWorkerUrl = null; } /* CHAIN TASK #5: tin dau tien chung to script worker da tai + chay xong — URL khong con can nua. */
       try { aeWorkerInstance.removeEventListener("message", handler); } catch (e){}
       if (ev.data.ok){
-        try { var el2 = $("aeWorkerInfo"); if (el2) el2.textContent = "Luồng giải: Web Worker (bất đồng bộ, không chặn UI 60fps)"; } catch (e2){}
+        try { var el2 = _aeWorkerInfoEl; if (el2) el2.textContent = "Luồng giải: Web Worker (bất đồng bộ, không chặn UI 60fps)"; } catch (e2){}
         cb(ev.data.res, "worker");
       } else fallback();
     };
@@ -5807,7 +5809,7 @@ function aeWorkerParityCheck(){
     ok: d10.diff === 0 && d20.diff === 0 };
 }
 try {
-  var _wEl = $("aeWorkerInfo");
+  var _wEl = _aeWorkerInfoEl;
   if (_wEl) _wEl.textContent = (typeof Worker !== "undefined" && typeof Blob !== "undefined")
     ? "Web Worker sẵn sàng (bất đồng bộ, không chặn UI 60fps) — đường đồng bộ vẫn là fallback"
     : "Luồng giải: Đồng bộ (fallback) — trình duyệt này không hỗ trợ Web Worker";
@@ -7065,7 +7067,7 @@ $("btnAutoEq").addEventListener("click", function(){
   function curSig(){ var _aeNm = AE.name; return typeof _aeNm === "string" ? _aeNm+"|"+_aeSigTargetEl.value+"|"+_aeAdjTiltEl.value+"|"+_aeAdjBassEl.value+"|"+_aeAdjEarEl.value+"|"+_aeSigBandsEl.value+"|"+_aeSigPreserveEl.checked+"|"+(_aeAdjRangeOnEl.checked ? 1 : 0)+"|"+_aeAdjRangeLoEl.value+"|"+_aeAdjRangeHiEl.value+"|"+_aeSigSmoothEl.value+"|"+displayFs : [_aeNm, _aeSigTargetEl.value, _aeAdjTiltEl.value, _aeAdjBassEl.value, _aeAdjEarEl.value, _aeSigBandsEl.value, _aeSigPreserveEl.checked, _aeAdjRangeOnEl.checked ? 1 : 0, _aeAdjRangeLoEl.value, _aeAdjRangeHiEl.value, _aeSigSmoothEl.value, displayFs].join("|"); } /* vong tu dong 02:06 nhom A (v682): curSig mang 12 phan tu + join("|") -> cong chuoi truc tiep khi AE.name la chuoi (value DOM luon chuoi, checked bool, displayFs so), typeof guard giu duong join cu cho name non-string/custom/String object/null, AE.name doc 1 lan vao _aeNm, thu tu doc $/value/checked/displayFs va chuoi sig giong tung ky tu */
   var sig = curSig();
   btn.disabled = true;
-  var wi = $("aeWorkerInfo");
+  var wi = _aeWorkerInfoEl;
   if (wi) wi.textContent = "Đang giải bằng Web Worker — giao diện vẫn dùng bình thường, không bị đơ…";
   var fsUsed = (typeof displayFs !== "undefined" && displayFs) ? displayFs : AE_FS; /* Pha A/C 2026-11-07: giai theo rate that cua engine (48000 neu chua chay). */
   function applyOut(out){
