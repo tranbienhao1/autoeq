@@ -1,3 +1,4 @@
+/* vong tu dong 03:47 2026-12-17 nhom B - AP DUNG v934: tien cap phat fixtures new Array(21) trong wasmSelfCheck va coeffs new Array(20) trong wasmBenchmark thay push tung phan tu (js/01-engine.js); thu tu goi rbjCoeffs, bieu thuc tan so/gain va noi dung mang giu nguyen tung bit, mang cuc bo khong lo ra ngoai khi rbjCoeffs nem. Lab flat single-realm x2 process (hidden_files/run_20261217_0347_B/lab/lab.js, rbjCoeffs that trich verbatim): parity 505294/505294 0 bad ca hai (fs bien 0/-48000/NaN/+-Inf/1e-300/1e308 + fuzz 2000 fs, Object.is tung he so); bench ABBA 15 vong segment gop fix21+coef20 median 1,0255/1,0211x thang 15/13-15 (fix21 1,0137/1,0097x, coef20 1,0213/1,0232x). aeV3 khong doi theo cau truc (tu kiem/benchmark WASM ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:38 2026-12-17 nhom B (v914): _audioElReg/_audioElTick dung lai cache _audioElPlay (khoi tao dong 2208 cung file, khong bi gan lai) va cache _seekEl mot lan ngay tai dang ky handler seek, thay 3 truy van $("audioEl")/$("seek") trung luc nap trang (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, thu tu dang ky play/pause/seek/vol va diem nem TypeError khi thieu audioEl/seek/vol giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0138_B/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop audioEl/seek/vol/tCur x500, $ 15000->5000); bench ABBA 15 vong segment mock $ median n20000 1,434/1,399x, n50000 1,402/1,394x, n200000 1,393/1,392x thang 14-15/15 (mock $ re hon getElementById that; dang ky luc nap trang, khong phai duong nong). aeV3 khong doi theo cau truc (dang ky handler transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:50 2026-12-17 nhom B (v910): dang ky handler btnPlay/vol/tpLoop dung lai cache _btnPlayEl/_volInitEl/_tpLoopEl (da khoi tao truoc do cung file) thay $("btnPlay")/$("vol")/$("tpLoop") (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, cache khong bi gan lai, thu tu dang ky/handler va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0049_B/lab/lab.js, segment 3 diem dang ky orig/new): parity 16000/16000 0 bad ca hai (mat na thieu 8 to hop x throw dang ky tung nut, $ 3->0); bench ABBA 15 vong segment mock $ median n20000 1,737/1,803x, n50000 1,786/1,745x, n200000 1,751/1,858x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon; dang ky luc nap trang, khong phai duong nong). aeV3 khong doi theo cau truc (dang ky handler transport/vol UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:33 2026-12-17 nhom B (v906): tpDecodeTrack dung lai cache _tDurEl (da khoi tao o isPlaying/syncPlayBtn) thay $("tDur") moi lan giai ma track hien tai (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, thu tu ghi fileDur/textContent/tpSetInfo, nhanh idx lech/loi giai ma va diem nem TypeError khi thieu tDur giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0033_B/lab/lab.js, tpDecodeTrack trich verbatim orig/new): parity 11520/11520 0 bad ca hai (co/thieu tDur x dur bien NaN/Inf/-0 x tpMode x idx x loi giai ma/thieu AC/thieu file, $ 720->0); bench ABBA 15 vong segment mock $ median n20000 1,098/1,095x, n50000 1,022/1,114x, n200000 1,119/1,059x thang 8-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (giai ma transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -626,9 +627,9 @@ function wasmSelfCheck(){
   }
   if (!WASM.instance || !WASM.mem){ if (!WASM.lastCheck || WASM.lastCheck.fs !== fs) WASM.lastCheck = { enabled: false, maxDev: Infinity, reason: "WASM đã tắt", fs: fs }; return WASM.lastCheck; }
   try {
-    var fixtures = [rbjCoeffs("peaking", 1000, 6, 1.41, fs)];
+    var fixtures = new Array(21); fixtures[0] = rbjCoeffs("peaking", 1000, 6, 1.41, fs); /* vong tu dong 03:47 2026-12-17 nhom B (v934): tien cap phat fixtures[21]/coeffs[20] thay push trong wasmSelfCheck/wasmBenchmark, thu tu goi rbjCoeffs va bieu thuc giu nguyen */
     var i;
-    for (i = 0; i < 20; i++) fixtures.push(rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs));
+    for (i = 0; i < 20; i++) fixtures[i + 1] = rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs);
     var maxDev = 0, k, wa, ja;
     for (i = 0; i < fixtures.length; i++){
       wa = wasmComputeArray(fixtures[i], 220, fs); ja = wasmJsArray(fixtures[i], 220, fs);
@@ -689,8 +690,8 @@ function wasmBandMagDbArray(cc, N, fs){
 function wasmBenchmark(){
   try {
     var fs = (typeof displayFs !== "undefined" && displayFs) ? displayFs : 48000;
-    var coeffs = [], i;
-    for (i = 0; i < 20; i++) coeffs.push(rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs));
+    var coeffs = new Array(20), i;
+    for (i = 0; i < 20; i++) coeffs[i] = rbjCoeffs("peaking", 31 * Math.exp(i * 0.23104906018664842), (i % 7) - 3, 1.2, fs);
     var reps = 100, r, k, t0, tJs, tW, ja, wa, maxDev = 0;
     ja = null; wa = null;
     t0 = performance.now();
