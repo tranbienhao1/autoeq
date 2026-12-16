@@ -5233,7 +5233,9 @@ function irAbErr(bandList, pre, fs, N, phase, mixA){
     gainDb: built.gainDb, n: cnt
   };
 }
-$("btnP5Verify").addEventListener("click", function(){
+/* vòng tự động 22:13 2026-12-16 nhóm D: cache btnP5Verify + 16 ô p5V1..p5V8Ok (phần tử tĩnh index.html) */
+var _btnP5VerifyEl=$("btnP5Verify"),_p5V1El=$("p5V1"),_p5V1OkEl=$("p5V1Ok"),_p5V2El=$("p5V2"),_p5V2OkEl=$("p5V2Ok"),_p5V3El=$("p5V3"),_p5V3OkEl=$("p5V3Ok"),_p5V4El=$("p5V4"),_p5V4OkEl=$("p5V4Ok"),_p5V5El=$("p5V5"),_p5V5OkEl=$("p5V5Ok"),_p5V6El=$("p5V6"),_p5V6OkEl=$("p5V6Ok"),_p5V7El=$("p5V7"),_p5V7OkEl=$("p5V7Ok"),_p5V8El=$("p5V8"),_p5V8OkEl=$("p5V8Ok");
+_btnP5VerifyEl.addEventListener("click", function(){
   var PASS = '<span class="pass">ĐẠT</span>', FAIL = '<span class="fail">CHƯA ĐẠT</span>';
   /* --- V1: 3 định dạng, cùng đường cong --- */
   try {
@@ -5247,9 +5249,9 @@ $("btnP5Verify").addEventListener("click", function(){
       maxD = Math.max(maxD, Math.abs(a - b), Math.abs(a - c), Math.abs(b - c));
     });
     var fmtOk = pR.format === "rew" && pS.format === "squiglink" && pA.format === "autoeq";
-    $("p5V1").textContent = "nhận diện: " + pR.format + " / " + pS.format + " / " + pA.format + " · điểm đọc: " + pR.points.length + " / " + pS.points.length + " / " + pA.points.length + " · lệch tối đa sau resample về lưới 1/24 oct: " + maxD.toFixed(3) + " dB";
-    $("p5V1Ok").innerHTML = (fmtOk && maxD <= 0.2) ? PASS : FAIL;
-  } catch (e) { $("p5V1").textContent = "lỗi: " + e.message; $("p5V1Ok").innerHTML = FAIL; }
+    _p5V1El.textContent = "nhận diện: " + pR.format + " / " + pS.format + " / " + pA.format + " · điểm đọc: " + pR.points.length + " / " + pS.points.length + " / " + pA.points.length + " · lệch tối đa sau resample về lưới 1/24 oct: " + maxD.toFixed(3) + " dB";
+    _p5V1OkEl.innerHTML = (fmtOk && maxD <= 0.2) ? PASS : FAIL;
+  } catch (e) { _p5V1El.textContent = "lỗi: " + e.message; _p5V1OkEl.innerHTML = FAIL; }
   /* --- V2: golden export ổn định (hash trừ trường ngày) --- */
   try {
     var gsrc = { bands: P5_GOLDEN, preamp: -3.5, profile: "Golden fixture", target: "harmanOE", headphone: "Golden Fixture", rig: "711" };
@@ -5259,9 +5261,9 @@ $("btnP5Verify").addEventListener("click", function(){
       hJson.push(p5Hash(p5StripDate(expRender("soundsource", gsrc, expMetaFor(gsrc, d)))));
     });
     var gOk = hApo[0] === hApo[1] && hJson[0] === hJson[1];
-    $("p5V2").textContent = "APO .txt hash (trừ ngày): " + hApo[0] + " vs " + hApo[1] + " · SoundSource .json hash: " + hJson[0] + " vs " + hJson[1] + " — hai lần xuất ở hai thời điểm khác nhau cho nội dung giống hệt sau khi loại trường ngày";
-    $("p5V2Ok").innerHTML = gOk ? PASS : FAIL;
-  } catch (e) { $("p5V2").textContent = "lỗi: " + e.message; $("p5V2Ok").innerHTML = FAIL; }
+    _p5V2El.textContent = "APO .txt hash (trừ ngày): " + hApo[0] + " vs " + hApo[1] + " · SoundSource .json hash: " + hJson[0] + " vs " + hJson[1] + " — hai lần xuất ở hai thời điểm khác nhau cho nội dung giống hệt sau khi loại trường ngày";
+    _p5V2OkEl.innerHTML = gOk ? PASS : FAIL;
+  } catch (e) { _p5V2El.textContent = "lỗi: " + e.message; _p5V2OkEl.innerHTML = FAIL; }
   /* --- V3: solver -> profile bị giới hạn (Moondrop DSP) --- */
   try {
     var prepA = aePrepare(aeSamplePoints(AE_SAMPLES[0]));
@@ -5273,9 +5275,9 @@ $("btnP5Verify").addEventListener("click", function(){
     var delta = rmsA - unc.errAfter;
     var viol = hwValidate(sol.bands, P);
     var allPk = sol.bands.every(function(b){ return b.type === "peaking"; });
-    $("p5V3").textContent = "Mẫu A → Moondrop DSP (" + sol.bands.length + " band, peaking-only: " + (allPk ? "đúng" : "SAI") + ") · RMS không giới hạn " + unc.errAfter.toFixed(2) + " dB → theo profile " + rmsA.toFixed(2) + " dB · delta " + (delta >= 0 ? "+" : "") + delta.toFixed(2) + " dB · vi phạm validator: " + viol.length + (viol.length ? " (" + viol[0] + ")" : "");
-    $("p5V3Ok").innerHTML = (viol.length === 0 && allPk && sol.bands.length <= P.maxBands) ? PASS : FAIL;
-  } catch (e) { $("p5V3").textContent = "lỗi: " + e.message; $("p5V3Ok").innerHTML = FAIL; }
+    _p5V3El.textContent = "Mẫu A → Moondrop DSP (" + sol.bands.length + " band, peaking-only: " + (allPk ? "đúng" : "SAI") + ") · RMS không giới hạn " + unc.errAfter.toFixed(2) + " dB → theo profile " + rmsA.toFixed(2) + " dB · delta " + (delta >= 0 ? "+" : "") + delta.toFixed(2) + " dB · vi phạm validator: " + viol.length + (viol.length ? " (" + viol[0] + ")" : "");
+    _p5V3OkEl.innerHTML = (viol.length === 0 && allPk && sol.bands.length <= P.maxBands) ? PASS : FAIL;
+  } catch (e) { _p5V3El.textContent = "lỗi: " + e.message; _p5V3OkEl.innerHTML = FAIL; }
   /* --- V4: IR chập sweep --- */
   try {
     var tb = [
@@ -5285,23 +5287,23 @@ $("btnP5Verify").addEventListener("click", function(){
       { type: "peaking", freq: 8000, gain: 2.5, q: 2.0, on: true },
       { type: "highshelf", freq: 10000, gain: -2, q: 0.707, on: true }
     ];
-    $("p5V4").textContent = "đang chập sweep & giải chập…";
+    _p5V4El.textContent = "đang chập sweep & giải chập…";
     /* Chặng 5.6: chạy đồng bộ — thu thập QA sau click thấy ngay kết quả PASS/FAIL
        thay vì CONDITIONAL vì phép đo còn nằm trong setTimeout. */
     try {
       var eMin = p5IrMaxErr(tb, -2, 48000, 32768, "min");
       var eLin = p5IrMaxErr(tb, -2, 48000, 32768, "lin");
       var eMix = p5IrMaxErr(tb, -2, 48000, 32768, "mix", 0.5);
-      $("p5V4").textContent = "lệch tối đa 20 Hz–16 kHz — Minimum-Phase: " + eMin.toFixed(3) + " dB · Linear-Phase: " + eLin.toFixed(3) + " dB · Mixed-Phase (α=50%): " + eMix.toFixed(3) + " dB (ESS 10 Hz–20 kHz, 65536 mẫu, giải chập bằng chia phổ FFT)";
-      $("p5V4Ok").innerHTML = (eMin <= 0.5 && eLin <= 0.5 && eMix <= 0.5) ? PASS : FAIL;
-    } catch (e2) { $("p5V4").textContent = "lỗi: " + e2.message; $("p5V4Ok").innerHTML = FAIL; }
-  } catch (e) { $("p5V4").textContent = "lỗi: " + e.message; $("p5V4Ok").innerHTML = FAIL; }
+      _p5V4El.textContent = "lệch tối đa 20 Hz–16 kHz — Minimum-Phase: " + eMin.toFixed(3) + " dB · Linear-Phase: " + eLin.toFixed(3) + " dB · Mixed-Phase (α=50%): " + eMix.toFixed(3) + " dB (ESS 10 Hz–20 kHz, 65536 mẫu, giải chập bằng chia phổ FFT)";
+      _p5V4OkEl.innerHTML = (eMin <= 0.5 && eLin <= 0.5 && eMix <= 0.5) ? PASS : FAIL;
+    } catch (e2) { _p5V4El.textContent = "lỗi: " + e2.message; _p5V4OkEl.innerHTML = FAIL; }
+  } catch (e) { _p5V4El.textContent = "lỗi: " + e.message; _p5V4OkEl.innerHTML = FAIL; }
   /* --- V5: IndexedDB + PWA (Nhóm 5 v2) --- */
   try {
     var v5 = dbIdbSelfCheck();
-    $("p5V5").textContent = v5.text;
-    $("p5V5Ok").innerHTML = v5.ok ? PASS : FAIL;
-  } catch (e) { $("p5V5").textContent = "lỗi: " + e.message; $("p5V5Ok").innerHTML = FAIL; }
+    _p5V5El.textContent = v5.text;
+    _p5V5OkEl.innerHTML = v5.ok ? PASS : FAIL;
+  } catch (e) { _p5V5El.textContent = "lỗi: " + e.message; _p5V5OkEl.innerHTML = FAIL; }
   /* --- V6: Roon / CamillaDSP / Qudelix-5K (Nhom 5 v2) --- */
   try {
     var gsrc6 = { bands: P5_GOLDEN, preamp: -3.5, profile: "Golden fixture", target: "harmanOE", headphone: "Golden Fixture", rig: "711" };
@@ -5323,9 +5325,9 @@ $("btnP5Verify").addEventListener("click", function(){
     var abHarsh = irAbErr([{ type: "lowshelf", freq: 31, gain: 12, q: 0.707, on: true }, { type: "peaking", freq: 1000, gain: 3, q: 1.41, on: true }], -12.5, 48000, 4096, "min", 0);
     var abOk = abGold.rms < 0.001 && abGold.max < 0.01 && abHarsh.max > 0.01;
     var ok6 = camOk && qudOk && roonOk && abOk;
-    $("p5V6").textContent = "CamillaDSP: filters/pipeline/Biquad/Peaking/Gain pre-amp -3.50 dB, du 5 band (" + (camOk ? "dung" : "SAI") + ") · Qudelix 12 band -> " + qudFilters + " Filter + canh bao (" + (qudOk ? "dung" : "SAI") + ") · Roon IR: 4096 taps, finite, WAV " + blob6.size + " byte (" + (roonOk ? "dung" : "SAI") + ") · IR≈PEQ Δ: golden 32768 min RMS " + abGold.rms.toFixed(3) + " / max " + abGold.max.toFixed(3) + " dB (" + ((abGold.rms < 0.001 && abGold.max < 0.01) ? "dung" : "SAI") + ") · shelf trầm 4096 taps max " + abHarsh.max.toFixed(3) + " dB (" + (abHarsh.max > 0.01 ? "dung" : "SAI") + ")";
-    $("p5V6Ok").innerHTML = ok6 ? PASS : FAIL;
-  } catch (e) { $("p5V6").textContent = "lỗi: " + e.message; $("p5V6Ok").innerHTML = FAIL; }
+    _p5V6El.textContent = "CamillaDSP: filters/pipeline/Biquad/Peaking/Gain pre-amp -3.50 dB, du 5 band (" + (camOk ? "dung" : "SAI") + ") · Qudelix 12 band -> " + qudFilters + " Filter + canh bao (" + (qudOk ? "dung" : "SAI") + ") · Roon IR: 4096 taps, finite, WAV " + blob6.size + " byte (" + (roonOk ? "dung" : "SAI") + ") · IR≈PEQ Δ: golden 32768 min RMS " + abGold.rms.toFixed(3) + " / max " + abGold.max.toFixed(3) + " dB (" + ((abGold.rms < 0.001 && abGold.max < 0.01) ? "dung" : "SAI") + ") · shelf trầm 4096 taps max " + abHarsh.max.toFixed(3) + " dB (" + (abHarsh.max > 0.01 ? "dung" : "SAI") + ")";
+    _p5V6OkEl.innerHTML = ok6 ? PASS : FAIL;
+  } catch (e) { _p5V6El.textContent = "lỗi: " + e.message; _p5V6OkEl.innerHTML = FAIL; }
   /* --- V7: EasyEffects + Pro-Q + URL chia sẻ + QR (v2) --- */
   try {
     var gsrc7 = { bands: P5_GOLDEN, preamp: -3.5, profile: "Golden fixture", target: "harmanOE", headphone: "Golden Fixture", rig: "711" };
@@ -5350,13 +5352,13 @@ $("btnP5Verify").addEventListener("click", function(){
     var qr7 = qrEncode("HELLO");
     var qrOk = !!qr7 && qr7.version === 1 && qr7.size === 21 && qr7.modules[0][0] === 1 && qr7.modules[3][3] === 1 && qr7.modules[0][7] === 0;
     var ok7 = eeOk && pqOk && urlOk && qrOk;
-    $("p5V7").textContent = "EasyEffects: num-bands/input-gain/Bell/Lo-shelf/Hi-shelf khớp (" + (eeOk ? "dung" : "SAI") + ") · Pro-Q: bảng band + cảnh báo không phải .ffp (" + (pqOk ? "dung" : "SAI") + ") · URL: vòng tròn compact 20 band (" + (urlOk ? "dung" : "SAI") + ") · QR: HELLO -> version 1, finder đúng (" + (qrOk ? "dung" : "SAI") + ")";
-    $("p5V7Ok").innerHTML = ok7 ? PASS : FAIL;
-  } catch (e) { $("p5V7").textContent = "lỗi: " + e.message; $("p5V7Ok").innerHTML = FAIL; }
+    _p5V7El.textContent = "EasyEffects: num-bands/input-gain/Bell/Lo-shelf/Hi-shelf khớp (" + (eeOk ? "dung" : "SAI") + ") · Pro-Q: bảng band + cảnh báo không phải .ffp (" + (pqOk ? "dung" : "SAI") + ") · URL: vòng tròn compact 20 band (" + (urlOk ? "dung" : "SAI") + ") · QR: HELLO -> version 1, finder đúng (" + (qrOk ? "dung" : "SAI") + ")";
+    _p5V7OkEl.innerHTML = ok7 ? PASS : FAIL;
+  } catch (e) { _p5V7El.textContent = "lỗi: " + e.message; _p5V7OkEl.innerHTML = FAIL; }
   /* --- V8: On-Demand Pack Loader (Chặng 2 bước 2.2) --- */
   try {
     var v8 = dbExtSelfCheck();
-    $("p5V8").textContent = v8.detail + " · kho trước/sau self-check: " + v8.beforePhones + "/" + v8.afterPhones + " mục";
-    $("p5V8Ok").innerHTML = v8.pass ? PASS : FAIL;
-  } catch (e) { $("p5V8").textContent = "lỗi: " + e.message; $("p5V8Ok").innerHTML = FAIL; }
+    _p5V8El.textContent = v8.detail + " · kho trước/sau self-check: " + v8.beforePhones + "/" + v8.afterPhones + " mục";
+    _p5V8OkEl.innerHTML = v8.pass ? PASS : FAIL;
+  } catch (e) { _p5V8El.textContent = "lỗi: " + e.message; _p5V8OkEl.innerHTML = FAIL; }
 });
