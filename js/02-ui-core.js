@@ -1,3 +1,4 @@
+/* vong tu dong 05:37 2026-12-17 nhom D (v948): meterLoop khoa gop po/tp/grDb/limiterOn bo qua dung lai 5 chuoi readout khi meter chua cap nhat (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-17 nhom D (v944): syncBandUI ca 2 nhanh cache chuoi toFixed gain/Q tren e._gng/_gns + e._qvq/_qvs (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 04:34 2026-12-17 nhom D (v940): updateCoeffPanel chu ky chuoi noi 7 truong -> mang phang COEF_SIG so === tung truong (NaN bang NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 04:05 2026-12-17 nhom D (v936): dbBar (v+60)/63*100 + Math.max/min -> nhan hang 100/63 + clamp ternary (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1208,17 +1209,21 @@ function meterLoop(){
      468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   if (!meterLoop._els) meterLoop._els = { po:$("mPeakOut"), tp:$("mTp"), pb:$("mPeakBar"), tb:$("mTpBar"), b:$("limBadge"), gr:$("kvGr"), dyn:$("psDynLive"), sc:$("spec"), last:{} };
   var _me = meterLoop._els, _ml = _me.last;
+  /* vong tu dong 05:37 2026-12-17 nhom D (v948): meterLoop chay moi khung hinh nhung meter chi cap nhat moi 24 block (3072 mau ~64 ms @48k) nen po/tp/grDb lap lai ~3-4 khung; khoa gop _ml._poK/_tpK/_grK/_grL trung thi bo qua dung lai 5 chuoi toFixed/dbBar (chuoi trong _ml da ghi DOM, ghi de ngoai cung khong duoc ghi lai nhu cu vi _ml.*T bang chuoi tinh lai), lech thi chay dung duong cu roi luu khoa sau khi gr xong (nem loi thi khong luu khoa); grDb khong phai so khong bao gio trung khoa. Lab flat single-realm x2 process (hidden_files/run_20261217_0532_D/lab/lab4.js): parity 24012/24012 0 bad ca hai (chuoi 6 buoc, bien NaN/Inf/-0/1e21, ghi de DOM ngoai, grDb khong phai so); bench ABBA 15 vong segment median khong doi 23,330/23,174x, doi moi 4 khung 1,528/1,537x thang 14-15/15, doi moi khung 0,941/0,931x (chi khi fs cao/meter cap nhat tung khung). aeV3 khong doi theo cau truc (meter UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _mHit = _ml._poK===po && _ml._tpK===tp && _ml._grK===meter.grDb && _ml._grL===limiterOn && typeof meter.grDb==="number" && _ml.poT!==undefined;
+  if (!_mHit){
   var _poT = (isFinite(po)? po.toFixed(1):"−∞")+" dBFS"; if (_ml.poT!==_poT){ _ml.poT=_poT; _me.po.textContent=_poT; }
   var _tpT = (isFinite(tp)? tp.toFixed(1):"−∞")+" dBTP"; if (_ml.tpT!==_tpT){ _ml.tpT=_tpT; _me.tp.textContent=_tpT; }
   var _pbW = dbBar(po)+"%"; if (_ml.pbW!==_pbW){ _ml.pbW=_pbW; _me.pb.style.width=_pbW; }
   var _tbW = dbBar(tp)+"%"; if (_ml.tbW!==_tbW){ _ml.tbW=_tbW; _me.tb.style.width=_tbW; }
+  }
   var b=_me.b, _bS = !limiterOn ? 0 : (meter.active ? 1 : 2);
   if (_ml.bS!==_bS){ _ml.bS=_bS;
     if (_bS===0){ b.textContent="ĐÃ TẮT"; b.className="limbadge"; }
     else if (_bS===1){ b.textContent="ĐANG GIẢM GAIN"; b.className="limbadge on"; }
     else { b.textContent="ĐANG NGHỈ"; b.className="limbadge"; }
   }
-  var _grT = (limiterOn? meter.grDb.toFixed(1):"0.0")+" dB"; if (_ml.grT!==_grT){ _ml.grT=_grT; _me.gr.textContent=_grT; }
+  if (!_mHit){ var _grT = (limiterOn? meter.grDb.toFixed(1):"0.0")+" dB"; if (_ml.grT!==_grT){ _ml.grT=_grT; _me.gr.textContent=_grT; } _ml._poK=po; _ml._tpK=tp; _ml._grK=meter.grDb; _ml._grL=limiterOn; }
   /* Dynamic EQ realtime: readout band dang chon + ve lai do thi toi da
      ~8 lan/giay de thay duong bao offset ma khong keo do thi xuong duoi 60fps. */
   if (typeof dynMeter !== "undefined" && dynMeter && dynMeter.off){
