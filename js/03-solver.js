@@ -1,3 +1,4 @@
+/* vong tu dong 05:15 2026-12-17 nhom A (v945): aeApplyToEngine idx.indexOf(cand) -> so sanh _idxLast khi n<=last+1, du phong indexOf khi n>last+1 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:39 2026-12-17 nhom A (v941): aeDetectNulls dung thang _aeNullGridF lam freqs khi n===_aeNullGridN thay cap phat+sao chep 958 phan tu (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 04:15 2026-12-17 nhom A (v937): aeClampBand hoist b.freq/b.gain/b.q + test trebleHz 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:50 2026-12-17 nhom A (v925): aeSolveObjective (js/03-solver.js) vong dau 481 diem hoist weights[i] vao _w doc 1 lan thay 2 lan khi errDb la mang that, thu tu cong ss/sumW giu nguyen, errDb non-array giu vong cu ke ca array-like. Lab flat single-realm x2 process (hidden_files/run_20261217_0247_A/lab/lab3.js, ham that trich verbatim): parity 3020/3020 0 bad ca hai (fuzz 3000 n1/2/10/121/481 + bien NaN/Inf/null/regCoef + sparse bands + array-like total/errDb/weights + lo thua errDb); bench ABBA 15 vong toan ham median n481 1,449/1,458x, n121 1,399/1,419x thang 15/15 ca hai. Ung vien bac cung luot: H13_KEYS.forEach upSelfCheck6 0,987-1,016x, pts.forEach nhanh <2 h13RmsOnPts 0,812-0,838x. aeV3 khong doi theo cau truc bat loi (objective nhanh hon, khong them viec tren duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6713,11 +6714,20 @@ function aeApplyToEngine(resBands){
   if (resBands.length > bands.length && typeof setBandCount === "function") setBandCount(resBands.length > 20 ? 31 : 20);
   var rb = resBands;
   if (rb.length > bands.length && typeof console !== "undefined" && console.warn) console.warn("aeApplyToEngine: solver trả "+rb.length+" band nhưng engine chỉ có "+bands.length+" slot (đang tách kênh? setBandCount bị chặn) — không gộp band; ánh xạ chỉ số có thể ghi đè slot áp chót.");
-  var n = rb.length, idx = [0], nP = n-2, j, last = bands.length - 1;
-  for (j=0;j<nP;j++){
-    var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
-    while (idx.indexOf(cand)>=0 && cand<last-1) cand++;
-    idx.push(cand);
+  var n = rb.length, idx = [0], nP = n-2, j, last = bands.length - 1, _idxLast = 0;
+  /* (vong tu dong 05:15 nhom A 2026-12-17 v945: khi n<=last+1 (duong thuong: engine da mo du slot) cand don dieu khong giam va chi co the trung phan tu cuoi _idxLast nen thay idx.indexOf(cand) O(n) moi vong bang so sanh _idxLast; n>last+1 (tach kenh, setBandCount bi chan) giu nguyen vong indexOf cu vi cand co the quay lui trung phan tu cu hon. Lab flat single-realm x2 process: parity 14561/14561 0 bad ca hai (exhaustive n/last 0..80 + fuzz 8000), bench ABBA 15 vong segment median n10/last19 2,168/2,257x, n20/last19 2,822/3,039x, n31/last30 3,883/4,406x thang 15/15, duong du phong n31/last19 1,004/1,000x trung tinh.) */
+  if (n <= last+1){
+    for (j=0;j<nP;j++){
+      var cand = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
+      while (cand===_idxLast && cand<last-1) cand++;
+      idx.push(cand); _idxLast = cand;
+    }
+  } else {
+    for (j=0;j<nP;j++){
+      var cand2 = 1 + Math.round((j+0.5)*(last-1)/nP - 0.5);
+      while (idx.indexOf(cand2)>=0 && cand2<last-1) cand2++;
+      idx.push(cand2);
+    }
   }
   idx.push(last);
   var BS = bandSet();
