@@ -1,3 +1,4 @@
+/* vong tu dong 20:21 2026-12-16 nhom C (v851): cache them hrtfAz/hrtfEl/hrtfFile/hrtfClear -> _hrtfAzEl/_hrtfElEl/_hrtfFileEl/_hrtfClearEl o dong cache hrtfRefreshUI san co, dung lai _hrtfInfoEl/_hrtfToggleEl o hrtfLoadSet/hrtfHandleFile/handler toggle/clear/az/el/file (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); hrtfLoadSet bo 4 truy van/lan, nhanh toggle bo 2, hrtfHandleFile bo 1, thu tu ghi value/textContent/dang ky handler/this-binding va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x3 process (hidden_files/run_20261216_2020_C/lab/lab.js): parity 1024/1024 0 bad ca ba (mat na thieu 64 to hop 6 phan tu x 16 seed, full-mask $ calls segment 12->6); bench ABBA 15 vong loadSet+toggle median n20000 2,133x, n50000 1,965x, n200000 1,875x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HRTF UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:03 2026-12-16 nhom C (v847): 4 handler input slider psRef/psListen/psDepth/psNotchQ dung lai cache _psRefOutEl/_psListenOutEl/_psDepthOutEl/_psQOutEl da khoi tao o syncPsyUI (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan) thay $(id) moi lan keo slider; thu tu ghi PSY/textContent, goi syncPsyUI/applyPsycho va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2001_C/lab/lab.js, 4 handler trich verbatim orig/new): parity 1600/1600 0 bad ca hai (fuzz value bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x mat na thieu 16 to hop 4 phan tu; $ calls 1600->0); bench ABBA 15 vong mock $ median n20000 1,125/1,044x, n50000 1,127/1,063x, n200000 1,097/1,034x thang 9-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider psycho UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:39 2026-12-16 nhom C (v843): calSetFreq dung lai _psCalFreqEl/_psCalOutEl (cache san o syncPsyUI) + cache psSweep -> _psSweepEl ngay truoc calSetFreq (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); calSetFreq chay moi 50 ms khi quet tone va moi input slider psCalFreq, calStopSweep chay moi input slider do — bo 2 truy van DOM/lan calSetFreq va 1/lan calStopSweep; thu tu ghi PSY.calFreq/value/textContent/setTargetAtTime, xoa timer/classList va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1938_C/lab/lab.js, 2 ham that trich verbatim orig/new doi ten chong hoist): parity 2176/2176 0 bad ca hai (fuzz f bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object x thieu tung to hop 3 phan tu x calOsc/AC x timer/sweepOn; $ calls 3808->0); bench ABBA 15 vong mock $ median slider-path n20000 1,086/1,067x, n50000 1,240/1,224x, n200000 1,323/1,025x, timer-path n50000 1,338/1,113x, n200000 1,474/1,832x (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cal tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:05 2026-12-16 nhom C (v839): cache 16 phan tu tinh applyPresetV2 -> _pv2ExtraHeadEl/_pv2ExtraOutEl/_pv2ManualPreEl/_pv2ManualOutEl/_pv2PreModeOutEl/_pv2PreAutoEl/_pv2PreManualEl/_pv2ManualWrapEl/_pv2AeTargetEl/_pv2AeTiltEl/_pv2AeTiltOutEl/_pv2AeBassEl/_pv2AeBassOutEl/_pv2AeEarEl/_pv2AeEarOutEl/_pv2AeBandsEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); applyPresetV2 chay moi lan ap preset/import, moi lan bo toi 16 truy van DOM, thu tu ghi value/textContent/classList.toggle/style.display, goi setMode/aeUpdateTarget/syncPsyUI/applyPsycho/updateAll/pushXCoeffs va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1905_C/lab/lab.js, ham that trich verbatim orig/new doi ten chong hoist + mock $): parity 20000/20000 0 bad ca hai (fuzz eq/autoeq/psycho/h13 bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool, bands 0-31 lo thua, thieu tung phan tu, $ calls 182781 -> 0); bench ABBA 15 vong toan ham mock $ median n20000 1,307/1,207x n50000 1,187/1,271x thang 13-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (apply preset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7516,7 +7517,7 @@ function hrtfConvolve(mono, h){
   }
   return out;
 }
-var _hrtfStateEl=$("hrtfState"),_hrtfInfoEl=$("hrtfInfo"),_hrtfSelEl=$("hrtfSel"),_hrtfToggleEl=$("hrtfToggle"),_hrtfAzOutEl=$("hrtfAzOut"),_hrtfElOutEl=$("hrtfElOut"); /* vong tu dong 18:32 nhom C: cache 6 phan tu tinh hrtfRefreshUI (xem comment dau file) */
+var _hrtfStateEl=$("hrtfState"),_hrtfInfoEl=$("hrtfInfo"),_hrtfSelEl=$("hrtfSel"),_hrtfToggleEl=$("hrtfToggle"),_hrtfAzOutEl=$("hrtfAzOut"),_hrtfElOutEl=$("hrtfElOut"),_hrtfAzEl=$("hrtfAz"),_hrtfElEl=$("hrtfEl"),_hrtfFileEl=$("hrtfFile"),_hrtfClearEl=$("hrtfClear"); /* vong tu dong 18:32 nhom C: cache 6 phan tu tinh hrtfRefreshUI (xem comment dau file) */
 function hrtfRefreshUI(){
   var st = _hrtfStateEl, info = _hrtfInfoEl, sel = _hrtfSelEl;
   var _ht = _hrtfToggleEl; if (_ht){ _ht.textContent = HRTF.on ? "Tắt HRTF" : "Bật HRTF"; _ht.classList.toggle("on", HRTF.on); } /* vong tu dong 14:32 nhom C: hoist $(id) goi trung trong hrtfRefreshUI (hrtfToggle x3, hrtfAzOut/hrtfElOut x2 -> _ht/_haz/_hel goi 1 lan, $ la getElementById thuan tra cung phan tu, thu tu doc HRTF.on/az/el va chuoi textContent giu nguyen, thieu phan tu van bo qua nhu cu) */
@@ -7589,8 +7590,8 @@ function hrtfApplyGraph(){
 function hrtfLoadSet(set, name){
   HRTF.set = set; HRTF.srcName = name || "";
   HRTF.az = 0; HRTF.el = 0;
-  if ($("hrtfAz")) $("hrtfAz").value = 0;
-  if ($("hrtfEl")) $("hrtfEl").value = 0;
+  if (_hrtfAzEl) _hrtfAzEl.value = 0;
+  if (_hrtfElEl) _hrtfElEl.value = 0;
   var s = hrtfSelectDirection(set.directions, 0, 0);
   HRTF.sel = s ? s.index : -1;
   HRTF.builtFor = "";
@@ -7604,7 +7605,7 @@ function hrtfHandleFile(file){
     isJson = _he === "json"; isWav = _he === "wav"; isSofa = _he === "sofa"; } /* vong tu dong 00:49 nhom C: chi ha chu phan duoi sau dau cham cuoi + so sanh chuoi thay toLowerCase toan ten + 3 regex /\.(json|wav|sofa)$/i (quet BMP: khong ky tu non-ASCII nao ha chu thanh chu cai dich, nen tuong duong; name non-string giu duong cu ke ca throw) */
   else { lower = name.toLowerCase();
     isJson = /\.json$/i.test(lower); isWav = /\.wav$/i.test(lower); isSofa = /\.sofa$/i.test(lower); }
-  var info = $("hrtfInfo");
+  var info = _hrtfInfoEl;
   file.arrayBuffer().then(function(ab){
     var u = new Uint8Array(ab);
     try {
@@ -7660,24 +7661,24 @@ function hrtfHandleFile(file){
     if (info) info.textContent = "Không đọc được file: " + (e && e.message ? e.message : e);
   });
 }
-$("hrtfFile").addEventListener("change", function(){ if (this.files && this.files[0]) hrtfHandleFile(this.files[0]); });
-$("hrtfToggle").addEventListener("click", function(){
-  if (!HRTF.on && (!HRTF.set || HRTF.sel < 0)){ if ($("hrtfInfo")) $("hrtfInfo").textContent = "Chưa có bộ HRTF — hãy nạp file JSON, WAV hoặc SOFA trước rồi mới bật."; return; }
+_hrtfFileEl.addEventListener("change", function(){ if (this.files && this.files[0]) hrtfHandleFile(this.files[0]); });
+_hrtfToggleEl.addEventListener("click", function(){
+  if (!HRTF.on && (!HRTF.set || HRTF.sel < 0)){ if (_hrtfInfoEl) _hrtfInfoEl.textContent = "Chưa có bộ HRTF — hãy nạp file JSON, WAV hoặc SOFA trước rồi mới bật."; return; }
   HRTF.on = !HRTF.on;
-  if (HRTF.on && typeof engineReady !== "undefined" && !engineReady){ if ($("hrtfInfo")) $("hrtfInfo").textContent = "HRTF đã bật chờ — bấm phát để khởi tạo engine, graph binaural sẽ tự gắn sau masterGain."; }
+  if (HRTF.on && typeof engineReady !== "undefined" && !engineReady){ if (_hrtfInfoEl) _hrtfInfoEl.textContent = "HRTF đã bật chờ — bấm phát để khởi tạo engine, graph binaural sẽ tự gắn sau masterGain."; }
   else hrtfApplyGraph();
   hrtfRefreshUI();
 });
-$("hrtfClear").addEventListener("click", function(){
+_hrtfClearEl.addEventListener("click", function(){
   HRTF.set = null; HRTF.srcName = ""; HRTF.sel = -1; HRTF.on = false; HRTF.builtFor = "";
   hrtfApplyGraph(); hrtfRefreshUI();
 });
-$("hrtfAz").addEventListener("input", function(){
+_hrtfAzEl.addEventListener("input", function(){
   HRTF.az = hrtfWrapAz(this.value);
   if (HRTF.set){ var s = hrtfSelectDirection(HRTF.set.directions, HRTF.az, HRTF.el); if (s) HRTF.sel = s.index; if (HRTF.on) hrtfApplyGraph(); }
   hrtfRefreshUI();
 });
-$("hrtfEl").addEventListener("input", function(){
+_hrtfElEl.addEventListener("input", function(){
   var v = parseFloat(this.value); if (!isFinite(v)) v = 0; HRTF.el = Math.max(-90, Math.min(90, v));
   if (HRTF.set){ var s = hrtfSelectDirection(HRTF.set.directions, HRTF.az, HRTF.el); if (s) HRTF.sel = s.index; if (HRTF.on) hrtfApplyGraph(); }
   hrtfRefreshUI();
