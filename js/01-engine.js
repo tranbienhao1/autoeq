@@ -1,3 +1,4 @@
+/* vong tu dong 20:18 2026-12-16 nhom B (v850): cache $("sysInfo")/$("micInfo")/$("micResult") -> _sysInfoEl/_micInfoEl/_micResultEl ngay truoc sysSetInfo, sysStart/micStart dung lai _audioElPlay/_srcKindEl/_trackNameEl (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; sysSetInfo/micSetInfo (timer 50ms khi do mic)/micRenderResult moi luot bo 1, sysStart/micStart moi luot bo 3 truy van DOM, thu tu ghi textContent/innerHTML/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2015_B/lab/lab_orig.js, lab_new.js, 6 ham trich verbatim): parity chuan hoa (bo so lan $) 647/647 giong het ca hai (mat na thieu 64 to hop x micMeasured bien + sys/mic start ok/noaudio/deny/err/none x init x sweep, $ trong cum ->0); bench phan tu plain median setInfoPair n500000 94,442/31,010 -> 20,307/14,452 ms, render n100000 1279,485/534,240 -> 774,423/479,861 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (sys/mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-16 nhom B (v846): dung lai cache san co _audioElPlay/_srcKindEl/_trackNameEl/_tCurEl/_seekEl/_tDurEl o 8 diem con sot trong tpPlayElementTrack/tpPlayTrack/tpSeekBuffer/tpCurrentPos (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, cache da khoi tao truoc cac ham nay chay; thu tu ghi textContent/innerHTML/value/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1954_B/lab/lab_orig.js, lab_new.js, 4 ham trich verbatim): parity hash giong het 12800/12800 ca hai (mat na thieu 64 to hop x fuzz tpMode/sourceKind/fileDur/ten track, $ mau 6->0); bench tpCurrentPos mock $ median n500000 4,838->3,748 ms va 6,550->3,404 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-16 nhom B (v842): cache $("srcKind")/$("trackName") -> _srcKindEl/_trackNameEl ngay truoc playBuffer, dung lai _audioElPlay o btnDemo/btnSweep/btnPlay/seek (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; playBuffer bo 2, moi handler bo 1 truy van DOM/lan, thu tu ghi textContent/innerHTML/pause/currentTime, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1933_B/lab/lab_orig.js, lab_new.js): parity hash giong het 20000/20000 ca hai (fuzz thieu srcKind/trackName/audioEl x sourceKind/tpMode/fileDur bien NaN/Inf/-5 x chuoi playBuffer+4 handler, $ bench 3->0/lap); bench segment mock $ median n20000 4,542/3,511 -> 2,528/2,555 ms, n50000 14,408/10,972 -> 6,737/7,226 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:59 2026-12-16 nhom B (v838): cache $("tpInfo")/$("tpABInfo")/$("tpLoop")/$("tpList") -> _tpInfoEl/_tpABInfoEl/_tpLoopEl/_tpListEl ngay truoc tpSetInfo (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; tpSetInfo bo 1, tpRenderAB bo 2, tpRenderList bo 1 truy van DOM moi luot, thu tu ghi textContent/className/innerHTML, nhanh thieu phan tu va handler click playlist giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1900_B/lab/lab.js, doan tpSetInfo..tpRenderList trich verbatim orig/new + tpClampAB/fmtTime that): parity 20000/20000 0 bad ca hai (mat na thieu 16 to hop x fuzz a/b/loop/dur bien NaN/Inf/-0/chuoi/null x 0-3 track x msg bien, $ trong 3 ham 70000->0); bench ABBA 15 vong toan cum mock $ median n20000 1,055/1,089x thang 12-14/15, n50000 1,026/1,093x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport playlist UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2512,7 +2513,8 @@ function sysCountAudioTracks(kinds){
   for (var i=0;i<kinds.length;i++) if (kinds[i]==="audio") n++;
   return n;
 }
-function sysSetInfo(msg){ var el=$("sysInfo"); if (el) el.textContent = msg; }
+var _sysInfoEl = $("sysInfo"), _micInfoEl = $("micInfo"), _micResultEl = $("micResult");
+function sysSetInfo(msg){ var el=_sysInfoEl; if (el) el.textContent = msg; }
 function sysStop(){
   if (sysSrc){ try{ sysSrc.disconnect(); }catch(e){} sysSrc=null; }
   if (sysStream){ var tr=sysStream.getTracks(); for (var i=0;i<tr.length;i++){ try{ tr[i].stop(); }catch(e){} } sysStream=null; }
@@ -2533,7 +2535,7 @@ async function sysStart(){
   var ok = await initEngine(); if (!ok) return false;
   if (typeof tpStopBufferTrack==="function") tpStopBufferTrack();
   if (typeof micStop==="function") micStop();
-  stopBuffer(); $("audioEl").pause();
+  stopBuffer(); _audioElPlay.pause();
   try{
     var stream = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:true });
     var audioTracks = stream.getAudioTracks();
@@ -2546,8 +2548,8 @@ async function sysStart(){
     sysSrc=AC.createMediaStreamSource(stream);
     sysSrc.connect(inputBus);
     sysPlaying=true; sourceKind="sys";
-    $("srcKind").textContent = "âm thanh hệ thống (getDisplayMedia)";
-    $("trackName").innerHTML = "<b>Âm thanh hệ thống / tab đang chia sẻ</b> — chạy qua engine DSP theo thời gian thực (video của luồng chia sẻ không hiển thị).";
+    _srcKindEl.textContent = "âm thanh hệ thống (getDisplayMedia)";
+    _trackNameEl.innerHTML = "<b>Âm thanh hệ thống / tab đang chia sẻ</b> — chạy qua engine DSP theo thời gian thực (video của luồng chia sẻ không hiển thị).";
     var at = audioTracks[0];
     if (at && at.addEventListener) at.addEventListener("ended", sysOnEnded);
     sysSetInfo("Đang nhận âm thanh hệ thống · " + audioTracks.length + " track âm thanh · qua engine DSP.");
@@ -2619,9 +2621,9 @@ function micDbRel(points){
   for (var j=0;j<points.length;j++){ var _q=points[j]; out[j]={ f:_q.f, db:_q.db, rel:(ref===null || !isFinite(_q.db)) ? null : _q.db-ref }; }
   return out;
 }
-function micSetInfo(msg){ var el=$("micInfo"); if (el) el.textContent = msg; }
+function micSetInfo(msg){ var el=_micInfoEl; if (el) el.textContent = msg; }
 function micRenderResult(){
-  var el=$("micResult"); if (!el) return;
+  var el=_micResultEl; if (!el) return;
   if (!micMeasured.length){ el.textContent="—"; return; }
   var rel=micDbRel(micMeasured), parts="";
   for (var i=0;i<rel.length;i++){
@@ -2699,15 +2701,15 @@ async function micStart(){
   var ok = await initEngine(); if (!ok) return false;
   if (typeof tpStopBufferTrack==="function") tpStopBufferTrack();
   if (typeof sysStop==="function") sysStop();
-  stopBuffer(); $("audioEl").pause();
+  stopBuffer(); _audioElPlay.pause();
   try{
     var stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, video:false });
     micStream=stream;
     micAnalyser=AC.createAnalyser(); micAnalyser.fftSize=2048; micAnalyser.smoothingTimeConstant=0.3;
     micSrc=AC.createMediaStreamSource(stream); micSrc.connect(micAnalyser);
     micMeasured=[]; micMeasuring=true; sourceKind="mic";
-    $("srcKind").textContent = "đo bằng microphone";
-    $("trackName").innerHTML = "<b>Đang đo đáp tuyến bằng microphone</b> — sweep 20 Hz → 20 kHz phát thẳng ra loa (không qua EQ), microphone thu và bắt điểm theo tần số quét.";
+    _srcKindEl.textContent = "đo bằng microphone";
+    _trackNameEl.innerHTML = "<b>Đang đo đáp tuyến bằng microphone</b> — sweep 20 Hz → 20 kHz phát thẳng ra loa (không qua EQ), microphone thu và bắt điểm theo tần số quét.";
     micSweepBuf = (typeof makeSweepBuffer==="function") ? makeSweepBuffer() : null;
     if (!micSweepBuf){ micStop(false); micSetInfo("Không tạo được sweep đo — thử lại."); return false; }
     micSweepSrc=AC.createBufferSource(); micSweepSrc.buffer=micSweepBuf;
