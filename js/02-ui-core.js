@@ -1,3 +1,4 @@
+/* vong tu dong 08:20 2026-12-16 nhom D (v727): _drawGridF/_drawGridX tien cap phat GRAPH_N+1 ghi chi so thay push (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 07:36 2026-12-16 nhom D (v721): buildBandStrips hoist fmtFreqFull(b.freq) 4 lan/band -> _ff 1 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 06:59 2026-12-16 nhom D (v718): meterLoop vong pho hoist W/bars + specData.length-1 (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 19:28 2026-12-15 nhom D (v617): CV_RO callback vong for thay entries.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -746,8 +747,20 @@ function drawGraph(){
      solver/QA. Ý tưởng lượt kế: hướng A — rà soát aeSolveSingle trên mẫu
      tai nghe thực tế; hoặc hướng C — rà soát isoPhonFromSpl trên lưới phon. */
   /* (vòng tự động 23:04 nhóm D 2026-12-14 — ÁP DỤNG v402: dựng lưới lạnh _drawGridF 881 điểm fMin*Math.pow(fMax/fMin,_qk/GRAPH_N) -> fMin*Math.exp(_qk*6.907755278982137/GRAPH_N) (ln1000 vì fMax/fMin=20000/20=1000, cùng hằng số v398 meterLoop). Lab flat single-realm biểu thức thật x2 process: lưới 881 điểm 299 giống từng bit, lệch tương đối tối đa 1,42e-15 (tối đa 2,18e-11 Hz, điểm cuối 20000->20000,000000000015), fuzz 200.000 qk/GRAPH_N lệch tương đối tối đa 1,15e-13; bench ABBA 15 vòng dựng lưới median 1,279x/1,261x thắng 13/15 và 15/15. Đường nóng không đổi (lưới cache cả phiên). aeV3 không đổi theo cấu trúc (drawGraph ngoài đường aeSolve <=10 band; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM.) */
-  if (!_drawGridF){ _drawGridF=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridF.push(fMin*Math.exp(_qk*6.907755278982137/GRAPH_N)); }
-  if (_drawGridW!==W || !_drawGridX){ _drawGridX=[]; for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridX.push(X(_drawGridF[_qk])); _drawGridW=W; }
+  /* (vong tu dong 08:20 2026-12-16 nhom D - AP DUNG v727): dung luoi lanh
+     _drawGridF/_drawGridX (881 diem) tien cap phat new Array(GRAPH_N+1) ghi
+     chi so thay []+push tung diem (bieu thuc exp/X va thu tu ghi giu nguyen,
+     mang cuoi cung dac 881 phan tu giong tung bit). Lab flat single-realm x2
+     process (hidden_files/run_20261216_0817_D/lab/lab3.js): parity 1762/1762
+     Object.is 0 bad ca hai; bench ABBA 15 vong dung luoi median gridF
+     1,148/1,164x, gridX 1,160/1,175x thang 15/15 moi o. Ung vien bac cung
+     luot: dbExtSeenFromPhones forEach->for (seen5000 0,997/1,037x nhieu),
+     _preSigHit hoist bands.length (0,951-1,009x), dbBandCoeffs tien cap
+     phat (0,891-0,986x). aeV3 khong doi theo cau truc (drawGraph dung luoi
+     lanh/resize ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (!_drawGridF){ _drawGridF=new Array(GRAPH_N+1); for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridF[_qk]=fMin*Math.exp(_qk*6.907755278982137/GRAPH_N); }
+  if (_drawGridW!==W || !_drawGridX){ _drawGridX=new Array(GRAPH_N+1); for (var _qk=0; _qk<=GRAPH_N; _qk++) _drawGridX[_qk]=X(_drawGridF[_qk]); _drawGridW=W; }
   var _gridF=_drawGridF, _gridX=_drawGridX;
   /* grid tần số */
   gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center";
