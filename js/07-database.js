@@ -1,3 +1,4 @@
+/* vong tu dong 11:38 2026-12-16 nhom D (v767): expDo hoist filename(expSlug(meta.headphone)) 2 lan -> _expFn 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:18 2026-12-16 nhom D (v763): sb() trong irWavBlob + irWavBlob16 (2 diem giong het) a=[]+push -> new Array(_sl) ghi chi so, cache _sl=str.length (js/07-database.js; str luon la chuoi noi bo: id chunk 4 ky tu, irAscii(text), wStr literal; mang cuoi dac giong tung phan tu charCodeAt&0xFF). Lab flat single-realm x2 process (hidden_files/run_20261216_1114_D/lab/lab.js+lab2.js, ham that trich verbatim): parity toan ham 600/600 byte WAV giong het ca hai (300 trial x float32/PCM16, n0..1024, meta dai/rong/Unicode, NaN preamp), segment sb parity 3008/3008 (fuzz chuoi 0..1000 + surrogate/Unicode); bench ABBA 15 vong segment median len4 1.451/1.457x, len50 1.598/1.605x, len250 1.683/1.675x, perCall 13 chuoi/lan goi 1.630/1.629x thang 15/15 moi o ca hai (toan ham Blob/GC nhieu: n1024 1.082x, n4096 1.021x). aeV3 khong doi theo cau truc (xuat IR WAV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:58 2026-12-16 nhom D (v759): expTp65Fit refine trial bs.map clone -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:24 2026-12-16 nhom D (v751): expBoseApoText/expTp65ApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
@@ -3983,8 +3984,25 @@ function expDo(kind, filename, mime){
   var src = expSource();
   if (!src){ $("expMsg").textContent = "Chưa có nguồn band để xuất — hãy chạy Hardware Solver trước, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var meta = expMetaFor(src);
-  dlText(filename(expSlug(meta.headphone)), expRender(kind, src, meta), mime);
-  $("expMsg").textContent = "Đã xuất " + filename(expSlug(meta.headphone)) + " — " + src.bands.length + " band · pre-amp " + fmtDb(src.preamp) + " dB · " + meta.profile + ".";
+  /* (vong tu dong 11:38 nhom D 2026-12-16 - AP DUNG v767): expDo tinh
+     filename(expSlug(meta.headphone)) 2 lan (ten file tai + dong thong bao)
+     -> hoist _expFn 1 lan truoc dlText/expRender nhu thu tu goi dau tien cu
+     (filename thuc te la closure thuan s+hau to o cac handler exp*, expSlug/
+     dbNormStr thuan, meta khong doi trong expRender/dlText) nen ten file va
+     chuoi thong bao giong tung ky tu, bot 1 lan dbNormStr+replace+slice.
+     Lab flat single-realm x2 process (hidden_files/run_20261216_1135_D/lab/
+     lab3.js, dbNormStr/expSlug trich verbatim): parity 6000/6000 0 bad ca
+     hai (ten bien rong/null/undefined/so/unicode VN/emoji/dai 100, 5 hau to,
+     filename calls 2->1); bench ABBA 15 vong segment median typical
+     1,623/1,824x, long 1,669/1,815x, short 1,352/1,493x, vn 1,475/1,617x
+     thang 15/15 moi o ca hai. Ung vien bac cung luot: clamp10 bs.map->for
+     (parity 3007/3007 nhung bench nhieu 0,97-1,12x khong on dinh duoi tai
+     may), host/rBands clone map->for (~0,94x). aeV3 khong doi theo cau truc
+     (expDo xuat file ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+     2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var _expFn = filename(expSlug(meta.headphone));
+  dlText(_expFn, expRender(kind, src, meta), mime);
+  $("expMsg").textContent = "Đã xuất " + _expFn + " — " + src.bands.length + " band · pre-amp " + fmtDb(src.preamp) + " dB · " + meta.profile + ".";
 }
 $("expSrc").addEventListener("change", expMetaLine);
 $("expApo").addEventListener("click", function(){ expDo("apo", function(s){ return s + "_apo-peace.txt"; }); });
