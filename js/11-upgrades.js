@@ -1,3 +1,4 @@
+/* vong tu dong 22:40 2026-12-16 nhom A (v877): cache 12 phan tu panel Khoi 1 -> _upMicCalFileEl/_upMicCalApplyEl/_upMicCalClearEl/_upMicCalInfoEl/_upRunFilesEl/_upRunAvgEl/_upRunApplyEl/_upRunInfoEl/_upErbToggleEl/_upGuardBtnEl/_upSelfCheckBtnEl/_upErbInfoEl ngay sau khi chen panel vao DOM, thay 9 dang ky handler + upSetInfo dung cache cho 3 info (id khac giu truy van cu); thu tu dang ky/ghi textContent, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2236_A/lab/lab.js+bench2.js, segment orig/new): parity 8192/8192 0 bad ca hai (mat na thieu 4096 to hop 12 phan tu x2 seed, gom id la/thieu o upSetInfo; production 9 dang ky + 22 ghi info: 31 truy van -> 12 cache 1 lan luc nap, handler 22->0); handler bench ABBA 15 vong mock median n50000 1,375/1,402x, n200000 1,528/1,503x, n1000000 1,517/1,527x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (panel Khoi 1 UI ngoai vong lap aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:17 2026-12-16 nhom A (v873): cache 11 phan tu panel Khoi 2 -> _upAudCalcEl/_upAudSaveEl/_upAudInfoEl/_upPersDeriveEl/_upPersApplyEl/_upSelfCheck2BtnEl/_upPersBassEl/_upPersTrebleEl/_upPersEarEl/_upPersInfoEl/_upPersNoteEl ngay sau khi chen panel vao DOM (js/11-upgrades.js; phan tu tao trong panel.innerHTML ngay truoc), bo 5 truy van dang ky click + 3 ghi/1 doc note o handler Derive + 3 doc o handler Apply + truy van moi lan upSetInfo2(upAudInfo/upPersInfo) (id khac giu truy van cu), thu tu dang ky/doc/ghi, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2217_A/lab/lab.js, segment orig/new): parity 8192/8192 0 bad ca hai (mat na thieu 2048 to hop 11 phan tu x4 seed, gom id la/thieu o upSetInfo2; production chu ky handler Derive+Apply+2 setInfo 9 truy van -> 0 sau cache 11 lan luc khoi tao); bench ABBA 15 vong segment handler mock median n20000 1,231/1,236x, n50000 1,232/1,207x, n200000 1,226/1,177x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler panel Khoi 2 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:58 2026-12-16 nhom A (v869): cache 7 phan tu panel Khoi 6 -> _h13TargetSelElP/_h13ResetBtnEl/_h13FitBtnEl/_h13ApplyEqBtnElP/_upSelfCheck6BtnEl/_aeTargetElP/_btnAutoEqElP ngay sau _upH13InfoEl (js/11-upgrades.js; 5 phan tu dau tao o panel vua chen DOM ngay truoc, aeTarget/btnAutoEq tinh index.html, script nap cuoi body; aeH13Auto tao sau o wrapper Khoi 6 nen giu truy van cu), bo 8 truy van DOM (tSel + 4 dang ky click + sel/btn trong handler Apply + ts trong h13SetState), thu tu dang ky/ghi value/click, nhanh thieu phan tu va diem nem TypeError trong try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2158_A/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 128 to hop 7 phan tu x 1-5 lan segment; getElementById 78000->56000 gom cache 7 lan/trial, production 8->0 sau cache 1 lan); bench ABBA 15 vong segment handler mock median n50000 2,805/2,844x, n200000 2,815/2,841x, n1000000 2,840/2,554x thang 12-15/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler panel Khoi 6 ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:39 2026-12-16 nhom A (v865): cache 5 phan tu tinh cua wrapper Khoi 6 -> _h13ApplyEqBtnEl/_h13TargetSelEl/_aeTargetElH/_aeUsedTgtEl/_upH13InfoElH ngay sau khi chen ctlH (js/11-upgrades.js; h13ApplyEqBtn/h13TargetSel/upHarman13Info tao o panel Khoi 6 ngay truoc trong cung file, aeTarget/aeUsedTgt tinh index.html, script nap cuoi body), bo 1 truy van DOM moi lan doi cong tac aeH13Auto va 4 truy van moi lan chay AutoEQ qua wrapper (2 truoc solve + 2 trong callback), thu tu ghi value/textContent/style.display, nhanh thieu phan tu va try/catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2137_A/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x chuoi 1-12 lan chk/src/ex bien; getElementById 255025->40000 gom cache 1 lan, moi lan chay segment 5->0); bench ABBA 15 vong segment mock median n20000 1,186/0,917x, n50000 1,283/1,198x, n200000 1,132/1,229x thang 6-14/15 (mock re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh wrapper Khoi 6, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -465,14 +466,15 @@ if (typeof document !== "undefined"){
     var anchor = document.getElementById("aePanel");
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(panel, anchor.nextSibling);
     else document.body.appendChild(panel);
+    var _upMicCalFileEl = document.getElementById("upMicCalFile"), _upMicCalApplyEl = document.getElementById("upMicCalApply"), _upMicCalClearEl = document.getElementById("upMicCalClear"), _upMicCalInfoEl = document.getElementById("upMicCalInfo"), _upRunFilesEl = document.getElementById("upRunFiles"), _upRunAvgEl = document.getElementById("upRunAvg"), _upRunApplyEl = document.getElementById("upRunApply"), _upRunInfoEl = document.getElementById("upRunInfo"), _upErbToggleEl = document.getElementById("upErbToggle"), _upGuardBtnEl = document.getElementById("upGuardBtn"), _upSelfCheckBtnEl = document.getElementById("upSelfCheckBtn"), _upErbInfoEl = document.getElementById("upErbInfo"); /* vong tu dong 22:40 2026-12-16 nhom A: cache 12 phan tu panel Khoi 1 vua chen DOM ngay truoc (9 dang ky handler + 3 info cho upSetInfo), id khac giu truy van cu */
     function upReadFile(file, cb){
       var rd = new FileReader();
       rd.onload = function(){ cb(null, String(rd.result || "")); };
       rd.onerror = function(){ cb(new Error("Không đọc được file.")); };
       rd.readAsText(file);
     }
-    function upSetInfo(id, txt){ var el = document.getElementById(id); if (el) el.textContent = txt; }
-    document.getElementById("upMicCalFile").addEventListener("change", function(e){
+    function upSetInfo(id, txt){ var el = id === "upMicCalInfo" ? _upMicCalInfoEl : id === "upRunInfo" ? _upRunInfoEl : id === "upErbInfo" ? _upErbInfoEl : document.getElementById(id); if (el) el.textContent = txt; }
+    _upMicCalFileEl.addEventListener("change", function(e){
       var f = e.target.files && e.target.files[0]; if (!f) return;
       upReadFile(f, function(err, txt){
         if (err){ upSetInfo("upMicCalInfo", "Lỗi: " + err.message); return; }
@@ -480,7 +482,7 @@ if (typeof document !== "undefined"){
         catch(ex){ upSetInfo("upMicCalInfo", "Lỗi file hiệu chuẩn: " + ex.message); }
       });
     });
-    document.getElementById("upMicCalApply").addEventListener("click", function(){
+    _upMicCalApplyEl.addEventListener("click", function(){
       if (!UP.micCal){ upSetInfo("upMicCalInfo", "Chưa nạp file hiệu chuẩn — chọn file ở trên trước."); return; }
       if (typeof AE === "undefined" || !AE.points){ upSetInfo("upMicCalInfo", "Chưa có đường đo nào — chọn tai nghe ở Bước 1 trước."); return; }
       if (!UP.micOrig) UP.micOrig = AE.points;
@@ -488,13 +490,13 @@ if (typeof document !== "undefined"){
       if (typeof aeSetMeasurement === "function") aeSetMeasurement(corrected, AE.name + " (đã bù mic)", AE.rig, (AE.source || "") + " · bù mic cal");
       upSetInfo("upMicCalInfo", "Đã áp bù mic cho đường đo hiện tại (trừ cal(f) - cal(1 kHz) tại mỗi tần số).");
     });
-    document.getElementById("upMicCalClear").addEventListener("click", function(){
+    _upMicCalClearEl.addEventListener("click", function(){
       if (!UP.micOrig){ upSetInfo("upMicCalInfo", "Chưa có đường gốc đã lưu."); return; }
       var orig = UP.micOrig; UP.micOrig = null;
       if (typeof aeSetMeasurement === "function"){ var _micNm = AE.name, _micOut; if (typeof _micNm === "string"){ var _micCut = _micNm.indexOf(" (đã bù mic)"); _micOut = _micCut < 0 ? _micNm : _micNm.slice(0, _micCut) + _micNm.slice(_micCut + 12); } else _micOut = _micNm.replace(" (đã bù mic)", ""); aeSetMeasurement(orig, _micOut, AE.rig, AE.source || ""); } /* vong tu dong 05:02 nhom C v702: AE.name.replace chuoi co dinh -> indexOf+slice khi name la chuoi (replace chuoi xoa lan xuat hien dau tien, suffix dai 12), non-string giu duong replace cu, doc AE.name 1 lan truoc rig/source nhu cu */
       upSetInfo("upMicCalInfo", "Đã về đường gốc (bỏ bù mic).");
     });
-    document.getElementById("upRunFiles").addEventListener("change", function(e){
+    _upRunFilesEl.addEventListener("change", function(e){
       var files = Array.prototype.slice.call(e.target.files || []);
       if (!files.length) return;
       var runs = [], done = 0, errs = [];
@@ -535,7 +537,7 @@ if (typeof document !== "undefined"){
         });
       });
     });
-    document.getElementById("upRunAvg").addEventListener("click", function(){
+    _upRunAvgEl.addEventListener("click", function(){
       if (!UP.runs || !UP.runs.length){ upSetInfo("upRunInfo", "Chưa có lần đo nào — chọn file đo lặp ở trên."); return; }
       try{
         var avg = upAverageRuns(UP.runs); UP.lastAvg = avg;
@@ -544,14 +546,14 @@ if (typeof document !== "undefined"){
         upSetInfo("upRunInfo", txt);
       }catch(ex){ upSetInfo("upRunInfo", "Lỗi: " + ex.message); }
     });
-    document.getElementById("upRunApply").addEventListener("click", function(){
+    _upRunApplyEl.addEventListener("click", function(){
       if (!UP.lastAvg){ upSetInfo("upRunInfo", "Bấm “Tính trung bình” trước."); return; }
       var name = (typeof AE !== "undefined" && AE.name) ? AE.name : "Đo lặp";
       var rig = (typeof AE !== "undefined" && AE.rig) ? AE.rig : "other";
       if (typeof aeSetMeasurement === "function") aeSetMeasurement(UP.lastAvg.points, name + " (trung bình " + UP.lastAvg.nRuns + " lần đo)", rig, "Trung bình đo lặp (" + UP.lastAvg.nRuns + " lần)");
       upSetInfo("upRunInfo", "Đã dùng trung bình làm đường đo." + (UP.lastAvg.warnings.length ? " Lưu ý: " + UP.lastAvg.warnings.join(" ") : ""));
     });
-    document.getElementById("upErbToggle").addEventListener("change", function(e){
+    _upErbToggleEl.addEventListener("change", function(e){
       UP.erbOn = !!e.target.checked;
       if (UP.erbOn){
         if (upApplyErbToCurrent()) upSetInfo("upErbInfo", "ERB đang BẬT — đường solver hiện tại đã đổi sang smoothing ERB; đường thô không đổi, guard vẫn kiểm tra trên đường thô.");
@@ -560,13 +562,13 @@ if (typeof document !== "undefined"){
         upSetInfo("upErbInfo", "ERB đang TẮT — nạp lại đường đo để về bản làm mượt mặc định.");
       }
     });
-    document.getElementById("upGuardBtn").addEventListener("click", function(){
+    _upGuardBtnEl.addEventListener("click", function(){
       if (typeof AE === "undefined" || !AE.rawG || !AE.freqs){ upSetInfo("upErbInfo", "Chưa có đường đo để kiểm tra guard."); return; }
       var g = upGuardIntervals(AE.rawG, AE.freqs);
       if (!g.length) upSetInfo("upErbInfo", "Guard: không phát hiện lõm sâu > 10 dB so với xu hướng 1/3 oct trên đường thô.");
       else { var _gs = "", _gn = g.length; if (Array.isArray(g)){ for (var _gi = 0; _gi < _gn; _gi++){ if (_gi) _gs += "; "; var _gx = g[_gi]; if (_gx === undefined && !(_gi in g)) continue; _gs += "~" + Math.round(_gx.fc) + " Hz (sâu " + _gx.depth.toFixed(1) + " dB)"; } } else _gs = g.map(function(x){ return "~" + Math.round(x.fc) + " Hz (sâu " + x.depth.toFixed(1) + " dB)"; }).join("; "); upSetInfo("upErbInfo", "Guard: phát hiện " + g.length + " vùng lõm sâu trên đường thô: " + _gs + " — solver gốc đã loại null hẹp khỏi hiệu chỉnh, không boost vào các vùng này."); } /* vong tu dong 14:14 nhom A: guard g.map/join -> for cong chuoi khi mang that, lo thua cho doan rong + dau phan cach nhu map/join (chi kiem in khi undefined), non-array giu duong map cu */
     });
-    document.getElementById("upSelfCheckBtn").addEventListener("click", function(){
+    _upSelfCheckBtnEl.addEventListener("click", function(){
       var r = upSelfCheck1();
       upSetInfo("upErbInfo", "Tự kiểm Khối 1: " + r.pass + "/" + r.total + " PASS" + (r.msgs.length ? " — " + r.msgs.join(" | ") : " — tất cả case tổng hợp đều đạt."));
     });
