@@ -1,3 +1,4 @@
+/* vong tu dong 12:16 2026-12-16 nhom D (v776): handler firLenSeg Array.prototype.forEach.call(children) -> vong for snapshot do dai (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 10:41 2026-12-16 nhom D (v755): syncBandUI b.gain.toFixed(1) tinh 1 lan/band thay 2 lan khi o gain-number lech (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:20 2026-12-16 nhom D (v727): _drawGridF/_drawGridX tien cap phat GRAPH_N+1 ghi chi so thay push (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 07:36 2026-12-16 nhom D (v721): buildBandStrips hoist fmtFreqFull(b.freq) 4 lan/band -> _ff 1 lan (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -467,7 +468,21 @@ $("roonModeBtn").addEventListener("click", function(){
 $("firLenSeg").addEventListener("click", function(e){
   var btn = e.target.closest("button"); if(!btn) return;
   firLen = parseInt(btn.dataset.n, 10);
-  Array.prototype.forEach.call($("firLenSeg").children, function(x){ x.classList.toggle("on", x===btn); });
+  /* (vong tu dong 12:16 2026-12-16 nhom D - AP DUNG v776): handler firLenSeg bo
+     Array.prototype.forEach.call(children, closure) -> vong for snapshot do dai
+     tren HTMLCollection that (lo thua bo qua nhu forEach, chi kiem `in` khi
+     undefined; thu tu toggle "on" tung nut giu nguyen, $("firLenSeg").children
+     van doc 1 lan). Lab flat single-realm x2 process
+     (hidden_files/run_20261216_1216_D/lab/lab2.js): parity 3000/3000 0 bad ca
+     hai (n0/1/2/3/5/8/20, thua, btn ngoai danh sach); bench ABBA 15 vong
+     segment median n3 1,877/1,878x, n5 1,773/1,732x, n8 1,685/1,644x thang
+     13-15/15. Ung vien bac cung luot: dbParseMeasurement first charAt(0)+
+     /[0-9]/.test(first) x2 -> charCodeAt (parity 12363/12363 nhung toan ham
+     0,965-1,008x). aeV3 khong doi theo cau truc (handler chon do dai FIR ngoai
+     duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh
+     duyet day du chua chay duoc tren VM. */
+  var _flc = $("firLenSeg").children;
+  for (var _fli = 0, _fll = _flc.length; _fli < _fll; _fli++){ var _flx = _flc[_fli]; if (_flx === undefined && !(_fli in _flc)) continue; _flx.classList.toggle("on", _flx === btn); }
   $("firLenOut").textContent = firLen+" tap";
   pushFir(); setMode("fir");
 });
