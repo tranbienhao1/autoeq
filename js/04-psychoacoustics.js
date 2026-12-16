@@ -1,3 +1,4 @@
+/* vong tu dong 15:03 2026-12-16 nhom C (v799): syncPsyUI hoist $(id) goi trung 2 lan lien tiep (psBypass/psLoudToggle/psNotchToggle/psXfToggle -> _psBypass/_psLoudTgl/_psNotchTgl/_psXfTgl tai lan dung dau, $ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList.toggle va doc PSY giu nguyen, tong $ 27->23/lan goi) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1500_C/lab/lab.js): parity 3000/3000 0 bad ca hai (fuzz PSY bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool, so sanh textContent/value/log toggle + throw); bench ABBA 15 vong toan ham stub $ map-lookup (re hon getElementById that) median n50000 1.040/1.042x, n100000 1.005/1.042x thang 8-12/15. aeV3 khong doi theo cau truc (syncPsyUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:32 2026-12-16 nhom C (v795): hrtfRefreshUI hoist $(id) goi trung (hrtfToggle x3, hrtfAzOut/hrtfElOut x2 -> _ht/_haz/_hel goi 1 lan, $ la getElementById thuan tra cung phan tu, thu tu doc HRTF.on/az/el va chuoi textContent/toggle giu nguyen, thieu phan tu van bo qua nhu cu) (js/04-psychoacoustics.js). Lab flat single-realm x2 process (hidden_files/run_20261216_1429_C/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz 20000 phan tu co/khong x HRTF.on/az/el bien true/false/0/1/chuoi/null/undefined/NaN/-0/1e308, trang thai textContent + log toggle giong tung ky tu); bench ABBA 15 vong segment mock $ median full 1.107/1.265x thang 15/15 ca hai, toggle-only 1.201/1.200x thang 15/15, so lan goi $ 10->6 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (hrtfRefreshUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:04 2026-12-16 nhom C (v791): isoPhonFromSpl cache _isoN=ISO_FREQS.length snapshot (kep f + tim nhi phan fi + kep fi dung chung, bang ISO co dinh 29 diem khong ghi lai) va bo kiem isFinite(Af0/Af1) thua trong splAt (p chi trong [-30,120] nen X=exp(p*0.03*ln10) <= 3982, A=ISO_POW_A <= ~1377, B huu han => Af huu han tuyet doi, nhanh !(Af>0) giu nguyen kep san 1e-12) (js/04-psychoacoustics.js). Lab flat single-realm x2 process, ham that trich verbatim: parity 77183/77183 giong tung bit ca hai (luoi ISO + noi suy + SPL -200..250 + NaN/Inf/1e308 + fuzz 30000); bench ABBA 15 vong toan ham median interp 1,131/1,028x thang 11/15 ca hai, outside-fallback 1,323/1,121x thang 14-15/15, grid doi chung ~1,0x. aeV3 khong doi theo cau truc (isoPhonFromSpl ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:09 2026-12-16 nhom C (v783): khoa cache LOUD_FIT_COMP trong loudFitError tu chuoi listen+"|"+ref dung moi lan goi -> so Object.is(_l,listen)&&Object.is(_r,ref) luu san trong cache (js/04-psychoacoustics.js); duong dung _comp giu nguyen bieu thuc, ca listen/ref khac kieu ("60" vs 60, -0 vs 0) chi dung lai _comp cung gia tri nen ket qua giong tung bit, NaN nay cache-hit dung. Lab flat single-realm x2 process (hidden_files/run_20261216_1306_C/lab/lab4.js ham that trich verbatim): parity 1080/1080 0 bad (6 bo gains x 12 cap listen/ref gom chuoi/NaN/-0/null/undefined x 5 fs, lap 3); bench ABBA 15 vong toan ham median varyGains 1,052/1,009x, oneGain 1,054/1,023x. Ung vien bac cung luot: ISO03_K tien tinh 4,3429/AF03 (0,97-1,04x khong on dinh), hoist Math.abs(e) loudFitError (0,9999-1,0059x). aeV3 khong doi theo cau truc (loudFitError ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5629,24 +5630,24 @@ function syncLoudReadouts(){
 /* ---------- Đồng bộ toàn bộ UI Psycho từ PSY ---------- */
 function syncPsyUI(){
   /* bypass tổng */
-  $("psBypass").textContent = PSY.bypassAll ? "Bypass Psycho: BẬT (mọi mô-đun bị bỏ qua)" : "Bypass Psycho: Tắt (đang áp dụng)";
-  $("psBypass").classList.toggle("on", PSY.bypassAll);
+  var _psBypass = $("psBypass"); _psBypass.textContent = PSY.bypassAll ? "Bypass Psycho: BẬT (mọi mô-đun bị bỏ qua)" : "Bypass Psycho: Tắt (đang áp dụng)";
+  _psBypass.classList.toggle("on", PSY.bypassAll);
   /* loudness */
-  $("psLoudToggle").textContent = PSY.loud.on ? "Tắt bù loudness" : "Bật bù loudness";
-  $("psLoudToggle").classList.toggle("on", PSY.loud.on);
+  var _psLoudTgl = $("psLoudToggle"); _psLoudTgl.textContent = PSY.loud.on ? "Tắt bù loudness" : "Bật bù loudness";
+  _psLoudTgl.classList.toggle("on", PSY.loud.on);
   $("psRef").value = PSY.loud.ref; $("psRefOut").textContent = PSY.loud.ref+" phon";
   $("psListen").value = PSY.loud.listen; $("psListenOut").textContent = PSY.loud.listen+" phon";
   /* notch + cal */
   $("psCalFreq").value = PSY.calFreq; $("psCalOut").textContent = Math.round(PSY.calFreq)+" Hz";
-  $("psNotchToggle").textContent = PSY.notch.on ? "Tắt notch cá nhân" : "Bật notch cá nhân";
-  $("psNotchToggle").classList.toggle("on", PSY.notch.on);
+  var _psNotchTgl = $("psNotchToggle"); _psNotchTgl.textContent = PSY.notch.on ? "Tắt notch cá nhân" : "Bật notch cá nhân";
+  _psNotchTgl.classList.toggle("on", PSY.notch.on);
   $("psDepth").value = PSY.notch.depth; $("psDepthOut").textContent = fmtDb(PSY.notch.depth,1)+" dB";
   $("psNotchQ").value = PSY.notch.q; $("psQOut").textContent = PSY.notch.q.toFixed(1);
   $("psNotchInfo").textContent = fmtFreq(PSY.notch.freq)+" · "+fmtDb(PSY.notch.depth,1)+" dB · Q "+PSY.notch.q.toFixed(1)+(PSY.notch.on ? "" : " (đang tắt)");
   $("psNotchState").textContent = PSY.notch.on ? ("ĐÃ ĐẶT · "+fmtFreq(PSY.notch.freq)) : "CHƯA BẬT";
   /* crossfeed */
-  $("psXfToggle").textContent = PSY.cross.on ? "Tắt crossfeed" : "Bật crossfeed";
-  $("psXfToggle").classList.toggle("on", PSY.cross.on);
+  var _psXfTgl = $("psXfToggle"); _psXfTgl.textContent = PSY.cross.on ? "Tắt crossfeed" : "Bật crossfeed";
+  _psXfTgl.classList.toggle("on", PSY.cross.on);
   $("psMix").value = PSY.cross.mix; $("psMixOut").textContent = PSY.cross.mix+"%";
   $("psItd").value = PSY.cross.itdMs; $("psItdOut").textContent = PSY.cross.itdMs.toFixed(2)+" ms";
   $("psItdSamples").textContent = Math.round(PSY.cross.itdMs*displayFs/1000)+" mẫu @ "+displayFs.toLocaleString("vi-VN")+" Hz";
