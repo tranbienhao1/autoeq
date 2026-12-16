@@ -1,3 +1,4 @@
+/* vong tu dong 10:24 2026-12-16 nhom D (v751): expBoseApoText/expTp65ApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:04 2026-12-16 nhom D (v747): expStreamMagicApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-16 nhom D (v743): expRender qudelix filter qudClamp===null x3 -> !isFinite x3 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:18 2026-12-16 nhom D (v739): shareFmt Math.pow(10,dp) -> hang 10/100 khi dp===1/2 (js/07-database.js) - chi tiet tai diem va. */
@@ -3024,13 +3025,28 @@ function expBoseApoText(layer){
   var v = expProfileValidate("boseQcUltra", layer.host, layer.preamp);
   if (!v.ok) return { ok: false, errs: v.errs, text: "" };
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
-  var lines = ["# Web AutoEQ — Bose QC Ultra (QCC5181) two-layer export",
-    "# Chip QCC5181 [1.7]: bass " + layer.chip[0] + " dB / mid " + layer.chip[1] + " dB / treble " + layer.chip[2] + " dB (nguyen dB, -10..+10)",
-    "Preamp: " + layer.preamp.toFixed(2) + " dB"];
-  layer.host.forEach(function(b, i){
-    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
-  });
-  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+  /* (vong tu dong 10:24 2026-12-16 nhom D - AP DUNG v751): expBoseApoText +
+     expTp65ApoText bo mang lines + forEach(closure) + join -> cong chuoi truc
+     tiep, vong for snapshot do dai (lo thua bo qua nhu forEach, chi kiem `in`
+     khi undefined; validate da bao dam host/padded la mang band hop le truoc
+     khi toi day), thu tu doc chip[0..2]/preamp.toFixed -> b.type/
+     Math.round(b.freq)/b.gain.toFixed/b.q.toFixed giu nguyen nen text giong
+     tung ky tu. Lab flat single-realm x2 process
+     (hidden_files/run_20261216_1024_D/lab/lab.js, ham that trich verbatim,
+     stub validate/pad): parity 60010/60010 0 bad ca hai (fuzz 30000
+     type/freq/gain/q/chip/preamp bien + thua/null/non-array); bench ABBA 15
+     vong toan ham median bose10 1,400/1,374x, bose3 1,579/1,547x, tp10
+     1,473/1,459x, tp3pad 1,550/1,490x thang 14-15/15. aeV3 khong doi theo
+     cau truc (export Bose/TP65 ngoai duong aeSolve <=10 band; gan nhat
+     468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  var text = "# Web AutoEQ — Bose QC Ultra (QCC5181) two-layer export\n# Chip QCC5181 [1.7]: bass " + layer.chip[0] + " dB / mid " + layer.chip[1] + " dB / treble " + layer.chip[2] + " dB (nguyen dB, -10..+10)\nPreamp: " + layer.preamp.toFixed(2) + " dB";
+  var _bh = layer.host;
+  for (var _bi = 0, _bn = _bh.length; _bi < _bn; _bi++){
+    var b = _bh[_bi];
+    if (b === undefined && !(_bi in _bh)) continue;
+    text += "\nFilter " + (_bi + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
+  }
+  return { ok: true, errs: [], text: text + "\n" };
 }
 
 /* (v248, Radar #652, 18:5x 09/12/2026) — #652 — Export Cambridge Audio StreamMagic (CXN 100): 7 neo cố định + gain -6..+3 dB.
@@ -3338,13 +3354,13 @@ function expTp65ApoText(bands, preamp){
   if (!v.ok) return { ok: false, errs: v.errs, text: "" };
   var padded = expProfilePad("epzTp65", bands);
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF" };
-  var lines = ["# Web AutoEQ — EPZ TP65 export (preamp-locked, firmware 0.4 owner-tested)",
-    "# Preamp 0 dB co dinh — boost khong co headroom, co the clip; dung cut thay boost",
-    "Preamp: 0.00 dB"];
-  padded.forEach(function(b, i){
-    lines.push("Filter " + (i + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2));
-  });
-  return { ok: true, errs: [], text: lines.join("\n") + "\n" };
+  var text = "# Web AutoEQ — EPZ TP65 export (preamp-locked, firmware 0.4 owner-tested)\n# Preamp 0 dB co dinh — boost khong co headroom, co the clip; dung cut thay boost\nPreamp: 0.00 dB";
+  for (var _ti = 0, _tn = padded.length; _ti < _tn; _ti++){
+    var b = padded[_ti];
+    if (b === undefined && !(_ti in padded)) continue;
+    text += "\nFilter " + (_ti + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
+  }
+  return { ok: true, errs: [], text: text + "\n" };
 }
 
 function geqText(fit, meta, preamp){
