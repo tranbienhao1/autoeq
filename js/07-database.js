@@ -1,3 +1,4 @@
+/* vong tu dong 23:35 2026-12-16 nhom D (v892): cache batchSelInfo/batchSelAll/batchSelNone/batchDownload -> _batchSelInfoEl/_batchSelAllEl/_batchSelNoneEl/_batchDownloadEl o dong cache dbSearch san co, thay 4 diem $(id) (batchSelInfo ghi moi lan render/tich chon hang loat + 3 dang ky click) (phan tu tinh index.html id duy nhat, script nap cuoi body, $ la getElementById thuan); thu tu ghi textContent/dang ky handler, nhanh gac if(!el) va diem nem TypeError khi thieu phan tu dang ky giu nguyen, cache 4 lan luc nap hoa von sau dang ky + 1 lan batchSelInfo. Lab flat single-realm x2 process (hidden_files/run_20261216_2335_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop 4 phan tu x sel 0/1/2/5/10/60/500, diem nem tung buoc dang ky); bench ABBA 15 vong segment mock $ median n20000 1,305/1,266x, n50000 1,281/1,270x, n200000 1,270/1,308x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (batch UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 23:18 2026-12-16, nhom D - AP DUNG v888): cache _hwSpecEl/_hwWarnEl/_hwOutEl/_btnHwPreviewEl/_expSrcEl/_expMetaEl o dong _btnHwSolveEl (truoc hwInit goi hwRenderSpec lan dau), thay 9 diem $(id) (hwRenderSpec, click HW solver, btnHwPreview disabled+dang ky, expSrc ghi/doc/dang ky change, expMetaLine, preview ghi hwWarn); phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc/ghi value/innerHTML/textContent/disabled, diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2317_D/lab/lab.js): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu x125); bench ABBA 15 vong segment mock $ median n20000 3,855/3,889x, n50000 3,796/3,780x, n200000 3,841/3,855x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HW solver/export UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 23:13 2026-12-16, nhom C - AP DUNG v887): cache _shareVolEl/_shareLinkEl/_shareQrEl truoc shareStateString, dung lai _pv2AeTiltEl/_pv2AeBassEl/_pv2AeEarEl (js/04 nap truoc js/07) thay 7 truy van $(id)/chu ky shareStateString+shareBuild+shareCopy; phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc value/parseInt, nhanh thieu phan tu, diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2313_C/lab/lab.js): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu); bench ABBA 15 vong segment mock $ median n20000 1,217/1,209x, n50000 1,232/1,202x, n200000 1,226/1,213x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (share UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:02 2026-12-16 nhom D (v884): cache irMix/irMixOut/irFs/irTaps -> _irMixEl/_irMixOutEl/_irFsEl/_irTapsEl ngay truoc irMixPct, thay 8 diem $(id) (irMixPct, irMixSync, 3 lan doc irFs/irTaps trong expIr/expIr16/expRoon, dang ky input irMix) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu doc/parse/ghi va nhanh thieu phan tu (irMix/irMixOut co gac, irFs/irTaps nem TypeError cung diem) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2302_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop 4 phan tu x500 seed, $ 126941->32000 gom cache); bench ABBA 15 vong segment acquisition median n20000 4,211/4,194x, n50000 10,051/10,078x, n200000 10,109/10,109x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat IR UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1135,7 +1136,7 @@ function dbScore(q, name){
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
 }
-var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"), _hwProfileEl = $("hwProfile"), _geqTextEl = $("geqText"), _geqInfoEl = $("geqInfo"), _shareMsgEl = $("shareMsg"), _batchListEl = $("batchList"), _batchInfoEl = $("batchInfo"), _batchRunEl = $("batchRun"), _batchTextEl = $("batchText"), _batchTableEl = $("batchTable"), _tgtCmpInfoEl = $("tgtCmpInfo"), _tgtCmpRunEl = $("tgtCmpRun"), _tgtCmpTableEl = $("tgtCmpTable"), _aePreserveCharEl = $("aePreserveChar"), _dbErrEl = $("dbErr"), _dbInfoEl = $("dbInfo"), _dbRigSelEl = $("dbRigSel"); /* vong tu dong 21:12 nhom D: cache cum batch tinh (xem comment dau file) */ /* vong tu dong 20:45 nhom D: cache hwProfile/geqText/geqInfo/shareMsg tinh (xem comment dau file) */ /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
+var _dbSearchEl = $("dbSearch"), _dbCountEl = $("dbCount"), _dbResultsEl = $("dbResults"), _expMsgEl = $("expMsg"), _aeTargetEl = $("aeTarget"), _hwProfileEl = $("hwProfile"), _geqTextEl = $("geqText"), _geqInfoEl = $("geqInfo"), _shareMsgEl = $("shareMsg"), _batchListEl = $("batchList"), _batchInfoEl = $("batchInfo"), _batchRunEl = $("batchRun"), _batchTextEl = $("batchText"), _batchTableEl = $("batchTable"), _tgtCmpInfoEl = $("tgtCmpInfo"), _tgtCmpRunEl = $("tgtCmpRun"), _tgtCmpTableEl = $("tgtCmpTable"), _aePreserveCharEl = $("aePreserveChar"), _dbErrEl = $("dbErr"), _dbInfoEl = $("dbInfo"), _dbRigSelEl = $("dbRigSel"), _batchSelInfoEl = $("batchSelInfo"), _batchSelAllEl = $("batchSelAll"), _batchSelNoneEl = $("batchSelNone"), _batchDownloadEl = $("batchDownload"); /* vong tu dong 21:12 nhom D: cache cum batch tinh (xem comment dau file) */ /* vong tu dong 20:45 nhom D: cache hwProfile/geqText/geqInfo/shareMsg tinh (xem comment dau file) */ /* vong tu dong 20:24 nhom D: cache expMsg/aeTarget tinh (xem comment dau file) */ /* vong tu dong 20:06 nhom D: cache 3 phan tu tinh dbRenderResults (xem comment dau file) */
 function dbRenderResults(){
   var q = _dbSearchEl.value;
   /* (vòng tự động 03:47, hướng D): truy vấn chuẩn hoá rỗng (trống/khoảng trắng/chỉ dấu câu) -> mọi dbScore đều trả 1 (nhánh if (!Q) return 1), sort ổn định giữ nguyên thứ tự DB_PHONES nên list cũ luôn là [] (khi q.trim() khác rỗng, vì lọc s>10) hoặc 24 mục đầu (khi q trống) — tính trực tiếp, bỏ chấm điểm + sắp xếp 5.000 mục vô ích mỗi lần tải trang/xoá ô tìm. */
@@ -4068,7 +4069,7 @@ function batchRestoreSel(){
 }
 function batchSelCount(){ return Object.keys(BATCH_SEL).length; }
 function batchSelInfo(){
-  var el = $("batchSelInfo"); if (!el) return;
+  var el = _batchSelInfoEl; if (!el) return;
   /* (vong tu dong 13:39 2026-12-16 nhom D - AP DUNG v788): batchSelInfo goi
      batchSelCount() (Object.keys(BATCH_SEL).length) 2 lan khi da chon (kiem
      tra + dung chuoi) -> hoist _bsc tinh 1 lan (BATCH_SEL la object thuong noi
@@ -4281,15 +4282,15 @@ function batchDownload(){
 }
 var _batchSearchEl = $("batchSearch"); _batchSearchEl.addEventListener("input", batchRenderList);
 _batchSearchEl.addEventListener("focus", batchRenderList);
-$("batchSelAll").addEventListener("click", function(){
+_batchSelAllEl.addEventListener("click", function(){
   batchCurrentList().list.forEach(function(p){ BATCH_SEL[p.id] = true; });
   batchSaveSel(); batchRenderList();
 });
-$("batchSelNone").addEventListener("click", function(){
+_batchSelNoneEl.addEventListener("click", function(){
   BATCH_SEL = {}; batchSaveSel(); batchRenderList();
 });
 _batchRunEl.addEventListener("click", batchRun);
-$("batchDownload").addEventListener("click", batchDownload);
+_batchDownloadEl.addEventListener("click", batchDownload);
 batchRenderList();
 
 /* --- So sanh target (vong tu dong 20:44, huong B — sau hang doi 1-3) ---
