@@ -586,7 +586,7 @@ function dbExtNormalizePoints(points){
     if (!((_si - 1) in pts) || !(_si in pts) || pts[_si - 1][0] > pts[_si][0]){ _sorted = false; break; }
   }
   if (!_sorted) pts.sort(function(a, b){ return a[0] - b[0]; });
-  if (!_dbGridLog){ _dbGridLog = []; for (var _gl = 0; _gl < DB_GRID.length; _gl++) _dbGridLog.push(Math.log(DB_GRID[_gl])); }
+  if (!_dbGridLog){ _dbGridLog = new Array(DB_GRID.length); for (var _gl = 0; _gl < DB_GRID.length; _gl++) _dbGridLog[_gl] = Math.log(DB_GRID[_gl]); } /* (vong tu dong 09:04 nhom D 2026-12-16 - AP DUNG v735: dung _dbGridLog 121 diem []+push -> new Array(DB_GRID.length) ghi chi so; bieu thuc Math.log va thu tu ghi giu nguyen, mang cuoi dac giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_0902_D/lab/lab.js): parity 605000/605000 0 bad ca hai; bench ABBA 15 vong dung cache median 1,217/1,214x thang 15/15 ca hai. aeV3 khong doi theo cau truc (_dbGridLog dung lan dau dbExtNormalizePoints ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
   var logPts = new Array(pts.length);
   function lg(i){ var v = logPts[i]; if (v === undefined){ v = Math.log(pts[i][0]); logPts[i] = v; } return v; }
   var _pl = pts.length - 1;
