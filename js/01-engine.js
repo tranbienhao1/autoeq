@@ -1,3 +1,4 @@
+/* vong tu dong 06:58 2026-12-17 nhom B - AP DUNG v958: vong envelope limiter 112 vong/mau trong process (WORKLET_SRC) bo 2 phep %256 moi vong -> chi so bat dau _cIdx=((oIdx%256)+256)%256 tinh 1 lan/mau, _ei=_cIdx+ek tru 256 mot lan khi >=256 (ek<112 nen tong <368); cong typeof number + |oIdx|<2^53 (oIdx=outCount-128 dem mau nguyen) ngoai cong giu vong cu nguyen ven ke ca hap thu 1e308/chuoi/null. Lab flat single-realm x2 process (hidden_files/run_20261217_0654_B/lab/lab.js): parity 7215/7215 0 bad ca hai (fuzz 6000 cRing/rPow thua lo/bien NaN/Inf/-0/subnormal/chuoi/null/object, oIdx nguyen/am/lon/phan so/bien 143-145/255-257, quet nguyen -600..599, khoa phan so/chuoi/NaN); bench ABBA 15 vong segment median 1,676/1,669x thang 15/15 (chi segment envelope, toan process con tpInterval/IIR). aeV3 khong doi theo cau truc (limiter worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:21 2026-12-17 nhom B - AP DUNG v954: handler fir trong AudioWorklet tien cap phat clTaps new Array(m.taps.length) + gan chi so thay [] + push khi m.taps la mang that (non-array giu duong push cu ke ca throw, bieu thuc ve sinh isFinite/|tv|<1e-30 va thu tu doc m.taps.length/phan tu giu nguyen, lo thua doc undefined -> 0 nhu cu) (js/01-engine.js). Lab flat single-realm x2 process (hidden_files/run_20261217_0615_B/lab/lab2.js parity + lab3.js bench): parity 3010/3010 0 bad (fuzz 3000 n0/1/2/10/100/4096 thua lo, bien NaN/Inf/-0/1e-31/1e-30/chuoi/null/undefined/bool/object, non-array Float64Array/chuoi/array-like); bench ABBA 15 vong segment median n32768 2,891/2,917x, n65536 3,821/3,825x thang 15/15 ca hai (chi segment ve sinh taps, toan handler con buildFirPartitions FFT). Ung vien bac cung luot: hist copyWithin processFIRPartitioned (parity 48004/48004 nhung 0,162x o n8), limCoefTable tien cap phat (1,046/1,054x). aeV3 khong doi theo cau truc (handler fir worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 05:20 2026-12-17 nhom B - AP DUNG v946: mic timer 50ms tai su dung _micFd (Float32Array frequencyBinCount, micCaptureUpTo) + _micTd (Uint8Array fftSize, micStart) theo do dai thay cap phat moi tick (cung mau _specFd specDraw); doi fftSize/binCount cap phat lai dung do dai, getFloat throw van return khong doc buffer, getByte throw (spec: throw truoc khi copy khi mang nho; mang cache dung fftSize) fill(0) khoi phuc dung trang thai zero cua mang moi truoc micRmsDb. Lab flat single-realm x2 process (hidden_files/run_20261217_0517_B/lab/lab3.js): parity 217/217 0 bad ca hai (normal/repeat/resize len-xuong/throw-recover ca hai duong/size bien 0/1/fuzz 200, Object.is freqData mau + micRmsDb); bench ABBA 15 vong segment tick median 1,191/1,185x thang 15/15. Ung vien bac cung luot: gMax Math.max.apply->vong lap js/08 (parity 8225/8225 + 8068/8068 nhung 0,044-0,103x, apply la intrinsic V8). aeV3 khong doi theo cau truc (mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:51 2026-12-17 nhom B - AP DUNG v942: tpHandleFiles tien cap phat list new Array(fileList.length) + gan chi so thay [] + push khi sao chep FileList (js/01-engine.js); guard typeof/so nguyen/0..16777216 giu duong [] cho length la (phan so/chuoi/NaN/Inf/bool), vong van doc lai fileList.length moi vong nhu cu, trim co dieu kien if(list.length!==k) khoi phuc do dai khi getter co/gian length giua vong (trim vo dieu kien lam cham 0,46-0,49x o n5 trong lab nen khong dung). Lab flat single-realm (hidden_files/run_20261217_0442_B/lab/lab.js parity + bench.js bench process sach): parity 80030/80030 0 bad (fuzz 40000 array-like/array n0..100, length la, getter co/gian/nem, sparse); bench ABBA 15 vong segment x2 process median n1 1,879/2,113x, n5 1,621/1,645x, n20 2,224/2,254x, n100 2,346/2,414x thang 14-15/15 (bench cung process sau parity bi nhiem feedback da hinh 0,71-0,86x, ghi ro; production chi thay FileList). Ung vien bac cung luot: actCc/psyAct tien cap phat+trim buildFirTaps 0,56-0,81x, vaultReadList out tien cap phat n20 0,76x. aeV3 khong doi theo cau truc (tpHandleFiles nap file ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1884,11 +1885,20 @@ class AutoEqProcessor extends AudioWorkletProcessor {
          gain bám đúng aEnv (aEnv đã tự giới hạn dốc theo cấu trúc min trượt
          chiết khấu, không giới hạn dốc phụ thêm); khi lên: release
          0.0002/mẫu (tau ~5000 mẫu ≈ 104 ms). */
-      var capC = this.cRing[((oIdx%256)+256)%256];
+      var _cIdx = ((oIdx%256)+256)%256;
+      var capC = this.cRing[_cIdx];
       var aEnv = 1;
-      for (var ek=0;ek<112;ek++){
-        var ecv = this.cRing[((oIdx+ek)%256+256)%256]*this.rPow[ek];
-        if (ecv<aEnv) aEnv=ecv;
+      if (typeof oIdx === "number" && oIdx > -9007199254740992 && oIdx < 9007199254740992){
+        for (var ek=0;ek<112;ek++){
+          var _ei = _cIdx+ek; if (_ei>=256) _ei-=256;
+          var ecv = this.cRing[_ei]*this.rPow[ek];
+          if (ecv<aEnv) aEnv=ecv;
+        }
+      } else {
+        for (var ek=0;ek<112;ek++){
+          var ecv = this.cRing[((oIdx+ek)%256+256)%256]*this.rPow[ek];
+          if (ecv<aEnv) aEnv=ecv;
+        }
       }
       if (aEnv<this.gr) this.gr = aEnv; /* hạ: bám đúng aEnv (đã tự giới hạn dốc) */
       else this.gr += (aEnv-this.gr)*0.0002; /* lên: release chậm */
