@@ -1,3 +1,4 @@
+/* vong tu dong 18:07 2026-12-16 nhom C (v831): cache blindCands/blindSampleInfo/blindRateSeg/blindInfo -> _blindCandsEl/_blindSampleInfoEl/_blindRateSegEl/_blindInfoEl ngay truoc blindRefresh (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); blindRefresh (moi thao tac Blind A/B: them/xoa/nghe/cham/chuyen mau) bo 3 truy van DOM/lan, blindInfo bo 1/lan, thu tu ghi innerHTML/textContent/classList.toggle va diem nem TypeError khi thieu phan tu giu nguyen (seg thieu van bo qua nhu cu). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1759_C/lab/gen.py+lab.js): parity 20000/20000 0 bad ca hai (fuzz cands 0-4/started/pos/order/listened/ratings/lufs-trims NaN-Inf/audPos/revealed/msg + thieu tung id, $ calls 68226->0); bench ABBA 15 vong segment 4 lookup median n200000 2,092x thang 15/15, blindInfo 1,920x thang 15/15, blindRefresh empty 1,065x thang 15/15, full4 ~0,96-0,98x nhieu vi createElement chi phoi va mock $ re hon getElementById that nen loi ich that lon hon. aeV3 khong doi theo cau truc (Blind UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:35 2026-12-16 nhom C (v827): cache 23 phan tu tinh syncPsyUI -> _psBypassEl / _psLoudToggleEl / _psRefEl / _psRefOutEl / _psListenEl / _psListenOutEl / _psCalFreqEl / _psCalOutEl / _psNotchToggleEl / _psDepthEl / _psDepthOutEl / _psNotchQEl / _psQOutEl / _psNotchInfoEl / _psNotchStateEl / _psXfToggleEl / _psMixEl / _psMixOutEl / _psItdEl / _psItdOutEl / _psItdSamplesEl / _psXfStateEl / _psXfSegEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); syncPsyUI chay moi lan doi trang thai Psycho/keo slider notch-crossfeed/preset, moi lan bo 23 truy van DOM, thu tu ghi textContent/value/classList.toggle, goi syncLoudReadouts/refreshDynPanel va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1732_C/lab/lab.js, ham that trich verbatim + fmtDb/fmtFreq that + mock $): parity 20000/20000 0 bad ca hai (fuzz PSY bypass/loud/calFreq/notch/cross bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool + displayFs bien + thieu tung phan tu, $ calls 283242 -> 0); bench ABBA 15 vong toan ham median n20000 1,293/1,324x n50000 1,360/1,323x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (syncPsyUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:16 2026-12-16 nhom C (v823): cache 22 phan tu tinh refreshDynPanel -> _psDynBandEl/_psDynToggleEl/_psThrEl/_psThrOutEl/_psRatioEl/_psRatioOutEl/_psAtkEl/_psAtkOutEl/_psRelEl/_psRelOutEl/_psRangeEl/_psRangeOutEl/_psDyn30El/_psDyn10El/_psScFreqEl/_psScFreqOutEl/_psScQEl/_psScQOutEl/_psScSegEl/_psDetSegEl/_psDynScInfoEl/_psDynStateEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); refreshDynPanel chay moi syncPsyUI/keo slider dyn, moi lan bo 22 truy van DOM, thu tu ghi textContent/value/classList.toggle va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1714_C/lab/lab.js, ham that trich verbatim + mock $): parity 20000/20000 0 bad ca hai (fuzz bands/selBand/d/sc/PSY.dyn bien NaN/Inf/-0/chuoi/null + thieu tung phan tu, $ calls 164863 -> 0); bench ABBA 15 vong toan ham median n20000 1,302/1,285x n50000 1,471/1,356x thang 12-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (refreshDynPanel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:01 2026-12-16 nhom C (v819): cache 7 phan tu tinh syncLoudReadouts -> _psCompLowEl/_psCompHighEl/_psCurLowEl/_psCurHighEl/_psFitErrEl/_psLoudSectionsEl/_psLoudStateEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); syncLoudReadouts chay moi 30 ms khi ramp loudness + moi applyPsycho/syncPsyUI, moi lan bo 7 truy van DOM, thu tu ghi textContent va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1659_C/lab/lab.js, stub isoCompDb/fmtDb/loudFitError + mock $): parity 20000/20000 0 bad ca hai (fuzz listen/ref/on/cur do dai 0/1/6/10/thieu/chuoi + thieu tung phan tu, $ calls 111411 -> 0); bench ABBA 15 vong toan ham median n50000 1,057/1,093x n200000 1,037/1,064x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon; loudFitError stub lam loang ti le). aeV3 khong doi theo cau truc (readout UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5959,8 +5960,9 @@ function blindLoad(){
   } catch (e) {}
 }
 function blindSoloOn(){ return (typeof SOLO !== "undefined" && SOLO && SOLO.on); }
+var _blindCandsEl=$("blindCands"),_blindSampleInfoEl=$("blindSampleInfo"),_blindRateSegEl=$("blindRateSeg"),_blindInfoEl=$("blindInfo"); /* vong tu dong 18:07 nhom C: cache 4 phan tu tinh blindRefresh/blindInfo (xem comment dau file) */
 function blindRefresh(){
-  var list = $("blindCands");
+  var list = _blindCandsEl;
   list.innerHTML = "";
   if (blind.cands.length === 0){
     list.textContent = "chưa có ứng viên — chỉnh EQ rồi bấm “Thêm cấu hình hiện tại làm ứng viên” (tối đa 4)";
@@ -5976,16 +5978,16 @@ function blindRefresh(){
     });
   }
   if (!blind.started){
-    $("blindSampleInfo").textContent = "chưa bắt đầu — cần ít nhất 2 ứng viên";
+    _blindSampleInfoEl.textContent = "chưa bắt đầu — cần ít nhất 2 ứng viên";
   } else {
     var cur = "Mẫu " + (blind.pos + 1) + "/" + blind.order.length;
     cur += blind.listened[blind.pos] ? " — đã nghe" : " — chưa nghe, bấm “Nghe mẫu này”";
     if (blind.ratings[blind.pos]) cur += " · đã chấm " + blind.ratings[blind.pos] + "/5";
     if (blind.lufsOn && blind.audPos != null && blind.audPos === blind.pos && blind.trims && isFinite(blind.trims[blind.order[blind.pos]])) cur += " · đã cân LUFS (trim " + fmtDb(blind.trims[blind.order[blind.pos]]) + " dB)";
     if (blind.revealed) cur += " · đã hiện kết quả";
-    $("blindSampleInfo").textContent = cur;
+    _blindSampleInfoEl.textContent = cur;
   }
-  var seg = $("blindRateSeg"); if (seg){
+  var seg = _blindRateSegEl; if (seg){
     var btns = seg.querySelectorAll("button");
     if (typeof NodeList !== "undefined" && btns instanceof NodeList){
       var _bn = btns.length;
@@ -5993,7 +5995,7 @@ function blindRefresh(){
     } else btns.forEach(function(btn){ btn.classList.toggle("on", blind.started && blind.ratings[blind.pos] === parseInt(btn.getAttribute("data-rate"), 10)); });
   }
 }
-function blindInfo(msg){ $("blindInfo").textContent = msg; }
+function blindInfo(msg){ _blindInfoEl.textContent = msg; }
 $("blindCands").addEventListener("click", function(e){
   var btn = e.target.closest("button[data-blind-del]"); if (!btn) return;
   if (blind.started){ blindInfo("đang chấm dở — không xoá ứng viên giữa chừng; bấm “Dừng / khôi phục” rồi xoá"); return; }
