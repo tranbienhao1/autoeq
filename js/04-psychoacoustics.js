@@ -1,3 +1,4 @@
+/* vong tu dong 17:01 2026-12-16 nhom C (v819): cache 7 phan tu tinh syncLoudReadouts -> _psCompLowEl/_psCompHighEl/_psCurLowEl/_psCurHighEl/_psFitErrEl/_psLoudSectionsEl/_psLoudStateEl ngay truoc ham (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); syncLoudReadouts chay moi 30 ms khi ramp loudness + moi applyPsycho/syncPsyUI, moi lan bo 7 truy van DOM, thu tu ghi textContent va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1659_C/lab/lab.js, stub isoCompDb/fmtDb/loudFitError + mock $): parity 20000/20000 0 bad ca hai (fuzz listen/ref/on/cur do dai 0/1/6/10/thieu/chuoi + thieu tung phan tu, $ calls 111411 -> 0); bench ABBA 15 vong toan ham median n50000 1,057/1,093x n200000 1,037/1,064x thang 10-15/15 (mock $ re hon getElementById that nen loi ich that lon hon; loudFitError stub lam loang ti le). aeV3 khong doi theo cau truc (readout UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:14 2026-12-16 nhom C (v811): applyPreset khoi autoeq hoist $("aeTilt")/$("aeBass")/$("aeEar") goi trung 2 lan (gan .value roi parseFloat doc lai .value) -> _aeTiltEl/_aeBassEl/_aeEarEl tai lan dung dau ($ la getElementById thuan tra cung phan tu, gia tri doc lai sau kep slider va thu tu ghi textContent giu nguyen, thieu phan tu van nem TypeError cung diem, tong $ 9->6 khi ca ba huu han) (js/04-psychoacoustics.js). Lab flat single-realm x2 process segment that (hidden_files/run_20261216_1612_C/lab/lab.js): parity 6000/6000 0 bad ca hai (fuzz tv/bv/ev NaN/Inf/-0/1e308/subnormal/bien kep + thieu tung id trong 6 id, so value/textContent/throw); bench ABBA 15 vong segment mock $ median n50000 1,096/1,033x, n100000 1,048/1,028x thang 12-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (applyPreset UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:57 2026-12-16 nhom C (v807): hoist $(id) goi trung 2 lan -> _psToneEl (calStopTone/calStartTone) va _earProbeBtnEl (earProbeStop/earProbeStart) tai lan dung dau ($ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList va diem nem TypeError khi thieu phan tu giu nguyen) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren 4 ham that trich verbatim (hidden_files/run_20261216_1554_C/lab/lab.js): parity 10240/10240 0 bad ca hai (quet toan bo to hop phan tu co/thieu x initEngine/calOsc/AC/calOn/earProbeOn/timer/node, so log/textContent/return/throw/trang thai, so lan goi $ 10680->7120); bench ABBA 15 vong segment mock $ median n50000 1,279/2,389x, n100000 1,280/1,279x thang 13-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (nut tone/ear-probe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:32 2026-12-16 nhom C (v803): refreshDynPanel hoist $("psDynToggle") goi trung 2 lan lien tiep -> _psDynTgl tai lan dung dau ($ la getElementById thuan tra cung phan tu, thu tu ghi textContent/classList.toggle va doc d.on giu nguyen, thieu phan tu van nem TypeError cung diem, tong $ 23->22/lan goi) (js/04-psychoacoustics.js). Lab flat single-realm x2 process tren ham that trich verbatim (hidden_files/run_20261216_1530_C/lab/lab.js + lab2.js): parity 3000/3000 0 bad ca hai (fuzz d/sc/bands bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined, thieu psDynToggle/psDynBand/psThr, so textContent/value/log toggle + throw); bench ABBA 15 vong toan ham stub $ map-lookup median n20000 1,025/1,019x, n50000 1,041/0,999x thang 7-14/15, segment median n50000 1,003/1,072x, n100000 1,089/1,034x thang 8-11/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (refreshDynPanel UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5613,21 +5614,22 @@ function applyPsycho(){
   refreshDerived(); drawGraph();
   syncLoudReadouts();
 }
+var _psCompLowEl = $("psCompLow"), _psCompHighEl = $("psCompHigh"), _psCurLowEl = $("psCurLow"), _psCurHighEl = $("psCurHigh"), _psFitErrEl = $("psFitErr"), _psLoudSectionsEl = $("psLoudSections"), _psLoudStateEl = $("psLoudState"); /* vong tu dong 17:01 nhom C (v819): cache 7 phan tu tinh syncLoudReadouts (index.html, script sau DOM) thay $(id) moi lan goi - syncLoudReadouts chay moi 30 ms khi ramp loudness va moi applyPsycho; thu tu ghi textContent/diem nem TypeError khi thieu phan tu giu nguyen */
 function syncLoudReadouts(){
   var raw = isoCompDb(PSY.loud.listen, PSY.loud.ref, 50);
   var rawH = isoCompDb(PSY.loud.listen, PSY.loud.ref, 10000);
-  $("psCompLow").textContent = fmtDb(raw)+" dB";
-  $("psCompHigh").textContent = fmtDb(rawH)+" dB";
+  _psCompLowEl.textContent = fmtDb(raw)+" dB";
+  _psCompHighEl.textContent = fmtDb(rawH)+" dB";
   if (!Array.isArray(PSY.loud.cur)) PSY.loud.cur = [0,0,0,0,0,0];
-  $("psCurLow").textContent = fmtDb(PSY.loud.cur[0])+" dB";
-  $("psCurHigh").textContent = fmtDb(PSY.loud.cur[5])+" dB";
+  _psCurLowEl.textContent = fmtDb(PSY.loud.cur[0])+" dB";
+  _psCurHighEl.textContent = fmtDb(PSY.loud.cur[5])+" dB";
   var fs = (typeof displayFs !== "undefined" && displayFs) ? displayFs : 48000;
   var fe = loudFitError(PSY.loud.cur, PSY.loud.listen, PSY.loud.ref, fs);
-  $("psFitErr").textContent = "RMS "+fe.rms.toFixed(2)+" dB · max "+fe.max.toFixed(2)+" dB @ "+Math.round(fe.maxf)+" Hz";
+  _psFitErrEl.textContent = "RMS "+fe.rms.toFixed(2)+" dB · max "+fe.max.toFixed(2)+" dB @ "+Math.round(fe.maxf)+" Hz";
   var _cur = PSY.loud.cur, _secTxt = "", _curLen = _cur.length;
   for (var _si = 0; _si < _curLen; _si++){ if (_si) _secTxt += " · "; var _sv = _cur[_si]; if (_sv !== undefined || _si in _cur) _secTxt += fmtDb(_sv); } /* vong tu dong 14:28 nhom C: psLoudSections map/join -> vong for (cur da ep mang o tren, lo thua doan rong nhu map/join, chi kiem in khi undefined, snapshot do dai) */
-  $("psLoudSections").textContent = _secTxt;
-  $("psLoudState").textContent = PSY.loud.on ? ("ĐANG BẬT · "+PSY.loud.listen+" / ref "+PSY.loud.ref+" phon") : "ĐANG TẮT";
+  _psLoudSectionsEl.textContent = _secTxt;
+  _psLoudStateEl.textContent = PSY.loud.on ? ("ĐANG BẬT · "+PSY.loud.listen+" / ref "+PSY.loud.ref+" phon") : "ĐANG TẮT";
 }
 
 /* ---------- Đồng bộ toàn bộ UI Psycho từ PSY ---------- */
