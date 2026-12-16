@@ -1,3 +1,4 @@
+/* vong tu dong 10:58 2026-12-16 nhom D (v759): expTp65Fit refine trial bs.map clone -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:24 2026-12-16 nhom D (v751): expBoseApoText/expTp65ApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:04 2026-12-16 nhom D (v747): expStreamMagicApoText lines+forEach+join -> cong chuoi truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-16 nhom D (v743): expRender qudelix filter qudClamp===null x3 -> !isFinite x3 (js/07-database.js) - chi tiet tai diem va. */
@@ -3319,7 +3320,10 @@ function expTp65Fit(errDb, freqs, weights, fs){
       for (var j = 0; j < bs.length; j++){
         var bg = bs[j].gain, br = best;
         for (var dg = -1.5; dg <= 1.5001; dg += steps[sw2]){
-          var trial = bs.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+          /* (vong tu dong 10:58 nhom D 2026-12-16 - AP DUNG v759): refine expTp65Fit bo bs.map(closure) clone 10 band moi trial coordinate descent -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc type/freq/gain/q giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm: parity 3007/3007 0 bad (fuzz 3000 n0/1/2/3/5/7/10/20/31/60 thua, undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/object, non-array/custom map/throw, frozen); bench sach rieng process ABBA 15 vong median n7 1,155/1,141x, n10 1,171/1,150x, n20 1,107/1,111x, n31 1,082/1,096x thang 9-14/15. aeV3 khong doi theo cau truc (expTp65Fit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+          var trial;
+          if (Array.isArray(bs)){ trial = new Array(bs.length); for (var _tpI = 0, _tpN = bs.length; _tpI < _tpN; _tpI++){ var _tpX = bs[_tpI]; if (_tpX === undefined && !(_tpI in bs)) continue; trial[_tpI] = { type: _tpX.type, freq: _tpX.freq, gain: _tpX.gain, q: _tpX.q, on: true }; } }
+          else trial = bs.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
           trial[j].gain = Math.max(-10, Math.min(10, bg + dg));
           var tr = wrms(trial);
           if (tr < br){ br = tr; bs[j].gain = trial[j].gain; }
