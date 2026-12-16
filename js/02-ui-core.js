@@ -1,3 +1,4 @@
+/* vong tu dong 10:41 2026-12-16 nhom D (v755): syncBandUI b.gain.toFixed(1) tinh 1 lan/band thay 2 lan khi o gain-number lech (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:20 2026-12-16 nhom D (v727): _drawGridF/_drawGridX tien cap phat GRAPH_N+1 ghi chi so thay push (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 07:36 2026-12-16 nhom D (v721): buildBandStrips hoist fmtFreqFull(b.freq) 4 lan/band -> _ff 1 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 06:59 2026-12-16 nhom D (v718): meterLoop vong pho hoist W/bars + specData.length-1 (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -272,7 +273,22 @@ function syncBandUI(){
     var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
     var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
     if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
-    if (document.activeElement !== e.gn && e.gn.value !== b.gain.toFixed(1)) e.gn.value = b.gain.toFixed(1);
+    /* (vong tu dong 10:41 2026-12-16 nhom D - AP DUNG v755): syncBandUI ca 2
+       nhanh (mang that + forEach du phong) b.gain.toFixed(1) tinh 2 lan/band
+       khi o gain-number lech (so sanh roi gan) -> gns tinh 1 lan trong chinh
+       bieu thuc so sanh, thu tu doc activeElement -> e.gn.value -> toFixed va
+       short-circuit khi dang focus giu nguyen (gain khong phai so van nem cung
+       loi, dang focus van khong nem). Lab flat single-realm x2 process
+       (hidden_files/run_20261216_1040_D/lab/lab2.js+lab3.js): parity
+       30000/30000 0 bad ca hai (fuzz n0/1/2/5/10/20/31, gain bien
+       NaN/Inf/-0/1e21/chuoi/null/undefined/object/bool, activeElement ngau
+       nhien); bench ABBA 15 vong segment median lech-toan-bo n10
+       1,729/1,699x, n20 1,730/1,715x, n31 1,739/1,731x, lech-1-band
+       1,016-1,083x, khop-toan-bo 0,988-1,017x thang 13-15/15 o lech.
+       aeV3 khong doi theo cau truc (syncBandUI ngoai duong aeSolve <=10 band;
+       gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc
+       tren VM. */
+    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = b.gain.toFixed(1))) e.gn.value = gns;
     if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
     var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
@@ -291,7 +307,7 @@ function syncBandUI(){
     var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
     var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
     if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
-    if (document.activeElement !== e.gn && e.gn.value !== b.gain.toFixed(1)) e.gn.value = b.gain.toFixed(1);
+    var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = b.gain.toFixed(1))) e.gn.value = gns;
     if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
     var qvs = b.q.toFixed(2); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
