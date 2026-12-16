@@ -1,3 +1,4 @@
+/* (vong tu dong 22:28 2026-12-16, nhom C - AP DUNG v875): dung lai 18 cache san co (_psBypassEl/_psLoudToggleEl/_psRefEl/_psListenEl/_psNotchToggleEl/_psDepthEl/_psNotchQEl/_blindCandsEl/_blindRateSegEl/_psXfToggleEl/_psXfSegEl/_psMixEl/_psItdEl/_psDynToggleEl/_psScFreqEl/_psScQEl/_psScSegEl/_psDetSegEl, nap truoc segment) o dang ky handler thay $(id) truy van lai luc nap trang; phan tu tinh index.html, $ getElementById thuan, thu tu dang ky va diem nem TypeError khi thieu phan tu giu nguyen (cache null). Lab flat single-realm x2 process (hidden_files/run_20261216_2228_C/lab/lab2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 18 phan tu, $ 25921->0); bench ABBA 15 vong segment mock $ median n20000 1,094/1,068x, n50000 1,094/1,078x, n200000 1,096/1,089x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (dang ky handler UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 22:09 2026-12-16, nhom C - AP DUNG v871): cache btnPsVerify + 16 o psV1..psV8Ok -> _btnPsVerifyEl/_psV*El ngay truoc handler kiem chung Giai doan 3 (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); moi click bo 16 truy van DOM, thu tu ghi textContent/innerHTML va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2209_C/lab/lab.js, segment 16 ghi): parity 2851/2851 0 bad ca hai (thieu tung phan tu x50 + 2000 mat na ngau nhien); bench ABBA 15 vong segment mock $ median n20000 1,039/1,067x, n50000 1,037/1,063x, n200000 1,034/1,065x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler kiem chung psV ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:46 2026-12-16, nhom C - AP DUNG v867): cache $("earProbeBtn") -> _earProbeBtnEl cung dong cache earResRefresh (phan tu tinh index.html, script js/04 nap sau DOM, $ la getElementById thuan js/01); earProbeStart/earProbeStop bo 1 truy van DOM/lan, dang ky click dung cache, 2 handler earMarkSmooth/earApplyRes dung lai _earResInfoEl co san thay $("earResInfo"); thu tu ghi textContent/classList, nhanh thieu phan tu va diem nem TypeError giu nguyen ($ 4->0 moi chu ky start+stop+2 handler, cache 1 lan luc nap). Lab flat single-realm x2 process (hidden_files/run_20261216_2146_C/lab/lab.js + bench2.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu earProbeBtn/earResInfo 4 to hop x 2000 chuoi 1-20 thao tac, $ 54685->16000 gom cache); bench ABBA 15 vong segment mock $ median n200000 1,084/1,402x, n1000000 1,338/1,278x thang 10-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (earProbe UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 21:30 2026-12-16 nhom C (v863): cache psTone -> _psToneEl o dong cache psSweep truoc calSetFreq, dung lai _psSweepEl/_psCalFreqEl da cache o dang ky click psSweep/input psCalFreq, thay 5 diem $(id) (calStopTone/calStartTone moi lan bat/tat tone + 3 dang ky) (phan tu tinh index.html, script nap sau DOM, $ la getElementById thuan); thu tu ghi textContent/classList, calOn va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2128_C/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi start/stop/sweep 1-20 lan x mat na thieu psTone/psSweep/psCalFreq; $ calls 43683->12000); bench ABBA 15 vong segment mock $ ghi nhan median n50000 5,874/6,621x, n100000 7,080/6,624x, n200000 4,871/6,889x thang 10-15/15 (segment mock, loi ich that la bo truy van getElementById moi lan bat/tat tone). aeV3 khong doi theo cau truc (handler hieu chuan tone UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5705,10 +5706,10 @@ function refreshDynPanel(){
 }
 
 /* ---------- Sự kiện: bypass + loudness ---------- */
-$("psBypass").addEventListener("click", function(){ PSY.bypassAll = !PSY.bypassAll; syncPsyUI(); applyPsycho(); });
-$("psLoudToggle").addEventListener("click", function(){ PSY.loud.on = !PSY.loud.on; syncPsyUI(); applyPsycho(); });
-$("psRef").addEventListener("input", function(){ PSY.loud.ref = parseInt(this.value,10); _psRefOutEl.textContent = PSY.loud.ref+" phon"; applyPsycho(); }); /* vong tu dong 20:03 nhom C: dung lai cache _psRefOutEl/_psListenOutEl/_psDepthOutEl/_psQOutEl (syncPsyUI) cho 4 handler input slider, bo 1 truy van DOM/lan keo (xem comment dau file) */
-$("psListen").addEventListener("input", function(){ PSY.loud.listen = parseInt(this.value,10); _psListenOutEl.textContent = PSY.loud.listen+" phon"; applyPsycho(); });
+_psBypassEl.addEventListener("click", function(){ PSY.bypassAll = !PSY.bypassAll; syncPsyUI(); applyPsycho(); });
+_psLoudToggleEl.addEventListener("click", function(){ PSY.loud.on = !PSY.loud.on; syncPsyUI(); applyPsycho(); });
+_psRefEl.addEventListener("input", function(){ PSY.loud.ref = parseInt(this.value,10); _psRefOutEl.textContent = PSY.loud.ref+" phon"; applyPsycho(); }); /* vong tu dong 20:03 nhom C: dung lai cache _psRefOutEl/_psListenOutEl/_psDepthOutEl/_psQOutEl (syncPsyUI) cho 4 handler input slider, bo 1 truy van DOM/lan keo (xem comment dau file) */
+_psListenEl.addEventListener("input", function(){ PSY.loud.listen = parseInt(this.value,10); _psListenOutEl.textContent = PSY.loud.listen+" phon"; applyPsycho(); });
 $("psNight").addEventListener("click", function(){
   PSY.loud.on = true; PSY.loud.listen = 45;
   syncPsyUI(); applyPsycho();
@@ -5846,9 +5847,9 @@ $("earApplyRes").addEventListener("click", function(){
   syncPsyUI(); applyPsycho(); earResRefresh();
   if (typeof autoSaveState === "function"){ try { autoSaveState(); } catch(e){} }
 });
-$("psNotchToggle").addEventListener("click", function(){ PSY.notch.on = !PSY.notch.on; syncPsyUI(); applyPsycho(); });
-$("psDepth").addEventListener("input", function(){ PSY.notch.depth = parseFloat(this.value); _psDepthOutEl.textContent = fmtDb(PSY.notch.depth,1)+" dB"; syncPsyUI(); applyPsycho(); });
-$("psNotchQ").addEventListener("input", function(){ PSY.notch.q = parseFloat(this.value); _psQOutEl.textContent = PSY.notch.q.toFixed(1); syncPsyUI(); applyPsycho(); });
+_psNotchToggleEl.addEventListener("click", function(){ PSY.notch.on = !PSY.notch.on; syncPsyUI(); applyPsycho(); });
+_psDepthEl.addEventListener("input", function(){ PSY.notch.depth = parseFloat(this.value); _psDepthOutEl.textContent = fmtDb(PSY.notch.depth,1)+" dB"; syncPsyUI(); applyPsycho(); });
+_psNotchQEl.addEventListener("input", function(){ PSY.notch.q = parseFloat(this.value); _psQOutEl.textContent = PSY.notch.q.toFixed(1); syncPsyUI(); applyPsycho(); });
 
 /* ---------- Cham diem mu da cau hinh (Nhom 2 v2) ---------- */
 /* Khac A/B/X (doan X la A hay B): day la cham diem ua thich cho toi da 4
@@ -6007,7 +6008,7 @@ function blindRefresh(){
   }
 }
 function blindInfo(msg){ _blindInfoEl.textContent = msg; }
-$("blindCands").addEventListener("click", function(e){
+_blindCandsEl.addEventListener("click", function(e){
   var btn = e.target.closest("button[data-blind-del]"); if (!btn) return;
   if (blind.started){ blindInfo("đang chấm dở — không xoá ứng viên giữa chừng; bấm “Dừng / khôi phục” rồi xoá"); return; }
   blind.cands.splice(parseInt(btn.getAttribute("data-blind-del"), 10), 1);
@@ -6066,7 +6067,7 @@ $("blindNextBtn").addEventListener("click", function(){
   if (blind.pos >= blind.order.length - 1){ blindInfo("đã ở mẫu cuối — chấm xong hết thì bấm “Hiện kết quả”"); return; }
   blind.pos += 1; blindRefresh(); blindInfo("sang Mẫu " + (blind.pos + 1) + " — bấm “Nghe mẫu này” rồi chấm");
 });
-$("blindRateSeg").addEventListener("click", function(e){
+_blindRateSegEl.addEventListener("click", function(e){
   var btn = e.target.closest("button[data-rate]"); if (!btn) return;
   if (!blind.started){ blindInfo("bấm “Bắt đầu chấm mù” trước"); return; }
   if (!blind.listened[blind.pos]){ blindInfo("hãy nghe mẫu này trước khi chấm"); return; }
@@ -6129,8 +6130,8 @@ $("blindLufsToggle").addEventListener("change", function(){
 blindLoad(); blindRefresh();
 
 /* ---------- Sự kiện: crossfeed ---------- */
-$("psXfToggle").addEventListener("click", function(){ PSY.cross.on = !PSY.cross.on; PSY.cross.preset = PSY.cross.on ? (PSY.cross.mix>=50 ? "concert" : "studio") : "off"; syncPsyUI(); pushConfig(); });
-$("psXfSeg").addEventListener("click", function(e){
+_psXfToggleEl.addEventListener("click", function(){ PSY.cross.on = !PSY.cross.on; PSY.cross.preset = PSY.cross.on ? (PSY.cross.mix>=50 ? "concert" : "studio") : "off"; syncPsyUI(); pushConfig(); });
+_psXfSegEl.addEventListener("click", function(e){
   var btn = e.target.closest("button"); if (!btn) return;
   var p = btn.dataset.xf; PSY.cross.preset = p;
   if (p === "off"){ PSY.cross.on = false; }
@@ -6138,12 +6139,12 @@ $("psXfSeg").addEventListener("click", function(e){
   else { PSY.cross.on = true; PSY.cross.mix = 65; PSY.cross.itdMs = 0.35; }
   syncPsyUI(); pushConfig();
 });
-$("psMix").addEventListener("input", function(){ PSY.cross.mix = parseInt(this.value,10); PSY.cross.on = PSY.cross.mix > 0; PSY.cross.preset = "custom"; syncPsyUI(); pushConfig(); });
-$("psItd").addEventListener("input", function(){ PSY.cross.itdMs = parseFloat(this.value); PSY.cross.preset = "custom"; syncPsyUI(); pushConfig(); });
+_psMixEl.addEventListener("input", function(){ PSY.cross.mix = parseInt(this.value,10); PSY.cross.on = PSY.cross.mix > 0; PSY.cross.preset = "custom"; syncPsyUI(); pushConfig(); });
+_psItdEl.addEventListener("input", function(){ PSY.cross.itdMs = parseFloat(this.value); PSY.cross.preset = "custom"; syncPsyUI(); pushConfig(); });
 
 /* ---------- Sự kiện: Dynamic EQ ---------- */
 $("bands").addEventListener("click", function(){ refreshDynPanel(); });
-$("psDynToggle").addEventListener("click", function(){ var d = dynCfgFor(selBand); d.on = !d.on; refreshDynPanel(); pushConfig(); });
+_psDynToggleEl.addEventListener("click", function(){ var d = dynCfgFor(selBand); d.on = !d.on; refreshDynPanel(); pushConfig(); });
 function dynSlider(id, outId, key, fmtFn){
   var _outEl = $(outId); /* vong tu dong 21:08 nhom C: cache phan tu output trong closure + dung lai _psDyn30El/_psDyn10El (refreshDynPanel) cho handler input dynSlider, bo 3 truy van DOM/lan keo slider (xem comment dau file) */
   $(id).addEventListener("input", function(){
@@ -6162,18 +6163,18 @@ dynSlider("psRange", "psRangeOut", "range", function(v){ return fmtDb(v,1)+" dB"
 /* Sidechain slider: thang log 20 Hz-20 kHz (3 decade) qua slider 0-1000. */
 function scSliderFromFreq(f){ return Math.round(144.76482730108398*Math.log(Math.max(20, Math.min(20000, f))/20)); }
 function scFreqFromSlider(v){ return 20*Math.exp(v*0.006907755278982137); }
-$("psScFreq").addEventListener("input", function(){
+_psScFreqEl.addEventListener("input", function(){
   var d = dynCfgFor(selBand); d.scFreq = scFreqFromSlider(parseFloat(this.value));
   refreshDynPanel(); pushConfig();
 });
-$("psScQ").addEventListener("input", function(){
+_psScQEl.addEventListener("input", function(){
   var d = dynCfgFor(selBand); d.scQ = parseFloat(this.value);
   refreshDynPanel(); pushConfig();
 });
-Array.prototype.forEach.call($("psScSeg").children, function(b3){
+Array.prototype.forEach.call(_psScSegEl.children, function(b3){
   b3.addEventListener("click", function(){ var d = dynCfgFor(selBand); d.scType = this.dataset.sc; refreshDynPanel(); pushConfig(); });
 });
-Array.prototype.forEach.call($("psDetSeg").children, function(b3){
+Array.prototype.forEach.call(_psDetSegEl.children, function(b3){
   b3.addEventListener("click", function(){ var d = dynCfgFor(selBand); d.det = this.dataset.det; refreshDynPanel(); pushConfig(); });
 });
 $("psScFollow").addEventListener("click", function(){
