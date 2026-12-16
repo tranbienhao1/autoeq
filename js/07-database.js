@@ -3775,7 +3775,8 @@ function expRender(kind, src, meta){
     out.push("  - type: Filter");
     out.push("    channels: [0, 1]");
     out.push("    names:");
-    names.forEach(function(nm){ out.push("      - " + nm); });
+    /* vong tu dong 02:47 2026-12-17 nhom D (v924): names.forEach(closure) -> vong for snapshot do dai trong exporter CamillaDSP; names la mang cuc bo dung bang push (dac), lo thua bo qua nhu forEach (chi kiem `in` khi undefined), thu tu push giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0243_D/lab/lab.js): parity 4100/4100 0 bad ca hai (fuzz n0/1/2/10/20/31/60, lo thua, undefined/null/NaN/Inf/-0/object toString, getter dem lan doc); bench ABBA 15 vong segment median n10 1,151/1,146x, n20 1,119/1,113x, n31 1,108/1,066x thang 13-15/15. aeV3 khong doi theo cau truc (exporter ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    for (var _ni = 0, _nn = names.length; _ni < _nn; _ni++){ var nm = names[_ni]; if (nm !== undefined || _ni in names) out.push("      - " + nm); }
     return out.join("\n") + "\n";
   }
   if (kind === "qudelix"){
