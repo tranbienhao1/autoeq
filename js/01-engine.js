@@ -1,3 +1,4 @@
+/* vong tu dong 19:54 2026-12-16 nhom B (v846): dung lai cache san co _audioElPlay/_srcKindEl/_trackNameEl/_tCurEl/_seekEl/_tDurEl o 8 diem con sot trong tpPlayElementTrack/tpPlayTrack/tpSeekBuffer/tpCurrentPos (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, cache da khoi tao truoc cac ham nay chay; thu tu ghi textContent/innerHTML/value/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1954_B/lab/lab_orig.js, lab_new.js, 4 ham trich verbatim): parity hash giong het 12800/12800 ca hai (mat na thieu 64 to hop x fuzz tpMode/sourceKind/fileDur/ten track, $ mau 6->0); bench tpCurrentPos mock $ median n500000 4,838->3,748 ms va 6,550->3,404 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-16 nhom B (v842): cache $("srcKind")/$("trackName") -> _srcKindEl/_trackNameEl ngay truoc playBuffer, dung lai _audioElPlay o btnDemo/btnSweep/btnPlay/seek (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; playBuffer bo 2, moi handler bo 1 truy van DOM/lan, thu tu ghi textContent/innerHTML/pause/currentTime, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1933_B/lab/lab_orig.js, lab_new.js): parity hash giong het 20000/20000 ca hai (fuzz thieu srcKind/trackName/audioEl x sourceKind/tpMode/fileDur bien NaN/Inf/-5 x chuoi playBuffer+4 handler, $ bench 3->0/lap); bench segment mock $ median n20000 4,542/3,511 -> 2,528/2,555 ms, n50000 14,408/10,972 -> 6,737/7,226 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:59 2026-12-16 nhom B (v838): cache $("tpInfo")/$("tpABInfo")/$("tpLoop")/$("tpList") -> _tpInfoEl/_tpABInfoEl/_tpLoopEl/_tpListEl ngay truoc tpSetInfo (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; tpSetInfo bo 1, tpRenderAB bo 2, tpRenderList bo 1 truy van DOM moi luot, thu tu ghi textContent/className/innerHTML, nhanh thieu phan tu va handler click playlist giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1900_B/lab/lab.js, doan tpSetInfo..tpRenderList trich verbatim orig/new + tpClampAB/fmtTime that): parity 20000/20000 0 bad ca hai (mat na thieu 16 to hop x fuzz a/b/loop/dur bien NaN/Inf/-0/chuoi/null x 0-3 track x msg bien, $ trong 3 ham 70000->0); bench ABBA 15 vong toan cum mock $ median n20000 1,055/1,089x thang 12-14/15, n50000 1,026/1,093x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport playlist UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:55 2026-12-16 nhom B (v830): cache $("btnPlay")/$("tDur")/$("audioEl") -> _btnPlayEl/_tDurEl/_audioElPlay ngay truoc isPlaying/syncPlayBtn (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; isPlaying (goi ca moi frame FPS o 05-studio-ui) bo 1 lan truy van DOM duong file-element, syncPlayBtn bo 2-4 lan moi luot, thu tu ghi textContent, nhanh sys/file/buffer/element va diem nem TypeError khi thieu phan tu giu nguyen (btnPlay thieu van nem o dang ky listener ngay sau nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1754_B/lab/lab.js): parity 40000/40000 0 bad ca hai (fuzz sourceKind/tpMode/bufKind/paused/duration/fileDur bien NaN/Inf/-0 + thieu tung phan tu, $ calls 33432->0); bench ABBA 15 vong segment mock $ median sync file-element n50000 1,810/1,543x n200000 1,787/1,559x, isPlaying file 1,568/1,582x thang 14-15/15, sync pink 1,339/0,989x khong on dinh (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai phat UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2347,12 +2348,12 @@ function tpPlayElementTrack(t){
   /* CHAIN TASK #4 (2026-11-13, truc D): guard bien — t/file khong hop le thi return som truoc moi thay doi trang thai (khong dung buffer, khong revoke URL dang phat, khong gan src rong); el khong co thi return; el.play() catch promise bi tu choi (autoplay policy) thay vi de unhandled rejection. */
   if (!t || !t.file) return;
   tpStopBufferTrack(); stopBuffer();
-  var el=$("audioEl");
+  var el=_audioElPlay;
   if (!el) return;
   tpRevokeElUrl(); /* CHAIN TASK #1: thu hoi URL blob cua bai truoc, toi da chi giu 1 URL dang phat */
   tpElUrl = URL.createObjectURL(t.file);
   el.src = tpElUrl;
-  el.onloadedmetadata = function(){ t.dur = el.duration; fileDur = el.duration; $("tDur").textContent = fmtTime(fileDur); tpRenderList(); };
+  el.onloadedmetadata = function(){ t.dur = el.duration; fileDur = el.duration; _tDurEl.textContent = fmtTime(fileDur); tpRenderList(); };
   el.onended = function(){ if (!tpAB.loop) tpNextTrack(); else syncPlayBtn(); };
   var _p = el.play();
   if (_p && typeof _p.catch === "function") _p.catch(function(){});
@@ -2363,9 +2364,9 @@ function tpPlayTrack(i, offset, autoplay){
   if (typeof sysStop==="function") sysStop();
   if (typeof micStop==="function") micStop();
   tpIndex=i; var t=tpTracks[i];
-  stopBuffer(); $("audioEl").pause(); sourceKind="file";
-  $("srcKind").textContent = "file local · " + t.format;
-  var _tn = String(t.name); $("trackName").innerHTML = "<b>"+(_tn.indexOf("<")<0?_tn:_tn.replace(/</g,"&lt;"))+"</b> · "+(t.size/1048576).toFixed(1)+" MB · "+t.format+" — phát qua engine DSP theo thời gian thực.";
+  stopBuffer(); _audioElPlay.pause(); sourceKind="file";
+  _srcKindEl.textContent = "file local · " + t.format;
+  var _tn = String(t.name); _trackNameEl.innerHTML = "<b>"+(_tn.indexOf("<")<0?_tn:_tn.replace(/</g,"&lt;"))+"</b> · "+(t.size/1048576).toFixed(1)+" MB · "+t.format+" — phát qua engine DSP theo thời gian thực.";
   if (t.buffer){
     tpMode="buffer"; tpPausedPos = offset||0; fileDur = t.dur||0;
     if (autoplay!==false) tpStartBufferAt(offset||0); else { tpBuf=null; tpBufPlaying=false; }
@@ -2390,12 +2391,12 @@ function tpToggleBuffer(){
 function tpSeekBuffer(t){
   var dur = tpDurCurrent(); if (!isFinite(t) || t<0) t=0; if (t>dur) t=dur;
   if (tpBufPlaying) tpStartBufferAt(t);
-  else { tpPausedPos=t; $("tCur").textContent = fmtTime(t); if (dur) $("seek").value = Math.round(t/dur*1000); }
+  else { tpPausedPos=t; _tCurEl.textContent = fmtTime(t); if (dur) _seekEl.value = Math.round(t/dur*1000); }
   syncPlayBtn();
 }
 function tpCurrentPos(){
   if (sourceKind==="file" && tpMode==="buffer") return tpBufPos();
-  if (sourceKind==="file") return $("audioEl").currentTime||0;
+  if (sourceKind==="file") return _audioElPlay.currentTime||0;
   return 0;
 }
 async function tpDecodeTrack(tr, idx){
