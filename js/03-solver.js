@@ -1,3 +1,4 @@
+/* vong tu dong 09:05 2026-12-16 nhom A (v736): bands seed aeSolveSingle+aeSolveSingleB2 tien cap phat new Array(nBands) khi nBands nguyen <=4096, ghi chi so _sb thay push (js/03-solver.js, 2 diem) - chi tiet tai diem va. Lab flat single-realm x2 process (lab.js/lab2.js): parity 51870000/51870000 0 bad ca hai (nBands 2..5000 gom khong nguyen, shelfFreq bien); bench ABBA 15 vong dung bands median 10: 1,647/1,035x, 20: 1,026/1,055x, 31: 1,021/1,036x thang 11-15/15. aeV3 khong doi theo cau truc (dung seed 1 lan truoc vong solver), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:46 2026-12-16 nhom A (v732): simp NM 3D [x0]+3 push -> mang literal 4 diem (js/03-solver.js, 2 diem) - chi tiet tai diem va. Lab flat single-realm x2 process: parity 301969/301969 0 bad ca hai; bench ABBA 15 vong median 1,497/1,519x thang 15/15 ca hai. aeV3 khong doi theo cau truc, khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:28 2026-12-16 nhom A (v728): tien cap phat 2 luoi load-time _aeNullGridF/_aeNullGridLogF (958) + _aeSampFreqs/_aeSampLogF (481) ghi chi so thay []+push (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261216_0824_A/lab/lab3.js): parity 2878/2878 Object.is 0 bad ca hai; bench ABBA 15 vong dung 2 luoi median 1,212/1,185x thang 15/15 ca hai. Ung vien bac cung luot: aePhoneCountLine Object.keys.forEach->for+hoist group (parity 3000/3000, 1,023-1,035x yeu, chi 1 lan nap), aeStepScore hoist qtoks/toks (0,984-1,028x nhieu), h13ReadUI/h13WriteUI forEach->for (0,962-1,051x / 0,988-1,012x khong on dinh). aeV3 khong doi theo cau truc (luoi dung 1 lan luc nap trang ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:06 2026-12-16 nhom A (v719): aeNormQ fast-path regex cho chuoi da chuan hoa (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261216_0702_A/lab/lab3.js): parity 125554/125554 0 bad ca hai (fuzz 60000 + quet BMP a+ch+b 9 + bien null/Symbol/BigInt/object); bench ABBA 15 vong ten da chuan hoa 9,138/9,253x, truy van ngan 7,686/7,574x thang 15/15, chuoi hon hop hoa/dau 0,953/0,916x (duong cu + kiem regex that bai, chi tra 1 lan/name nho cache aeStepScore). Ung vien bac cung luot: upParseMicCal trim-skip 0,957-0,984x, dedup _dedLast ~1,0x nhieu. aeV3 khong doi theo cau truc (aeNormQ tim kiem ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -701,7 +702,8 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   if (contBands){
     var _cbn = contBands.length; bands = new Array(_cbn); for (var _cbi = 0; _cbi < _cbn; _cbi++){ var _cbb = contBands[_cbi]; if (_cbb === undefined && !(_cbi in contBands)) continue; bands[_cbi] = { type:_cbb.type, freq:_cbb.freq, gain:_cbb.gain, q:_cbb.q }; } /* vong tu dong 21:11 nhom A: contBands.map(clone) -> for tien cap phat (aeSolveSingle + aeSolveSingleB2), snapshot do dai, lo thua bo qua nhu map, thu tu doc type/freq/gain/q giu nguyen */
   } else {
-    bands.push({ type:"lowshelf", freq:(shelfFreq||105), gain:0, q:0.707 });
+    if (nBands===Math.floor(nBands) && nBands<=4096) bands=new Array(nBands); /* vong tu dong 09:05 nhom A: tien cap phat bands seed khi nBands nguyen, ghi chi so _sb thay push (nBands khong nguyen giu mang [] ghi chi so tuan tu = push, thu tu/bieu thuc giu nguyen) */
+    var _sb=0; bands[_sb++]={ type:"lowshelf", freq:(shelfFreq||105), gain:0, q:0.707 };
     var nP = nBands-2;
     /* Band 31 Hz (yeu cau nguoi dung 05/12/2026): band peaking thap nhat seed tai 31 Hz
        va luon toi uu (bien tu do trong NM/RLS); cac band con lai giu nguyen vi tri seed
@@ -711,9 +713,9 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
        determinism IDENTICAL. */
     for (i=0;i<nP;i++){
       var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.exp(i*3.6888794541139363/(nP-1)));
-      bands.push({ type:"peaking", freq:ff, gain:0, q:1.1 });
+      bands[_sb++]={ type:"peaking", freq:ff, gain:0, q:1.1 };
     }
-    bands.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
+    bands[_sb++]={ type:"highshelf", freq:10000, gain:0, q:0.707 };
   }
   /* (vong tu dong 06:21, huong A): hop nhat 2 vong tinh sumW/sumW2 cua aeSolveSingle thanh 1 vong unroll x2 - truoc day vong 1 cong don W[0..n-1] vao sumW roi vong 2 cong don W[0],W[2],... vao sumW2; nay vong unroll cong don sumW theo dung thu tu W[0],W[1],W[2],... va sumW2 theo dung thu tu W[0],W[2],W[4],... (phan tu le cuoi khi n le xu ly sau vong) nen moi accumulator nhan dung toan hang, dung thu tu cong nhu ban goc, GIONG TUNG BIT ke ca NaN/Infinity/-0/mang thua; chi bot 1 lan duyet W va 1 lan khoi tao vong. Khong tham chieu bien ngoai moi nen parity Worker giu nguyen. Lab Node tren ham that trich verbatim, file thuong noi lien (extract.py + driver.js trong hidden_files/run_20261127_0621_A/lab/, 2 lan chay doc lap): parity toan ham aeSolveSingle 105/105 ca GIONG TUNG BIT ca 2 lan (Object.is sau tren bands/total/fixedPoint; gom 10/20 band, contBands + rong, nullMid, W=0/NaN/am/thua, err cuc doan, fs 44100/96000/0/NaN/22050, anchor/stepScale, n=0/1/3/9/239/240/241, freqs NaN/Infinity/thua, 40 fuzz) + parity khoi 45/45; toc do khoi paired-median xen ke 21 vong x 20000 rep: bien the unroll 1,69x/1,52x/1,54x (thang 21/21 moi lan), bien the bitwise 1,38x/1,34x/1,35x; toan ham aeSolveSingle trung tinh trong nhieu may chia se (median 43 ms ca 2 ban, dung ky vong vi khoi chi ~micro-giay/lan goi). Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
   var W = weights, sumW=0, sumW2=0;
@@ -1442,7 +1444,8 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   if (contBands){
     var _cbn = contBands.length; bands = new Array(_cbn); for (var _cbi = 0; _cbi < _cbn; _cbi++){ var _cbb = contBands[_cbi]; if (_cbb === undefined && !(_cbi in contBands)) continue; bands[_cbi] = { type:_cbb.type, freq:_cbb.freq, gain:_cbb.gain, q:_cbb.q }; } /* vong tu dong 21:11 nhom A: contBands.map(clone) -> for tien cap phat (aeSolveSingle + aeSolveSingleB2), snapshot do dai, lo thua bo qua nhu map, thu tu doc type/freq/gain/q giu nguyen */
   } else {
-    bands.push({ type:"lowshelf", freq:(shelfFreq||105), gain:0, q:0.707 });
+    if (nBands===Math.floor(nBands) && nBands<=4096) bands=new Array(nBands); /* vong tu dong 09:05 nhom A: tien cap phat bands seed khi nBands nguyen, ghi chi so _sb thay push (nBands khong nguyen giu mang [] ghi chi so tuan tu = push, thu tu/bieu thuc giu nguyen) */
+    var _sb=0; bands[_sb++]={ type:"lowshelf", freq:(shelfFreq||105), gain:0, q:0.707 };
     var nP = nBands-2;
     /* Band 31 Hz (yeu cau nguoi dung 05/12/2026): band peaking thap nhat seed tai 31 Hz
        va luon toi uu (bien tu do trong NM/RLS); cac band con lai giu nguyen vi tri seed
@@ -1452,9 +1455,9 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
        determinism IDENTICAL. */
     for (i=0;i<nP;i++){
       var ff = nP===1 ? 1260 : (i===0 ? 31 : 200*Math.exp(i*3.6888794541139363/(nP-1)));
-      bands.push({ type:"peaking", freq:ff, gain:0, q:1.1 });
+      bands[_sb++]={ type:"peaking", freq:ff, gain:0, q:1.1 };
     }
-    bands.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
+    bands[_sb++]={ type:"highshelf", freq:10000, gain:0, q:0.707 };
   }
   /* (vong tu dong 06:21, huong A): hop nhat 2 vong tinh sumW/sumW2 cua aeSolveSingle thanh 1 vong unroll x2 - truoc day vong 1 cong don W[0..n-1] vao sumW roi vong 2 cong don W[0],W[2],... vao sumW2; nay vong unroll cong don sumW theo dung thu tu W[0],W[1],W[2],... va sumW2 theo dung thu tu W[0],W[2],W[4],... (phan tu le cuoi khi n le xu ly sau vong) nen moi accumulator nhan dung toan hang, dung thu tu cong nhu ban goc, GIONG TUNG BIT ke ca NaN/Infinity/-0/mang thua; chi bot 1 lan duyet W va 1 lan khoi tao vong. Khong tham chieu bien ngoai moi nen parity Worker giu nguyen. Lab Node tren ham that trich verbatim, file thuong noi lien (extract.py + driver.js trong hidden_files/run_20261127_0621_A/lab/, 2 lan chay doc lap): parity toan ham aeSolveSingle 105/105 ca GIONG TUNG BIT ca 2 lan (Object.is sau tren bands/total/fixedPoint; gom 10/20 band, contBands + rong, nullMid, W=0/NaN/am/thua, err cuc doan, fs 44100/96000/0/NaN/22050, anchor/stepScale, n=0/1/3/9/239/240/241, freqs NaN/Infinity/thua, 40 fuzz) + parity khoi 45/45; toc do khoi paired-median xen ke 21 vong x 20000 rep: bien the unroll 1,69x/1,52x/1,54x (thang 21/21 moi lan), bien the bitwise 1,38x/1,34x/1,35x; toan ham aeSolveSingle trung tinh trong nhieu may chia se (median 43 ms ca 2 ban, dung ky vong vi khoi chi ~micro-giay/lan goi). Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (khong do lai; gan nhat 468/482 ms ngay 2026-11-11). Bo dem lab-only van 12. Luot ke: nhom B. */
   var W = weights, sumW=0, sumW2=0;
