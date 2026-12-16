@@ -1,3 +1,4 @@
+/* (vong tu dong 23:18 2026-12-16, nhom D - AP DUNG v888): cache _hwSpecEl/_hwWarnEl/_hwOutEl/_btnHwPreviewEl/_expSrcEl/_expMetaEl o dong _btnHwSolveEl (truoc hwInit goi hwRenderSpec lan dau), thay 9 diem $(id) (hwRenderSpec, click HW solver, btnHwPreview disabled+dang ky, expSrc ghi/doc/dang ky change, expMetaLine, preview ghi hwWarn); phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc/ghi value/innerHTML/textContent/disabled, diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2317_D/lab/lab.js): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu x125); bench ABBA 15 vong segment mock $ median n20000 3,855/3,889x, n50000 3,796/3,780x, n200000 3,841/3,855x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (HW solver/export UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 23:13 2026-12-16, nhom C - AP DUNG v887): cache _shareVolEl/_shareLinkEl/_shareQrEl truoc shareStateString, dung lai _pv2AeTiltEl/_pv2AeBassEl/_pv2AeEarEl (js/04 nap truoc js/07) thay 7 truy van $(id)/chu ky shareStateString+shareBuild+shareCopy; phan tu tinh index.html id duy nhat, $ getElementById thuan; thu tu doc value/parseInt, nhanh thieu phan tu, diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2313_C/lab/lab.js): parity 8000/8000 0 bad ca hai (mat na thieu 64 to hop 6 phan tu); bench ABBA 15 vong segment mock $ median n20000 1,217/1,209x, n50000 1,232/1,202x, n200000 1,226/1,213x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (share UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:02 2026-12-16 nhom D (v884): cache irMix/irMixOut/irFs/irTaps -> _irMixEl/_irMixOutEl/_irFsEl/_irTapsEl ngay truoc irMixPct, thay 8 diem $(id) (irMixPct, irMixSync, 3 lan doc irFs/irTaps trong expIr/expIr16/expRoon, dang ky input irMix) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu doc/parse/ghi va nhanh thieu phan tu (irMix/irMixOut co gac, irFs/irTaps nem TypeError cung diem) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2302_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop 4 phan tu x500 seed, $ 126941->32000 gom cache); bench ABBA 15 vong segment acquisition median n20000 4,211/4,194x, n50000 10,051/10,078x, n200000 10,109/10,109x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (xuat IR UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 22:48 2026-12-16 nhom D (v880): cache dbErr/dbInfo/dbRigSel -> _dbErrEl/_dbInfoEl/_dbRigSelEl o dong cache dbSearch san co, thay 5 diem $(id) (dbLoadMeasurement ghi dbErr/dbInfo moi lan chon tai nghe, handler import doc dbRigSel + 2 ghi dbErr khi loi) (phan tu tinh index.html id duy nhat, js/07 nap sau DOM va dong cache chay truoc moi diem dung, $ la getElementById thuan); thu tu ghi/doc va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2248_D/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x1000 seed; $ 16000->0 sau cache); bench ABBA 15 vong segment mock $ median n20000 1,620/1,600x, n50000 1,568/1,590x, n200000 1,564/1,560x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (chon/import tai nghe UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2300,7 +2301,7 @@ function hwRenderSpec(){
       if (_hwL !== null && _hwL !== undefined) _hwTy += _hwL;
     }
   } else _hwTy = P.types.map(function(t){ return AE_TYPLBL[t] || t; }).join(", ");
-  $("hwSpec").innerHTML =
+  _hwSpecEl.innerHTML =
     '<div class="kv"><span>Số band tối đa</span><b>' + P.maxBands + '</b></div>' +
     '<div class="kv"><span>Loại filter cho phép</span><b>' + _hwTy + '</b></div>' +
     '<div class="kv"><span>Fc</span><b>' + P.fcMin + " – " + P.fcMax + " Hz" + step(P.fcStep, "Hz") + '</b></div>' +
@@ -2308,7 +2309,7 @@ function hwRenderSpec(){
     '<div class="kv"><span>Q</span><b>' + P.qMin + " – " + P.qMax + step(P.qStep, "") + '</b></div>' +
     '<p class="note" style="margin:8px 0 0">' + P.note + '</p>';
 }
-var _btnHwSolveEl = $("btnHwSolve");
+var _btnHwSolveEl = $("btnHwSolve"), _hwSpecEl = $("hwSpec"), _hwWarnEl = $("hwWarn"), _hwOutEl = $("hwOut"), _btnHwPreviewEl = $("btnHwPreview"), _expSrcEl = $("expSrc"), _expMetaEl = $("expMeta"); /* vong tu dong 23:18 nhom D: cache cum Hardware Solver/export tinh (xem comment dau file) */
 (function hwInit(){
   var sel = _hwProfileEl;
   /* (vong tu dong 05:35 2026-12-16 nhom D - AP DUNG v707): hwInit
@@ -2339,7 +2340,7 @@ var _btnHwSolveEl = $("btnHwSolve");
   _btnHwSolveEl.disabled = false;
 })();
 _btnHwSolveEl.addEventListener("click", function(){
-  var wl = $("hwWarn"), out = $("hwOut");
+  var wl = _hwWarnEl, out = _hwOutEl;
   if (!AE.points){
     out.innerHTML = "";
     wl.innerHTML = "<li>Hãy chọn tai nghe trước ở Bước 1 của panel AutoEQ (tai nghe tích hợp, tai nghe mẫu kiểm chứng, hoặc tai nghe bạn thêm qua file đo) — rồi mới chạy Hardware Solver.</li>";
@@ -2389,8 +2390,8 @@ _btnHwSolveEl.addEventListener("click", function(){
           wl.innerHTML = _violHtml;
         } else wl.innerHTML = viol.map(function(s){ return "<li>" + s.replace(/</g, "&lt;") + "</li>"; }).join("");
       } else wl.innerHTML = '<li class="ok">Preset ' + sol.bands.length + ' band cho ' + P.name + ' hợp lệ 100% qua validator: đúng số band, đúng loại filter, Fc/gain/Q trong khoảng và đúng bước của profile. Nguồn band để xuất đã tự chuyển sang kết quả solver này.</li>';
-      $("btnHwPreview").disabled = false;
-      $("expSrc").value = "hw";
+      _btnHwPreviewEl.disabled = false;
+      _expSrcEl.value = "hw";
       expMetaLine();
       } catch (err) {
         wl.innerHTML = "<li>Lỗi khi chạy Hardware Solver: " + String(err.message || err).replace(/</g, "&lt;") + "</li>";
@@ -2403,7 +2404,7 @@ _btnHwSolveEl.addEventListener("click", function(){
     }
   }, 30);
 });
-$("btnHwPreview").addEventListener("click", function(){
+_btnHwPreviewEl.addEventListener("click", function(){
   if (!HW.last) return;
   var srcB = HW.last.bands, BS = bandSet();
   bands.forEach(function(b, i){
@@ -2413,7 +2414,7 @@ $("btnHwPreview").addEventListener("click", function(){
   });
   selBand = 0;
   updateAll(true);
-  $("hwWarn").innerHTML = '<li class="ok">Đã áp ' + Math.min(bands.length, srcB.length) + ' band đầu của kết quả ' + HW.last.profile.name + ' vào engine (' + bands.length + ' band) để nghe thử' + (srcB.length > bands.length ? ' — preset đầy đủ ' + srcB.length + ' band nằm trong file xuất (panel Universal Export, nguồn “Kết quả Hardware Solver”); muốn nghe thử đủ ' + srcB.length + ' band, chuyển engine sang chế độ 20 band ở khu vực EQ rồi áp lại.' : '.') + '</li>';
+  _hwWarnEl.innerHTML = '<li class="ok">Đã áp ' + Math.min(bands.length, srcB.length) + ' band đầu của kết quả ' + HW.last.profile.name + ' vào engine (' + bands.length + ' band) để nghe thử' + (srcB.length > bands.length ? ' — preset đầy đủ ' + srcB.length + ' band nằm trong file xuất (panel Universal Export, nguồn “Kết quả Hardware Solver”); muốn nghe thử đủ ' + srcB.length + ' band, chuyển engine sang chế độ 20 band ở khu vực EQ rồi áp lại.' : '.') + '</li>';
 });
 
 /* ================================================================
@@ -2423,7 +2424,7 @@ $("btnHwPreview").addEventListener("click", function(){
    chứng golden dùng lại được với preset cố định.
    ================================================================ */
 function expSource(){
-  if ($("expSrc").value === "hw"){
+  if (_expSrcEl.value === "hw"){
     if (!HW.last) return null;
     return { bands: HW.last.bands.map(function(b){ return { type: b.type, freq: b.freq, gain: b.gain, q: b.q, on: true }; }),
              preamp: HW.last.preamp, profile: HW.last.profile.name, target: HW.last.target, headphone: HW.last.headphone, rig: HW.last.rig };
@@ -2459,7 +2460,7 @@ function expMetaFor(src, date){
     profile: src.profile, dateISO: (date || new Date()).toISOString(), app: APP5_NAME, preamp: src.preamp };
 }
 function expMetaLine(){
-  var s = expSource(), el = $("expMeta");
+  var s = expSource(), el = _expMetaEl;
   if (!s){ el.textContent = "Chưa có kết quả Hardware Solver — hãy chạy solver ở panel trên, hoặc đổi nguồn về “EQ hiện tại của engine”."; return; }
   var m = expMetaFor(s);
   el.textContent = m.headphone + " · rig " + (AE_RIGLBL[m.rig] || m.rig) + " · target " + m.targetName + " · pre-amp " + fmtDb(s.preamp) + " dB · " + s.bands.length + " band · " + m.profile;
@@ -4029,7 +4030,7 @@ function expDo(kind, filename, mime){
   dlText(_expFn, expRender(kind, src, meta), mime);
   _expMsgEl.textContent = "Đã xuất " + _expFn + " — " + src.bands.length + " band · pre-amp " + fmtDb(src.preamp) + " dB · " + meta.profile + ".";
 }
-$("expSrc").addEventListener("change", expMetaLine);
+_expSrcEl.addEventListener("change", expMetaLine);
 $("expApo").addEventListener("click", function(){ expDo("apo", function(s){ return s + "_apo-peace.txt"; }); });
 $("expSS").addEventListener("click", function(){ expDo("soundsource", function(s){ return s + "_soundsource.json"; }, "application/json;charset=utf-8"); });
 $("expWav").addEventListener("click", function(){ expDo("wavelet", function(s){ return s + "_wavelet.json"; }, "application/json;charset=utf-8"); });
