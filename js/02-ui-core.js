@@ -1,3 +1,4 @@
+/* vong tu dong 21:36 2026-12-16 nhom D (v864): cache bands/bc10/bc20 -> _bandsEl/_bc10El/_bc20El truoc buildBandStrips, buildBandStrips host=_bandsEl, syncBandCountUI dung cache, dang ky click bc10/bc20 dung lai cache (bo 1 truy van/lan dung dai + 3/lan sync). bands la phan tu tinh index.html (js/05 chi appendChild cung node), bc10/bc20 vang mat nen cache null nhu truy van cu, script nap cuoi body, $ la getElementById thuan; thu tu toggle on/n20, nhanh gac if(el) va diem nem TypeError khi thieu bands giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2133_D/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz bandCount 10/20/31/0/-0/NaN/chuoi/null/undefined x mat na thieu 8 to hop 3 phan tu x chuoi 1-20 lan; $ calls 86928->12000); bench ABBA 15 vong segment mock $ median n20000 1,354/1,253x, n50000 1,307/1,280x, n200000 1,297/1,262x thang 12-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (buildBandStrips/syncBandCountUI UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:45 2026-12-16 nhom D (v844): cache 6 phan tu tinh updateVerify (vResp/vRespOk/vPre/vPreOk/wasmV1/wasmV1Ok) -> _vRespEl/_vRespOkEl/_vPreEl/_vPreOkEl/_wasmV1El/_wasmV1OkEl ngay truoc updateVerify (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan). updateVerify chay moi refreshDerived (moi updateAll/keo band) bo 4 truy van DOM/lan o nhanh panel + 2-3 o nhanh wasm. Thu tu ghi textContent/innerHTML, VERIFY1_LAST, nhanh thieu phan tu (nem TypeError cung diem, wasmV1 thieu van gac, wasmV1Ok thieu van roi catch ghi loi len wasmV1) giu nguyen. Ung vien bac cung luot: cache aeBandTable syncAeBandTable (parity 4000/4000 nhung bench mock 0,93-0,95x duong khong doi). Lab flat single-realm x2 process (hidden_files/run_20261216_1942_D/lab/lab2.js, updateVerify trich verbatim orig/new): parity 6000/6000 0 bad ca hai (fuzz cau hinh kiem chung/thua/NaN x thieu tung to hop 6 phan tu x VERIFY1_LAST x wasm bat/tat/thieu/nem; $ calls 26671->0); bench ABBA 15 vong toan ham mock $ median else n10 1,194/1,205x, else n31 1,194/1,182x, last n10 1,061/1,083x, test n10 1,125/1,151x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (updateVerify panel kiem chung ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:19 2026-12-16 nhom D (v840): cache roonModeBtn/firLenSeg/firLenOut/btnBypass/blindInfo -> _roonModeBtnEl/_firLenSegEl/_firLenOutEl/_btnBypassEl/_blindInfoBypEl ngay truoc setRoonMode (phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan). setRoonMode bo 1, click roonModeBtn bo 2, click firLenSeg bo 2, click btnBypass nhanh blind bo 1 truy van DOM/lan; thu tu ghi aria-pressed/textContent/classList.toggle/scrollIntoView, nhanh thieu phan tu (setRoonMode return, dang ky handler nem TypeError cung diem) va this-binding giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1919_D/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu tung phan tu x on bien NaN/-0/chuoi/null/object x chuoi 6 su kien roon/set/fir/bypass x blind started; $ calls 168308->100000, con lai la 5 lan cache/dang ky); benchFire ABBA 15 vong segment 3 handler median n50000 1,159/1,191x, n200000 1,148/1,210x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (Roon/FIR/Bypass UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:08 2026-12-16 nhom D (v832): cache 5 phan tu tinh setMode -> _modeIirEl/_modeFirEl/_firCtlEl/_stModeEl/_firInfoEl (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -169,8 +170,9 @@ function scheduleAeTarget(){
 
 /* ---------------- Band strips ---------------- */
 var bandEls = [];
+var _bandsEl = $("bands"), _bc10El = $("bc10"), _bc20El = $("bc20"); /* vong tu dong 21:36 2026-12-16 nhom D: cache bands/bc10/bc20 tinh (xem comment dau file) */
 function buildBandStrips(){
-  var host = $("bands");
+  var host = _bandsEl;
   host.innerHTML = "";
   bandEls = [];
   bands.forEach(function(b, i){
@@ -229,10 +231,9 @@ buildBandStrips();
    31band Phase 3 P3.1 — vòng tự động 18:00 2026-12-06: mở 31 (SET31 +
    BAND_STORE[31] đã có từ P2.1 v200; worklet setNb động mọi n). */
 function syncBandCountUI(){
-  var b10 = $("bc10"), b20 = $("bc20");
-  if (b10) b10.classList.toggle("on", bandCount === 10);
-  if (b20) b20.classList.toggle("on", bandCount === 20);
-  $("bands").classList.toggle("n20", bandCount === 20);
+  if (_bc10El) _bc10El.classList.toggle("on", bandCount === 10);
+  if (_bc20El) _bc20El.classList.toggle("on", bandCount === 20);
+  _bandsEl.classList.toggle("n20", bandCount === 20);
 }
 function setBandCount(n){
   if (typeof LR_MODE!=="undefined" && LR_MODE!=="linked"){ if (typeof lrSetInfo==="function") lrSetInfo("Đang tách kênh L/R ở " + bandCount + " band — về Liên kết trước khi đổi số band."); return; }
@@ -248,8 +249,8 @@ function setBandCount(n){
   syncBandCountUI();
   updateAll(true);
 }
-var _bc10El = $("bc10"); if (_bc10El) _bc10El.addEventListener("click", function(){ setBandCount(10); });
-var _bc20El = $("bc20"); if (_bc20El) _bc20El.addEventListener("click", function(){ setBandCount(20); });
+if (_bc10El) _bc10El.addEventListener("click", function(){ setBandCount(10); });
+if (_bc20El) _bc20El.addEventListener("click", function(){ setBandCount(20); });
 /* Ô chọn số band theo list (#aeBands) là điều khiển số band duy nhất còn lại:
    chọn >20 band thì engine chuyển sang chế độ 31 band, >10 thì 20 band,
    <=10 thì về 10 band — nếu không, solver sinh nhiều band hơn số slot
