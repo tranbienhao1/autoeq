@@ -1,3 +1,4 @@
+/* vong tu dong 21:00 2026-12-16 nhom B (v858): cache $("errBox")/$("stEngine")/$("dotEngine")/$("stFs")/$("stLatency")/$("vGd")/$("btnBypass") -> _errBoxEl/_stEngineEl/_dotEngineEl/_stFsEl/_stLatencyEl/_vGdEl/_btnBypassEl ngay truoc showErr (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; showErr/hideErr/initEngine (start/fs x2/ok/err)/updateLatency bo tong 13 truy van DOM moi chu trinh trang thai, thu tu ghi textContent/className/disabled/display, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2059_B/lab/lab.js, segment orig/new): parity 3584/3584 0 bad ca hai (mat na thieu 128 to hop x 28 fuzz msg/fs/firLen/ready; $ segment 13->7 cache mot lan, production cache 1 lan luc nap roi 0/lan goi); bench ABBA 15 vong mock $ median n20000 5,454/5,278x, n50000 4,879/4,286x, n200000 5,432/5,075x thang 15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (trang thai engine UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:18 2026-12-16 nhom B (v850): cache $("sysInfo")/$("micInfo")/$("micResult") -> _sysInfoEl/_micInfoEl/_micResultEl ngay truoc sysSetInfo, sysStart/micStart dung lai _audioElPlay/_srcKindEl/_trackNameEl (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; sysSetInfo/micSetInfo (timer 50ms khi do mic)/micRenderResult moi luot bo 1, sysStart/micStart moi luot bo 3 truy van DOM, thu tu ghi textContent/innerHTML/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2015_B/lab/lab_orig.js, lab_new.js, 6 ham trich verbatim): parity chuan hoa (bo so lan $) 647/647 giong het ca hai (mat na thieu 64 to hop x micMeasured bien + sys/mic start ok/noaudio/deny/err/none x init x sweep, $ trong cum ->0); bench phan tu plain median setInfoPair n500000 94,442/31,010 -> 20,307/14,452 ms, render n100000 1279,485/534,240 -> 774,423/479,861 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (sys/mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-16 nhom B (v846): dung lai cache san co _audioElPlay/_srcKindEl/_trackNameEl/_tCurEl/_seekEl/_tDurEl o 8 diem con sot trong tpPlayElementTrack/tpPlayTrack/tpSeekBuffer/tpCurrentPos (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, cache da khoi tao truoc cac ham nay chay; thu tu ghi textContent/innerHTML/value/pause, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1954_B/lab/lab_orig.js, lab_new.js, 4 ham trich verbatim): parity hash giong het 12800/12800 ca hai (mat na thieu 64 to hop x fuzz tpMode/sourceKind/fileDur/ten track, $ mau 6->0); bench tpCurrentPos mock $ median n500000 4,838->3,748 ms va 6,550->3,404 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:33 2026-12-16 nhom B (v842): cache $("srcKind")/$("trackName") -> _srcKindEl/_trackNameEl ngay truoc playBuffer, dung lai _audioElPlay o btnDemo/btnSweep/btnPlay/seek (js/01-engine.js); phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; playBuffer bo 2, moi handler bo 1 truy van DOM/lan, thu tu ghi textContent/innerHTML/pause/currentTime, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1933_B/lab/lab_orig.js, lab_new.js): parity hash giong het 20000/20000 ca hai (fuzz thieu srcKind/trackName/audioEl x sourceKind/tpMode/fileDur bien NaN/Inf/-5 x chuoi playBuffer+4 handler, $ bench 3->0/lap); bench segment mock $ median n20000 4,542/3,511 -> 2,528/2,555 ms, n50000 14,408/10,972 -> 6,737/7,226 ms (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1918,8 +1919,9 @@ var meter = { peakOut:0, tp:0, grDb:0, active:false };
 var dynMeter = null; /* {off:[], lvl:[]} tu worklet, moi 24 block khi Dynamic EQ bat */
 var bufSrc=null, bufPlaying=false, bufKind=null, fileDur=0;
 
-function showErr(msg){ var e=$("errBox"); e.textContent=msg; e.style.display="block"; }
-function hideErr(){ $("errBox").style.display="none"; }
+var _errBoxEl = $("errBox"), _stEngineEl = $("stEngine"), _dotEngineEl = $("dotEngine"), _stFsEl = $("stFs"), _stLatencyEl = $("stLatency"), _vGdEl = $("vGd"), _btnBypassEl = $("btnBypass");
+function showErr(msg){ var e=_errBoxEl; e.textContent=msg; e.style.display="block"; }
+function hideErr(){ _errBoxEl.style.display="none"; }
 
 var _initVer = "v208"; /* v208 (22:43 06/12/2026): initEngine chẩn đoán + cứng cáp — file-URL v207 vẫn timeout >8 s trên Chrome người dùng trong khi demo MDN chạy được, nên không còn là chuyện Blob-vs-file. Chuỗi mới: resume() trước addModule, control worklet tối giản để phân biệt lỗi nội dung module vs lỗi context, timeout file dài 15 s (luồng worklet máy này có thể khởi động rất chậm), thử lại trên AudioContext mới (chưa gắn MediaElementSource), cuối cùng fallback Blob. Mọi bước ghi trace vào #errBox để probe sau đọc được bằng mắt. */
 var _initTrace = [];
@@ -1944,8 +1946,8 @@ async function initEngine(){
   initBusy = true;
   _initTrace = [];
   _trace(_initVer+" init "+new Date().toLocaleTimeString("vi-VN"));
-  $("stEngine").textContent = "Đang khởi tạo…";
-  $("dotEngine").className = "dot warn";
+  _stEngineEl.textContent = "Đang khởi tạo…";
+  _dotEngineEl.className = "dot warn";
   try{
     /* (a) Tạo AC — CHƯA gắn MediaElementSource (dời xuống sau khi worklet đã nạp,
        để AC thử nghiệm không bị ràng buộc với phần tử audio). */
@@ -1953,7 +1955,7 @@ async function initEngine(){
       var _t0 = performance.now();
       AC = new (window.AudioContext||window.webkitAudioContext)({ latencyHint:"interactive" });
       displayFs = AC.sampleRate;
-      $("stFs").textContent = displayFs.toLocaleString("vi-VN")+" Hz";
+      _stFsEl.textContent = displayFs.toLocaleString("vi-VN")+" Hz";
       inputBus = AC.createGain();
       _trace("AC#1 new: "+_acInfo(AC)+" ("+Math.round(performance.now()-_t0)+"ms)");
     } else {
@@ -1986,7 +1988,7 @@ async function initEngine(){
         var _t1 = performance.now();
         AC = new (window.AudioContext||window.webkitAudioContext)({ latencyHint:"interactive" });
         displayFs = AC.sampleRate;
-        $("stFs").textContent = displayFs.toLocaleString("vi-VN")+" Hz";
+        _stFsEl.textContent = displayFs.toLocaleString("vi-VN")+" Hz";
         inputBus = AC.createGain();
         earProbeNode = null; /* node cũ thuộc AC cũ, không nối được sang AC mới */
         _trace("AC#2 fresh: "+_acInfo(AC)+" ("+Math.round(performance.now()-_t1)+"ms)");
@@ -2042,10 +2044,10 @@ async function initEngine(){
       try { var _fsBtn = $("btnAutoEq"); if (_fsBtn && !_fsBtn.disabled) _fsBtn.click(); } catch (e) {}
     }
     hideErr();
-    $("dotEngine").className = "dot on";
-    $("stEngine").textContent = "Đang chạy · AudioWorklet";
+    _dotEngineEl.className = "dot on";
+    _stEngineEl.textContent = "Đang chạy · AudioWorklet";
     $("btnPlay").disabled = false;
-    $("btnBypass").disabled = false;
+    _btnBypassEl.disabled = false;
     pushConfig(); pushCoeffs(); pushXCoeffs(); pushFir();
     updateLatency();
     if (AC.state==="suspended") { try{ await AC.resume(); }catch(e){} }
@@ -2054,8 +2056,8 @@ async function initEngine(){
     return true;
   }catch(err){
     engineError = true;
-    $("dotEngine").className = "dot warn";
-    $("stEngine").textContent = "Lỗi khởi tạo — bấm nguồn phát để thử lại";
+    _dotEngineEl.className = "dot warn";
+    _stEngineEl.textContent = "Lỗi khởi tạo — bấm nguồn phát để thử lại";
     showErr("Không khởi tạo được AudioWorklet ("+err.message+"). DSP Core cần trình duyệt hỗ trợ AudioWorklet (Chrome/Edge/Firefox/Safari bản mới) và ngữ cảnh bảo mật HTTPS. Đồ thị đáp tuyến vẫn xem/chỉnh được, nhưng không phát/xử lý âm thanh được. Bấm lại nút nguồn phát để thử lại. ["+_initTrace.join(" · ")+"]");
     return false;
   } finally {
@@ -2118,8 +2120,8 @@ function dspLatencySamples(){
 }
 function updateLatency(){
   var s = dspLatencySamples();
-  $("stLatency").textContent = engineReady ? (s+" samples ≈ "+(s/displayFs*1000).toFixed(2)+" ms") : "—";
-  $("vGd").textContent = ((firLen-1)/2)+" samples ≈ "+(((firLen-1)/2)/displayFs*1000).toFixed(2)+" ms";
+  _stLatencyEl.textContent = engineReady ? (s+" samples ≈ "+(s/displayFs*1000).toFixed(2)+" ms") : "—";
+  _vGdEl.textContent = ((firLen-1)/2)+" samples ≈ "+(((firLen-1)/2)/displayFs*1000).toFixed(2)+" ms";
 }
 
 /* ---------------- Tín hiệu demo ---------------- */
