@@ -1,3 +1,4 @@
+/* vong tu dong 18:18 2026-12-16 nhom A (v833): cache 13 phan tu tinh applyOut (aeRmsB/aeRmsA/aeRmsW/aeRmsRange/aeRed/aeMs/aePre/aeUsedMeas/aeUsedTgt/aePreserveRes/aeResMeta/aeBandTable/aeWarn -> _aeOut*El ngay truoc handler btnAutoEq, aeTarget dung lai _aeSigTargetEl) bo 14 lan $(id) moi lan ap ket qua solve (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu ghi textContent/innerHTML, kiem tra elW/elRg va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1818_A/lab/lab.js, applyOut trich verbatim orig/new): parity 2800/2800 0 bad ca hai (2000 fuzz weights/rangeRms/preserve/bestOf/warnings/errBefore=0 + thieu tung id trong 14 id + refused), $ 34350->0; bench ABBA 15 vong toan ham median n20000 1,100/1,093x, n50000 1,093/1,083x thang 12-14/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (applyOut hien thi sau solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:25 2026-12-16 nhom A (v825): aeSetMeasurement (js/03-solver.js) bo 12 lan $(id) moi lan chon tai nghe/doi rig -> cache _aeMeasRigEl/_aeMeasInfoEl/_aeLgRawTxtEl/_aeErrEl/_aeBtnAutoEqEl/_aeChipRawEl/_aeChipTgtEl/_aeChipEqEl/_aeLgRawEl/_aeLgTgtEl/_aeLgEqEl/_aeLayerNoteEl ngay truoc ham, thu tu gan value/innerHTML/textContent/disabled/style va diem nem TypeError khi thieu phan tu giu nguyen (lgRawTxt thieu van bo qua nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261216_1724_A/lab/lab.js, ham that trich verbatim): parity 1755/1755 0 bad ca hai (ten chuoi/co </rong/so/null/undefined/mang/object x rig hop le/la/null x thieu tung id x nulls 0/1/2), $ 12->0/lan goi; bench ABBA 15 vong toan ham stub median n20000 2,129/2,122x n50000 2,118/2,094x thang 15/15 ca hai (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeSetMeasurement UI truoc solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:07 2026-12-16 nhom A (v821): curSig trong btnAutoEq (js/03-solver.js) bo 10 lan $(id) moi lan goi -> cache _aeSigTargetEl/_aeSigBandsEl/_aeSigPreserveEl/_aeSigSmoothEl + dung lai 6 _aeAdj*El (aeTilt/aeBass/aeEar/aeRangeOn/aeRangeLo/aeRangeHi), thu tu doc value/checked va chuoi sig giu nguyen, thieu phan tu van nem TypeError tai curSig. Lab flat single-realm x2 process (hidden_files/run_20261216_1707_A/lab/lab.js): parity 6000/6000 0 bad ca hai (ten null/undefined/NaN/String object/mang/object, thieu tung id, fs NaN/Inf/-0), $ 10->0/lan goi; bench ABBA 15 vong n100000 median 1,409/1,307x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (curSig UI truoc/sau solve, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:45 2026-12-16 nhom A (v817): cache 11 phan tu tinh aeAdj doc moi lan goi -> _aeAdjTiltEl/_aeAdjBassEl/_aeAdjEarEl/_aeAdjRangeOnEl/_aeAdjRangeLoEl/_aeAdjRangeHiEl/_aeAdjGainCapEl/_aeAdjCutOnlyEl/_aeAdjDeadbandEl/_aeAdjRoundEl/_aeAdjRoonEl (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; thu tu doc value/checked/getAttribute, try/catch va diem nem TypeError khi thieu aeTilt/aeBass/aeEar giu nguyen, $ calls/lan goi 8-11 -> 0). Lab flat single-realm x2 process (hidden_files/run_20261216_1644_A/lab/lab.js, aeAdj trich verbatim orig/work): parity 20000/20000 0 bad ca hai (fuzz value/checked/aria bien + thieu tung phan tu); bench ABBA 15 vong segment mock $ median rangeOn n100000 1,687/1,698x, rangeOff 1,626/1,580x thang 14-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeAdj doc UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7046,6 +7047,7 @@ $("chipRaw").addEventListener("click", function(){ AE.show.raw = !AE.show.raw; t
 $("chipTgt").addEventListener("click", function(){ AE.show.target = !AE.show.target; this.classList.toggle("on", AE.show.target); drawGraph(); });
 $("chipEq").addEventListener("click", function(){ AE.show.eq = !AE.show.eq; this.classList.toggle("on", AE.show.eq); drawGraph(); });
 /* ---------- Chạy AutoEQ & áp vào engine ---------- */
+var _aeOutRmsBEl = $("aeRmsB"), _aeOutRmsAEl = $("aeRmsA"), _aeOutRmsWEl = $("aeRmsW"), _aeOutRmsRangeEl = $("aeRmsRange"), _aeOutRedEl = $("aeRed"), _aeOutMsEl = $("aeMs"), _aeOutPreEl = $("aePre"), _aeOutUsedMeasEl = $("aeUsedMeas"), _aeOutUsedTgtEl = $("aeUsedTgt"), _aeOutPreserveResEl = $("aePreserveRes"), _aeOutResMetaEl = $("aeResMeta"), _aeOutBandTableEl = $("aeBandTable"), _aeOutWarnEl = $("aeWarn"); /* vong tu dong 18:18 2026-12-16 nhom A: cache 13 phan tu tinh applyOut ghi moi lan ap ket qua solve (index.html, script nap cuoi body, $ la getElementById thuan, aeTarget dung lai _aeSigTargetEl) */
 $("btnAutoEq").addEventListener("click", function(){
   if (!AE.points) return;
   var btn = this;
@@ -7069,8 +7071,8 @@ $("btnAutoEq").addEventListener("click", function(){
   updateAll(true); /* tính lại pre-amp theo luật Giai đoạn 1 + đẩy hệ số xuống worklet */
   AE.tgtG = out.tgtG;
   var red = out.errBefore>0 ? (1-out.errAfter/out.errBefore)*100 : 0;
-  $("aeRmsB").textContent = out.errBefore.toFixed(2);
-  var _aeRmsAEl = $("aeRmsA"); _aeRmsAEl.textContent = out.errAfter.toFixed(2);
+  _aeOutRmsBEl.textContent = out.errBefore.toFixed(2);
+  var _aeRmsAEl = _aeOutRmsAEl; _aeRmsAEl.textContent = out.errAfter.toFixed(2);
   /* V-M1 (vòng tự động 03:14 08/12/2026, Roon Q2): hiển thị M2 (treble-fit,
      RMS20k-W = sqrt(ΣW·e²/ΣW) trên lưới solver 1/24-oct 240 điểm 20 Hz–20 kHz,
      W = out.weights) cạnh M0 (RMS-after 20 Hz–10 kHz). Chỉ hiển thị, không chạm
@@ -7089,7 +7091,7 @@ $("btnAutoEq").addEventListener("click", function(){
   /* RMS có trọng số tri giác W(f) (2026-10-31): solver tối ưu theo W(f) nhưng
      trước đây chỉ báo RMS thường; nay báo thêm RMS trọng số trên cùng dải
      20 Hz–10 kHz (vùng null đã có trọng số 0 sẵn trong out.weights). */
-  var elW = $("aeRmsW");
+  var elW = _aeOutRmsWEl;
   if (elW && out.weights && out.err && out.res && out.res.total){
     var swW = 0, sbW = 0, saW = 0;
     for (var iw = 0; iw < AE.freqs.length; iw++){
@@ -7099,15 +7101,15 @@ $("btnAutoEq").addEventListener("click", function(){
     }
     elW.textContent = swW > 0 ? (Math.sqrt(sbW/swW).toFixed(2)+" → "+Math.sqrt(saW/swW).toFixed(2)+" dB") : "—";
   }
-  var elRg = $("aeRmsRange");
+  var elRg = _aeOutRmsRangeEl;
   if (elRg) elRg.textContent = out.rangeRms ? (Math.round(out.rangeRms.lo)+"–"+Math.round(out.rangeRms.hi)+" Hz: "+out.rangeRms.before.toFixed(2)+" → "+out.rangeRms.after.toFixed(2)+" dB") : "— (chưa bật giới hạn dải)";
-  $("aeRed").textContent = "−"+red.toFixed(1)+"%";
-  $("aeMs").textContent = Math.round(out.res.ms)+" ms";
-  $("aePre").textContent = fmtDb(appliedPreDb())+" dB";
-  $("aeUsedMeas").textContent = AE.name+" · "+AE_RIGLBL[AE.rig];
-  $("aeUsedTgt").textContent = AE_TARGETS[$("aeTarget").value].name;
-  $("aePreserveRes").textContent = out.preserve ? ("BẬT — tilt đã trừ "+out.preserve.tilt.toFixed(2)+" dB/oct · bass đã trừ "+out.preserve.bass.toFixed(2)+" dB (slider Tilt/Bass vẫn cộng thêm)") : "Tắt — correction về đúng target đã chọn";
-  $("aeResMeta").textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : ("Đã áp "+out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
+  _aeOutRedEl.textContent = "−"+red.toFixed(1)+"%";
+  _aeOutMsEl.textContent = Math.round(out.res.ms)+" ms";
+  _aeOutPreEl.textContent = fmtDb(appliedPreDb())+" dB";
+  _aeOutUsedMeasEl.textContent = AE.name+" · "+AE_RIGLBL[AE.rig];
+  _aeOutUsedTgtEl.textContent = AE_TARGETS[_aeSigTargetEl.value].name;
+  _aeOutPreserveResEl.textContent = out.preserve ? ("BẬT — tilt đã trừ "+out.preserve.tilt.toFixed(2)+" dB/oct · bass đã trừ "+out.preserve.bass.toFixed(2)+" dB (slider Tilt/Bass vẫn cộng thêm)") : "Tắt — correction về đúng target đã chọn";
+  _aeOutResMetaEl.textContent = out.bestOf ? ("best-of tự động 10/20 → " + out.bestOf.picked + " band · " + new Date().toLocaleTimeString("vi-VN")) : ("Đã áp "+out.res.bands.length+" band · "+new Date().toLocaleTimeString("vi-VN"));
   var rows = '<tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>';
   /* vong tu dong 19:02 nhom A: rows out.res.bands.forEach(closure) -> vong for khi mang that (snapshot do dai, lo thua bo qua nhu forEach chi kiem in khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc idx/type/freq/gain/q giu nguyen), non-array giu duong forEach cu ke ca throw/custom. v221: Fc Hz nguyen (fmtFreqFull), khong lam tron kHz. */
   if (Array.isArray(out.res.bands)){
@@ -7116,9 +7118,9 @@ $("btnAutoEq").addEventListener("click", function(){
   } else out.res.bands.forEach(function(b, k){
     rows += "<tr><td>Band "+(k+1)+" → #"+(idx[k]+1)+"</td><td>"+AE_TYPLBL[b.type]+"</td><td>"+fmtFreqFull(b.freq)+"</td><td>"+fmtDb(b.gain)+" dB</td><td>"+b.q.toFixed(2)+"</td></tr>";
   });
-  $("aeBandTable").innerHTML = rows;
+  _aeOutBandTableEl.innerHTML = rows;
   AE.lastIdx = idx; /* luu anh xa Band->Engine de bang dong bo voi band live khi keo/chinh tay (02-ui-core.js syncAeBandTable) */
-  var wl = $("aeWarn");
+  var wl = _aeOutWarnEl;
   if (out.warnings.length){
     if (Array.isArray(out.warnings)){ var _wlHtml = "", _wn = out.warnings.length; for (var _wi = 0; _wi < _wn; _wi++){ var _w = out.warnings[_wi]; if (_w === undefined && !(_wi in out.warnings)) continue; _wlHtml += "<li>"+((typeof _w === "string" && _w.indexOf("<") < 0) ? _w : _w.replace(/</g,"&lt;"))+"</li>"; } wl.innerHTML = _wlHtml; } /* vong tu dong 13:24 nhom A: warnings map/join -> for cong chuoi khi mang that, lo thua bo qua nhu map/join (chi kiem in khi undefined) */
     else wl.innerHTML = out.warnings.map(function(w){ return "<li>"+((typeof w === "string" && w.indexOf("<") < 0) ? w : w.replace(/</g,"&lt;"))+"</li>"; }).join("");
