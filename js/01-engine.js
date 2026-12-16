@@ -1,3 +1,4 @@
+/* vong tu dong 05:20 2026-12-17 nhom B - AP DUNG v946: mic timer 50ms tai su dung _micFd (Float32Array frequencyBinCount, micCaptureUpTo) + _micTd (Uint8Array fftSize, micStart) theo do dai thay cap phat moi tick (cung mau _specFd specDraw); doi fftSize/binCount cap phat lai dung do dai, getFloat throw van return khong doc buffer, getByte throw (spec: throw truoc khi copy khi mang nho; mang cache dung fftSize) fill(0) khoi phuc dung trang thai zero cua mang moi truoc micRmsDb. Lab flat single-realm x2 process (hidden_files/run_20261217_0517_B/lab/lab3.js): parity 217/217 0 bad ca hai (normal/repeat/resize len-xuong/throw-recover ca hai duong/size bien 0/1/fuzz 200, Object.is freqData mau + micRmsDb); bench ABBA 15 vong segment tick median 1,191/1,185x thang 15/15. Ung vien bac cung luot: gMax Math.max.apply->vong lap js/08 (parity 8225/8225 + 8068/8068 nhung 0,044-0,103x, apply la intrinsic V8). aeV3 khong doi theo cau truc (mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:51 2026-12-17 nhom B - AP DUNG v942: tpHandleFiles tien cap phat list new Array(fileList.length) + gan chi so thay [] + push khi sao chep FileList (js/01-engine.js); guard typeof/so nguyen/0..16777216 giu duong [] cho length la (phan so/chuoi/NaN/Inf/bool), vong van doc lai fileList.length moi vong nhu cu, trim co dieu kien if(list.length!==k) khoi phuc do dai khi getter co/gian length giua vong (trim vo dieu kien lam cham 0,46-0,49x o n5 trong lab nen khong dung). Lab flat single-realm (hidden_files/run_20261217_0442_B/lab/lab.js parity + bench.js bench process sach): parity 80030/80030 0 bad (fuzz 40000 array-like/array n0..100, length la, getter co/gian/nem, sparse); bench ABBA 15 vong segment x2 process median n1 1,879/2,113x, n5 1,621/1,645x, n20 2,224/2,254x, n100 2,346/2,414x thang 14-15/15 (bench cung process sau parity bi nhiem feedback da hinh 0,71-0,86x, ghi ro; production chi thay FileList). Ung vien bac cung luot: actCc/psyAct tien cap phat+trim buildFirTaps 0,56-0,81x, vaultReadList out tien cap phat n20 0,76x. aeV3 khong doi theo cau truc (tpHandleFiles nap file ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:47 2026-12-17 nhom B - AP DUNG v934: tien cap phat fixtures new Array(21) trong wasmSelfCheck va coeffs new Array(20) trong wasmBenchmark thay push tung phan tu (js/01-engine.js); thu tu goi rbjCoeffs, bieu thuc tan so/gain va noi dung mang giu nguyen tung bit, mang cuc bo khong lo ra ngoai khi rbjCoeffs nem. Lab flat single-realm x2 process (hidden_files/run_20261217_0347_B/lab/lab.js, rbjCoeffs that trich verbatim): parity 505294/505294 0 bad ca hai (fs bien 0/-48000/NaN/+-Inf/1e-300/1e308 + fuzz 2000 fs, Object.is tung he so); bench ABBA 15 vong segment gop fix21+coef20 median 1,0255/1,0211x thang 15/13-15 (fix21 1,0137/1,0097x, coef20 1,0213/1,0232x). aeV3 khong doi theo cau truc (tu kiem/benchmark WASM ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:38 2026-12-17 nhom B (v914): _audioElReg/_audioElTick dung lai cache _audioElPlay (khoi tao dong 2208 cung file, khong bi gan lai) va cache _seekEl mot lan ngay tai dang ky handler seek, thay 3 truy van $("audioEl")/$("seek") trung luc nap trang (js/01-engine.js); phan tu tinh index.html id duy nhat, $ la getElementById thuan, thu tu dang ky play/pause/seek/vol va diem nem TypeError khi thieu audioEl/seek/vol giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0138_B/lab/lab.js, segment orig/new): parity 8000/8000 0 bad ca hai (mat na thieu 16 to hop audioEl/seek/vol/tCur x500, $ 15000->5000); bench ABBA 15 vong segment mock $ median n20000 1,434/1,399x, n50000 1,402/1,394x, n200000 1,393/1,392x thang 14-15/15 (mock $ re hon getElementById that; dang ky luc nap trang, khong phai duong nong). aeV3 khong doi theo cau truc (dang ky handler transport UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2598,6 +2599,7 @@ sysSelfCheck();
    qua tung tan so chuan; ket qua chuan hoa ve 0 dB tai 1 kHz vi gain tuyet
    doi cua mic khong biet duoc. Khong tu ap ket qua vao EQ. */
 var micStream=null, micSrc=null, micAnalyser=null, micSweepSrc=null, micTimer=null;
+var _micFd=null, _micTd=null; /* vong tu dong 05:20 nhom B: buffer mic tai su dung theo do dai, cung mau _specFd cua specDraw */
 var micMeasuring=false, micMeasured=[], micSweepDur=8, micStartCtx=0, micSweepBuf=null;
 var micTargets=[20,25,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
 function micSweepFreq(t, dur, f0, f1){
@@ -2680,7 +2682,9 @@ function micLoad(){
 }
 function micCaptureUpTo(freqNow){
   if (!micAnalyser || !micSweepBuf) return;
-  var freqData=new Float32Array(micAnalyser.frequencyBinCount);
+  var _nFd=micAnalyser.frequencyBinCount;
+  if (!_micFd || _micFd.length!==_nFd) _micFd=new Float32Array(_nFd);
+  var freqData=_micFd;
   try{ micAnalyser.getFloatFrequencyData(freqData); }catch(e){ return; }
   for (var i=0;i<micTargets.length;i++){
     var f=micTargets[i], done=false;
@@ -2738,8 +2742,10 @@ async function micStart(){
       var el=AC.currentTime-micStartCtx;
       var fNow=micSweepFreq(el, micSweepDur, 20, 20000);
       micCaptureUpTo(fNow);
-      var td=new Uint8Array(micAnalyser.fftSize);
-      try{ micAnalyser.getByteTimeDomainData(td); }catch(e){}
+      var _nTd=micAnalyser.fftSize;
+      if (!_micTd || _micTd.length!==_nTd) _micTd=new Uint8Array(_nTd);
+      var td=_micTd;
+      try{ micAnalyser.getByteTimeDomainData(td); }catch(e){ td.fill(0); }
       var lvl=micRmsDb(td);
       micSetInfo("Đang đo… " + Math.min(100, Math.round(el/micSweepDur*100)) + "% · quét tới " + (fNow>=1000 ? (fNow/1000).toFixed(1)+" kHz" : Math.round(fNow)+" Hz") + " · mức mic " + lvl.toFixed(0) + " dBFS · đã bắt " + micMeasured.length + "/" + micTargets.length + " điểm.");
       if (el>=micSweepDur+0.3) micStop(true);
