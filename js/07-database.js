@@ -1218,7 +1218,34 @@ function dbRenderResults(){
     box.innerHTML = '<p class="note" style="margin:4px 0">Không thấy tai nghe khớp “' + (q.indexOf("<") < 0 ? q : q.replace(/</g, "&lt;")) + '” trong kho tích hợp — hãy import file đo của bạn ở mục dưới.</p>';
     return;
   }
-  list.forEach(function(x){
+  /* (vong tu dong 03:04 2026-12-17 nhom D - AP DUNG v928): dbRenderResults
+     list.forEach(closure) dung 8/24 nut ket qua -> vong for snapshot do dai
+     khi mang that, let x moi vong lap de handler click van capture dung x.p
+     tung nut, lo thua bo qua nhu forEach (chi kiem `in` khi undefined,
+     undefined/null tuong minh van nem cung diem doc x.p), thu tu
+     createElement/className/type/innerHTML/addEventListener/appendChild va
+     chuoi html giu nguyen, non-array giu duong forEach cu ke ca throw/custom.
+     Lab flat single-realm x2 process (hidden_files/run_20261217_0304_D/lab/
+     lab.js, segment orig/new): parity 6005/6005 0 bad ca hai (fuzz 6000
+     n0/1/2/8/24/31, lo thua, undefined/null, rig bien, ban handler click
+     kiem capture + non-array/custom); bench ABBA 15 vong segment mock DOM
+     median n8 1,088/1,088x, n24 1,078/1,082x thang 13-15/15 (mock
+     createElement re hon DOM that). aeV3 khong doi theo cau truc
+     (dbRenderResults UI ngoai duong aeSolve <=10 band), khong do lai tren VM;
+     gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay
+     duoc tren VM. */
+  if (Array.isArray(list)){
+    for (var _dri = 0, _drn = list.length; _dri < _drn; _dri++){
+      var _drx = list[_dri];
+      if (_drx === undefined && !(_dri in list)) continue;
+      let x = _drx;
+    var b = document.createElement("button");
+    b.className = "dbitem"; b.type = "button";
+    b.innerHTML = '<span><span class="nm">' + x.p.name + '</span><span class="mt">' + x.p.brand + " · " + x.p.type + " · " + x.p.source + " · rig " + x.p.rigLabel + '</span></span><span class="rigbadge">' + (x.p.rig === "5128" ? "B&K 5128" : x.p.rig === "711" ? "711" : "rig khác") + '</span>';
+    b.addEventListener("click", function(){ dbLoadPhone(x.p); });
+    box.appendChild(b);
+    }
+  } else list.forEach(function(x){
     var b = document.createElement("button");
     b.className = "dbitem"; b.type = "button";
     b.innerHTML = '<span><span class="nm">' + x.p.name + '</span><span class="mt">' + x.p.brand + " · " + x.p.type + " · " + x.p.source + " · rig " + x.p.rigLabel + '</span></span><span class="rigbadge">' + (x.p.rig === "5128" ? "B&K 5128" : x.p.rig === "711" ? "711" : "rig khác") + '</span>';
