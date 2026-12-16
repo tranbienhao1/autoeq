@@ -1,3 +1,4 @@
+/* (vong tu dong 22:03 2026-12-16, nhom B - AP DUNG v870): cache 11 phan tu tinh kho Opt-In psStoreOptIn/psStoreOptInState/psStoreBox/qaHistoryBox/psStoreList/qaHistList/psStoreSaveBtn/psStoreName/psStoreClearBtn/psStoreDlAllBtn/qaHistClearBtn -> _psStore*El/_qaHistoryBoxEl/_qaHistListEl/_qaHistClearBtnEl ngay truoc vaultSyncUI (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); vaultSyncUI+vaultRenderLists bo 6 truy van DOM/lan, vaultBindUI va handler save bo 11 diem con lai; thu tu ghi textContent/style.display/innerHTML, nhanh thieu phan tu va try/catch giu nguyen. Lab flat single-realm (hidden_files/run_20261216_2203_B/lab/lab.js, segment orig/new trich verbatim): parity 2240/2240 0 bad (mat na thieu 56 to hop x 40 seed, handler click ban lai; $ 61615->24640 gom cache 11 lan/trial, production 6->0/lan sync+render); bench segment mock $ ABBA 15 vong median n50000 1,258x n200000 1,100x n1000000 1,056x thang 9-11/15 (mock $ re hon getElementById that nen loi ich that lon hon; bench toan ham nhieu do innerHTML/Date chiem uu the). aeV3 khong doi theo cau truc (kho Opt-In UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:41 2026-12-16, nhom B - AP DUNG v866): cache $("qaGateNote")/$("qaGateNote2")/$("qaReport")/$("btnQaRepJson")/$("btnQaRepHtml") -> _qaGateNoteEl/_qaGateNote2El/_qaReportEl/_btnQaRepJsonEl/_btnQaRepHtmlEl ngay truoc qaApplyGate (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); qaApplyGate bo 2, qaBuildReport bo 3 truy van DOM/lan, dang ky click bao cao dung lai cache; thu tu ghi style.display/innerHTML/disabled, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2141_B/lab/lab.js, segment orig/new): parity 16000/16000 0 bad ca hai (mat na thieu 32 to hop 5 phan tu x 500 seed, $ 94680->80000 gom cache 1 lan/run lab, production 5->0/lan goi segment); bench ABBA 15 vong segment mock $ median n20000 1,032/1,057x, n50000 1,169/1,080x, n200000 1,084/1,209x thang 9-12/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cong/bao cao QA UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 21:24 2026-12-16, nhom B - AP DUNG v862): cache $("qaPhaseW")/$("qaPhaseU") -> _qaPhaseWEl/_qaPhaseUEl ngay truoc handler click Wrapped/Unwrapped (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); moi click bo 1 truy van DOM, thu tu ghi QA6.unwrapped/classList/qaDrawPhaseGd va diem nem khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2124_B/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (fuzz chuoi click W/U 1-20 lan, $ calls 50943->8000); bench ABBA 15 vong segment mock $ median n20000 1,251/1,230x, n50000 1,199/1,196x, n200000 1,196/1,186x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler QA phase UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 20:33 2026-12-16, nhom B - AP DUNG v854): cache $("qaRows")/$("qaSummary")/$("qaState") -> _qaRowsEl/_qaSummaryEl/_qaStateEl ngay truoc qaRenderDashboard (phan tu tinh index.html, script js/08 nap sau DOM, $ la getElementById thuan js/01); qaRenderDashboard bo 2 truy van DOM/lan, cac handler QA Suite/mutation/toan bo QA va qaAutoRun bo 1 truy van/ghi trang thai; thu tu ghi textContent/innerHTML, nhanh thieu phan tu va diem nem TypeError giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2033_B/lab/lab.js, segment orig/new): parity 4000/4000 0 bad ca hai (mat na thieu 8 to hop 3 phan tu x 500 seed, $ calls segment 4->0); bench ABBA 15 vong segment mock $ median n20000 1,613/1,538x, n50000 1,587/1,631x, n200000 1,587/1,642x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (QA dashboard/state UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1175,20 +1176,21 @@ function vaultIdbClear(){
   } catch (e){}
 }
 /* ---------------- UI kho Opt-In (chỉ chạy khi có đủ phần tử) ---------------- */
+var _psStoreOptInEl = $("psStoreOptIn"), _psStoreOptInStateEl = $("psStoreOptInState"), _psStoreBoxEl = $("psStoreBox"), _qaHistoryBoxEl = $("qaHistoryBox"), _psStoreListEl = $("psStoreList"), _qaHistListEl = $("qaHistList"), _psStoreSaveBtnEl = $("psStoreSaveBtn"), _psStoreNameEl = $("psStoreName"), _psStoreClearBtnEl = $("psStoreClearBtn"), _psStoreDlAllBtnEl = $("psStoreDlAllBtn"), _qaHistClearBtnEl = $("qaHistClearBtn"); /* vong tu dong 22:03 nhom B: cache phan tu tinh kho Opt-In */
 function vaultSyncUI(){
   try {
     var on = vaultGetOptIn();
-    var btn = $("psStoreOptIn"), st = $("psStoreOptInState");
+    var btn = _psStoreOptInEl, st = _psStoreOptInStateEl;
     if (btn) btn.textContent = on ? "Lưu trữ bền vững phía máy khách (Opt-In): ĐANG BẬT — bấm để tắt & xoá sạch" : "Lưu trữ bền vững phía máy khách (Opt-In): ĐANG TẮT";
     if (st) st.textContent = on ? "ĐANG BẬT" : "ĐANG TẮT";
-    var box = $("psStoreBox"); if (box) box.style.display = on ? "block" : "none";
-    var hb = $("qaHistoryBox"); if (hb) hb.style.display = on ? "block" : "none";
+    var box = _psStoreBoxEl; if (box) box.style.display = on ? "block" : "none";
+    var hb = _qaHistoryBoxEl; if (hb) hb.style.display = on ? "block" : "none";
     vaultRenderLists();
   } catch (e){}
 }
 function vaultRenderLists(){
   try {
-    var ul = $("psStoreList");
+    var ul = _psStoreListEl;
     if (ul){
       var ps = vaultListPresets();
       if (Array.isArray(ps)){
@@ -1213,7 +1215,7 @@ function vaultRenderLists(){
           ' <button class="btn small" data-vault-del="' + i + '">Xoá</button></li>';
       }).join("") : "<li>Chưa có preset nào trong thư viện máy khách.</li>";
     }
-    var ql = $("qaHistList");
+    var ql = _qaHistListEl;
     if (ql){
       var qs = vaultListQa();
       if (Array.isArray(qs)){
@@ -1240,14 +1242,14 @@ function vaultRenderLists(){
 }
 (function vaultBindUI(){
   try {
-    var btn = $("psStoreOptIn");
+    var btn = _psStoreOptInEl;
     if (btn) btn.addEventListener("click", function(){
       var on = !vaultGetOptIn();
       vaultSetOptIn(on);
       if (!on) vaultIdbClear();
       vaultSyncUI();
     });
-    var save = $("psStoreSaveBtn");
+    var save = _psStoreSaveBtnEl;
     if (save) save.addEventListener("click", function(){
       var p = null;
       try { p = lastPreset || capturePresetV2(); } catch (e){}
@@ -1260,7 +1262,7 @@ function vaultRenderLists(){
          lastPreset dang hien o #psPresetJson; ten moi theo ca muc vault lan
          preset goc (xuat bundle/nhap lai van giu ten). */
       try {
-        var ni = $("psStoreName");
+        var ni = _psStoreNameEl;
         var nm = ni ? (ni.value || "").trim().slice(0, 80) : "";
         if (nm){ p = JSON.parse(JSON.stringify(p)); p.name = nm; }
       } catch (e){}
@@ -1273,7 +1275,7 @@ function vaultRenderLists(){
          FIFO, khong them id DOM moi. */
       if (r.saved && r.dropped && r.dropped.length){
         try {
-          var ulN = $("psStoreList");
+          var ulN = _psStoreListEl;
           if (ulN){
             var liN = document.createElement("li");
             liN.textContent = "Đã xoá preset cũ nhất “" + r.dropped.join("”, “") + "” vì thư viện đầy (tối đa 20 mục).";
@@ -1282,17 +1284,17 @@ function vaultRenderLists(){
         } catch (e){}
       }
     });
-    var clr = $("psStoreClearBtn");
+    var clr = _psStoreClearBtnEl;
     if (clr) clr.addEventListener("click", function(){ vaultClearPresets(); vaultIdbClear(); vaultRenderLists(); });
-    var dall = $("psStoreDlAllBtn");
+    var dall = _psStoreDlAllBtnEl;
     if (dall) dall.addEventListener("click", function(){
       var ps = vaultListPresets();
       if (!ps.length) return;
       try { dlText("web-autoeq-preset-bundle-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ kind:"web-autoeq-preset-bundle-v1", exportedAt:new Date().toISOString(), count:ps.length, presets:ps }, null, 1), "application/json"); } catch (e){}
     });
-    var hclr = $("qaHistClearBtn");
+    var hclr = _qaHistClearBtnEl;
     if (hclr) hclr.addEventListener("click", function(){ vaultClearQa(); vaultIdbClear(); vaultRenderLists(); });
-    var ul = $("psStoreList");
+    var ul = _psStoreListEl;
     if (ul) ul.addEventListener("click", function(ev){
       var t = ev.target;
       var ai = t.getAttribute && t.getAttribute("data-vault-apply");
@@ -1335,7 +1337,7 @@ function vaultRenderLists(){
         vaultWriteList(vaultDefaultStore(), VAULT_KEYS.presets, list); vaultRenderLists();
       }
     });
-    var ql = $("qaHistList");
+    var ql = _qaHistListEl;
     if (ql) ql.addEventListener("click", function(ev){
       var t = ev.target;
       var di = t.getAttribute && t.getAttribute("data-vault-qa-dl");
