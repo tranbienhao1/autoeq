@@ -5766,6 +5766,7 @@ $("psMark").addEventListener("click", function(){
 var EAR_FLO = 5500, EAR_FHI = 9500, EAR_PROBE_DEPTH = -12, EAR_PROBE_Q = 8, EAR_PROBE_MS = 12000, EAR_AGREE_SEMI = 2;
 var earProbeNode = null, earProbeOn = false, earProbeTimer = null, earProbeT0 = 0, earProbeFreq = 7000;
 var earRes = { sweep: null, noise: null };
+var _earProbeInfoEl = $("earProbeInfo"), _earSweepMarkEl = $("earSweepMark"), _earNoiseMarkEl = $("earNoiseMark"), _earResInfoEl = $("earResInfo"); /* vong tu dong 16:36 nhom C (v815): cache 4 phan tu tinh earResRefresh (index.html, script sau DOM) thay $(id) moi lan goi - earResRefresh chay moi 50 ms khi quet notch; textContent/thu tu ghi/throw khi thieu phan tu giu nguyen, handler earMarkSmooth/earApplyRes ngoai scope giu truy van cu */
 function earProbeFreqAt(ph){
   if (!isFinite(ph)) ph = 0;
   ph = Math.max(0, Math.min(1, ph));
@@ -5778,13 +5779,13 @@ function earResCompare(fSweep, fNoise){
   return { ratio: ratio, semitones: semi, agree: Math.abs(semi) <= EAR_AGREE_SEMI + 1e-9, suggested: Math.sqrt(fSweep*fNoise) };
 }
 function earResRefresh(){
-  $("earProbeInfo").textContent = earProbeOn ? ("dang quet - notch do "+Math.round(earProbeFreq)+" Hz - -12 dB - Q 8") : "dang tat";
-  $("earSweepMark").textContent = earRes.sweep ? (Math.round(earRes.sweep)+" Hz (quet tone, choi nhat)") : "chua co - bam \u201cDanh dau tan so choi nhat\u201d o tren";
-  $("earNoiseMark").textContent = earRes.noise ? (Math.round(earRes.noise)+" Hz (nhac thuc te, em nhat)") : "chua co - quet notch do roi bam \u201cDanh dau diem em nhat\u201d";
+  _earProbeInfoEl.textContent = earProbeOn ? ("dang quet - notch do "+Math.round(earProbeFreq)+" Hz - -12 dB - Q 8") : "dang tat";
+  _earSweepMarkEl.textContent = earRes.sweep ? (Math.round(earRes.sweep)+" Hz (quet tone, choi nhat)") : "chua co - bam \u201cDanh dau tan so choi nhat\u201d o tren";
+  _earNoiseMarkEl.textContent = earRes.noise ? (Math.round(earRes.noise)+" Hz (nhac thuc te, em nhat)") : "chua co - quet notch do roi bam \u201cDanh dau diem em nhat\u201d";
   var c = (earRes.sweep && earRes.noise) ? earResCompare(earRes.sweep, earRes.noise) : null;
-  if (!c) $("earResInfo").textContent = "can ca hai danh dau moi ket luan";
-  else if (c.agree) $("earResInfo").textContent = "KHOP trong "+c.semitones.toFixed(2)+" ban am - de xuat notch "+Math.round(c.suggested)+" Hz (trung binh hinh hoc); bam \u201cAp dung notch da suy luan\u201d de dat (giu nguyen do sau/Q hien tai)";
-  else $("earResInfo").textContent = "CHUA KHOP: lech "+c.semitones.toFixed(2)+" ban am (> +-2) - giu ca hai danh dau, nghe lai va danh dau lai; app khong tu ap dung khi chua khop";
+  if (!c) _earResInfoEl.textContent = "can ca hai danh dau moi ket luan";
+  else if (c.agree) _earResInfoEl.textContent = "KHOP trong "+c.semitones.toFixed(2)+" ban am - de xuat notch "+Math.round(c.suggested)+" Hz (trung binh hinh hoc); bam \u201cAp dung notch da suy luan\u201d de dat (giu nguyen do sau/Q hien tai)";
+  else _earResInfoEl.textContent = "CHUA KHOP: lech "+c.semitones.toFixed(2)+" ban am (> +-2) - giu ca hai danh dau, nghe lai va danh dau lai; app khong tu ap dung khi chua khop";
 }
 function earProbeStop(){
   earProbeOn = false;
