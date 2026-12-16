@@ -1,3 +1,4 @@
+/* vong tu dong 11:24 2026-12-16 nhom A (v764): hoist Math.abs(t1dP[i].r)/Math.abs(t1eP[i].r) vong quet dinh T1d top-3 + T1e top-5 thanh _t1dA0..2/_t1eA0..4 cap nhat khi thay dinh (4 diem: ban chinh + ban Worker, js/03-solver.js). Lab flat single-realm x2 process (hidden_files/run_20261216_1124_A/lab/lab.js): parity 8000/8000 0 bad ca hai (fuzz n0..481, NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong luoi 481 median D 1,440/1,411x, E 1,501/1,539x. aeV3 khong doi theo cau truc (quet dinh T1d/T1e chi khi RMS>0,50, ngoai duong aeSolve <=10 band thuong; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:03 2026-12-16 nhom A (v760): aeRmsLocal trong aeSolve+aeSolveB2 (js/03-solver.js, 2 diem) cache c=_rmsIdx.length lam bien vong va mau so RMS, bo doc _rmsIdx.length + c++ moi diem luoi <=10kHz; thu tu doc errDb[_ri2]/total[_ri2] va thu tu cong s giu nguyen nen RMS giong tung bit (_rmsIdx rieng trong closure, khong lo ra ngoai). Lab flat single-realm x2 process (hidden_files/run_20261216_1100_A/lab/lab.js parity + lab2.js bench sach): parity 3250/3250 0 bad ca hai (fuzz n0/1/2/3/5/10/121/241/481 lo thua, NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool, total null/ngan/dai, dot bien freqs cung do dai/dai hon/ngan hon/rong, getter err/total thu tu+so lan doc); bench ABBA 15 vong segment median n121 1,165/1,148x, n241 1,933/1,958x, n481 1,969/1,967x thang 14-15/15. aeV3 khong doi theo cau truc (aeRmsLocal chi tinh RMS ung vien trong aeSolve, segment nhanh hon; khong do lai tren VM, gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:29 2026-12-16 nhom A (v752): hoist Math.abs(t1PeakR) trong vong quet peak T1 aeSolve+aeSolveB2 (js/03-solver.js, 2 diem) -> t1PeakAbs bat bien ===Math.abs(t1PeakR), _t1Abs tinh 1 lan/diem luoi <=10kHz, NaN/-0/Inf so sanh nhu cu nen t1PeakF/t1PeakR giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1028_A/lab/lab.js): parity 20000/20000 0 bad ca hai (n0/1/2/10/121/481/958, fuzz NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi/bool, bien 10000Hz); bench ABBA 15 vong segment quet median n481 1,042/1,021x, n121 1,060/1,035x, n958 1,037/1,037x thang 11-15/15. aeV3 khong doi theo cau truc (quet peak T1 chi khi RMS>0,50 va <=10 band, ngoai vong diem NM), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:06 2026-12-16 nhom A (v748): hoist Math.abs(aug[piv][col]) trong tim pivot Gauss RLS aeSolveSingle+aeSolveSingleB2 (js/03-solver.js, 2 diem) -> _pivAbs tinh 1 lan/cot + _rAbs moi hang, cap nhat _pivAbs cung luc piv doi; guard row2+1<m giu ca hang cuoi khong doc aug, NaN (piv hoac hang moi) so sanh > false nhu cu nen piv/x giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_1005_A/lab/lab.js+lab2.js): parity Gauss day du 4020/4020 0 bad ca hai (m0/1/2/3/5/8/10/13/20/31, fuzz 400/m, NaN/Inf/-0/1e308/subnormal/1e-12 bien, suy bien/trung hang); bench ABBA 15 vong segment tim pivot median m10 1,252/1,262x, m20 1,375/1,387x, m31 1,490/1,443x thang 14-15/15 (toan khoi Gauss lab trung tinh do copy ma tran + khu O(m^3) ap dao). aeV3 khong doi theo cau truc (tim pivot O(m^2) trong RLS toi da 3 vong, ngoai vong diem NM), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -3919,11 +3920,11 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
      như T1c nên theo cấu trúc không ca nào tệ đi; chỉ ca RMS > 0,50 kích hoạt. */
   if (AE_SHELF_CAP === 0){
     if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
-      var t1dP = [{f:0,r:0},{f:0,r:0},{f:0,r:0}];
+      var t1dP = [{f:0,r:0},{f:0,r:0},{f:0,r:0}], _t1dA0=0, _t1dA1=0, _t1dA2=0; /* vong tu dong 11:24 nhom A: hoist Math.abs(t1dP[i].r) thanh _t1dA0..2 cap nhat khi thay dinh, cung so sanh/thu tu nen top-3 giong tung bit */
       for (var t1dI=0;t1dI<freqs.length;t1dI++) if (freqs[t1dI]<=10000){ var t1dErr = errDb[t1dI]-pick.total[t1dI]; var t1dAbs = Math.abs(t1dErr);
-        if (t1dAbs > Math.abs(t1dP[0].r)){ t1dP[2]=t1dP[1]; t1dP[1]=t1dP[0]; t1dP[0]={f:freqs[t1dI],r:t1dErr}; }
-        else if (t1dAbs > Math.abs(t1dP[1].r)){ t1dP[2]=t1dP[1]; t1dP[1]={f:freqs[t1dI],r:t1dErr}; }
-        else if (t1dAbs > Math.abs(t1dP[2].r)){ t1dP[2]={f:freqs[t1dI],r:t1dErr}; } }
+        if (t1dAbs > _t1dA0){ t1dP[2]=t1dP[1]; _t1dA2=_t1dA1; t1dP[1]=t1dP[0]; _t1dA1=_t1dA0; t1dP[0]={f:freqs[t1dI],r:t1dErr}; _t1dA0=t1dAbs; }
+        else if (t1dAbs > _t1dA1){ t1dP[2]=t1dP[1]; _t1dA2=_t1dA1; t1dP[1]={f:freqs[t1dI],r:t1dErr}; _t1dA1=t1dAbs; }
+        else if (t1dAbs > _t1dA2){ t1dP[2]={f:freqs[t1dI],r:t1dErr}; _t1dA2=t1dAbs; } }
       var t1dSeeds = [
         { f:t1dP[2].f, g:t1dP[2].r, q:3 },
         { f:t1dP[1].f, g:t1dP[1].r, q:3 },
@@ -3999,13 +4000,13 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
     for (var t1ePass=0; t1ePass<6; t1ePass++){
       var t1eAccepted = false;
       if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
-      var t1eP = [{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0}];
+      var t1eP = [{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0}], _t1eA0=0, _t1eA1=0, _t1eA2=0, _t1eA3=0, _t1eA4=0; /* vong tu dong 11:24 nhom A: hoist Math.abs(t1eP[i].r) thanh _t1eA0..4 cap nhat khi thay dinh, cung so sanh/thu tu nen top-5 giong tung bit */
       for (var t1eI=0;t1eI<freqs.length;t1eI++) if (freqs[t1eI]<=10000){ var t1eErr = errDb[t1eI]-pick.total[t1eI]; var t1eAbs = Math.abs(t1eErr);
-        if (t1eAbs > Math.abs(t1eP[0].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]=t1eP[1]; t1eP[1]=t1eP[0]; t1eP[0]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[1].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]=t1eP[1]; t1eP[1]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[2].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[3].r)){ t1eP[4]=t1eP[3]; t1eP[3]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[4].r)){ t1eP[4]={f:freqs[t1eI],r:t1eErr}; } }
+        if (t1eAbs > _t1eA0){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]=t1eP[1]; _t1eA2=_t1eA1; t1eP[1]=t1eP[0]; _t1eA1=_t1eA0; t1eP[0]={f:freqs[t1eI],r:t1eErr}; _t1eA0=t1eAbs; }
+        else if (t1eAbs > _t1eA1){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]=t1eP[1]; _t1eA2=_t1eA1; t1eP[1]={f:freqs[t1eI],r:t1eErr}; _t1eA1=t1eAbs; }
+        else if (t1eAbs > _t1eA2){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]={f:freqs[t1eI],r:t1eErr}; _t1eA2=t1eAbs; }
+        else if (t1eAbs > _t1eA3){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]={f:freqs[t1eI],r:t1eErr}; _t1eA3=t1eAbs; }
+        else if (t1eAbs > _t1eA4){ t1eP[4]={f:freqs[t1eI],r:t1eErr}; _t1eA4=t1eAbs; } }
       var t1eSeeds = [
         { f:t1eP[3].f, g:t1eP[3].r, q:3 },
         { f:t1eP[4].f, g:t1eP[4].r, q:3 },
@@ -5454,11 +5455,11 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
      như T1c nên theo cấu trúc không ca nào tệ đi; chỉ ca RMS > 0,50 kích hoạt. */
   if (AE_SHELF_CAP === 0){
     if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
-      var t1dP = [{f:0,r:0},{f:0,r:0},{f:0,r:0}];
+      var t1dP = [{f:0,r:0},{f:0,r:0},{f:0,r:0}], _t1dA0=0, _t1dA1=0, _t1dA2=0; /* vong tu dong 11:24 nhom A: hoist Math.abs(t1dP[i].r) thanh _t1dA0..2 cap nhat khi thay dinh, cung so sanh/thu tu nen top-3 giong tung bit */
       for (var t1dI=0;t1dI<freqs.length;t1dI++) if (freqs[t1dI]<=10000){ var t1dErr = errDb[t1dI]-pick.total[t1dI]; var t1dAbs = Math.abs(t1dErr);
-        if (t1dAbs > Math.abs(t1dP[0].r)){ t1dP[2]=t1dP[1]; t1dP[1]=t1dP[0]; t1dP[0]={f:freqs[t1dI],r:t1dErr}; }
-        else if (t1dAbs > Math.abs(t1dP[1].r)){ t1dP[2]=t1dP[1]; t1dP[1]={f:freqs[t1dI],r:t1dErr}; }
-        else if (t1dAbs > Math.abs(t1dP[2].r)){ t1dP[2]={f:freqs[t1dI],r:t1dErr}; } }
+        if (t1dAbs > _t1dA0){ t1dP[2]=t1dP[1]; _t1dA2=_t1dA1; t1dP[1]=t1dP[0]; _t1dA1=_t1dA0; t1dP[0]={f:freqs[t1dI],r:t1dErr}; _t1dA0=t1dAbs; }
+        else if (t1dAbs > _t1dA1){ t1dP[2]=t1dP[1]; _t1dA2=_t1dA1; t1dP[1]={f:freqs[t1dI],r:t1dErr}; _t1dA1=t1dAbs; }
+        else if (t1dAbs > _t1dA2){ t1dP[2]={f:freqs[t1dI],r:t1dErr}; _t1dA2=t1dAbs; } }
       var t1dSeeds = [
         { f:t1dP[2].f, g:t1dP[2].r, q:3 },
         { f:t1dP[1].f, g:t1dP[1].r, q:3 },
@@ -5534,13 +5535,13 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
     for (var t1ePass=0; t1ePass<6; t1ePass++){
       var t1eAccepted = false;
       if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
-      var t1eP = [{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0}];
+      var t1eP = [{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0},{f:0,r:0}], _t1eA0=0, _t1eA1=0, _t1eA2=0, _t1eA3=0, _t1eA4=0; /* vong tu dong 11:24 nhom A: hoist Math.abs(t1eP[i].r) thanh _t1eA0..4 cap nhat khi thay dinh, cung so sanh/thu tu nen top-5 giong tung bit */
       for (var t1eI=0;t1eI<freqs.length;t1eI++) if (freqs[t1eI]<=10000){ var t1eErr = errDb[t1eI]-pick.total[t1eI]; var t1eAbs = Math.abs(t1eErr);
-        if (t1eAbs > Math.abs(t1eP[0].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]=t1eP[1]; t1eP[1]=t1eP[0]; t1eP[0]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[1].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]=t1eP[1]; t1eP[1]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[2].r)){ t1eP[4]=t1eP[3]; t1eP[3]=t1eP[2]; t1eP[2]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[3].r)){ t1eP[4]=t1eP[3]; t1eP[3]={f:freqs[t1eI],r:t1eErr}; }
-        else if (t1eAbs > Math.abs(t1eP[4].r)){ t1eP[4]={f:freqs[t1eI],r:t1eErr}; } }
+        if (t1eAbs > _t1eA0){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]=t1eP[1]; _t1eA2=_t1eA1; t1eP[1]=t1eP[0]; _t1eA1=_t1eA0; t1eP[0]={f:freqs[t1eI],r:t1eErr}; _t1eA0=t1eAbs; }
+        else if (t1eAbs > _t1eA1){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]=t1eP[1]; _t1eA2=_t1eA1; t1eP[1]={f:freqs[t1eI],r:t1eErr}; _t1eA1=t1eAbs; }
+        else if (t1eAbs > _t1eA2){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]=t1eP[2]; _t1eA3=_t1eA2; t1eP[2]={f:freqs[t1eI],r:t1eErr}; _t1eA2=t1eAbs; }
+        else if (t1eAbs > _t1eA3){ t1eP[4]=t1eP[3]; _t1eA4=_t1eA3; t1eP[3]={f:freqs[t1eI],r:t1eErr}; _t1eA3=t1eAbs; }
+        else if (t1eAbs > _t1eA4){ t1eP[4]={f:freqs[t1eI],r:t1eErr}; _t1eA4=t1eAbs; } }
       var t1eSeeds = [
         { f:t1eP[3].f, g:t1eP[3].r, q:3 },
         { f:t1eP[4].f, g:t1eP[4].r, q:3 },
