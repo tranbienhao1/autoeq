@@ -1,3 +1,4 @@
+/* vong tu dong 12:00 2026-12-16 nhom D (v772): dbLevCap8 + dbLevCapN so khop ky tu a[i-1]===b[j-1] (chuoi 1 code unit moi o DP) -> a.charCodeAt(i-1)===b.charCodeAt(j-1) so nguyen code unit, cung ket qua cost 0/1 ke ca surrogate (chi so luon trong dai). Lab flat single-realm x2 process (hidden_files/run_20261216_1158_D/lab/lab4.js): parity 60054/60054 0 bad ca hai (cap 0..12, fuzz 60000 cap/chuoi gan-xa); bench ABBA 15 vong median q10cap7 1,030/1,027x, q5cap4 1,055/1,022x, q18cap7 1,031/1,013x, nomatch 1,047/1,007x thang 10-13/15. Ung vien bac cung luot: STREAMMAGIC_ANCHORS.map->for (0,88-0,99x), hwInitBands forEach->for (~1,00x nhieu), dbLevCapN bo quet _allInf theo doi rowMin (0,92-0,95x). aeV3 khong doi theo cau truc (tim kiem DB ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:38 2026-12-16 nhom D (v767): expDo hoist filename(expSlug(meta.headphone)) 2 lan -> _expFn 1 lan (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 11:18 2026-12-16 nhom D (v763): sb() trong irWavBlob + irWavBlob16 (2 diem giong het) a=[]+push -> new Array(_sl) ghi chi so, cache _sl=str.length (js/07-database.js; str luon la chuoi noi bo: id chunk 4 ky tu, irAscii(text), wStr literal; mang cuoi dac giong tung phan tu charCodeAt&0xFF). Lab flat single-realm x2 process (hidden_files/run_20261216_1114_D/lab/lab.js+lab2.js, ham that trich verbatim): parity toan ham 600/600 byte WAV giong het ca hai (300 trial x float32/PCM16, n0..1024, meta dai/rong/Unicode, NaN preamp), segment sb parity 3008/3008 (fuzz chuoi 0..1000 + surrogate/Unicode); bench ABBA 15 vong segment median len4 1.451/1.457x, len50 1.598/1.605x, len250 1.683/1.675x, perCall 13 chuoi/lan goi 1.630/1.629x thang 15/15 moi o ca hai (toan ham Blob/GC nhieu: n1024 1.082x, n4096 1.021x). aeV3 khong doi theo cau truc (xuat IR WAV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:58 2026-12-16 nhom D (v759): expTp65Fit refine trial bs.map clone -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -1008,10 +1009,10 @@ function dbLevCap8(a, b){
   for (j = 0; j <= n && j <= K + 1; j++) prev[j] = j <= K ? j : INF;
   for (i = 1; i <= m; i++){
     var jLow = Math.max(0, i - K), jHigh = Math.min(n, i + K);
-    var _ai = a[i - 1];
+    var _ai = a.charCodeAt(i - 1);
     cur[jLow === 0 ? 0 : jLow - 1] = jLow === 0 ? (i <= K ? i : INF) : INF;
     for (j = Math.max(1, jLow); j <= jHigh; j++){
-      var cost = _ai === b[j - 1] ? 0 : 1;
+      var cost = _ai === b.charCodeAt(j - 1) ? 0 : 1;
       var del = prev[j] + 1;
       var ins = cur[j - 1] + 1;
       var sub = prev[j - 1] + cost;
@@ -1038,10 +1039,10 @@ function dbLevCapN(a, b, cap){
   for (j = 0; j <= n && j <= K + 1; j++) prev[j] = j <= K ? j : INF;
   for (i = 1; i <= m; i++){
     var jLow = Math.max(0, i - K), jHigh = Math.min(n, i + K);
-    var _ai = a[i - 1];
+    var _ai = a.charCodeAt(i - 1);
     cur[jLow === 0 ? 0 : jLow - 1] = jLow === 0 ? (i <= K ? i : INF) : INF;
     for (j = Math.max(1, jLow); j <= jHigh; j++){
-      var cost = _ai === b[j - 1] ? 0 : 1;
+      var cost = _ai === b.charCodeAt(j - 1) ? 0 : 1;
       var del = prev[j] + 1;
       var ins = cur[j - 1] + 1;
       var sub = prev[j - 1] + cost;
