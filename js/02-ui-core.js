@@ -1,3 +1,4 @@
+/* vong tu dong 07:36 2026-12-16 nhom D (v721): buildBandStrips hoist fmtFreqFull(b.freq) 4 lan/band -> _ff 1 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 06:59 2026-12-16 nhom D (v718): meterLoop vong pho hoist W/bars + specData.length-1 (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 19:28 2026-12-15 nhom D (v617): CV_RO callback vong for thay entries.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:16 2026-12-15 nhom D (v610): syncBandUI vong for thay bandEls.forEach(closure) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -161,13 +162,28 @@ function buildBandStrips(){
   bands.forEach(function(b, i){
     var d = document.createElement("div");
     d.className = "band"+(i===selBand?" sel":"");
+    /* (vong tu dong 07:36 2026-12-16 nhom D - AP DUNG v721): fmtFreqFull(b.freq)
+       tinh 4 lan/band khi dung innerHTML dai band (div freq + 3 aria-label) ->
+       _ff tinh 1 lan tai dung (bands la mang noi bo phang, b.freq khong doi trong
+       luc dung chuoi, fmtFreqFull thuan Math.round(f)+" Hz nen chuoi innerHTML
+       giong tung ky tu). Ung vien bac cung luot: dbParseMeasurement bo trim()
+       khi hai dau dong 33-159 (parity 191093/191093 nhung toan ham 0,95-1,00x,
+       sliced-string cham hon). Lab flat single-realm x2 process
+       (hidden_files/run_20261216_0731_D/lab/lab2.js): parity 20000/20000 0 bad
+       ca hai (fuzz n0/1/2/10/20/31, freq bien 0/-0/NaN/Inf/1e21/chuoi/null,
+       type/q bien, selBand ngoai dai); bench ABBA 15 vong segment dung chuoi
+       median n10 1,305/1,344x, n20 1,348/1,388x, n31 1,390/1,424x thang
+       13-15/15. aeV3 khong doi theo cau truc (buildBandStrips dung UI ngoai
+       duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet
+       day du chua chay duoc tren VM. */
+    var _ff = fmtFreqFull(b.freq);
     d.innerHTML =
-      '<div class="freq">'+fmtFreqFull(b.freq)+'</div>'+
+      '<div class="freq">'+_ff+'</div>'+
       '<div class="type">'+TYPELBL[b.type]+'</div>'+
-      '<input class="vgain" type="range" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+fmtFreqFull(b.freq)+'"/>'+
-      '<div class="gval"><input type="number" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+fmtFreqFull(b.freq)+' (nhập số)"/><span>dB</span></div>'+
+      '<input class="vgain" type="range" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+_ff+'"/>'+
+      '<div class="gval"><input type="number" min="-12" max="12" step="0.1" value="0" aria-label="Gain '+_ff+' (nhập số)"/><span>dB</span></div>'+
       '<div class="qrow"><label><span>Q</span><span class="qv">1.00</span></label>'+
-      '<input class="qslider" type="range" min="0.4" max="8" step="0.01" value="'+b.q+'" aria-label="Q '+fmtFreqFull(b.freq)+'"/></div>'+
+      '<input class="qslider" type="range" min="0.4" max="8" step="0.01" value="'+b.q+'" aria-label="Q '+_ff+'"/></div>'+
       '<button class="onoff on" aria-pressed="true">BẬT</button>'+
       '<button class="dbl">nhấp đôi slider: về 0 dB</button>';
     host.appendChild(d);
