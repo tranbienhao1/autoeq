@@ -1,3 +1,4 @@
+/* vong tu dong 03:44 2026-12-17 nhom A - AP DUNG v933: cache luong giac last-array _h13GridLastF/_h13GridLastE cho harmanIe13EvalGrid nhanh _fin (js/11-upgrades.js) - upSelfCheck6 goi 14 lan cung grid 241 diem, harmanIe13SolveAutoEq goi AE.freqs 481 diem lap lai; lan dau marker warm, lan hai dung {fs,n,fr,cw,sw}, lan sau doi chieu tung tan so roi tra bang cos/sin thay tinh lai, dot bien/doi fs/NaN/lo thua dung lai hoac tat cache, bieu thuc section va thu tu cong giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0338_A/lab/lab2.js, ham that trich verbatim): parity 14237/14237 0 bad ca hai (chuoi lap cung mang marker/build/hit/dot bien/doi fs + fuzz 3000 thua lo/undefined/null/NaN/bien + non-array/chuoi/null); bench ABBA 15 vong warm median n241 1,243/1,260x, n481 1,262/1,250x thang 13-15/15, cold mang moi moi lan 0,970-0,990x (khong phai duong that: caller luon lap cung mang). Ung vien bac cung luot: snapshot freqs.length + bo in trong EvalGrid (parity lech freqs chuoi, bench nhieu thang ~nua vong). aeV3 khong doi theo cau truc (EvalGrid ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:27 2026-12-17 nhom C - AP DUNG v931: vong khoi phuc audiogram da luu (js/11-upgrades.js) nap cache _upAudLEls/_upAudREls theo chi so thay getElementById truc tiep, cung idiom upReadAud; 12 input upAudL/R<freq> do panel Khoi 2 tao 1 lan trong cung file, khong bi thay/xoa, phan tu thieu (null) van truy van lai o lan doc sau nhu cu, thu tu tra/ghi value/isFinite giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0324_C/lab/lab.js): parity 3001/3001 0 bad ca hai (fuzz n0/1/2/6/10, lo thua, thieu phan tu, gia tri bien NaN/Inf/null/chuoi, getElementById nem), tra DOM khoi phuc+doc dau 24->12; bench ABBA 15 vong segment mock median 1,365/1,401x (20k), 1,410/1,236x (50k), 1,208/1,248x (100k) (mock getElementById re hon DOM that). aeV3 khong doi theo cau truc (khoi phuc audiogram ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:14 2026-12-17 nhom A (v929): hoist grid literal upCandidateProfile -> _upCandGrid dung chung (js/11-upgrades.js), giu cache luong giac _cw khoa theo fs cua aeTotalCurve giua cac lan goi Blind A/B; parity 3080/3080, bench 1,144-1,188x. Chi tiet tai diem va. */
 /* vong tu dong 02:04 2026-12-17 nhom A - AP DUNG v917: cache luoi _upSolverInfoElW cho wrapped aeCompute (js/11-upgrades.js); upSolverInfo do panel Khoi 3 tao 1 lan trong cung file (cache _upSolverInfoEl o scope panel khong toi duoc wrapper), khong bi thay/xoa; chua co (null) thi truy van lai nhu cu, co roi bo 1 getElementById o moi lan aeCompute, thu tu dung bao cao/ghi textContent va try-catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0159_A/lab/lab.js): parity 3312/3312 0 bad ca hai (chuoi thieu->co, nem truoc/trung lan tim thay dau, fuzz 3000; getElementById 29654->12349); bench ABBA 15 vong segment median n20000 1,145/1,104x, n50000 1,105/1,121x, n200000 1,156/1,181x thang 10-15/15 (mock getElementById re hon DOM that nen loi ich that lon hon). aeV3 khong doi theo cau truc (bao cao sau aeCompute ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1873,6 +1874,7 @@ function harmanIe13EvalAt(p, f, fs){
     b += Math.log(Math.max(1e-18,(_nrB*_nrB+_niB*_niB)/Math.max(1e-24,(_drB*_drB+_diB*_diB))))*4.342944819032518; }
   return s - b;
 }
+var _h13GridLastF = null, _h13GridLastE = null;
 function harmanIe13EvalGrid(p, freqs, fs){
   fs = fs || 48000;
   /* (vòng tự động 07:41 nhóm A): inline harmanIe13Sections vào harmanIe13EvalGrid — clamp một lần, chụp 13 trường vào biến cục bộ (đúng snapshot của mảng sections cũ), gọi rbjCoeffs trực tiếp cho 5 section theo thứ tự i=0..4 và ghi thẳng hệ số vào 5 Float64Array phẳng, bỏ cấp phát mảng sections + 5 object + mảng cc + vòng trích hệ số thứ hai; biểu thức base/nr/ni/dr/di, kẹp max và thứ tự cộng giữ nguyên từng toán hạng nên giống từng bit. harmanIe13Sections giữ nguyên cho h13RawAt. */
@@ -1920,10 +1922,28 @@ function harmanIe13EvalGrid(p, freqs, fs){
   var _sb12 = _b1[2], _s2b22 = _2b2[2], _sa12 = _a1[2], _s2a22 = _2a2[2], _sb0m22 = _b0m2[2], _s1ma22 = _1ma2[2];
   var _sb13 = _b1[3], _s2b23 = _2b2[3], _sa13 = _a1[3], _s2a23 = _2a2[3], _sb0m23 = _b0m2[3], _s1ma23 = _1ma2[3];
   var _sb14 = _b1[4], _s2b24 = _2b2[4], _sa14 = _a1[4], _s2a24 = _2a2[4], _sb0m24 = _b0m2[4], _s1ma24 = _1ma2[4];
+    var _gt = null, _gb = null, _gEntry = null; /* vong tu dong 03:44 2026-12-17 nhom A (v933): cache luong giac last-array cho harmanIe13EvalGrid nhanh _fin - grid tu kiem goi 14 lan cung mang 241 diem, AE.freqs 481 diem lap lai moi solve; lan dau chi dat marker warm, lan hai dung {fs,n,fr,cw,sw} trong khi tinh nhu cu, lan sau doi chieu tung tan so (dot bien/doi fs/NaN/lo thua deu dung lai hoac tat cache) roi tra bang cos/sin; bieu thuc section/thu tu cong giu nguyen tung bit */
+    if (Array.isArray(freqs) && freqs === _h13GridLastF){
+      _gEntry = _h13GridLastE;
+      if (_gEntry && _gEntry.cw){
+        if (_gEntry.fs === fs && _gEntry.n === freqs.length){
+          _gt = _gEntry;
+          for (var _gi = 0; _gi < _gEntry.n; _gi++){ if (freqs[_gi] !== _gEntry.fr[_gi]){ _gt = null; break; } }
+        }
+        if (!_gt) _gb = { fs: fs, n: freqs.length, fr: new Array(freqs.length), cw: new Float64Array(freqs.length), sw: new Float64Array(freqs.length) };
+      } else if (_gEntry && _gEntry.warm){
+        var _gDense = true;
+        for (var _gi2 = 0; _gi2 < freqs.length; _gi2++){ var _gf = freqs[_gi2]; if ((_gf === undefined && !(_gi2 in freqs)) || _gf !== _gf){ _gDense = false; break; } }
+        if (_gDense) _gb = { fs: fs, n: freqs.length, fr: new Array(freqs.length), cw: new Float64Array(freqs.length), sw: new Float64Array(freqs.length) };
+        else _h13GridLastE = { off: 1 };
+      }
+    }
     for (i = 0; i < freqs.length; i++){
       if (!(i in freqs)) continue;
       var f = freqs[i];
-      var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
+      var _cw, _sw;
+      if (_gt){ _cw = _gt.cw[i]; _sw = _gt.sw[i]; }
+      else { var _w = 2*Math.PI*f/fs; _cw = Math.cos(_w); _sw = Math.sin(_w); if (_gb){ _gb.fr[i] = f; _gb.cw[i] = _cw; _gb.sw[i] = _sw; } }
       var s = 0;
       { var _tb = _sb10 + _s2b20*_cw, _ta = _sa10 + _s2a20*_cw;
         var _nr = _sb0m20 + _cw*_tb, _ni = -(_sw*_tb);
@@ -1947,6 +1967,8 @@ function harmanIe13EvalGrid(p, freqs, fs){
         s += Math.log(Math.max(1e-18,(_nr*_nr+_ni*_ni)/Math.max(1e-24,(_dr*_dr+_di*_di))))*4.342944819032518; }
       out[i] = s - base;
     }
+    if (_gb){ _h13GridLastF = freqs; _h13GridLastE = _gb; }
+    else if (!_gEntry && Array.isArray(freqs)){ _h13GridLastF = freqs; _h13GridLastE = { warm: 1 }; }
   } else {
     for (i = 0; i < freqs.length; i++){
       if (!(i in freqs)) continue;
