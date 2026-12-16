@@ -586,34 +586,35 @@ function flushSchedulePreUpdate(){
   if (_preRaf){ cancelAnimationFrame(_preRaf); _preRaf = 0; refreshDerived(); pushConfig(); drawGraph(); return true; }
   return false;
 }
-$("extraHead").addEventListener("input", function(){
+var _extraHeadEl = $("extraHead"), _extraOutEl = $("extraOut"), _preAutoEl = $("preAuto"), _preManualEl = $("preManual"), _preModeOutEl = $("preModeOut"), _manualWrapEl = $("manualWrap"), _manualPreEl = $("manualPre"), _manualOutEl = $("manualOut"), _btnLimiterEl = $("btnLimiter"), _kvLimStateEl = $("kvLimState"); /* vong tu dong 18:38 2026-12-16 nhom D (v836): cache 10 phan tu tinh cum Pre-amp controls ma handler input/click ghi/doc moi su kien (keo slider extraHead/manualPre ban input lien tuc) thay 10 lan $(id) getElementById moi lan dang ky + moi su kien; phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan, panel co bi appendChild doi cho (05-studio-ui) van cung node; thu tu gan bien/ghi DOM/diem nem TypeError khi thieu phan tu va this-binding giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1838_D/lab/lab.js): parity va bench ghi trong nhat ky ngay. aeV3 khong doi theo cau truc (pre-amp UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+_extraHeadEl.addEventListener("input", function(){
   extraHeadDb = parseFloat(this.value);
-  $("extraOut").textContent = extraHeadDb.toFixed(1)+" dB";
+  _extraOutEl.textContent = extraHeadDb.toFixed(1)+" dB";
   schedulePreUpdate();
 });
-$("extraHead").addEventListener("change", function(){ if (!flushSchedulePreUpdate()){ refreshDerived(); pushConfig(); drawGraph(); } });
-$("preAuto").addEventListener("click", function(){
-  preMode="auto"; $("preModeOut").textContent="Tự động";
-  $("preAuto").classList.add("on"); $("preManual").classList.remove("on");
-  $("manualWrap").style.display="none";
+_extraHeadEl.addEventListener("change", function(){ if (!flushSchedulePreUpdate()){ refreshDerived(); pushConfig(); drawGraph(); } });
+_preAutoEl.addEventListener("click", function(){
+  preMode="auto"; _preModeOutEl.textContent="Tự động";
+  _preAutoEl.classList.add("on"); _preManualEl.classList.remove("on");
+  _manualWrapEl.style.display="none";
   refreshDerived(); pushConfig(); drawGraph();
 });
-$("preManual").addEventListener("click", function(){
-  preMode="manual"; $("preModeOut").textContent="Thủ công";
-  $("preManual").classList.add("on"); $("preAuto").classList.remove("on");
-  $("manualWrap").style.display="block";
+_preManualEl.addEventListener("click", function(){
+  preMode="manual"; _preModeOutEl.textContent="Thủ công";
+  _preManualEl.classList.add("on"); _preAutoEl.classList.remove("on");
+  _manualWrapEl.style.display="block";
   refreshDerived(); pushConfig(); drawGraph();
 });
-$("manualPre").addEventListener("input", function(){
+_manualPreEl.addEventListener("input", function(){
   manualPreDb = parseFloat(this.value);
-  $("manualOut").textContent = manualPreDb.toFixed(1)+" dB";
+  _manualOutEl.textContent = manualPreDb.toFixed(1)+" dB";
   schedulePreUpdate(); /* CHAIN TASK #3: gop ve lai sang rAF, xem ghi chu o schedulePreUpdate */
 });
-$("manualPre").addEventListener("change", function(){ if (!flushSchedulePreUpdate()){ refreshDerived(); pushConfig(); drawGraph(); } });
-$("btnLimiter").addEventListener("click", function(){
+_manualPreEl.addEventListener("change", function(){ if (!flushSchedulePreUpdate()){ refreshDerived(); pushConfig(); drawGraph(); } });
+_btnLimiterEl.addEventListener("click", function(){
   limiterOn = !limiterOn;
   this.textContent = limiterOn ? "Tắt limiter" : "Bật limiter";
-  $("kvLimState").textContent = limiterOn ? "Bật" : "Tắt";
+  _kvLimStateEl.textContent = limiterOn ? "Bật" : "Tắt";
   pushConfig();
 });
 
