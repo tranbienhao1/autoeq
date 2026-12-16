@@ -1,3 +1,4 @@
+/* vong tu dong 20:30 2026-12-16 nhom A (v853): cache btnAeVerify/aeV1..aeV8Ok -> _btnAeVerifyEl/_aeV*El ngay truoc handler kiem chung (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), bo 16 lan $(id)/click kiem chung, thu tu ghi textContent/innerHTML, nhanh loi aeV6/aeV7/aeV8 va diem nem TypeError khi thieu phan tu giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_2028_A/lab/lab.js, handler trich verbatim orig/new): parity 42/42 0 bad ca hai (thieu tung phan tu x duong loi worker/target), bench ABBA 15 vong toan handler stub n2000 median 1,086/1,118x, n5000 1,079/1,100x thang 10-13/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh handler kiem chung, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:48 2026-12-16 nhom A (v845): cache aeWorkerInfo/btnQaAll -> _aeWorkerInfoEl/_btnQaAllEl ngay truoc aeSolveInWorker (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan), dung lai o fallback dong bo, kiem tra btnQaAll.disabled, handler worker ok, khoi init _wEl va wi trong btnAutoEq - bo 5 lan $(id) theo duong solve, thu tu ghi textContent/nhanh thieu phan tu/try-catch giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261216_1948_A/lab/lab.js, 5 doan trich verbatim orig/new): parity 9600/9600 0 bad ca hai (mat na thieu 4 to hop x disabled bien x textContent nem), $ 43200->0; bench ABBA 15 vong median n20000 1,897/1,871x, n50000 1,913/1,906x thang 13-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (cache DOM quanh aeSolveInWorker, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:30 2026-12-16 nhom A (v841): aeUpdateTarget bo 2 truy van DOM/lan goi - aeTarget dung lai _aeSigTargetEl, aeTargetNote cache _aeTargetNoteEl ngay truoc ham (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; aeUpdateTarget chay moi khung hinh keo slider Tilt/Bass/Ear qua scheduleAeTarget + moi lan doi target/preset/auto, thu tu doc value/aeAdj/aeTargetCurve, gan tgtFn/tgtG, ghi textContent, drawGraph va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1924_A/lab/lab.js, ham trich verbatim orig/new + mock $): parity 20000/20000 0 bad ca hai (fuzz id hop le/la/ke thua/null/NaN, thieu aeTarget/aeTargetNote, aeTargetCurve nem, adj bien NaN/Inf/-0, freqs 0-49 diem; $ calls 37303 -> 0, 2 -> 0/lan goi thuong); bench toan ham 240 diem median ~1,01-1,06x nhieu (map+drawGraph chiem uu the, mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (aeUpdateTarget ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:54 2026-12-16 nhom A (v837): cache 3 output tinh aeTiltOut/aeBassOut/aeEarOut -> _aeTiltOutEl/_aeBassOutEl/_aeEarOutEl ngay truoc handler input slider Tilt/Bass/Ear, slider dung lai _aeAdjTiltEl/_aeAdjBassEl/_aeAdjEarEl (js/03-solver.js, phan tu tinh index.html, script nap cuoi body, $ la getElementById thuan; keo slider ban input lien tuc moi su kien bo 1 truy van DOM, thu tu ghi textContent/scheduleAeTarget, this-binding va diem nem TypeError khi thieu phan tu giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261216_1854_A/lab/lab.js, doan handler trich verbatim orig/new): parity 20006/20006 0 bad ca hai (20000 fuzz value bien abc/rong/NaN/Infinity/-0/null/undefined + thieu tung id trong 6 id), $ reg+3 su kien 6->3, 0 lan/su kien sau do; bench ABBA 15 vong n20000 median 1,134/1,069x thang 14-15/15, n50000 1,142/1,063x thang 11-15/15 (mock $ re hon getElementById that nen loi ich that lon hon). aeV3 khong doi theo cau truc (handler slider UI ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7224,13 +7225,14 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
   });
 })();
 /* ---------- Kiểm chứng nghiệm thu Prompt 2 ---------- */
-$("btnAeVerify").addEventListener("click", function(){
+var _btnAeVerifyEl=$("btnAeVerify"), _aeV1El=$("aeV1"), _aeV1OkEl=$("aeV1Ok"), _aeV2El=$("aeV2"), _aeV2OkEl=$("aeV2Ok"), _aeV3El=$("aeV3"), _aeV3OkEl=$("aeV3Ok"), _aeV4El=$("aeV4"), _aeV4OkEl=$("aeV4Ok"), _aeV5El=$("aeV5"), _aeV5OkEl=$("aeV5Ok"), _aeV6El=$("aeV6"), _aeV6OkEl=$("aeV6Ok"), _aeV7El=$("aeV7"), _aeV7OkEl=$("aeV7Ok"), _aeV8El=$("aeV8"), _aeV8OkEl=$("aeV8Ok"); /* vong tu dong 20:30 2026-12-16 nhom A (v853): cache btnAeVerify + 16 o aeV1..aeV8Ok tinh index.html, script nap cuoi body, $ la getElementById thuan - handler kiem chung bo 16 truy van DOM/click sau lan dang ky, thu tu ghi textContent/innerHTML va diem nem khi thieu phan tu giu nguyen */
+_btnAeVerifyEl.addEventListener("click", function(){
   var sA = AE_SAMPLES[0], sC = AE_SAMPLES[2];
   var outA = aeCompute(aePrepare(aeSamplePoints(sA)), "harmanOE", { tilt:0, bass:0, ear:0 }, 10);
   var redA = (1-outA.errAfter/outA.errBefore)*100;
   var okA = redA>=60 && outA.viol===0;
-  $("aeV1").textContent = "RMS "+outA.errBefore.toFixed(4)+" → "+outA.errAfter.toFixed(4)+" dB (giảm "+redA.toFixed(1)+"%), vi phạm: "+outA.viol;
-  $("aeV1Ok").innerHTML = okA ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _aeV1El.textContent = "RMS "+outA.errBefore.toFixed(4)+" → "+outA.errAfter.toFixed(4)+" dB (giảm "+redA.toFixed(1)+"%), vi phạm: "+outA.viol;
+  _aeV1OkEl.innerHTML = okA ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   var outC = aeCompute(aePrepare(aeSamplePoints(sC)), "harmanOE", { tilt:0, bass:0, ear:0 }, 10);
   var nlC = aePrepare(aeSamplePoints(sC)).nulls[0];
   var boostInNull, hasNullWarn; /* vong tu dong 20:08 nhom A: aeV2 hai .some(closure) -> vong for snapshot do dai + break som khi mang that (lo thua bo qua nhu some chi kiem in khi undefined, nlC falsy khong doc gain nhu cu, thu tu doc gain/freq/fLo/fHi va indexOf giu nguyen, non-array giu duong some cu ke ca throw/custom) */
@@ -7239,12 +7241,12 @@ $("btnAeVerify").addEventListener("click", function(){
   if (Array.isArray(outC.warnings)){ hasNullWarn = false; for (var _wiC = 0, _wnC = outC.warnings.length; _wiC < _wnC; _wiC++){ var _wC = outC.warnings[_wiC]; if (_wC === undefined && !(_wiC in outC.warnings)) continue; if (_wC.indexOf("Null hẹp") === 0){ hasNullWarn = true; break; } } }
   else hasNullWarn = outC.warnings.some(function(w){ return w.indexOf("Null hẹp")===0; });
   var okC = !!nlC && !boostInNull && hasNullWarn;
-  $("aeV2").textContent = nlC ? ("phát hiện null tại "+Math.round(nlC.fc)+" Hz, sâu "+nlC.depth.toFixed(1)+" dB · band boost vào null: "+(boostInNull?"CÓ":"không")+" · warning: "+(hasNullWarn?"có":"không")) : "không phát hiện null";
-  $("aeV2Ok").innerHTML = okC ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _aeV2El.textContent = nlC ? ("phát hiện null tại "+Math.round(nlC.fc)+" Hz, sâu "+nlC.depth.toFixed(1)+" dB · band boost vào null: "+(boostInNull?"CÓ":"không")+" · warning: "+(hasNullWarn?"có":"không")) : "không phát hiện null";
+  _aeV2OkEl.innerHTML = okC ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* --- Mo rong 2026-11-10 (vong tu dong 03:41, huong QA): thu do aeV3 bang TRUNG VI 3 lan giai thay vi 1 lan giai lanh don — BI BAC BO, khong ap va code (da revert), chi ghi chu. Ly do thu: cong 500 ms do lanh don lan phu thuoc may/tai (02:40 lan 1 Mau A 725 / Mau C 700 ms, lan 2: 618/490 ms; 03:29: 698/846 ms khi sweep chay song song); probe 02:40 (het sweep) cho trung vi 387/419 ms. Ket qua QA day du headless tren ban va trung vi (qa_report_2026-11-10_0341.json, chay luc sweep batch 03:22 dang chay ~86% CPU, 86,5 s): 57 test, 55 PASS, 1 FAIL that — aeV3: Mau A trung vi 492 ms (455/492/706) DAT, Mau C trung vi 676 ms (644/676/747) VUOT 500 ms; moi cong khac DAT (aeV1 0,1029 dB, aeV2 null 8011 Hz, vResp/vPre/wasmV1, ps/p4/p5). Ket luan: trung vi on dinh hon don lan (Mau A 698 -> 492 ms) nhung duoi tai sweep, ca 3 rep cua Mau C deu > 500 ms nen trung vi khong cuu duoc cong — that bai la do tai may, khong phai bo uoc luong. File da revert ve trang thai dau luot (solver giong het ban cap200; aeV1/aeV2 khong doi). De xuat lai khi tai may giam (sweep nghi) — khong thu lai duoi cung dieu kien tai. Y tuong luot ke: huong B — do lai profile 3 pha buildFirTaps sau va 20:20/20:30; hoac huong C — ra soat isoPhonFromSpl tren luoi phon rong 10-100 phon. --- */
   var msMax = Math.max(outA.res.ms, outC.res.ms);
-  $("aeV3").textContent = "Mẫu A: "+Math.round(outA.res.ms)+" ms · Mẫu C: "+Math.round(outC.res.ms)+" ms";
-  $("aeV3Ok").innerHTML = msMax<500 ? '<span class="pass">ĐẠT &lt; 500 ms</span>' : '<span class="fail">VƯỢT 500 ms</span>';
+  _aeV3El.textContent = "Mẫu A: "+Math.round(outA.res.ms)+" ms · Mẫu C: "+Math.round(outC.res.ms)+" ms";
+  _aeV3OkEl.innerHTML = msMax<500 ? '<span class="pass">ĐẠT &lt; 500 ms</span>' : '<span class="fail">VƯỢT 500 ms</span>';
   var prepP = aePrepare(aeSamplePoints(sA));
   var outP = aeCompute(prepP, "harmanOE", { tilt:0, bass:0, ear:0 }, 10, true);
   var finP, wP; /* vong tu dong 11:32 nhom A: nhu tren */
@@ -7266,8 +7268,8 @@ $("btnAeVerify").addEventListener("click", function(){
   var tbFinP = aePreserveMeasure(AE.freqs, finP, wP);
   var dTP = tbFinP.tilt - tbSmP.tilt, dBP = tbFinP.bass - tbSmP.bass;
   var okP = outP.preserve && Math.abs(dTP)<=0.30 && Math.abs(dBP)<=0.60 && outP.viol===0 && (Math.abs(outP.preserve.tilt)>=0.05 || Math.abs(outP.preserve.bass)>=0.5);
-  $("aeV4").textContent = "khớp tilt "+outP.preserve.tilt.toFixed(2)+" dB/oct · bass "+outP.preserve.bass.toFixed(2)+" dB — giữ tilt Δ"+dTP.toFixed(3)+" dB/oct · giữ bass Δ"+dBP.toFixed(3)+" dB · vi phạm: "+outP.viol;
-  $("aeV4Ok").innerHTML = okP ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _aeV4El.textContent = "khớp tilt "+outP.preserve.tilt.toFixed(2)+" dB/oct · bass "+outP.preserve.bass.toFixed(2)+" dB — giữ tilt Δ"+dTP.toFixed(3)+" dB/oct · giữ bass Δ"+dBP.toFixed(3)+" dB · vi phạm: "+outP.viol;
+  _aeV4OkEl.innerHTML = okP ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* aeV5 — Solver 20 band đầy đủ (v2): cùng Mẫu A, cùng target, chỉ đổi số band.
      Tái dùng prepP (Mẫu A đã chuẩn bị cho aeV4) để không tính lại đường đo. */
   var out20 = aeCompute(prepP, "harmanOE", { tilt:0, bass:0, ear:0 }, 20);
@@ -7275,16 +7277,16 @@ $("btnAeVerify").addEventListener("click", function(){
   if (Array.isArray(out20.res.bands)){ act20 = 0; for (var _ai20 = 0, _an20 = out20.res.bands.length; _ai20 < _an20; _ai20++){ var _ab20 = out20.res.bands[_ai20]; if (_ab20 === undefined && !(_ai20 in out20.res.bands)) continue; if (Math.abs(_ab20.gain) >= 0.5) act20++; } }
   else act20 = out20.res.bands.filter(function(b){ return Math.abs(b.gain)>=0.5; }).length;
   var ok20 = out20.res.bands.length===20 && out20.errAfter<=outA.errAfter+1e-9 && act20>=15 && out20.viol===0;
-  $("aeV5").textContent = "20 band · RMS "+out20.errBefore.toFixed(2)+" → "+out20.errAfter.toFixed(2)+" dB (10 band: "+outA.errAfter.toFixed(2)+" dB) · band |gain|≥0,5 dB: "+act20+"/20 · vi phạm: "+out20.viol+" · thời gian: "+Math.round(out20.res.ms)+" ms";
-  $("aeV5Ok").innerHTML = ok20 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+  _aeV5El.textContent = "20 band · RMS "+out20.errBefore.toFixed(2)+" → "+out20.errAfter.toFixed(2)+" dB (10 band: "+outA.errAfter.toFixed(2)+" dB) · band |gain|≥0,5 dB: "+act20+"/20 · vi phạm: "+out20.viol+" · thời gian: "+Math.round(out20.res.ms)+" ms";
+  _aeV5OkEl.innerHTML = ok20 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   /* aeV6 — Solver Web Worker (Chặng 2 bước 2.1): đối chiếu worker vs main thread trên Mẫu A. */
   try {
     var par6 = aeWorkerParityCheck();
-    $("aeV6").textContent = "10 band: maxDiff " + par6.diff10 + " · 20 band: maxDiff " + par6.diff20 + " (yêu cầu === 0) · band: " + par6.bands10 + "/" + par6.bands20;
-    $("aeV6Ok").innerHTML = par6.ok ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV6El.textContent = "10 band: maxDiff " + par6.diff10 + " · 20 band: maxDiff " + par6.diff20 + " (yêu cầu === 0) · band: " + par6.bands10 + "/" + par6.bands20;
+    _aeV6OkEl.innerHTML = par6.ok ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   } catch (e6) {
-    $("aeV6").textContent = "lỗi: " + e6.message;
-    $("aeV6Ok").innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV6El.textContent = "lỗi: " + e6.message;
+    _aeV6OkEl.innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
   }
   /* aeV7 — Solver 10 band multi-start (nâng cấp tính toán 2026-10-28): chạy lại đường
      cũ (ridge tuyệt đối) trên cùng Mẫu A và so với kết quả aeCompute vừa chạy (đã
@@ -7311,11 +7313,11 @@ $("btnAeVerify").addEventListener("click", function(){
     var objLeg7 = aeSolveObjective(leg7.bands, leg7.total, err7, w7);
     var objPick7 = aeSolveObjective(outA.res.bands, outA.res.total, err7, w7);
     var ok7 = objPick7 <= objLeg7 + 1e-9 && outA.errAfter <= 0.54 && outA.viol === 0;
-    $("aeV7").textContent = "Mẫu A 10 band · mục tiêu bản chọn " + objPick7.toFixed(5) + " ≤ đường cũ " + objLeg7.toFixed(5) + " · RMS " + outA.errAfter.toFixed(4) + " dB (ngưỡng 0,54) · vi phạm: " + outA.viol;
-    $("aeV7Ok").innerHTML = ok7 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV7El.textContent = "Mẫu A 10 band · mục tiêu bản chọn " + objPick7.toFixed(5) + " ≤ đường cũ " + objLeg7.toFixed(5) + " · RMS " + outA.errAfter.toFixed(4) + " dB (ngưỡng 0,54) · vi phạm: " + outA.viol;
+    _aeV7OkEl.innerHTML = ok7 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   } catch (e7) {
-    $("aeV7").textContent = "lỗi: " + e7.message;
-    $("aeV7Ok").innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV7El.textContent = "lỗi: " + e7.message;
+    _aeV7OkEl.innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
   }
   /* aeV8 — NÂNG CẤP KHỐI 6: mô hình Harman IE 2019 đủ 13 tham số khớp
      22 knots gốc và solver AutoEQ 13 band cho IEM (Mẫu A). */
@@ -7329,11 +7331,11 @@ $("btnAeVerify").addEventListener("click", function(){
     })();
     var s8 = UP.pure6.harmanIe13SolveAutoEq(aeSamplePoints(AE_SAMPLES[0]), UP.pure6.HARMAN_IE_13_DEFAULTS, { nBands: 13 });
     var ok8 = fit8 <= 0.35 && s8.bands.length === 13 && s8.reductionPct >= 65 && s8.viol === 0;
-    $("aeV8").textContent = "mô hình 13 tham số: RMS " + fit8.toFixed(4) + " dB trên 22 knots · AutoEQ 13 band Mẫu A: giảm " + s8.reductionPct.toFixed(1) + "% (RMS " + s8.rmsBefore.toFixed(2) + " → " + s8.rmsAfter.toFixed(2) + " dB) · vi phạm: " + s8.viol;
-    $("aeV8Ok").innerHTML = ok8 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV8El.textContent = "mô hình 13 tham số: RMS " + fit8.toFixed(4) + " dB trên 22 knots · AutoEQ 13 band Mẫu A: giảm " + s8.reductionPct.toFixed(1) + "% (RMS " + s8.rmsBefore.toFixed(2) + " → " + s8.rmsAfter.toFixed(2) + " dB) · vi phạm: " + s8.viol;
+    _aeV8OkEl.innerHTML = ok8 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHƯA ĐẠT</span>';
   } catch (e8) {
-    $("aeV8").textContent = "lỗi: " + e8.message;
-    $("aeV8Ok").innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
+    _aeV8El.textContent = "lỗi: " + e8.message;
+    _aeV8OkEl.innerHTML = '<span class="fail">CHƯA ĐẠT</span>';
   }
 });
 drawGraph();
