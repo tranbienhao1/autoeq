@@ -1,3 +1,4 @@
+/* vong tu dong 14:07 2026-12-16 nhom D (v792): dang ky preset forEach.call(querySelectorAll) -> vong for snapshot + let btn (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 12:16 2026-12-16 nhom D (v776): handler firLenSeg Array.prototype.forEach.call(children) -> vong for snapshot do dai (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 10:41 2026-12-16 nhom D (v755): syncBandUI b.gain.toFixed(1) tinh 1 lan/band thay 2 lan khi o gain-number lech (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:20 2026-12-16 nhom D (v727): _drawGridF/_drawGridX tien cap phat GRAPH_N+1 ghi chi so thay push (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -529,7 +530,25 @@ var PRESETS = {
   treble: [0,0,0,0,0,0.5,1.5,3,4.5,5.5],
   loud:   [4,3,1.5,0,0,0,0,1,2.5,4]
 };
-Array.prototype.forEach.call(document.querySelectorAll(".preset"), function(btn){
+/* (vong tu dong 14:07 2026-12-16 nhom D - AP DUNG v792): dang ky handler nut
+   preset bo Array.prototype.forEach.call(querySelectorAll(".preset"), closure)
+   -> vong for snapshot do dai tren NodeList that (lo thua bo qua nhu forEach,
+   chi kiem `in` khi undefined, undefined/null tuong minh van nem nhu cu;
+   `let btn` giu closure rieng tung nut nhu tham so callback cu, thu tu
+   addEventListener tung nut giu nguyen, querySelectorAll van doc 1 lan).
+   Ung vien bac cung luot: dbExtSeenFromPhones list.forEach->for (parity
+   3008/3008 nhung bench nhieu 0,82-1,19x thang 4-13/15). Lab flat
+   single-realm x2 process (hidden_files/run_20261216_1407_D/lab/lab2.js):
+   parity 3003/3003 0 bad ca hai (fuzz 3000 n0/1/2/3/5/8/20, thua,
+   undefined/null, handler ban ra dung dataset.p tung nut); bench ABBA 15
+   vong segment mock median n5 1,343/1,409x, n8 1,302/1,311x, n20
+   1,190/1,633x thang 12-14/15. aeV3 khong doi theo cau truc (dang ky preset
+   luc nap trang ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+   2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+var _presetBtns = document.querySelectorAll(".preset");
+for (var _pri = 0, _prn = _presetBtns.length; _pri < _prn; _pri++){
+  let btn = _presetBtns[_pri];
+  if (btn === undefined && !(_pri in _presetBtns)) continue;
   btn.addEventListener("click", function(){
     var p = PRESETS[btn.dataset.p], BS = bandSet();
     /* preset mẫu có 10 giá trị gain: ở chế độ 20 band, 10 band đầu nhận gain
@@ -544,7 +563,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset"), function(btn)
     } else bands.forEach(function(b,i){ b.gain = i < p.length ? p[i] : 0; b.on = true; b.freq=BS.freqs[i]; b.type=BS.types[i]; });
     updateAll(true);
   });
-});
+}
 
 /* ---------------- Pre-amp controls ---------------- */
 /* CHAIN TASK #3 (2026-11-13, truc B): gop ve lai khi keo slider pre-amp sang rAF theo mau scheduleUpdateAll cua slider gain/Q — cac su kien "input" ban nhieu lan trong cung mot khung hinh; truoc day moi su kien chay dong bo refreshDerived()+pushConfig()+drawGraph(). Gia tri slider + nhan dB van cap nhat ngay trong handler; chi phan nang (refreshDerived/pushConfig/drawGraph) duoc gop thanh DUNG MOT lan o khung hinh ke tiep. Dung bo gop rieng (khong di qua updateAll) vi keo pre-amp khong doi he so band nen khong can pushCoeffs/pushFir/syncBandUI moi khung. Trang thai cuoi giong het ban goc: bo ba doc gia tri hien tai cua extraHeadDb/manualPreDb (khong doc gia tri su kien) nen chay 1 lan voi gia tri cuoi = chay N lan voi cac gia tri trung gian; "change" flush ngay lap tuc khi ket thuc keo nhu slider gain/Q. */
