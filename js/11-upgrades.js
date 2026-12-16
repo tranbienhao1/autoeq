@@ -1,3 +1,4 @@
+/* vong tu dong 04:58 2026-12-17 nhom C - AP DUNG v943: points/spreads trong upAverageRuns/upAverageRunsFast (js/11-upgrades.js) tien cap phat new Array(freqs.length) + gan chi so _pnOut thay []+push ca hai duong, trim co dieu kien khi skip (vals rong); lab flat single-realm x2 process (hidden_files/run_20261217_0454_C/lab/lab.js+lab2.js, ham that trich verbatim): parity 3032/3032 + 3004/3004 truc tiep 0 bad ca hai (slow/fast 63-500 diem, chua sap, trung, NaN/Inf/-0/1e308/subnormal, fuzz 6000, 0 dot bien input); bench ABBA 15 vong toan ham median slow20x3 1,006/1,001x, fast241x3 1,007/1,013x, fast500x4 1,019/1,001x, segment emit n241 1,973/2,003x, n500 1,923/1,887x thang 14-15/15. aeV3 khong doi theo cau truc (trung binh do lap ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:44 2026-12-17 nhom A - AP DUNG v933: cache luong giac last-array _h13GridLastF/_h13GridLastE cho harmanIe13EvalGrid nhanh _fin (js/11-upgrades.js) - upSelfCheck6 goi 14 lan cung grid 241 diem, harmanIe13SolveAutoEq goi AE.freqs 481 diem lap lai; lan dau marker warm, lan hai dung {fs,n,fr,cw,sw}, lan sau doi chieu tung tan so roi tra bang cos/sin thay tinh lai, dot bien/doi fs/NaN/lo thua dung lai hoac tat cache, bieu thuc section va thu tu cong giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0338_A/lab/lab2.js, ham that trich verbatim): parity 14237/14237 0 bad ca hai (chuoi lap cung mang marker/build/hit/dot bien/doi fs + fuzz 3000 thua lo/undefined/null/NaN/bien + non-array/chuoi/null); bench ABBA 15 vong warm median n241 1,243/1,260x, n481 1,262/1,250x thang 13-15/15, cold mang moi moi lan 0,970-0,990x (khong phai duong that: caller luon lap cung mang). Ung vien bac cung luot: snapshot freqs.length + bo in trong EvalGrid (parity lech freqs chuoi, bench nhieu thang ~nua vong). aeV3 khong doi theo cau truc (EvalGrid ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:27 2026-12-17 nhom C - AP DUNG v931: vong khoi phuc audiogram da luu (js/11-upgrades.js) nap cache _upAudLEls/_upAudREls theo chi so thay getElementById truc tiep, cung idiom upReadAud; 12 input upAudL/R<freq> do panel Khoi 2 tao 1 lan trong cung file, khong bi thay/xoa, phan tu thieu (null) van truy van lai o lan doc sau nhu cu, thu tu tra/ghi value/isFinite giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0324_C/lab/lab.js): parity 3001/3001 0 bad ca hai (fuzz n0/1/2/6/10, lo thua, thieu phan tu, gia tri bien NaN/Inf/null/chuoi, getElementById nem), tra DOM khoi phuc+doc dau 24->12; bench ABBA 15 vong segment mock median 1,365/1,401x (20k), 1,410/1,236x (50k), 1,208/1,248x (100k) (mock getElementById re hon DOM that). aeV3 khong doi theo cau truc (khoi phuc audiogram ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:14 2026-12-17 nhom A (v929): hoist grid literal upCandidateProfile -> _upCandGrid dung chung (js/11-upgrades.js), giu cache luong giac _cw khoa theo fs cua aeTotalCurve giua cac lan goi Blind A/B; parity 3080/3080, bench 1,144-1,188x. Chi tiet tai diem va. */
@@ -325,7 +326,7 @@ function upAverageRunsFast(runs, freqs, points, spreads){
       }
     }
   }
-  for (var _fi3 = 0; _fi3 < freqs.length; _fi3++){
+  for (var _fi3 = 0, _pnOut = 0; _fi3 < freqs.length; _fi3++){
     var f = freqs[_fi3], vals = _valsByFreq[_fi3];
     if (!vals.length) continue;
     /* Trung bình NĂNG LƯỢNG (power-average) — nâng cấp 2026-10-31: trung
@@ -341,8 +342,9 @@ function upAverageRunsFast(runs, freqs, points, spreads){
     if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 4.3429448190325175 * Math.log(s / vals.length);
     else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.exp((vals[_vi] - mx) * 0.23025850929940458); mean = mx + 4.3429448190325175 * Math.log(_s2 / vals.length); }
     else mean = 4.3429448190325175 * Math.log(s / vals.length);
-    points.push([f, mean]); spreads.push({ f: f, spread: mx - mn, n: vals.length });
+    points[_pnOut] = [f, mean]; spreads[_pnOut] = { f: f, spread: mx - mn, n: vals.length }; _pnOut++;
   }
+  return _pnOut;
 }
 function upAverageRuns(runs){
   if (!runs || runs.length < 1) throw new Error("Cần ít nhất 1 lần đo.");
@@ -352,7 +354,7 @@ function upAverageRuns(runs){
   var _fks = Object.keys(freqSet), freqs = new Array(_fks.length);
   for (var _fki = 0; _fki < _fks.length; _fki++) freqs[_fki] = parseFloat(_fks[_fki]);
   freqs.sort(function(a, b){ return a - b; });
-  var points = [], spreads = [], warnings = [];
+  var points = new Array(freqs.length), spreads = new Array(freqs.length), warnings = [], _pnOut = 0; /* vong tu dong 04:58 nhom C (v943): points/spreads tien cap phat theo freqs.length + gan chi so _pnOut thay []+push o ca duong nhanh upAverageRunsFast (tra _pnOut) va duong cham; freqs la hop tan so cac lan do nen vals rong (skip) chi khi tan so NaN/chua sap, trim co dieu kien points.length!==_pnOut khoi phuc do dai dung nhu push, thu tu tinh mean/spread va noi dung tung phan tu giu nguyen */
   var _fast = freqs.length >= 64;
   if (_fast){
     for (var _si = 1; _si < freqs.length; _si++) if (!(freqs[_si-1] <= freqs[_si])){ _fast = false; break; }
@@ -365,7 +367,7 @@ function upAverageRuns(runs){
       if (!_fast) break;
     }
   }
-  if (_fast) upAverageRunsFast(runs, freqs, points, spreads);
+  if (_fast) _pnOut = upAverageRunsFast(runs, freqs, points, spreads);
   else for (var _fai = 0; _fai < freqs.length; _fai++){ var f = freqs[_fai]; /* vong tu dong 08:05 nhom A: duong cham upAverageRuns freqs.forEach+runs.forEach long nhau -> vong for (freqs noi bo dac tu Object.keys/parseFloat/sort; runs mang that snapshot do dai moi vong ngoai nhu forEach, lo thua bo qua chi kiem in khi undefined, undefined/null tuong minh van nem nhu cu, thu tu doc r[0][0]/r[r.length-1][0] va goi upInterp giu nguyen), non-array runs giu duong forEach cu ke ca throw/custom */
     var vals = [];
     if (Array.isArray(runs)){ var _rn2 = runs.length; for (var _rai = 0; _rai < _rn2; _rai++){ var r = runs[_rai]; if (r === undefined && !(_rai in runs)) continue; if (f >= r[0][0] && f <= r[r.length-1][0]) vals.push(upInterp(r, f)); } }
@@ -386,8 +388,9 @@ function upAverageRuns(runs){
     if (isFinite(s) && s >= 2.2250738585072014e-308) mean = 4.3429448190325175 * Math.log(s / vals.length);
     else if ((s < 2.2250738585072014e-308 || s === Infinity) && isFinite(mx)){ var _s2 = 0, _vi; for (_vi = 0; _vi < vals.length; _vi++) _s2 += Math.exp((vals[_vi] - mx) * 0.23025850929940458); mean = mx + 4.3429448190325175 * Math.log(_s2 / vals.length); }
     else mean = 4.3429448190325175 * Math.log(s / vals.length);
-    points.push([f, mean]); spreads.push({ f: f, spread: mx - mn, n: vals.length });
+    points[_pnOut] = [f, mean]; spreads[_pnOut] = { f: f, spread: mx - mn, n: vals.length }; _pnOut++;
   }
+  if (points.length !== _pnOut){ points.length = _pnOut; spreads.length = _pnOut; }
   var maxSpread = 0, maxFreq = 0, sumSp = 0;
   for (var _spi = 0; _spi < spreads.length; _spi++){ var sp = spreads[_spi]; sumSp += sp.spread; if (sp.spread > maxSpread){ maxSpread = sp.spread; maxFreq = sp.f; } } /* vong tu dong 11:41 nhom C: spreads.forEach(closure) -> vong for chi so (spreads noi bo dac do push) */
   var meanSpread = spreads.length ? sumSp / spreads.length : 0;
