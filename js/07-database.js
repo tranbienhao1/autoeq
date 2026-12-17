@@ -1205,10 +1205,32 @@ function dbRenderResults(){
         var _cap2 = _ds2 >= 8 ? 7 : Math.floor((13 + _ds2) / 3);
         if (Math.abs(_qclen2 - _nc2.length) <= _cap2) _ds2 += Math.max(0, 24 - dbLevCapN(_qc2, _nc2, _cap2) * 3);
       }
-      if (_ds2 > 10) scored.push({ p: _dp2, s: _ds2 });
+      /* (vong tu dong 08:04 2026-12-17 nhom D - AP DUNG v964): dbRenderResults
+         pha 2 bo scored.push moi muc s>10 (toi ~3.700 wrapper) + sort toan
+         phan + slice(0,_K) -> duy tri top-_K (_K=8/24) chen truc tiep ngay
+         trong vong quet: chi muc vao duoc top-_K moi cap phat wrapper, chen
+         sau moi muc co diem >= diem moi nen thu tu khi bang diem giu nguyen
+         nhu sort on dinh, muc bang diem nho nhat dang giu khi da du _K khong
+         thay the muc truoc (dieu kien > chat) dung nhu slice sau sort on
+         dinh, _K trung dung slice cu (q.trim()?8:24). Lab flat single-realm
+         x2 process (hidden_files/run_20261217_0754_D/lab/lab4.js): parity
+         segment 10036/10036 0 bad ca hai (fuzz 10000 n0..1000 diem bien
+         NaN/Inf/-0/ties + all-ties/asc/desc n0..3700 K8/24); bench ABBA 15
+         vong segment median n100 4,641/4,457x, n1000 21,395/20,691x,
+         n3700 K8 41,246/42,669x, K24 31,656/31,840x thang 15/15. Ung vien
+         bac cung luot: batchApoSection bands.forEach->for (0,98-1,20x dao
+         chieu), expRender camilla B.forEach->for (toan ham ~1,02x, segment
+         0,92-1,12x khong vung). aeV3 khong doi theo cau truc (dbRenderResults
+         tim kiem UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
+         2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+      if (_ds2 > 10 && (scored.length < _K || _ds2 > scored[scored.length - 1].s)){
+        var _ip2 = scored.length;
+        while (_ip2 > 0 && scored[_ip2 - 1].s < _ds2) _ip2--;
+        scored.splice(_ip2, 0, { p: _dp2, s: _ds2 });
+        if (scored.length > _K) scored.length = _K;
+      }
     }
-    scored.sort(function(a, b){ return b.s - a.s; });
-    list = q.trim() ? scored.slice(0, 8) : scored.slice(0, 24);
+    list = scored;
   }
   var cnt = _dbCountEl;
   if (cnt) cnt.textContent = q.trim()
