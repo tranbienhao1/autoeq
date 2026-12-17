@@ -1,3 +1,4 @@
+/* vong tu dong 10:13 2026-12-17 nhom D (v980): qrMaskBit %2->&1 + floor->dich bit + _rc mot lan khi r,c nguyen >=0, ngoai mien giu cong thuc cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:02 2026-12-17 nhom C (v979): dbExtAddEntries entries.forEach(closure) -> vong for snapshot do dai khi mang that, non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-17 nhom D (v976): qrEncode khoi tao M/F []+push + ghi 2 cap M[y][x]/F[y][x] -> tien cap phat new Array(size) + hoist hang _mr/_fr (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:08 2026-12-17 nhom D (v972): vong khoi 2x2 qrPenalty hoist _qr0/_qr1/_qc (js/07-database.js) - chi tiet tai diem va. */
@@ -4728,7 +4729,19 @@ function qrVersionBits(v){
   for (i = 17; i >= 12; i--){ if ((rem >> i) & 1) rem ^= (gen << (i - 12)); }
   return (v << 12) | rem;
 }
+/* (vong tu dong 10:13 2026-12-17 nhom D - AP DUNG v980): qrMaskBit duoc goi ~9*size^2 lan moi lan tao QR (8 mat na thu + mat na cuoi, size toi 177) - voi r,c nguyen >= 0 (mien san xuat duy nhat: chi so hang/cot) thay %2 bang &1, Math.floor(r/2) bang r>>1, Math.floor(c/3) bang (c/3)|0 va tinh _rc=r*c mot lan cho mask 5/6/7 thay hai lan; ngoai mien do (am/thap phan/NaN/Inf/chuoi/>2^31) giu nguyen cong thuc cu tung toan hang nen ket qua giong het moi dau vao. Lab flat single-realm x2 process (hidden_files/run_20261217_1005_D/lab/lab4.js): parity 454083/454083 0 bad ca hai (mask -1..9 x r,c -3..199 + bien 0.5/NaN/Inf/2^31/chuoi/null/bool); bench ABBA 15 vong toan ham 8 mask median size57 1,051/1,045x, size121 1,075/1,068x, size177 1,082/1,070x thang 13-15/15. Ung vien bac cung luot: dbExtSaveImported 2 forEach->for (parity 2014/2014, bench 0,991-0,998x), dbLevCapN gop _allInf (parity 35000/35000, bench 0,89-0,97x), batchRun Object.keys.filter->for (parity 5005/5005, bench 0,98-1,02x). aeV3 khong doi theo cau truc (qrMaskBit chi chay khi tao QR chia se, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 function qrMaskBit(mask, r, c){
+  if (r >= 0 && c >= 0 && r === (r | 0) && c === (c | 0)){
+    if (mask === 0) return ((r + c) & 1) === 0;
+    if (mask === 1) return (r & 1) === 0;
+    if (mask === 2) return c % 3 === 0;
+    if (mask === 3) return (r + c) % 3 === 0;
+    if (mask === 4) return (((r >> 1) + ((c / 3) | 0)) & 1) === 0;
+    var _rc = r * c;
+    if (mask === 5) return (_rc & 1) + _rc % 3 === 0;
+    if (mask === 6) return (((_rc & 1) + _rc % 3) & 1) === 0;
+    return (((r + c) & 1) + _rc % 3) % 2 === 0;
+  }
   if (mask === 0) return (r + c) % 2 === 0;
   if (mask === 1) return r % 2 === 0;
   if (mask === 2) return c % 3 === 0;
