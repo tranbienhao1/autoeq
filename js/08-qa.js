@@ -1,3 +1,4 @@
+/* vong tu dong 13:47 2026-12-17 nhom B (v998): qaRenderDashboard gop dem np/FAIL that/conditional vao vong render khi QA6.results la mang that, bo 3 vong quet lai (qaRealFails + qaConditionals + dem PASS) va 2 mang trung gian chi de lay length cho dong tom tat; lo thua bo qua nhu cu, dieu kien dem dung nguyen ngu nghia qaRealFails/qaConditionals (pass truthy -> np, khong pass va kind khac mutation/conditional -> FAIL that, kind conditional dem rieng), duong non-array giu nguyen map/filter cu. Lab flat single-realm x2 process (lab4.js): parity 3000/3000 (fuzz n0/1/2/5/20/60/200 thua lo, kind/pass bien), bench ABBA 15 vong median n60 1,007-1,070x, n200 1,021-1,035x thang 8-15/15. Ung vien rbjCoeffs kep so sanh (0,94-0,98x) va biquadMagDb clamp ternary (~1,00x nhieu) bi bac cung luot. aeV3 khong doi theo cau truc (dashboard QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:31 2026-12-17, nhom B - AP DUNG v990): qaBuildReport gop vong byStage vao vong quet dau khi mang that (fails/_passN/_mutN/_condN/byStage cung gia tri/thu tu, lo thua bo qua, loi stage giu diem nem sau vault qua _stageErr, non-array giu duong filter/forEach cu). Lab flat single-realm x2 process (hidden_files/run_20261217_1231_B/lab/lab.js): parity 5000/5000 0 bad ca hai (fuzz n0..200 thua lo, kind/pass bien, stage hong); bench ABBA 15 vong segment median n60 1,079/1,031x, n200 1,123/1,629x, n1000 1,093/1,384x thang 8-14/15. aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:46 2026-12-17 nhom B (v988): qaBuildReport gop 3 vong quet QA6.results (qaRealFails + dem _passN/_mutN + qaConditionals) thanh 1 vong khi mang that - fails/_passN/_mutN/_condN cung gia tri/thu tu, lo thua bo qua nhu cu, non-array giu duong qaRealFails/filter/qaConditionals cu. Lab flat single-realm x2 process (hidden_files/run_20261217_1146_B/lab/lab3.js): parity 6001/6001 0 bad ca hai (fuzz n0..1000 thua lo, undefined/null nem cung loai, kind/pass bien, non-array); bench ABBA 15 vong segment median n60 1,203/1,246x, n200 1,179/1,217x, n1000 1,180/1,210x thang 13-15/15. Ung vien bac cung luot: gop dem np/fails/conds vao vong html qaRenderDashboard (parity 4002/4002, 0,964-0,992x), tien cap phat constructor/setNb js/worklet.js (parity 22/22, 0,86-1,10x nhieu GC). aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:35 2026-12-17 nhom B (v982): qaApplyGate unroll 2 gate note _qaGateNoteEl/_qaGateNote2El (bo mang _gn cap phat + vong _gi moi lan goi, thu tu ghi style.display/innerHTML va nhanh thieu phan tu giu nguyen) + Array.prototype.forEach.call(querySelectorAll(".qaAckBtn"), closure) -> vong for snapshot do dai (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, handler click khong capture nut nen var _ab dung chung an toan, thu tu addEventListener giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261217_1024_B/lab/lab5.js, qaApplyGate trich verbatim orig/new): parity 4000/4000 0 bad ca hai (fails 0..6 thua lo, ack, mat na thieu note, ackBtn 0..3 thua lo, click handler -> ack/render giong het); bench ABBA 15 vong toan ham mock median locked1 1,213/1,135x, locked5 0,991/1,030x, clean 1,165/1,176x, acked 1,102/1,139x thang 7-15/15 (querySelectorAll mock tra mang san, DOM that chi phoi hon nen ti le thuc nho hon; segment gate rieng lab4.js 1,762/1,731x). Ung vien bac cung luot: tien cap phat+trim actCc/psyAct/cand/qaActiveCoeffs (0,47-0,94x), unroll x4 wasmB64Bytes/wasmDspBytes (1,01-1,11x yeu), maxDiff unroll+abs thu cong (0,88-0,94x), qaRenderDashboard hoist results (0,97-1,01x), spec row hoist bins/RTA hoist lo-hi (~1,00x), tpRenderList bo IIFE (0,98-1,05x), qaRmsDbfs hoist length (~1,00x). aeV3 khong doi theo cau truc (qaApplyGate QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1998,8 +1999,9 @@ function qaRenderDashboard(){
     _qaSummaryEl.textContent = "—";
     return;
   }
+  var _npD, _nfD, _ncD;
   if (Array.isArray(QA6.results)){
-    var _html = "";
+    var _html = ""; _npD = 0; _nfD = 0; _ncD = 0;
     for (var _ri = 0; _ri < QA6.results.length; _ri++){
       var r = QA6.results[_ri];
       if (r === undefined && !(_ri in QA6.results)) continue;
@@ -2010,6 +2012,8 @@ function qaRenderDashboard(){
           : (r.pass ? '<span class="pass">PASS</span>' : '<span class="fail">FAIL</span>');
       _html += "<tr><td><b>" + qaEsc(r.name) + '</b><br><span style="color:var(--dim);font-size:11.5px">Giai đoạn ' + qaEsc(r.stage) + "</span></td>" +
       "<td class=\"mono\">" + qaEsc(r.expect) + "</td><td class=\"mono\">" + qaEsc(r.measured) + "</td><td>" + badge + "</td><td class=\"mono\">" + qaEsc(r.cfg) + "</td></tr>";
+      if (r.pass) _npD++; else if (r.kind !== "mutation" && r.kind !== "conditional") _nfD++;
+      if (r.kind === "conditional") _ncD++;
     }
     tb.innerHTML = _html;
   } else tb.innerHTML = QA6.results.map(function(r){
@@ -2021,20 +2025,17 @@ function qaRenderDashboard(){
     return "<tr><td><b>" + qaEsc(r.name) + '</b><br><span style="color:var(--dim);font-size:11.5px">Giai đoạn ' + qaEsc(r.stage) + "</span></td>" +
       "<td class=\"mono\">" + qaEsc(r.expect) + "</td><td class=\"mono\">" + qaEsc(r.measured) + "</td><td>" + badge + "</td><td class=\"mono\">" + qaEsc(r.cfg) + "</td></tr>";
   }).join("");
-  var fails = qaRealFails();
-  var conds = qaConditionals();
-  var np;
-  if (Array.isArray(QA6.results)){
-    np = 0;
-    for (var _ni = 0; _ni < QA6.results.length; _ni++){
-      var _nr = QA6.results[_ni];
-      if (_nr === undefined && !(_ni in QA6.results)) continue;
-      if (_nr.pass) np++;
-    }
-  } else np = QA6.results.filter(function(r){ return r.pass; }).length;
-  _qaSummaryEl.innerHTML = QA6.results.length + " test · <span class='pass'>" + np + " PASS</span> · " + (fails.length ? "<span class='fail'>" + fails.length + " FAIL thật</span>" : "<span class='pass'>0 FAIL thật</span>") +
-    (conds.length ? " · <span class='skip'>" + conds.length + " chưa đủ điều kiện đo</span> (môi trường hiển thị — chạy lại trong tab đang focus để kết luận)" : "") +
-    (QA6.ack && fails.length ? " · người dùng đã xác nhận cảnh báo, xuất file đã mở lại" : "");
+  var np, _failsN, _condsN;
+  if (_npD !== undefined){ np = _npD; _failsN = _nfD; _condsN = _ncD; }
+  else {
+    var fails = qaRealFails();
+    var conds = qaConditionals();
+    _failsN = fails.length; _condsN = conds.length;
+    np = QA6.results.filter(function(r){ return r.pass; }).length;
+  }
+  _qaSummaryEl.innerHTML = QA6.results.length + " test · <span class='pass'>" + np + " PASS</span> · " + (_failsN ? "<span class='fail'>" + _failsN + " FAIL thật</span>" : "<span class='pass'>0 FAIL thật</span>") +
+    (_condsN ? " · <span class='skip'>" + _condsN + " chưa đủ điều kiện đo</span> (môi trường hiển thị — chạy lại trong tab đang focus để kết luận)" : "") +
+    (QA6.ack && _failsN ? " · người dùng đã xác nhận cảnh báo, xuất file đã mở lại" : "");
   qaApplyGate();
 }
 var QA_EXPORT_BTNS = ["expApo", "expSS", "expWav", "expPA", "expJD", "expCamilla", "expQudelix", "expEasy", "expProq", "geqDownload", "batchDownload", "expRoon", "expRoonTable", "expIrMin", "expIrLin", "expIrMix", "expIr16Min", "expIr16Lin", "expIr16Mix"]; /* (vòng tự động 03:51, Roon mode Q1 — v222): thêm "expRoonTable" (nút xuất bảng band nhập tay Roon, v220) vào danh sách nút bị khóa khi QA có FAIL thật, cạnh nút expRoon; qaApplyGate không đổi. */
