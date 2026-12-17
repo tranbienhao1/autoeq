@@ -1,3 +1,4 @@
+/* Radar EQ-max LM-Ufc 05:12 18/12/2026 Asia/Saigon v1065: LM joint (log2fc,gain,log2Q) polish sau stage1+D+C, tat khi Roon, keep-best viol=0; lab 14 o mean dRMS -0.027265 dB thang 14/14. */
 /* Radar EQ-max stage1 A+B 03:44 18/12/2026 Asia/Saigon: raw VarPro keep-best + gain refit BVLS/GN, tat khi Roon; lab 10b HD600 ΔRMS -0.005061 dB, IE300 -0.000854 dB. */
 /* Web AutoEQ split module: 13-eq-max.js (nguon: khoi script L25316, L25390, L25423 cua ban 1 file) */
 
@@ -591,6 +592,195 @@
       });
       return bestChild;
     }
+    /* LM joint polish LM-Ufc (lab phase3/gradient-lm 2026-12-18, Radar
+       #23/#597/#1034/#3391): bien joint (log2fc, gain, log2Q) moi band, fc
+       peaking dung 31 Hz khoa; residual KHONG trong so tren diem f<=rangeHi
+       (dung tap errAfter khi range 20-10000), Jacobian so trung tam qua
+       aeBandCurve (h_fc=0,005 oct, h_gain=0,05 dB, h_log2Q=0,01, band nhieu
+       khong kep), Nielsen LM lambda0=1e-3, A=JtJ+lambda*diag(JtJ) san
+       1e-10*maxDiag, Cholesky he rut gon, active-set dong bang bien cham
+       bound bi gradient day ra ngoai. Bounds clamp-reproject moi trial:
+       fc [max(AE_FMIN, rangeLo/2^(1/24)), rangeHi*2^(1/24)] (mep
+       aeComputeFinish, tranh zero hoa gain), gain cap AE_LIMITS theo freq
+       moi (12; 8 khi >6 kHz), Q [0,5; 10] (6 khi >6 kHz). Nhan buoc chi khi
+       errAfter giam that + viol=0; tran 50 vong Jacobian, 30 retry/vong,
+       dung relRed<1e-13 / lambda>1e13. Trajectory keep-best o noi goi: moi
+       iterate duoc nhan qua onAccept -> aeComputeFinish, giu snapshot
+       viol=0 tot nhat, keep-best thang nghiem ngat voi incumbent; khong
+       seeded polish sau LM (lab: keo nguoc moi o 10b). Lab tren incumbent
+       stage1: mean -0,030093/14 o, thang 14/14; cong noi goi !S.roon
+       (chua do Roon/range khac/target khac), W giu trong chu ky cho ban
+       LM-W sau (hien khong dung: residual khong trong so thang LM-W).
+       Loi bat ky -> noi goi giu incumbent. */
+    function _aeMaxLmGainCap(f){ return f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax; }
+    function _aeMaxLmQCap(f){ return f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax; }
+    function _aeMaxLmClampBand(b, fcMin, fcMax){
+      if (b.freq < fcMin) b.freq = fcMin; else if (b.freq > fcMax) b.freq = fcMax;
+      var gc = _aeMaxLmGainCap(b.freq), qc = _aeMaxLmQCap(b.freq);
+      if (b.gain > gc) b.gain = gc; else if (b.gain < -gc) b.gain = -gc;
+      if (b.q < AE_LIMITS.qMin) b.q = AE_LIMITS.qMin; else if (b.q > qc) b.q = qc;
+      return b;
+    }
+    function _aeMaxLmViol(bs, nB){
+      var v = 0;
+      if (bs.length !== nB) v++;
+      bs.forEach(function(b){
+        if (!isFinite(b.gain) || !isFinite(b.q) || !isFinite(b.freq)) v++;
+        else {
+          if (Math.abs(b.gain) > _aeMaxLmGainCap(b.freq) + 1e-9) v++;
+          if (b.q < AE_LIMITS.qMin - 1e-9 || b.q > _aeMaxLmQCap(b.freq) + 1e-9) v++;
+          if (!(b.freq >= AE_FMIN && b.freq <= AE_FMAX)) v++;
+        }
+      });
+      return v;
+    }
+    function _aeMaxLmCholesky(A, rhs){
+      var n = rhs.length, L = [], i, j, k;
+      for (i = 0; i < n; i++) L.push(new Array(n).fill(0));
+      for (i = 0; i < n; i++){
+        for (j = 0; j <= i; j++){
+          var s = A[i][j];
+          for (k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+          if (i === j){ if (!(s > 0) || !isFinite(s)) return null; L[i][j] = Math.sqrt(s); }
+          else L[i][j] = s / L[j][j];
+        }
+      }
+      var y = new Array(n).fill(0), x = new Array(n).fill(0);
+      for (i = 0; i < n; i++){ var s2 = rhs[i]; for (k = 0; k < i; k++) s2 -= L[i][k] * y[k]; y[i] = s2 / L[i][i]; }
+      for (i = n - 1; i >= 0; i--){ var s3 = y[i]; for (k = i + 1; k < n; k++) s3 -= L[k][i] * x[k]; x[i] = s3 / L[i][i]; }
+      return x;
+    }
+    function _aeMaxLmPolish(freqs, errDb, W, startBands, fs, rangeLo, rangeHi, onAccept){
+      var fcMin = Math.max(AE_FMIN, rangeLo / Math.pow(2, 1 / 24));
+      var fcMax = rangeHi * Math.pow(2, 1 / 24);
+      var nB = startBands.length;
+      var pts = [];
+      for (var i = 0; i < freqs.length; i++) if (freqs[i] <= rangeHi) pts.push(i);
+      var K = pts.length;
+      if (!K || !nB) return null;
+      var vars = [];
+      startBands.forEach(function(b, bi){
+        if (!(b.type === "peaking" && b.freq === 31)) vars.push({ bi: bi, kind: "fc" });
+        vars.push({ bi: bi, kind: "gain" });
+        vars.push({ bi: bi, kind: "q" });
+      });
+      var p = vars.length;
+      function bandsFromX(x, base){
+        var bs = _aeMaxCloneBands(base);
+        vars.forEach(function(v, vi){
+          var b = bs[v.bi];
+          if (v.kind === "fc") b.freq = Math.pow(2, x[vi]);
+          else if (v.kind === "gain") b.gain = x[vi];
+          else b.q = Math.pow(2, x[vi]);
+        });
+        bs.forEach(function(b){ _aeMaxLmClampBand(b, fcMin, fcMax); });
+        return bs;
+      }
+      function xFromBands(bs){
+        return vars.map(function(v){
+          var b = bs[v.bi];
+          return v.kind === "fc" ? Math.log2(b.freq) : v.kind === "gain" ? b.gain : Math.log2(b.q);
+        });
+      }
+      function boundsOf(bs){
+        return vars.map(function(v){
+          var b = bs[v.bi];
+          if (v.kind === "fc") return [Math.log2(fcMin), Math.log2(fcMax)];
+          if (v.kind === "gain"){ var c = _aeMaxLmGainCap(b.freq); return [-c, c]; }
+          return [Math.log2(AE_LIMITS.qMin), Math.log2(_aeMaxLmQCap(b.freq))];
+        });
+      }
+      function evalBands(bs){
+        var tot = aeTotalCurve(_aeMaxCloneBands(bs), freqs, fs);
+        var r = new Array(K), sse = 0;
+        for (var k = 0; k < K; k++){
+          var rk = errDb[pts[k]] - tot[pts[k]];
+          r[k] = rk; sse += rk * rk;
+        }
+        return { r: r, cost: 0.5 * sse, errAfter: Math.sqrt(sse / K) };
+      }
+      var cur = _aeMaxCloneBands(startBands);
+      cur.forEach(function(b){ _aeMaxLmClampBand(b, fcMin, fcMax); });
+      var x = xFromBands(cur);
+      var ev = evalBands(cur);
+      if (!isFinite(ev.errAfter)) return null;
+      var lambda = 1e-3, nu = 2, acceptedCount = 0;
+      for (var iter = 0; iter < 50; iter++){
+        var J = [];
+        vars.forEach(function(v){
+          var b = cur[v.bi];
+          var h = v.kind === "fc" ? 0.005 : v.kind === "gain" ? 0.05 : 0.01;
+          var bp = { type: b.type, freq: b.freq, gain: b.gain, q: b.q };
+          var bm = { type: b.type, freq: b.freq, gain: b.gain, q: b.q };
+          if (v.kind === "fc"){ bp.freq = b.freq * Math.pow(2, h); bm.freq = b.freq * Math.pow(2, -h); }
+          else if (v.kind === "gain"){ bp.gain = b.gain + h; bm.gain = b.gain - h; }
+          else { bp.q = b.q * Math.pow(2, h); bm.q = b.q * Math.pow(2, -h); }
+          var cp = aeBandCurve(bp, freqs, fs), cm = aeBandCurve(bm, freqs, fs);
+          var col = new Float64Array(K);
+          for (var k = 0; k < K; k++) col[k] = (cp[pts[k]] - cm[pts[k]]) / (2 * h);
+          J.push(col);
+        });
+        var JTJ = [], JTr = new Array(p).fill(0), a, b2, k2;
+        for (a = 0; a < p; a++){
+          JTJ.push(new Array(p).fill(0));
+          var s = 0; for (k2 = 0; k2 < K; k2++) s += J[a][k2] * ev.r[k2];
+          JTr[a] = s;
+        }
+        for (a = 0; a < p; a++) for (b2 = a; b2 < p; b2++){
+          var s2 = 0, Ja = J[a], Jb = J[b2];
+          for (k2 = 0; k2 < K; k2++) s2 += Ja[k2] * Jb[k2];
+          JTJ[a][b2] = s2; JTJ[b2][a] = s2;
+        }
+        var maxDiag = 0;
+        for (a = 0; a < p; a++) if (JTJ[a][a] > maxDiag) maxDiag = JTJ[a][a];
+        var D = [];
+        for (a = 0; a < p; a++) D.push(Math.max(JTJ[a][a], 1e-10 * maxDiag, 1e-300));
+        var bnds = boundsOf(cur), frozen = new Array(p).fill(false);
+        for (a = 0; a < p; a++){
+          var grad = -JTr[a];
+          if (x[a] >= bnds[a][1] - 1e-12 && grad < 0) frozen[a] = true;
+          else if (x[a] <= bnds[a][0] + 1e-12 && grad > 0) frozen[a] = true;
+        }
+        var free = [];
+        for (a = 0; a < p; a++) if (!frozen[a]) free.push(a);
+        var accepted = false, relRed = 0;
+        for (var retry = 0; retry < 30; retry++){
+          var nf = free.length, A = [], rhs = [];
+          for (var ii = 0; ii < nf; ii++){
+            A.push(new Array(nf));
+            for (var jj = 0; jj < nf; jj++)
+              A[ii][jj] = JTJ[free[ii]][free[jj]] + (ii === jj ? lambda * D[free[ii]] : 0);
+            rhs.push(JTr[free[ii]]);
+          }
+          var dxf = nf ? _aeMaxLmCholesky(A, rhs) : [];
+          if (!dxf){ lambda *= nu; nu *= 2; if (lambda > 1e13) break; continue; }
+          var dx = new Array(p).fill(0);
+          free.forEach(function(vi, ii2){ dx[vi] = dxf[ii2]; });
+          var xTrial = x.map(function(xv, vi){ return xv + dx[vi]; });
+          var trialBands = bandsFromX(xTrial, cur);
+          var evT = evalBands(trialBands);
+          var pred = 0;
+          for (a = 0; a < p; a++) pred += 0.5 * dx[a] * (JTr[a] + lambda * D[a] * dx[a]);
+          var actual = ev.cost - evT.cost;
+          var rho = pred > 0 ? actual / pred : (actual > 0 ? 1 : -1);
+          if (evT.errAfter < ev.errAfter && _aeMaxLmViol(trialBands, nB) === 0 && isFinite(evT.errAfter)){
+            relRed = ev.cost > 0 ? actual / ev.cost : 0;
+            cur = trialBands; x = xFromBands(cur); ev = evT;
+            lambda = lambda * Math.max(1 / 3, 1 - Math.pow(2 * rho - 1, 3));
+            if (!(lambda > 0) || !isFinite(lambda)) lambda = 1e-12;
+            nu = 2; accepted = true; acceptedCount++;
+            if (onAccept) onAccept(_aeMaxCloneBands(cur), ev.errAfter, iter);
+            break;
+          } else {
+            lambda *= nu; nu *= 2;
+            if (lambda > 1e13) break;
+          }
+        }
+        if (!accepted) break;
+        if (relRed < 1e-13) break;
+      }
+      return { bands: cur, errAfter: ev.errAfter, accepted: acceptedCount };
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -716,7 +906,40 @@
                         outV.res.ms = (bestAB.res.ms||0) + (outV.res.ms||0);
                         bestStage1 = outV;
                       }
-                      if (!_aeMaxGateDC){ _aeMaxProgDone(); cb(bestStage1); return; }
+                      /* LM joint polish cuoi chuoi (lab phase3/gradient-lm):
+                         tren incumbent hien tai (stage1+D+C o 10b, stage1 o
+                         20/31b), trajectory keep-best qua aeComputeFinish
+                         viol=0 thang nghiem ngat; cong !S.roon (chua do
+                         Roon), loi rieng -> giu incumbent. */
+                      var _aeMaxFinishLm = function(bestIn, done){
+                        if (S.roon || !(nB >= 3 && nB <= 31) || !bestIn || !bestIn.res ||
+                            !bestIn.res.bands || bestIn.res.bands.length !== nB){ done(bestIn); return; }
+                        _aeMaxProg(99, "Đang LM joint polish…");
+                        try {
+                          var _tLm = Date.now();
+                          var bestLm = bestIn;
+                          var _rangeLo = (S.range && S.range.lo) || 20;
+                          var _rangeHi = (S.range && S.range.hi) || 10000;
+                          _aeMaxLmPolish(AE.freqs, S.err, S.W, _aeMaxCloneBands(bestIn.res.bands),
+                            fsv, _rangeLo, _rangeHi, function(candBands){
+                              try {
+                                var bsLm = _aeMaxCloneBands(candBands);
+                                var outLm = aeComputeFinish(prep, S,
+                                  { bands: bsLm, total: aeTotalCurve(bsLm, AE.freqs, fsv), ms: 0 }, fsv);
+                                if (outLm && outLm.viol === 0 && isFinite(outLm.errAfter) &&
+                                    outLm.errAfter < bestLm.errAfter){
+                                  outLm.res.ms = (bestIn.res.ms || 0) + (Date.now() - _tLm);
+                                  bestLm = outLm;
+                                }
+                              } catch(eLm1){}
+                            });
+                          done(bestLm);
+                        } catch(eLm){ done(bestIn); }
+                      };
+                      if (!_aeMaxGateDC){
+                        _aeMaxFinishLm(bestStage1, function(bestLmDone){ _aeMaxProgDone(); cb(bestLmDone); });
+                        return;
+                      }
                       /* D relocate weakest trên incumbent stage1 (lab
                          relocate-splice-stage1, thứ tự DC): sàng lọc qua
                          Finish (viol=0, thắng nghiêm ngặt <) + polish seeded
@@ -756,10 +979,14 @@
                             if (outC && outC.viol === 0 && isFinite(outC.errAfter) &&
                                 outC.errAfter < bestC.errAfter){
                               outC.res.ms = (bestD.res.ms||0) + _msC + (outC.res.ms||0);
-                              _aeMaxProgDone(); cb(outC);
-                            } else { _aeMaxProgDone(); cb(bestC); }
+                              _aeMaxFinishLm(outC, function(bestLmC){ _aeMaxProgDone(); cb(bestLmC); });
+                            } else {
+                              _aeMaxFinishLm(bestC, function(bestLmC2){ _aeMaxProgDone(); cb(bestLmC2); });
+                            }
                           }, _cScreenedBands, S.roon);
-                        } catch(eC){ _aeMaxProgDone(); cb(bestD); }
+                        } catch(eC){
+                          _aeMaxFinishLm(bestD, function(bestLmC3){ _aeMaxProgDone(); cb(bestLmC3); });
+                        }
                       };
                       _aeMaxProg(96, "Đang thử relocate band yếu nhất…");
                       try {
