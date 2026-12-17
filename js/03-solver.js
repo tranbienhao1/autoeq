@@ -1,3 +1,4 @@
+/* vong tu dong 13:05 2026-12-17 nhom A (v993): hoist mang cuc bo + doc weights/err 1 lan trong vong RMS co trong so applyOut (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 11:06 2026-12-17 nhom A (v985): cache theo doan _lo (_segF0/_segF1/_segR1/_segLogR1/_segV0/_segDV) trong vong rawG aePrepare, bo Math.log(_r1) + doc ptsN[_lo] lap moi diem luoi (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 10:16 2026-12-17 nhom A (v981): cache _bestRms chon ung vien aeRoonTypeSwap, bo rmsOf(best.total) tinh lai + rmsAfter tinh lai (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 09:53 2026-12-17 nhom A (v977): dung cache _rmsIdx trong aeRmsLocal (aeSolve+aeSolveB2, js/03-solver.js) []+push -> tien cap phat new Array(freqs.length)+ghi chi so _rmsK+trim length, snapshot _rmsFl thay doc lai freqs.length moi vong; thu tu quet va tap chi so <=10000 giu nguyen nen RMS giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0950_A/lab/lab.js): parity 30060/30060 0 bad ca hai (luoi 0..958, bien 10000/NaN/Inf/chuoi/null/thua, fuzz 5000), bench ABBA 15 vong segment dung cache median n241 1.533/2.584x, n481 1.979/2.075x, n958 2.658/2.685x thang 11-15/15 (chi segment dung cache 1 lan/solve, toan solve nho hon). aeV3 khong doi theo cau truc, khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7150,11 +7151,14 @@ _aeBtnAutoEqEl.addEventListener("click", function(){
      20 Hz–10 kHz (vùng null đã có trọng số 0 sẵn trong out.weights). */
   var elW = _aeOutRmsWEl;
   if (elW && out.weights && out.err && out.res && out.res.total){
-    var swW = 0, sbW = 0, saW = 0;
-    for (var iw = 0; iw < AE.freqs.length; iw++){
-      if (AE.freqs[iw] > 10000 || !(out.weights[iw] > 0)) continue;
-      var ebW = out.err[iw], eaW = out.err[iw] - out.res.total[iw];
-      swW += out.weights[iw]; sbW += out.weights[iw]*ebW*ebW; saW += out.weights[iw]*eaW*eaW;
+    var swW = 0, sbW = 0, saW = 0; /* vong tu dong 13:05 nhom A (v993): hoist AE.freqs/out.weights/out.err/out.res.total thanh bien cuc bo + snapshot do dai, doc weights/err 1 lan/diem thay 4/2 lan trong vong RMS co trong so hien thi applyOut; thu tu kiem freq>10000 truoc khi doc weights giu nguyen, thu tu cong swW/sbW/saW giu nguyen nen bit-identical */
+    var _frW = AE.freqs, _wtW = out.weights, _erW = out.err, _ttW = out.res.total;
+    for (var iw = 0, _nwW = _frW.length; iw < _nwW; iw++){
+      if (_frW[iw] > 10000) continue;
+      var _wW = _wtW[iw];
+      if (!(_wW > 0)) continue;
+      var ebW = _erW[iw], eaW = ebW - _ttW[iw];
+      swW += _wW; sbW += _wW*ebW*ebW; saW += _wW*eaW*eaW;
     }
     elW.textContent = swW > 0 ? (Math.sqrt(sbW/swW).toFixed(2)+" → "+Math.sqrt(saW/swW).toFixed(2)+" dB") : "—";
   }
