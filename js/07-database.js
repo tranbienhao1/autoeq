@@ -2567,6 +2567,7 @@ _btnHwSolveEl.addEventListener("click", function(){
       try {
       var ew = hwErrAndWeights(prep, targetId, adj);
       var sol = hwSolve(AE.freqs, ew.err, ew.W, P);
+      sol = expQuantHwGuard(sol, ew, P); /* quantization refit+flip, chi nhan khi RMS thang hwSolve */
       /* (vong tu dong 11:24 2026-12-15 nhom D - AP DUNG v535): errAfterArr tien cap phat + vong for thay ew.err.map(closure) (cung idiom v290 js/03) - lo thua ew.err bo qua nhu .map (chi kiem tra `in` khi undefined), do dai chot mot lan, cung toan hang e-sol.total[i] nen giong tung bit; ew.err khong phai mang giu duong .map cu ke ca throw. Lab flat single-realm (hidden_files/run_20261215_1124_D/lab/lab2.js parity + lab3.js bench sach): parity 2011 ca (bien NaN/Inf/-0/undefined/null/chuoi, thua, total ngan/rong/null, fuzz 2000) giong tung bit tren duong mang, 3 ca non-array giu throw cu nho guard; bench ABBA 15 vong segment x2 process median n121 3,559/3,515x, n240 3,297/3,342x, n481 3,151/3,108x, thang 15/15 moi o. Ung vien bac cung luot: dbExtSeenFromPhones forEach->for (n5000 0,986/0,998x, toLowerCase ap dao). aeV3 khong doi theo cau truc (errAfterArr chi tinh RMS hien thi sau hwSolve, ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
       var errAfterArr;
       if (Array.isArray(ew.err)){
@@ -3059,6 +3060,298 @@ function expProfileApoText(pid, bands, preamp){
     _epS += "\nFilter " + (_epI + 1) + ": " + (b.on === false ? "OFF" : "ON") + " " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
   }
   return { ok: true, errs: [], text: _epS + "\n" };
+}
+
+/* Quantization-aware refit cho duong xuat luong tu (Radar sweep phase3
+   band-quant-linear (b) GO 2026-12-18, patch chuan bi - CHUA ap production
+   trong ban sao nay): lam tron thang (straight) thua refit BVLS+GN tren
+   shape fc/Q da luong tu + LSB flip coordinate descent (gain +-step,
+   fc +-fcStep tru band 31 Hz, Q +-qStep, <=4 vong, nhan khi RMS xuat
+   20 Hz-10 kHz giam nghiem ngat). Lab 10 o 10b: flip-straight mean
+   -0,003662/-0,004724/-0,008271 dB o gain step 0,01/0,05/0,1, thang 10/10
+   moi luoi + 4/4 neo 20/31b; viol=0, determinism identical. Chi duong xuat:
+   khong doi incumbent/RMS hien thi/keep-best EQ-max, khong hoi tiep bands
+   luong tu vao solver. BVLS/GN port tu _aeMaxBvls/_aeMaxGainRefit
+   (js/13-eq-max.js, closure EQ-max khong goi duoc tu module export nay)
+   doi ten expQuant*; cap mac dinh AE_LIMITS treble-aware dung ban lab,
+   opts ghi de cap phang theo profile phan cung. Moi loi/shape suy bien
+   tra null, noi goi giu ban cu (straight/hwSolve) - khong chan export. */
+function expQuantClamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function expQuantSolveLin(Min, bin){
+  var n = bin.length, M = Min.map(function(r, i){ return r.concat([bin[i]]); }), i, j, c;
+  for (i = 0; i < n; i++){
+    var piv = i, pv = Math.abs(M[i][i]);
+    for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > pv){ pv = Math.abs(M[j][i]); piv = j; }
+    if (piv !== i){ var t = M[i]; M[i] = M[piv]; M[piv] = t; }
+    if (Math.abs(M[i][i]) < 1e-14) continue;
+    for (j = i + 1; j < n; j++){
+      var fct = M[j][i] / M[i][i];
+      for (c = i; c <= n; c++) M[j][c] -= fct * M[i][c];
+    }
+  }
+  var x = new Array(n).fill(0);
+  for (i = n - 1; i >= 0; i--){
+    var s = M[i][n];
+    for (j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = Math.abs(M[i][i]) < 1e-14 ? 0 : s / M[i][i];
+  }
+  return x;
+}
+function expQuantBvls(A, y, W, lo, hi, ridgeRel){
+  var n = A.length, K = y.length, i, j, k;
+  var AtA = [], Atb = new Array(n).fill(0);
+  for (i = 0; i < n; i++){
+    AtA.push(new Array(n).fill(0));
+    for (j = 0; j < n; j++){
+      var s = 0;
+      for (k = 0; k < K; k++){ var w = W[k]; if (w) s += w * A[i][k] * A[j][k]; }
+      AtA[i][j] = s;
+    }
+    var sb = 0;
+    for (k = 0; k < K; k++){ var w2 = W[k]; if (w2) sb += w2 * A[i][k] * y[k]; }
+    Atb[i] = sb;
+  }
+  var meanDiag = 0;
+  for (i = 0; i < n; i++) meanDiag += AtA[i][i];
+  meanDiag /= Math.max(1, n);
+  var lam = (ridgeRel || 0) * meanDiag;
+  for (i = 0; i < n; i++) AtA[i][i] += lam;
+  var fixed = {};
+  var x = new Array(n).fill(0);
+  for (var iter = 0; iter < 6 * n + 20; iter++){
+    var free = [];
+    for (i = 0; i < n; i++) if (!(i in fixed)) free.push(i);
+    if (free.length){
+      var M = free.map(function(fi){
+        return free.map(function(fj){ return AtA[fi][fj]; });
+      });
+      var rhs = free.map(function(fi){
+        var r = Atb[fi];
+        for (var fj2 in fixed) r -= AtA[fi][fj2] * fixed[fj2];
+        return r;
+      });
+      var xf = expQuantSolveLin(M, rhs);
+      free.forEach(function(fi, t){ x[fi] = xf[t]; });
+    }
+    for (var fk in fixed) x[fk] = fixed[fk];
+    var worst = -1, worstV = 1e-12, worstBound = 0;
+    free.forEach(function(fi){
+      if (x[fi] > hi[fi] + 1e-12 && x[fi] - hi[fi] > worstV){ worst = fi; worstV = x[fi] - hi[fi]; worstBound = hi[fi]; }
+      if (x[fi] < lo[fi] - 1e-12 && lo[fi] - x[fi] > worstV){ worst = fi; worstV = lo[fi] - x[fi]; worstBound = lo[fi]; }
+    });
+    if (worst >= 0){ fixed[worst] = worstBound; x[worst] = worstBound; continue; }
+    var rel = -1, relV = 1e-10;
+    for (var gi in fixed){
+      var g = -Atb[gi];
+      for (j = 0; j < n; j++) g += AtA[gi][j] * x[j];
+      var bad = (fixed[gi] === lo[gi]) ? -g : g;
+      if (bad > relV){ relV = bad; rel = +gi; }
+    }
+    if (rel >= 0){ delete fixed[rel]; continue; }
+    break;
+  }
+  for (i = 0; i < n; i++) x[i] = Math.max(lo[i], Math.min(hi[i], x[i]));
+  return x;
+}
+/* 23 ung vien gain-refit tren shape co dinh (15 BVLS ridge x trong so +
+   8 GN relinearize), dung ban lab/_aeMaxGainRefit; lo/hi/qLo/qHi do noi
+   goi truyen theo cap dang dung. */
+function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
+  var shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+  var g0 = srcBands.map(function(b){ return b.gain; });
+  var shapesQ = shapes.map(function(s, i){
+    return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, qLo[i]), qHi[i]) };
+  });
+  var Wcur = W;
+  var W1gate = freqs.map(function(f, i){ return (f >= 20 && f <= 10000 && W[i] > 0) ? 1 : 0; });
+  var W1pure = freqs.map(function(f){ return (f <= 10000) ? 1 : 0; });
+  var unitBasis = shapesQ.map(function(s){
+    return aeBandCurve({ type:s.type, freq:s.freq, gain:1, q:s.q }, freqs, fs);
+  });
+  var out = [];
+  function push(gains){
+    out.push(shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gains[i], q:s.q }; }));
+  }
+  var ridges = [0, 1e-5, 1e-4, 1e-3, 1e-2];
+  [Wcur, W1gate, W1pure].forEach(function(Wv){
+    ridges.forEach(function(r){
+      push(expQuantBvls(unitBasis, errDb, Wv, lo, hi, r));
+    });
+  });
+  function gn(gStart, Wg, ridgeRel, rounds){
+    var g = gStart.map(function(v, i){ return Math.max(lo[i], Math.min(hi[i], v)); });
+    function trueRms(gg){
+      var bands = shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gg[i], q:s.q }; });
+      var tot = aeTotalCurve(bands, freqs, fs);
+      var e = errDb.map(function(v, i){ return v - tot[i]; });
+      return { rms: aeRms(e, freqs), tot: tot };
+    }
+    var cur = trueRms(g);
+    for (var rd = 0; rd < rounds; rd++){
+      var J = shapesQ.map(function(s, i){
+        var bp = { type:s.type, freq:s.freq, gain:g[i] + 0.5, q:s.q };
+        var bm = { type:s.type, freq:s.freq, gain:g[i] - 0.5, q:s.q };
+        var cp = aeBandCurve(bp, freqs, fs), cm = aeBandCurve(bm, freqs, fs);
+        return cp.map(function(v, k){ return v - cm[k]; });
+      });
+      var resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
+      var dlo = g.map(function(v, i){ return lo[i] - v; });
+      var dhi = g.map(function(v, i){ return hi[i] - v; });
+      var delta = expQuantBvls(J, resid, Wg, dlo, dhi, ridgeRel);
+      var step = 1, improved = false;
+      for (var h = 0; h < 5; h++){
+        var g2 = g.map(function(v, i){ return v + step * delta[i]; });
+        var t2 = trueRms(g2);
+        if (t2.rms < cur.rms - 1e-12){ g = g2; cur = t2; improved = true; break; }
+        step /= 2;
+      }
+      if (!improved) break;
+    }
+    push(g);
+    return g;
+  }
+  [Wcur, W1pure].forEach(function(Wg){
+    [0, 1e-4, 1e-3].forEach(function(r){
+      gn(g0, Wg, r, 3);
+    });
+    var gBv = expQuantBvls(unitBasis, errDb, Wg, lo, hi, 1e-4);
+    gn(gBv, Wg, 1e-4, 3);
+  });
+  return out;
+}
+/* expQuantRefit(bands, errDb, freqs, W, gainStep, opts):
+   opts { fcStep=1, qStep=0.01, fMin=20, fMax=20000, fs=48000,
+          gainLo/gainHi/qLo/qHi = null -> cap AE_LIMITS treble-aware (lab) }.
+   Tra { bands, rms, straightBands, straightRms, refitRms, moves, evals }
+   hoac null khi dau vao suy bien/loi. bands xuat dung luoi (fc buoc fcStep,
+   gain buoc gainStep, Q buoc qStep), band 31 Hz giu fc. */
+function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
+  try {
+    opts = opts || {};
+    var fcStep = opts.fcStep > 0 ? opts.fcStep : 1;
+    var qStep = opts.qStep > 0 ? opts.qStep : 0.01;
+    var fMin = isFinite(opts.fMin) ? opts.fMin : 20;
+    var fMax = isFinite(opts.fMax) ? opts.fMax : 20000;
+    var fs = opts.fs > 0 ? opts.fs : 48000;
+    if (!Array.isArray(bands) || !bands.length) return null;
+    if (!freqs || !errDb || !W || errDb.length < freqs.length || W.length < freqs.length) return null;
+    if (!(gainStep > 0) || !isFinite(gainStep)) return null;
+    var i;
+    for (i = 0; i < bands.length; i++){
+      var b0 = bands[i];
+      if (!b0 || typeof b0.type !== "string" || b0.on === false ||
+          !isFinite(b0.freq) || !isFinite(b0.gain) || !isFinite(b0.q)) return null;
+    }
+    /* cap opts luon giao safety AE_LIMITS (treble >6 kHz gain +-8/Q<=6
+       nhu aeClampBand trong hwClampBand) - profile rong hon khong duoc
+       pha safety Giai doan 2. */
+    function capGainAt(f){
+      var cap = f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+      return isFinite(opts.gainHi) ? Math.min(opts.gainHi, cap) : cap;
+    }
+    function capGainLoAt(f){
+      var cap = f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+      return isFinite(opts.gainLo) ? Math.max(opts.gainLo, -cap) : -cap;
+    }
+    function capQAt(f){
+      var cap = f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+      return isFinite(opts.qHi) ? Math.min(opts.qHi, cap) : cap;
+    }
+    function capQLoAt(){
+      return isFinite(opts.qLo) ? Math.max(opts.qLo, AE_LIMITS.qMin) : AE_LIMITS.qMin;
+    }
+    function clone(bs){
+      return bs.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+    }
+    function quantizeBand(b){
+      var fc = expQuantClamp(Math.round(b.freq / fcStep) * fcStep, fMin, fMax);
+      var q = expQuantClamp(Math.round(b.q / qStep) * qStep, capQLoAt(), capQAt(fc));
+      var g = expQuantClamp(Math.round(b.gain / gainStep) * gainStep, capGainLoAt(fc), capGainAt(fc));
+      return { type: b.type, freq: fc, gain: g, q: q };
+    }
+    function errOfBands(bs){
+      var tot = aeTotalCurve(clone(bs), freqs, fs);
+      return aeRms(errDb.map(function(e, ii){ return e - tot[ii]; }), freqs);
+    }
+    var straight = bands.map(quantizeBand);
+    var straightErr = errOfBands(straight);
+    var qShapeBands = bands.map(function(b, ii){
+      return { type: b.type, freq: straight[ii].freq, gain: b.gain, q: straight[ii].q };
+    });
+    var lo = qShapeBands.map(function(s){ return capGainLoAt(s.freq); });
+    var hi = qShapeBands.map(function(s){ return capGainAt(s.freq); });
+    var qLo = qShapeBands.map(function(){ return capQLoAt(); });
+    var qHi = qShapeBands.map(function(s){ return capQAt(s.freq); });
+    var contCands = expQuantGainRefit(freqs, errDb, W, clone(qShapeBands), fs, lo, hi, qLo, qHi);
+    var contBands = null, contErr = Infinity;
+    contCands.forEach(function(cb){
+      var e = errOfBands(cb);
+      if (e < contErr){ contErr = e; contBands = clone(cb); }
+    });
+    if (!contBands || !isFinite(contErr)) return null;
+    var refit = contBands.map(quantizeBand);
+    var refitErr = errOfBands(refit);
+    var flipStart = refitErr <= straightErr ? refit : straight;
+    var flip = clone(flipStart), flipErr = Math.min(refitErr, straightErr);
+    var flipMoves = 0, evals = 0;
+    for (var round = 0; round < 4; round++){
+      var improved = false;
+      for (i = 0; i < flip.length; i++){
+        var tries = [];
+        [-gainStep, gainStep].forEach(function(dg){
+          var b = clone([flip[i]])[0];
+          b.gain = expQuantClamp(Math.round((b.gain + dg) / gainStep) * gainStep, capGainLoAt(b.freq), capGainAt(b.freq));
+          tries.push(b);
+        });
+        if (flip[i].freq !== 31) [-fcStep, fcStep].forEach(function(df){
+          var b = clone([flip[i]])[0];
+          b.freq = expQuantClamp(b.freq + df, fMin, fMax);
+          b.q = expQuantClamp(b.q, capQLoAt(), capQAt(b.freq));
+          b.gain = expQuantClamp(b.gain, capGainLoAt(b.freq), capGainAt(b.freq));
+          tries.push(b);
+        });
+        [-qStep, qStep].forEach(function(dq){
+          var b = clone([flip[i]])[0];
+          b.q = expQuantClamp(Math.round((b.q + dq) / qStep) * qStep, capQLoAt(), capQAt(b.freq));
+          tries.push(b);
+        });
+        for (var t = 0; t < tries.length; t++){
+          if (JSON.stringify(tries[t]) === JSON.stringify(flip[i])) continue;
+          var trial = clone(flip); trial[i] = tries[t];
+          var e = errOfBands(trial); evals++;
+          if (e < flipErr - 1e-12){ flip = trial; flipErr = e; flipMoves++; improved = true; }
+        }
+      }
+      if (!improved) break;
+    }
+    if (!isFinite(flipErr) || flipErr > straightErr) return null;
+    return { bands: flip, rms: flipErr, straightBands: straight,
+             straightRms: straightErr, refitRms: refitErr,
+             moves: flipMoves, evals: evals };
+  } catch (err) {
+    return null;
+  }
+}
+/* Moc Hardware Solver: chi nhan ban luong tu khi RMS that thang ban
+   hwSolve hien tai (hwSolve da kep gainStep trong NM nen day la cai thien
+   rong, khong bao gio te hon); loi/null -> giu sol nguyen trang. */
+function expQuantHwGuard(sol, ew, P){
+  try {
+    if (!sol || !P || !(P.gainStep > 0)) return sol;
+    var tot0 = sol.total;
+    var rms0 = aeRms(ew.err.map(function(e, ii){ return e - tot0[ii]; }), AE.freqs);
+    var out = expQuantRefit(sol.bands, ew.err, AE.freqs, ew.W, P.gainStep, {
+      fcStep: P.fcStep > 0 ? P.fcStep : 1,
+      qStep: P.qStep > 0 ? P.qStep : 0.01,
+      fMin: Math.max(20, P.fcMin), fMax: Math.min(20000, P.fcMax),
+      gainLo: P.gainMin, gainHi: P.gainMax, qLo: P.qMin, qHi: P.qMax
+    });
+    if (!out || !(out.rms < rms0 - 1e-12)) return sol;
+    if (hwValidate(out.bands, P).length) return sol;
+    return { bands: out.bands, total: aeTotalCurve(out.bands, AE.freqs), ms: sol.ms };
+  } catch (err) {
+    return sol;
+  }
 }
 
 /* (v246, Radar #650, 18:5x 09/12/2026) — #650 — Bù quirk miền gain theo DAC lúc export (KA15 / AFUL EMBER-01).
