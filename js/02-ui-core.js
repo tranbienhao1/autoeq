@@ -1,3 +1,4 @@
+/* vong tu dong 01:29 2026-12-18 nhom D (v1050): peel diem k=0 khoi vong curve() drawGraph, bo nhanh k===0 moi diem (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 00:12 2026-12-18 nhom D (v1045): vong pho FFT drawGraph Math.min(_fgb2[sk],_sl1) -> ternary _fb>_sl1?_sl1:_fb (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 23:25 2026-12-17 nhom D (v1042): drawGraph 5 mang dash literal [5,4]/[2,3]/[7,4]/[3,5]/[3,4] cap phat moi khung -> _dash54/_dash23/_dash74/_dash35/_dash34 dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 20:52 2026-12-17 nhom D (v1037): drawGraph setLineDash([]) cap phat mang rong moi lan (curve 6 duong/khung + FFT-off + notch) -> _emptyDash dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -972,13 +973,22 @@ function drawGraph(){
     gtx.beginPath();
     var N=GRAPH_N, pts=null;
     if (fill){ if (!curve._pts || curve._pts.length < 2*(N+1)) curve._pts = new Float64Array(2*(N+1)); pts = curve._pts; }
-    for (var k=0;k<=N;k++){
+    /* (vong tu dong 01:29 2026-12-18 nhom D - AP DUNG v1050): peel diem k=0 khoi vong curve() (881 diem x ~6 duong/khung) - guard N>=0 roi moveTo diem dau, vong k=1..N lineTo vo dieu kien thay nhanh k===0 moi diem; bieu thuc f/_v clamp/x/y/pts va thu tu goi fn/moveTo/lineTo giu nguyen tung bit (GRAPH_N=880 co dinh, guard giu parity ca N<0). Lab flat single-realm x2 process (hidden_files/run_20261218_0124_D/lab/lab.js): parity 640/640 0 bad ca hai (N -2..880, fill co/khong, _v NaN/Inf/-0/chuoi/null/bool/undefined, fn nem tai k=0/1, Object.is log canvas+pts); bench ABBA 15 vong toan ham mock canvas median fill=no 1,016/1,012x, fill=yes 1,009/1,013x thang 10-14/15, acc bang nhau. aeV3 khong doi theo cau truc (curve drawGraph ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+    if (N>=0){
+      var f=_gridF[0];
+      var _v=fn(f, 0);
+      if (_v<dbMin) _v=dbMin; else if (_v>dbMax) _v=dbMax;
+      var x=_gridX[0], y=padT + (dbMax-_v)*_yScale;
+      if (pts){ pts[0]=x; pts[1]=y; }
+      gtx.moveTo(x,y);
+    }
+    for (var k=1;k<=N;k++){
       var f=_gridF[k];
       var _v=fn(f, k);
       if (_v<dbMin) _v=dbMin; else if (_v>dbMax) _v=dbMax;
       var x=_gridX[k], y=padT + (dbMax-_v)*_yScale;
       if (pts){ pts[2*k]=x; pts[2*k+1]=y; }
-      if (k===0) gtx.moveTo(x,y); else gtx.lineTo(x,y);
+      gtx.lineTo(x,y);
     }
     if (fill){
       gtx.save(); gtx.lineTo(padL+gw, Y(0)); gtx.lineTo(padL, Y(0)); gtx.closePath();
