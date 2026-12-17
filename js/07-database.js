@@ -1,3 +1,4 @@
+/* vong tu dong 08:58 2026-12-17 nhom C (v971): batchSelCount Object.keys(BATCH_SEL).length -> bo dem BATCH_SEL_N (js/07-database.js); moi writer BATCH_SEL (batchRestoreSel/checkbox change/batchSelAll/batchSelNone) deu trong file nay (grep toan js+index.html), cap nhat dem bang hasOwnProperty truoc/sau gan/xoa nen dung ca id __proto__ (gan no-op), id ep kieu thanh __proto__, constructor/toString ke thua, trung lap restore/selAll; batchSaveSel/batchRun van Object.keys nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261217_0854_C/lab/lab.js, segment writer/count): parity 72501/72501 0 bad ca hai (fuzz 4000 chuoi restore/toggle/selAll/clear, pool gom __proto__/constructor/toString/hasOwnProperty/id ep kieu); bench ABBA 15 vong segment batchSelInfo-string median n0 5,531/3,524x, n1 1,319/1,366x, n10 1,743/1,721x, n60 62,188/60,319x, n500 732,566/696,342x thang 13-15/15 (chi segment dem+chuoi, toan batchSelInfo con ghi textContent). aeV3 khong doi theo cau truc (batch UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:45 2026-12-17 nhom C (v963): qrEncode dataCw/blocks/ecBlocks/finalCw []+push/map(closure) -> tien cap phat dung do dai cuoi (dc/blk/blk/dc+blk*ec) + gan chi so _dcN/_fcN va vong for qrRsRemainder (js/07-database.js); bits.length/8<=dc, pad lap du dc, blocks phan hoach dc, interleave du dc+blk*ec nen khong lo thua, thu tu doc/ghi va qrRsRemainder tung block giu nguyen. Lab flat single-realm (hidden_files/run_20261217_0741_C/lab/lab.js ham that trich verbatim + lab2.js segment): parity toan ham 364/364 0 bad (rong/link/tieng Viet/emoji, len 1..4000 gom bien 2953/2954 vuot dung luong -> null, fuzz 300, null/undefined/so/bool/object/Symbol/BigInt nem cung loai), segment parity 4/4; bench ABBA 15 vong segment x2 process median dc80 1,242/1,418x, dc200 1,349/1,240x, dc1000 1,535/1,455x, dc2900 1,693/1,364x thang 10-15/15 (toan ham qrPenalty chi phoi + tai may nhieu). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:17 2026-12-17 nhom D (v960): shareParseState 3 map(autoSanitizeBand) -> vong for tai cho s.bands10/20/31 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:42 2026-12-17 nhom D (v956): dbExtParseCsv bo mang toks cap phat moi dong du lieu -> 2 bien vo huong _t0/_t1 + dem _tn (chi can 2 token dau; thu tu quet/_dbTokClean/dieu kien _tn<2 va bieu thuc parseFloat giu nguyen tung toan hang, tuong tu dbParseMeasurement v952). Lab flat single-realm x2 process (hidden_files/run_20261217_0639_D/lab/lab.js, ham that trich verbatim): parity 3093/3093 0 bad ca hai (0..5000 dong x 5 delim x extra, comment/ngoac kep/chau Au/loi dong/null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median csv241 1,082/1,112x, csv1000 1,091/1,109x, csv5000 1,090/1,106x, semi241 1,045/1,088x, space241 1,056/1,123x thang 8-14/15, comment241 trung tinh 1,005/0,985x (khong cham code). aeV3 khong doi theo cau truc (parser nhap pack CSV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -4113,6 +4114,7 @@ $("geqDownload").addEventListener("click", geqDownload);
    kem bang tong ket tai nghe / RMS truoc / RMS sau / pre-amp. Lua chon
    luu localStorage khoa webAutoEq.batchsel.v1; gioi han 20 muc/lan chay. */
 var BATCH_SEL = {};
+var BATCH_SEL_N = 0; /* vong tu dong 08:58 2026-12-17 nhom C (v971): bo dem khoa BATCH_SEL, xem batchSelCount */
 var BATCH_LAST = null;
 var BATCH_RESTORED = false;
 function batchSaveSel(){ try { localStorage.setItem("webAutoEq.batchsel.v1", JSON.stringify(Object.keys(BATCH_SEL))); } catch (e) {} }
@@ -4120,10 +4122,10 @@ function batchRestoreSel(){
   if (BATCH_RESTORED) return; BATCH_RESTORED = true;
   try {
     var raw = localStorage.getItem("webAutoEq.batchsel.v1"); if (!raw) return;
-    JSON.parse(raw).forEach(function(id){ if (AE_PHONES[id]) BATCH_SEL[id] = true; });
+    JSON.parse(raw).forEach(function(id){ if (AE_PHONES[id]) { var _bh = Object.prototype.hasOwnProperty.call(BATCH_SEL, id); BATCH_SEL[id] = true; if (!_bh && Object.prototype.hasOwnProperty.call(BATCH_SEL, id)) BATCH_SEL_N++; } });
   } catch (e) {}
 }
-function batchSelCount(){ return Object.keys(BATCH_SEL).length; }
+function batchSelCount(){ return BATCH_SEL_N; } /* v971: truoc Object.keys(BATCH_SEL).length cap phat mang khoa moi lan batchSelInfo; moi writer BATCH_SEL (restore/checkbox/selAll/selNone) deu trong file nay va cap nhat BATCH_SEL_N bang hasOwnProperty truoc/sau gan/xoa (dung ca id ep kieu thanh __proto__ gan no-op, constructor/toString ke thua); grep toan js+index.html khong writer ngoai */
 function batchSelInfo(){
   var el = _batchSelInfoEl; if (!el) return;
   /* (vong tu dong 13:39 2026-12-16 nhom D - AP DUNG v788): batchSelInfo goi
@@ -4198,7 +4200,7 @@ function batchRenderList(){
     row.style.cssText = "display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08)";
     var cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = !!BATCH_SEL[p.id]; cb.style.marginTop = "3px";
-    cb.addEventListener("change", function(){ if (this.checked) BATCH_SEL[p.id] = true; else delete BATCH_SEL[p.id]; batchSaveSel(); batchSelInfo(); });
+    cb.addEventListener("change", function(){ if (this.checked) { var _bh = Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id); BATCH_SEL[p.id] = true; if (!_bh && Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id)) BATCH_SEL_N++; } else { var _bh2 = Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id); delete BATCH_SEL[p.id]; if (_bh2 && !Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id)) BATCH_SEL_N--; } batchSaveSel(); batchSelInfo(); });
     var sp = document.createElement("span");
     var _bnm = p.name; _bnm = (typeof _bnm === "string" && _bnm.indexOf("<") < 0) ? _bnm : _bnm.replace(/</g, "&lt;"); /* vong tu dong 01:12 2026-12-16 nhom D (v673): escape "<" ten+meta batchRenderList (toi 60 dong) -> indexOf shortcut tra thang chuoi khi khong co "<" (ten/meta that khong chua "<"), typeof guard giu duong replace cu cho name non-string/custom/String object, meta luon la chuoi tu aePhoneMeta, thu tu doc p.name -> aePhoneMeta(p) va chuoi innerHTML giong tung ky tu. Lab flat single-realm x2 process (hidden_files/run_20261216_0110_D/lab/lab.js): parity 3048/3048 0 bad ca hai (fuzz 3000 name/meta bien null/undefined/NaN/Inf/bool/mang/object toString/String object/Symbol/BigInt/surrogate/NUL, getter order name->group->entry->brand + getter nem; thong diep TypeError chi khac ten bien _bnm/p.name); bench ABBA 15 vong segment median rows60 1,928/1,791x, rows8 1,783/1,798x thang 15/15, co "<" o ten rows60 1,203/1,255x (meta khong "<" van loi). aeV3 khong doi theo cau truc (render danh sach batch UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
     var _bmt = aePhoneMeta(p); if (_bmt.indexOf("<") >= 0) _bmt = _bmt.replace(/</g, "&lt;");
@@ -4339,11 +4341,11 @@ function batchDownload(){
 var _batchSearchEl = $("batchSearch"); _batchSearchEl.addEventListener("input", batchRenderList);
 _batchSearchEl.addEventListener("focus", batchRenderList);
 _batchSelAllEl.addEventListener("click", function(){
-  batchCurrentList().list.forEach(function(p){ BATCH_SEL[p.id] = true; });
+  batchCurrentList().list.forEach(function(p){ var _bh = Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id); BATCH_SEL[p.id] = true; if (!_bh && Object.prototype.hasOwnProperty.call(BATCH_SEL, p.id)) BATCH_SEL_N++; });
   batchSaveSel(); batchRenderList();
 });
 _batchSelNoneEl.addEventListener("click", function(){
-  BATCH_SEL = {}; batchSaveSel(); batchRenderList();
+  BATCH_SEL = {}; BATCH_SEL_N = 0; batchSaveSel(); batchRenderList();
 });
 _batchRunEl.addEventListener("click", batchRun);
 _batchDownloadEl.addEventListener("click", batchDownload);
