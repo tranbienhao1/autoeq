@@ -1,3 +1,4 @@
+/* vong tu dong 16:32 2026-12-17 nhom A (v1013): vong reg objective/objectiveS (g/12)*(g/12) -> _g12 tinh 1 lan + hoist trial.gain ca 4 ban sao aeSolveSingle/B2 (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1628_A/lab/lab3.js): parity 20000/20000 0 bad ca hai (bands 0..34, bi trong/ngoai, gain NaN/Inf/-0/subnormal); bench ABBA 15 vong segment median bands10 1,034/1,049x, bands20 1,067/1,059x, bands31 1,064/1,086x thang 10-15/15. Ung vien bac cung luot: Math.max(1e-30,dr*dr+di*di) ternary aeTotalCurve (parity 300235/300235 nhung bench 0,990-1,009x), duoi objective qPen/sumW ternary (parity 300660/300660 nhung bench 0,936-0,998x cham hon). aeV3 khong do lai tren VM (vong reg trong objective NM, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:26 2026-12-17 nhom A (v1009): kep buoc gain RLS aeSolveSingle/B2 Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + +(x[bi]||0) ca 2 ban sao (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1524_A/lab/lab.js): parity 300264/300264 0 bad ca hai (bien +-6/NaN/Inf/-0/subnormal/chuoi/mang/bool/null + fuzz 300000); bench ABBA 15 vong segment median n10 1,129/1,149x, n20 1,128/1,161x, n31 1,147/1,064x, n20000 1,090/1,081x thang 9-15/15. aeV3 khong do lai tren VM (kep buoc RLS trong aeSolveSingle, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:36 2026-12-17 nhom A (v997): aeSmooth kep bien cua so a/b Math.max(0,floor)/Math.min(n-1,ceil) -> so sanh _ai<=0/_bi>=n-1 ca 2 nhanh (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1331_A/lab/lab.js, ham that trich verbatim): parity 4344/4344 0 bad ca hai (n0..1000, octAt 0/am/NaN/Inf/100/chuoi/null, perOct bien, fuzz vals NaN/Inf/-0/subnormal); bench ABBA 15 vong toan ham median n958 oct1/3 po96 1,027/1,027x thang 13-15/15, n128 1,017/1,026x thang 14-15/15, n481 1,000-1,018x. aeV3 khong doi theo cau truc (aeSmooth o aePrepare/aeDetectNulls ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:05 2026-12-17 nhom A (v993): hoist mang cuc bo + doc weights/err 1 lan trong vong RMS co trong so applyOut (js/03-solver.js) - chi tiet tai diem va. */
@@ -1095,7 +1096,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       }
     }
     var reg=0;
-    for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
+    var _tg=trial.gain; for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? _tg : bands[bj].gain; var _g12=g/12; reg+=_g12*_g12; } /* vong tu dong nhom A (v1013): vong reg objective/objectiveS hoist trial.gain + _g12=g/12 tinh 1 lan thay 2 phep chia ca 4 ban sao aeSolveSingle/B2, thu tu cong reg giu nguyen tung bit (band/trial phang); parity 20000/20000, bench segment 1,034-1,086x thang 10-15/15 x2 process */
     var qPen = Math.max(0, trial.q-4); reg += 0.15*qPen*qPen;
     return s/Math.max(1e-9,sumW) + regCoef*reg + aeNullPen(trial);
   }
@@ -1336,7 +1337,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       }
     }
     var reg=0;
-    for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
+    var _tg=trial.gain; for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? _tg : bands[bj].gain; var _g12=g/12; reg+=_g12*_g12; } /* vong tu dong nhom A (v1013): vong reg objective/objectiveS hoist trial.gain + _g12=g/12 tinh 1 lan thay 2 phep chia ca 4 ban sao aeSolveSingle/B2, thu tu cong reg giu nguyen tung bit (band/trial phang); parity 20000/20000, bench segment 1,034-1,086x thang 10-15/15 x2 process */
     var qPen = Math.max(0, trial.q-4); reg += 0.15*qPen*qPen;
     return s/Math.max(1e-9,sumW2) + regCoef*reg + aeNullPen(trial);
   }
@@ -1839,7 +1840,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       }
     }
     var reg=0;
-    for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
+    var _tg=trial.gain; for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? _tg : bands[bj].gain; var _g12=g/12; reg+=_g12*_g12; } /* vong tu dong nhom A (v1013): vong reg objective/objectiveS hoist trial.gain + _g12=g/12 tinh 1 lan thay 2 phep chia ca 4 ban sao aeSolveSingle/B2, thu tu cong reg giu nguyen tung bit (band/trial phang); parity 20000/20000, bench segment 1,034-1,086x thang 10-15/15 x2 process */
     var qPen = Math.max(0, trial.q-4); reg += 0.15*qPen*qPen;
     return s/Math.max(1e-9,sumW) + regCoef*reg + aeNullPen(trial);
   }
@@ -2080,7 +2081,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       }
     }
     var reg=0;
-    for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? trial.gain : bands[bj].gain; reg+=(g/12)*(g/12); }
+    var _tg=trial.gain; for (var bj=0;bj<bands.length;bj++){ var g=(bj===bi)? _tg : bands[bj].gain; var _g12=g/12; reg+=_g12*_g12; } /* vong tu dong nhom A (v1013): vong reg objective/objectiveS hoist trial.gain + _g12=g/12 tinh 1 lan thay 2 phep chia ca 4 ban sao aeSolveSingle/B2, thu tu cong reg giu nguyen tung bit (band/trial phang); parity 20000/20000, bench segment 1,034-1,086x thang 10-15/15 x2 process */
     var qPen = Math.max(0, trial.q-4); reg += 0.15*qPen*qPen;
     return s/Math.max(1e-9,sumW2) + regCoef*reg + aeNullPen(trial);
   }
