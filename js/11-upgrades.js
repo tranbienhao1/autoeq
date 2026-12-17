@@ -1,3 +1,4 @@
+/* vong tu dong 00:47 2026-12-18 nhom C - AP DUNG v1048: upErbWidthOct/upErbWidthOct3 inline upErbHz/upErbHz3 (24.7*(4.37*f/1000+1), cung toan hang/thu tu) + ternary kep lo _lo<10?10:_lo thay Math.max(10,f-e/2) (NaN giu NaN, -0 -> 10 nhu Math.max), bo 1 call + 1 Math.max moi diem luoi (upSmoothWidth/upErbFactor goi theo diem); upErbHz/upErbHz3 giu nguyen cho caller khac. Lab flat single-realm x2 process (hidden_files/run_20261218_0046_C/lab/lab.js): parity 252022/252022 0 bad ca hai (luoi log 10-24000, fuzz 250000, bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/bool/mang, Object.is); bench ABBA 15 vong luoi 481 diem median 1,097/1,100x thang 13-14/15, acc bang nhau. aeV3 khong doi theo cau truc (ERB smoothing ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:36 2026-12-18 nhom A (v1046): upAudiogramBalance hoist _li/_ri + ternary maxDiff thay Math.max (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 18:15 2026-12-17 nhom A (v1024): duong cham h13ClampParams dung H13_BND can hang + vong 13 co dinh (js/11-upgrades.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1810_A/lab/lab.js): parity 20287/20287 0 bad ca hai (bien tung khoa NaN/Inf/-0/chuoi/null/bool/mang, null/primitive, fuzz 20000, sua bounds tai cho, H13_KEYS 14 khoa fallback); bench ABBA 15 vong median oobLast 1,225/1,200x, oobFirst 1,293/1,263x, nanMid 1,233/1,228x, missing 1,278/1,250x, null 1,240/1,278x thang 14-15/15, valid fast-path khong doi 0,996-0,997x trung tinh. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:14 2026-12-17 nhom A (v1001): h13ClampParams fast-path bo tra cuu H13_BOUNDS[_k] theo chuoi -> bang H13_BND can hang chi so H13_KEYS (js/11-upgrades.js), duong cu giu khi H13_KEYS doi do dai/dau-cuoi. Lab flat single-realm x2 process (hidden_files/run_20261217_1408_A/lab/lab.js, doan that trich verbatim orig/new): parity 4290/4290 0 bad ca hai (bien lo/hi/justOut tung khoa, NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/array/thieu khoa, fuzz 4000, frozen, sua bounds tai cho, H13_KEYS 14 khoa); bench ABBA 15 vong median valid 1,406/1,430x thang 15/15, oob-last 1,079/1,087x, oob-first ~1,00x trung tinh. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -145,7 +146,7 @@ function upInterp(pts, f){
 }
 function upErbHz(f){ return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct(f){
-  var e = upErbHz(f), lo = Math.max(10, f - e / 2), hi = f + e / 2;
+  var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2; /* vong tu dong 00:47 nhom C v1048: inline upErbHz (cung toan hang/thu tu) + ternary kep lo thay Math.max(10,..) (NaN giu NaN vi _lo<10 false, -0/nho hon 10 -> 10 nhu Math.max); upErbHz giu nguyen cho caller khac */
   return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upSmoothWidth(vals, freqs, widthFn){
@@ -1069,7 +1070,7 @@ var UP = window.UP = window.UP || {};
 function up3Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); } /* vong tu dong 16:11 2026-12-17 nhom C: cung mau up2Clamp o tren */
 function upErbHz3(f){ return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
-  var e = upErbHz3(f), lo = Math.max(10, f - e / 2), hi = f + e / 2;
+  var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2; /* vong tu dong 00:47 nhom C v1048: inline upErbHz3 + ternary kep lo, cung mau upErbWidthOct o tren; upErbHz3 giu nguyen */
   return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upNormalizeRig(raw){
