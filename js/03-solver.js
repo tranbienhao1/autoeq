@@ -1,3 +1,4 @@
+/* vong tu dong 15:26 2026-12-17 nhom A (v1009): kep buoc gain RLS aeSolveSingle/B2 Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + +(x[bi]||0) ca 2 ban sao (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1524_A/lab/lab.js): parity 300264/300264 0 bad ca hai (bien +-6/NaN/Inf/-0/subnormal/chuoi/mang/bool/null + fuzz 300000); bench ABBA 15 vong segment median n10 1,129/1,149x, n20 1,128/1,161x, n31 1,147/1,064x, n20000 1,090/1,081x thang 9-15/15. aeV3 khong do lai tren VM (kep buoc RLS trong aeSolveSingle, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:36 2026-12-17 nhom A (v997): aeSmooth kep bien cua so a/b Math.max(0,floor)/Math.min(n-1,ceil) -> so sanh _ai<=0/_bi>=n-1 ca 2 nhanh (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1331_A/lab/lab.js, ham that trich verbatim): parity 4344/4344 0 bad ca hai (n0..1000, octAt 0/am/NaN/Inf/100/chuoi/null, perOct bien, fuzz vals NaN/Inf/-0/subnormal); bench ABBA 15 vong toan ham median n958 oct1/3 po96 1,027/1,027x thang 13-15/15, n128 1,017/1,026x thang 14-15/15, n481 1,000-1,018x. aeV3 khong doi theo cau truc (aeSmooth o aePrepare/aeDetectNulls ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:05 2026-12-17 nhom A (v993): hoist mang cuc bo + doc weights/err 1 lan trong vong RMS co trong so applyOut (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 11:06 2026-12-17 nhom A (v985): cache theo doan _lo (_segF0/_segF1/_segR1/_segLogR1/_segV0/_segDV) trong vong rawG aePrepare, bo Math.log(_r1) + doc ptsN[_lo] lap moi diem luoi (js/03-solver.js) - chi tiet tai diem va. */
@@ -952,7 +953,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       var b=bands[bi];
       if (b===undefined && !(bi in bands)) continue;
       _preBands[bi] = b ? [b.type, b.freq, b.gain, b.q] : null;
-      var ng=b.gain + Math.max(-6, Math.min(6, x[bi]||0)); if (Math.abs(ng-b.gain)>0.01) changed=true; b.gain=ng; aeClampBand(b); if (b.gain>0.5 && aeInNull(b.freq)) b.gain=0;
+      var _dx=+(x[bi]||0); var ng=b.gain + (_dx<-6?-6:(_dx>6?6:_dx)); /* vong tu dong 15:26 nhom A (v1009): kep buoc gain RLS Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + ep so +(...) giu ep kieu Math.min (chuoi/mang/bool), NaN->0 qua ||0, +-Inf kep bien, -0 giu nguyen; parity 300264/300264, bench segment 1,064-1,161x thang 9-15/15 x2 process */ if (Math.abs(ng-b.gain)>0.01) changed=true; b.gain=ng; aeClampBand(b); if (b.gain>0.5 && aeInNull(b.freq)) b.gain=0;
     }
     var _bandsSame = true;
     for (var _si = 0; _si < bands.length; _si++){
@@ -1696,7 +1697,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       var b=bands[bi];
       if (b===undefined && !(bi in bands)) continue;
       _preBands[bi] = b ? [b.type, b.freq, b.gain, b.q] : null;
-      var ng=b.gain + Math.max(-6, Math.min(6, x[bi]||0)); if (Math.abs(ng-b.gain)>0.01) changed=true; b.gain=ng; aeClampBand(b); if (b.gain>0.5 && aeInNull(b.freq)) b.gain=0;
+      var _dx=+(x[bi]||0); var ng=b.gain + (_dx<-6?-6:(_dx>6?6:_dx)); /* vong tu dong 15:26 nhom A (v1009): kep buoc gain RLS Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + ep so +(...) giu ep kieu Math.min (chuoi/mang/bool), NaN->0 qua ||0, +-Inf kep bien, -0 giu nguyen; parity 300264/300264, bench segment 1,064-1,161x thang 9-15/15 x2 process */ if (Math.abs(ng-b.gain)>0.01) changed=true; b.gain=ng; aeClampBand(b); if (b.gain>0.5 && aeInNull(b.freq)) b.gain=0;
     }
     var _bandsSame = true;
     for (var _si = 0; _si < bands.length; _si++){
