@@ -1346,12 +1346,13 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    function toBand(x){ var t={ type:b.type, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
+    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_LIMITS.trebleGainMax,_tbGMax=AE_LIMITS.gainMax,_tbTQMax=AE_LIMITS.trebleQMax,_tbQMax=AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
+    function toBand(x){ var t={ type:_bType, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if (_tbAnchor) t.freq=_bFreq; if (_tbShelfCap>0 && t.freq>_tbShelfCap) t.freq=_tbShelfCap;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
-      var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-      var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+      var gMax = t.freq>_tbTHz ? _tbTGMax : _tbGMax;
+      var qMax = t.freq>_tbTHz ? _tbTQMax : _tbQMax;
       if (t.gain> gMax) t.gain= gMax; if (t.gain<-gMax) t.gain=-gMax;
-      if (t.q>qMax) t.q=qMax; if (t.q<AE_LIMITS.qMin) t.q=AE_LIMITS.qMin;
+      if (t.q>qMax) t.q=qMax; if (t.q<_tbQMin) t.q=_tbQMin;
       return t; }
     function fromBand(t){ return [Math.log(t.freq)*1.4426950408889634, t.gain, Math.log(t.q)*1.4426950408889634]; }
     var x0=fromBand(b), stepS=(stepScale||1), steps=[0.35*stepS, 1.5*stepS, 0.30*stepS];
@@ -2090,12 +2091,13 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    function toBand(x){ var t={ type:b.type, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if ((anchorShelf && b.type!=="peaking") || b.freq===31) t.freq=b.freq; if (AE_SHELF_CAP > 0 && b.type==="lowshelf" && t.freq > AE_SHELF_CAP) t.freq = AE_SHELF_CAP;
+    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_LIMITS.trebleGainMax,_tbGMax=AE_LIMITS.gainMax,_tbTQMax=AE_LIMITS.trebleQMax,_tbQMax=AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
+    function toBand(x){ var t={ type:_bType, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if (_tbAnchor) t.freq=_bFreq; if (_tbShelfCap>0 && t.freq>_tbShelfCap) t.freq=_tbShelfCap;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
-      var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-      var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+      var gMax = t.freq>_tbTHz ? _tbTGMax : _tbGMax;
+      var qMax = t.freq>_tbTHz ? _tbTQMax : _tbQMax;
       if (t.gain> gMax) t.gain= gMax; if (t.gain<-gMax) t.gain=-gMax;
-      if (t.q>qMax) t.q=qMax; if (t.q<AE_LIMITS.qMin) t.q=AE_LIMITS.qMin;
+      if (t.q>qMax) t.q=qMax; if (t.q<_tbQMin) t.q=_tbQMin;
       return t; }
     function fromBand(t){ return [Math.log(t.freq)*1.4426950408889634, t.gain, Math.log(t.q)*1.4426950408889634]; }
     var x0=fromBand(b), stepS=(stepScale||1), steps=[0.35*stepS, 1.5*stepS, 0.30*stepS];
