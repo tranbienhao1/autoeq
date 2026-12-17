@@ -1,3 +1,4 @@
+/* vong tu dong 19:32 2026-12-17 nhom D (v1030): dbParseMeasurement bo indexOf("frequenc") thua + hoist _hasSpl (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:07 2026-12-17 nhom D (v1023): batchCurrentList _top60.map(closure) trich x.p -> vong for tien cap phat khi mang that (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:27 2026-12-17 nhom D (v1020): batchApoSection bo mang lines + bands.forEach(closure) + join, cong chuoi truc tiep vong for khi mang that (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:19 2026-12-17 nhom C (v1019): batchRestoreSel JSON.parse(raw).forEach(closure) + 2x hasOwnProperty.call/id -> vong for snapshot do dai khi mang that, bo hasOwnProperty thu hai (chi tru __proto__), non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
@@ -269,9 +270,24 @@ function dbParseMeasurement(text, filename){
       bad.push(li + 1); continue;
     }
     var low = raw.toLowerCase();
-    if (low.indexOf("frequenc") >= 0 || low.indexOf("freq") >= 0 || low.indexOf("spl") >= 0){
+    /* (vong tu dong 19:32 2026-12-17 nhom D - AP DUNG v1030): nhan dien dong header
+       dbParseMeasurement bo indexOf("frequenc") thua ("frequenc" chua "freq" nen
+       dieu kien tuong duong indexOf("freq")) va hoist _hasSpl dung chung cho ca
+       dieu kien ngoai lan nhanh squiglink (truoc quet "spl" toi 2 lan); low la
+       chuoi toLowerCase noi bo, indexOf thuan nen headerKind/skipped giong tung
+       bit moi dong. Lab flat single-realm x2 process (hidden_files/
+       run_20261217_1923_D/lab/lab3.js): parity 80008/80008 0 bad ca hai (fuzz
+       80000 tron token frequency/freq/spl/raw/bien + unicode); bench ABBA 15
+       vong segment median squig 1,060/1,075x, autoeq 1,052/1,064x, junk
+       1,170/1,177x, mix 1,095/1,157x thang 11-15/15, acc bang nhau. Ung vien
+       bac cung luot: dbLevCap8 kep jLow/jHigh ternary (parity 125025/125025
+       nhung bench nhieu 0,78-1,05x). aeV3 khong doi theo cau truc (parser nhap
+       file do ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11).
+       QA trinh duyet day du chua chay duoc tren VM. */
+    var _hasSpl = low.indexOf("spl") >= 0;
+    if (low.indexOf("freq") >= 0 || _hasSpl){
       if (low.indexOf("raw") >= 0) headerKind = "autoeq";
-      else if (low.indexOf("spl") >= 0) headerKind = "squiglink";
+      else if (_hasSpl) headerKind = "squiglink";
       skipped++; continue;
     }
     if (/[0-9]/.test(first)) bad.push(li + 1); else skipped++;
