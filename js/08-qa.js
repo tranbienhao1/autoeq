@@ -1,3 +1,4 @@
+/* vong tu dong 10:35 2026-12-17 nhom B (v982): qaApplyGate unroll 2 gate note _qaGateNoteEl/_qaGateNote2El (bo mang _gn cap phat + vong _gi moi lan goi, thu tu ghi style.display/innerHTML va nhanh thieu phan tu giu nguyen) + Array.prototype.forEach.call(querySelectorAll(".qaAckBtn"), closure) -> vong for snapshot do dai (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, handler click khong capture nut nen var _ab dung chung an toan, thu tu addEventListener giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261217_1024_B/lab/lab5.js, qaApplyGate trich verbatim orig/new): parity 4000/4000 0 bad ca hai (fails 0..6 thua lo, ack, mat na thieu note, ackBtn 0..3 thua lo, click handler -> ack/render giong het); bench ABBA 15 vong toan ham mock median locked1 1,213/1,135x, locked5 0,991/1,030x, clean 1,165/1,176x, acked 1,102/1,139x thang 7-15/15 (querySelectorAll mock tra mang san, DOM that chi phoi hon nen ti le thuc nho hon; segment gate rieng lab4.js 1,762/1,731x). Ung vien bac cung luot: tien cap phat+trim actCc/psyAct/cand/qaActiveCoeffs (0,47-0,94x), unroll x4 wasmB64Bytes/wasmDspBytes (1,01-1,11x yeu), maxDiff unroll+abs thu cong (0,88-0,94x), qaRenderDashboard hoist results (0,97-1,01x), spec row hoist bins/RTA hoist lo-hi (~1,00x), tpRenderList bo IIFE (0,98-1,05x), qaRmsDbfs hoist length (~1,00x). aeV3 khong doi theo cau truc (qaApplyGate QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:21 2026-12-17 nhom B (v966): qaDrawSmall hoist g.strokeStyle="#1b212a"/g.fillStyle="#5f6a78" 1 lan truoc 5 tick tan, bo 4+4 lan gan trung tick tan va gan fill trung trong vong tick y duong mang (yFmt _qaPhaseYFmt/_qaGdYFmt thuan, stroke/fillText khong doi fillStyle; duong forEach fallback giu nguyen; thresh/title tu gan mau rieng sau do). Setter canvas phase5 20->7, gd3 16->5 moi lan ve. Lab flat single-realm x2 process (hidden_files/run_20261217_0815_B/lab/lab2.js+lab3.js, ham trich verbatim orig/new): parity toan ham 150/150 0 bad ca hai (W bien 0/100/333/560/800/1024/1920/NaN/Inf/am x 5 opt x 3 freqs, log stroke/fillText kem trang thai style + width/height giong het); bench ABBA 15 vong segment tick median phase5 n20000 2,071/1,881x, n50000 2,595/2,491x, n200000 2,175/2,006x, gd3 2,046-2,212x thang 14-15/15 (mock setter re hon canvas that nen loi ich that lon hon). Ung vien bac cung luot: hoist truong band trong bandCoeffs js/01 (parity 32012/32012 nhung bench 0,72-0,87x). aeV3 khong doi theo cau truc (qaDrawSmall ve phase/GD QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 05:46 2026-12-17 nhom B (v950): limCoefTableMain (bang windowed-sinc x16 cho qaLimiter, kich thuoc co dinh 16x34) tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so tab[p]/row[b]; vong lap va bieu thuc sinc/w giu nguyen nen 544 he so giong tung bit, mang dac khong lo. Lab flat single-realm x2 process (hidden_files/run_20261217_0545_B/lab/lab.js, ham trich verbatim orig/new): parity 109000/109000 kiem tra 0 bad ca hai (200 bang, Object.is tung he so + kiem tra lo); bench ABBA 15 vong toan ham median n500 1,069/1,047x thang 15/15 ca hai, n2000 1,046/1,042x thang 15/15 va 13/15 (trig sinc/w chiem phan lon nen loi ich toan ham nho). aeV3 khong doi theo cau truc (bang he so limiter QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:21 2026-12-17 nhom B (v938): idCoeffs3/idCoeffs/nulls (fixture QA worklet, goi n=10) []+push -> tien cap phat new Array(Math.ceil(n)) + gan chi so khi n la number 0<n<=16777216, ngoai khoang giu [] gan chi so tuan tu giong push; typeof guard giu nguyen duong chuoi/null/bool/BigInt/object, ceil giu do dai n phan so, moi phan tu id van object rieng {b0:1,b1:0,b2:0,a1:0,a2:0}. Lab flat single-realm x2 process (hidden_files/run_20261217_0419_B/lab/lab.js): parity 40058/40058 0 bad ca hai (bien 0/1/10/1000/am/phan so/NaN/-Inf/chuoi/null/undefined/bool/mang/object/BigInt + fuzz 20000 n); bench ABBA 15 vong segment 10 id + 8 nulls median 1,217/1,207x thang 15/15 ca hai (id10 1,120/1,120x, null10 1,615/1,599x). aeV3 khong doi theo cau truc (fixture QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -2052,16 +2053,16 @@ function qaApplyGate(){
   } else if (fails.length && QA6.ack){
     html = "QA vẫn còn " + fails.length + " FAIL thật, nhưng bạn đã xác nhận cảnh báo — các nút xuất file đã được mở lại theo quyết định của bạn.";
   }
-  var _gn = [_qaGateNoteEl, _qaGateNote2El];
-  for (var _gi = 0; _gi < 2; _gi++){
-    var el = _gn[_gi];
-    if (!el) continue;
-    el.style.display = html ? "block" : "none";
-    el.innerHTML = html;
+  var _gel = _qaGateNoteEl; /* vong tu dong 10:35 2026-12-17 nhom B (v982): unroll 2 gate note, bo mang _gn cap phat moi lan goi */
+  if (_gel){ _gel.style.display = html ? "block" : "none"; _gel.innerHTML = html; }
+  _gel = _qaGateNote2El;
+  if (_gel){ _gel.style.display = html ? "block" : "none"; _gel.innerHTML = html; }
+  var _ackBtns = document.querySelectorAll(".qaAckBtn");
+  for (var _ai = 0, _an = _ackBtns.length; _ai < _an; _ai++){
+    var _ab = _ackBtns[_ai];
+    if (_ab === undefined && !(_ai in _ackBtns)) continue;
+    _ab.addEventListener("click", function(){ QA6.ack = true; qaRenderDashboard(); });
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".qaAckBtn"), function(b){
-    b.addEventListener("click", function(){ QA6.ack = true; qaRenderDashboard(); });
-  });
 }
 /* ---------------- Thu thập kết quả các panel Giai đoạn 1–5 ---------------- */
 function qaCollectStageRows(){
