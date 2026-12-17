@@ -1,3 +1,4 @@
+/* vong tu dong 18:29 2026-12-17 nhom B - AP DUNG v1025: qaCrossfeed (js/08-qa.js) tach vong mau thanh 2 vong theo _ok (itd<=256, duong that itd<=67) thay ternary _ok?_rIdx:(pos-itd+256)%256 moi mau; nhanh _ok dung thang _rIdx tang dan &255, nhanh con lai giu %256 goc nguyen ven (itd NaN/Inf/lon), thu tu doc/ghi buf/lp/y va toan hang giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1824_B/lab/lab.js, lab3.js): parity 600/600 0 bad ca hai (N0..4096, fs/mix/itd bien NaN/Inf/am, mau NaN/Inf/-0/1e308, Object.is tung mau); bench ABBA 15 vong toan ham N16384 co gc truoc moi luot do median 1,423/1,461x thang 15/15 ca hai (khong gc bench nhieu GC cap phat 2x128KB/lan goi). Ung vien bac cung luot: qaLimiter envelope tach diem wrap (parity ok, 0,955-0,984x). aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:11 2026-12-17 nhom B - AP DUNG v1018: qaNoise (js/08-qa.js) seed nguyen [0,2^31) dung & 2147483647 thay % 2147483648 trong vong LCG (parity 1450/1450 Object.is, bench 4,70-5,01x thang 15/15 x2 process; seed ngoai dai giu vong % goc). aeV3 khong doi theo cau truc (qaNoise trong QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:47 2026-12-17 nhom B (v998): qaRenderDashboard gop dem np/FAIL that/conditional vao vong render khi QA6.results la mang that, bo 3 vong quet lai (qaRealFails + qaConditionals + dem PASS) va 2 mang trung gian chi de lay length cho dong tom tat; lo thua bo qua nhu cu, dieu kien dem dung nguyen ngu nghia qaRealFails/qaConditionals (pass truthy -> np, khong pass va kind khac mutation/conditional -> FAIL that, kind conditional dem rieng), duong non-array giu nguyen map/filter cu. Lab flat single-realm x2 process (lab4.js): parity 3000/3000 (fuzz n0/1/2/5/20/60/200 thua lo, kind/pass bien), bench ABBA 15 vong median n60 1,007-1,070x, n200 1,021-1,035x thang 8-15/15. Ung vien rbjCoeffs kep so sanh (0,94-0,98x) va biquadMagDb clamp ternary (~1,00x nhieu) bi bac cung luot. aeV3 khong doi theo cau truc (dashboard QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 12:31 2026-12-17, nhom B - AP DUNG v990): qaBuildReport gop vong byStage vao vong quet dau khi mang that (fails/_passN/_mutN/_condN/byStage cung gia tri/thu tu, lo thua bo qua, loi stage giu diem nem sau vault qua _stageErr, non-array giu duong filter/forEach cu). Lab flat single-realm x2 process (hidden_files/run_20261217_1231_B/lab/lab.js): parity 5000/5000 0 bad ca hai (fuzz n0..200 thua lo, kind/pass bien, stage hong); bench ABBA 15 vong segment median n60 1,079/1,031x, n200 1,123/1,629x, n1000 1,093/1,384x thang 8-14/15. aeV3 khong doi theo cau truc (qaBuildReport QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -479,14 +480,25 @@ function qaCrossfeed(xL, xR, fs, mix, itdMs){
   var bufL = new Float64Array(256), bufR = new Float64Array(256), pos = 0, lpL = 0, lpR = 0;
   var itd = Math.max(1, Math.round(itdMs*fs/1000)), lpA = 1 - Math.exp(-2*Math.PI*6500/fs);
   var _ok = itd <= 256, _rIdx = (256 - itd) & 255, _dry = 1 - 0.25*mix; /* vong tu dong 09:08 nhom B v513: rIdx tang dan &255 khi itd<=256 (itd that <=67), ngoai guard giu %256 cu tung bit; hoist _dry */
-  for (var n = 0; n < N; n++){
-    var xl = xL[n], xr = xR[n];
-    var rIdx = _ok ? _rIdx : (pos - itd + 256) % 256;
-    var dR = bufR[rIdx], dL = bufL[rIdx];
-    lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
-    bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) & 255; _rIdx = (_rIdx + 1) & 255;
-    yL[n] = xl*_dry + lpR*mix*0.85;
-    yR[n] = xr*_dry + lpL*mix*0.85;
+  if (_ok){
+    for (var n = 0; n < N; n++){
+      var xl = xL[n], xr = xR[n];
+      var dR = bufR[_rIdx], dL = bufL[_rIdx];
+      lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
+      bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) & 255; _rIdx = (_rIdx + 1) & 255;
+      yL[n] = xl*_dry + lpR*mix*0.85;
+      yR[n] = xr*_dry + lpL*mix*0.85;
+    }
+  } else {
+    for (var n = 0; n < N; n++){
+      var xl = xL[n], xr = xR[n];
+      var rIdx = (pos - itd + 256) % 256;
+      var dR = bufR[rIdx], dL = bufL[rIdx];
+      lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
+      bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) & 255;
+      yL[n] = xl*_dry + lpR*mix*0.85;
+      yR[n] = xr*_dry + lpL*mix*0.85;
+    }
   }
   return [yL, yR];
 }
