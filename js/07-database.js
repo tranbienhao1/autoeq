@@ -1,3 +1,4 @@
+/* vong tu dong 13:18 2026-12-17 nhom C (v995): expRender apo bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:55 2026-12-17 nhom D (v992): expK13ApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:48 2026-12-17 nhom C (v991): expMelodyApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:13 2026-12-17 nhom D (v980): qrMaskBit %2->&1 + floor->dich bit + _rc mot lan khi r,c nguyen >=0, ngoai mien giu cong thuc cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3660,6 +3661,20 @@ function expRender(kind, src, meta){
        trong app that expMetaFor dat meta.preamp = src.preamp, neu khong dong
        header "# Preamp: ..." van ghi NaN/Infinity du dong Preamp chinh da ve 0. */
     var apoMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: apoPre };
+    if (Array.isArray(B)){ /* vong tu dong 13:18 2026-12-17 nhom C (v995): expRender apo bo mang lines + B.forEach(closure) + join -> cong chuoi truc tiep vong for snapshot do dai khi B la mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, undefined/null tuong minh van nem nhu cu), thu tu doc expHead/apoPre.toFixed -> b.freq/b.gain/b.q/b.on/b.type giu nguyen nen text giong tung ky tu, non-array giu duong lines/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1316_C/lab/lab.js, segment apo + expHead verbatim): parity 4007/4007 0 bad ca hai (fuzz 4000 n0/1/2/5/8/10/20/31/60 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/bool + non-array/custom forEach/throw); bench ABBA 15 vong segment median n8 1,425x, n10 1,400x, n20 1,367x, n31 1,358x (process 1; process 2 ghi trong nhat ky ngay) thang 15/15. aeV3 khong doi theo cau truc (export APO ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      var _apoText = expHead(apoMeta, "#") + "\nPreamp: " + apoPre.toFixed(2) + " dB";
+      var apoInvalid = 0, apoN = 0, _apoBn = B.length;
+      for (var _apoBi = 0; _apoBi < _apoBn; _apoBi++){
+        var b = B[_apoBi];
+        if (b === undefined && !(_apoBi in B)) continue;
+        var f = apoClamp(b.freq, 10, 22000), g = apoClamp(b.gain, -30, 30), q = apoClamp(b.q, 0.1, 30);
+        if (f === null || g === null || q === null){ apoInvalid++; continue; }
+        apoN++;
+        _apoText += "\nFilter " + apoN + ": " + (b.on === false ? "OFF" : "ON") + " " + (APO_T[b.type] || "PK") + " Fc " + Math.round(f) + " Hz Gain " + g.toFixed(2) + " dB Q " + q.toFixed(2);
+      }
+      if (apoInvalid) _apoText += "\n# Da bo " + apoInvalid + " band khong hop le.";
+      return _apoText + "\n";
+    }
     var lines = [expHead(apoMeta, "#"), "Preamp: " + apoPre.toFixed(2) + " dB"];
     var apoInvalid = 0, apoN = 0;
     B.forEach(function(b){
