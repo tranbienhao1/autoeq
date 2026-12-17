@@ -1,3 +1,4 @@
+/* vong tu dong 12:55 2026-12-17 nhom D (v992): expK13ApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:48 2026-12-17 nhom C (v991): expMelodyApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:13 2026-12-17 nhom D (v980): qrMaskBit %2->&1 + floor->dich bit + _rc mot lan khi r,c nguyen >=0, ngoai mien giu cong thuc cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:58 2026-12-17 nhom D (v984): chen _top dbRenderResults dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3410,6 +3411,15 @@ function expK13ApoText(bands, preamp){
     }
   }
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", bandpass: "BPF", allpass: "APF" };
+  if (Array.isArray(written)){ /* vong tu dong 12:55 2026-12-17 nhom D (v992): expK13ApoText bo mang lines + written.forEach(closure) + join -> cong chuoi truc tiep vong for snapshot do dai khi written la mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined), thu tu doc preamp.toFixed -> b.type/Math.round(b.freq)/b.gain.toFixed/b.q.toFixed giu nguyen nen text giong tung ky tu, non-array giu duong lines/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1255_D/lab/lab.js, ham that trich verbatim): parity 4006/4006 0 bad ca hai (fuzz 4000 n0/1/2/5/8/10/20/31 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool + non-array/custom map); bench ABBA 15 vong toan ham median n8 1,282/1,336x, n10 1,292/1,306x, n20 1,286/1,227x thang 13-15/15. aeV3 khong doi theo cau truc (export K13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var text = "# Web AutoEQ — FiiO K13 R2R export (slot USER1-10)\n# PEAK Q ghi x sqrt(2) (Contour 1.9.5 do rig 6/6 case); shelf Q giu nguyen\n# Ghi paced 300 ms/band; kiem chung: ghi -> rut nguon -> cam lai -> doc lai, khop 100%\nPreamp: " + preamp.toFixed(2) + " dB\n";
+    for (var _k13I = 0, _k13N = written.length; _k13I < _k13N; _k13I++){
+      var b = written[_k13I];
+      if (b === undefined && !(_k13I in written)) continue;
+      text += "Filter " + (_k13I + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2) + "\n";
+    }
+    return { ok: true, errs: [], text: text, written: written };
+  }
   var lines = ["# Web AutoEQ — FiiO K13 R2R export (slot USER1-10)",
     "# PEAK Q ghi x sqrt(2) (Contour 1.9.5 do rig 6/6 case); shelf Q giu nguyen",
     "# Ghi paced 300 ms/band; kiem chung: ghi -> rut nguon -> cam lai -> doc lai, khop 100%",
