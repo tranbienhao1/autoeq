@@ -137,7 +137,7 @@
       var nP = nB - 3, bands = [], i, j;
       var bi31 = 0, bd31 = 1e9, j31;
       for (j31 = 0; j31 < freqs.length; ++j31){ var d31 = Math.abs(Math.log2(freqs[j31] / 31)); if (d31 < bd31){ bd31 = d31; bi31 = j31; } }
-      var g31 = Math.max(-AE_LIMITS.gainMax, Math.min(AE_LIMITS.gainMax, errDb[bi31]));
+      var _cap31 = AE_ROON_ON ? 24 : AE_LIMITS.gainMax; var g31 = Math.max(-_cap31, Math.min(_cap31, errDb[bi31]));
       bands.push({ type:"peaking", freq:31, gain:g31, q:1.1 });
       for (i = 0; i < nP; ++i){
         var lo = 200 * Math.pow(8000/200, i / nP), hi = 200 * Math.pow(8000/200, (i+1) / nP);
@@ -145,7 +145,7 @@
         var bi = 0, bd = 1e9;
         for (j = 0; j < freqs.length; ++j){ var d = Math.abs(Math.log2(freqs[j] / fc)); if (d < bd){ bd = d; bi = j; } }
         var g = errDb[bi];
-        g = Math.max(-AE_LIMITS.gainMax, Math.min(AE_LIMITS.gainMax, g));
+        var _capG = AE_ROON_ON ? 24 : AE_LIMITS.gainMax; g = Math.max(-_capG, Math.min(_capG, g));
         bands.push({ type:"peaking", freq:freqs[bi], gain:g, q:1.1 });
       }
       var seed = [ { type:"lowshelf", freq:105, gain:0, q:0.707 } ];
@@ -159,9 +159,9 @@
        Lab 2026-12-05 (EQ-max config, 10 band, 10 fixture): thang 10/10, delta -0.0019..-0.0348 dB;
        HD600xharmanOE 0,089581 -> 0,079864 dB, IE300xharmanIE 0,104055 -> 0,092901 dB. */
     function _aeMaxClampBand(b){
-      var cap = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+      var cap = AE_ROON_ON ? 24 : (b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
       if (b.gain > cap) b.gain = cap; else if (b.gain < -cap) b.gain = -cap;
-      if (b.q < AE_LIMITS.qMin) b.q = AE_LIMITS.qMin; else if (b.q > AE_LIMITS.qMax) b.q = AE_LIMITS.qMax;
+      var _qCap = AE_ROON_ON ? 10 : AE_LIMITS.qMax; if (b.q < AE_LIMITS.qMin) b.q = AE_LIMITS.qMin; else if (b.q > _qCap) b.q = _qCap;
     }
     function _aeMaxGainOnlyLS(freqs, errDb, W, bandShapes, fs){
       var n = bandShapes.length, K = freqs.length, i, j, k;
@@ -342,11 +342,11 @@
     function _aeMaxGainRefit(freqs, errDb, W, srcBands, fs){
       var shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
       var g0 = srcBands.map(function(b){ return b.gain; });
-      var lo = shapes.map(function(s){ return -(s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax); });
-      var hi = shapes.map(function(s){ return (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax); });
+      var lo = shapes.map(function(s){ return -(AE_ROON_ON ? 24 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax)); });
+      var hi = shapes.map(function(s){ return (AE_ROON_ON ? 24 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax)); });
       /* sua kep Q treble: _aeMaxClampBand kep Q<=qMax bat ke treble */
       var shapesQ = shapes.map(function(s){
-        return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, AE_LIMITS.qMin), s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax) };
+        return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, AE_LIMITS.qMin), AE_ROON_ON ? 10 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax)) };
       });
       var Wcur = W;
       var W1gate = freqs.map(function(f, i){ return (f >= 20 && f <= 10000 && W[i] > 0) ? 1 : 0; });
@@ -631,7 +631,8 @@
             _aeMaxProg(55, "Đang thử ứng viên band-locked…");
             try {
               if (!(nB >= 3 && nB <= 31)) throw new Error("locked-candidate skipped");
-              var seedL = _aeMaxLockedSeed(AE.freqs, S.err, nB);
+              var _prevRoonL = AE_ROON_ON; AE_ROON_ON = !!S.roon;
+              var seedL; try { seedL = _aeMaxLockedSeed(AE.freqs, S.err, nB); } finally { AE_ROON_ON = _prevRoonL; }
               aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL){
                 var outL = null;
                 try { outL = aeComputeFinish(prep, S, resL, fsv); } catch(eL){}
@@ -662,7 +663,8 @@
                   _aeMaxProg(90, "Đang chạy Variable Projection…");
                   try {
                     if (!(nB >= 3 && nB <= 31)) throw new Error("varpro-candidate skipped");
-                    var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
+                    var _prevRoonV = AE_ROON_ON; AE_ROON_ON = !!S.roon;
+                    var vpBands; try { vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6); } finally { AE_ROON_ON = _prevRoonV; }
                     if (_aeMaxGateDC && vpBands && vpBands.length === nB)
                       _aeMaxArchiveBands.push(_aeMaxCloneBands(vpBands));
                     /* Giai doan 1 A+B (lab varpro-cluster 2026-12-18): A raw VarPro +

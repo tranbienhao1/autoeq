@@ -554,13 +554,20 @@ function aeDetectNulls(points){
 
 /* ---------- Safety: giới hạn cứng, không bao giờ vượt ---------- */
 var AE_LIMITS = { gainMax:12, qMin:0.5, qMax:10, trebleHz:6000, trebleQMax:6, trebleGainMax:8 };
+/* Roon gain fix 18/12/2026: khi Roon BAT, solver phai kep theo tran Roon
+   (gain +-24 dB, Q <= 10, ke ca >6 kHz theo spec Roon da chot) NGAY TRONG
+   solver; truoc day aeClampBand/toBand kep +-12/+-8/Q6 truoc, kep Roon +-24
+   o aeComputeFinish chay sau nen khong bao gio toi duoc. AE_ROON_ON chi bat
+   quanh aeSolveCF2/aeSolveB2 (va seed/VarPro EQ-max), khoi phuc ngay sau;
+   Roon TAT moi bieu thuc dieu kien tra ve dung gia tri AE_LIMITS cu. */
+var AE_ROON_ON = false;
 function aeClampBand(b){ /* vong tu dong 04:15 nhom A (v937): hoist b.freq/b.gain/b.q doc 1 lan vao _f/_g/_q + test trebleHz 1 lan thay doc lai 4/3/3 lan + 2 lan so trebleHz moi lan kep (aeClampBand goi trong vong solver/NM); _f/_g/_q cap nhat ngay khi kep nen kiem tra thu hai thay dung gia tri da kep nhu doc lai cu, ke ca AE_LIMITS bi sua cap am/NaN; thu tu ghi b.freq/b.gain/b.q va hit.push giu nguyen, band noi bo phang, khong tham chieu bien ngoai moi nen AE_WORKER_SRC (aeClampBand.toString) giu parity Worker. Lab flat single-realm x2 process (hidden_files/run_20261217_0408_A/lab/lab.js, ham that trich verbatim): parity 264205/264205 0 bad ca hai (bien NaN/Inf/-0/null/chuoi/mang + fuzz 200000 + AE_LIMITS cap am/NaN/0 x60000); bench ABBA 15 vong median mix 1,140/1,083x, ok 2,391/1,232x thang 9-14/15. Ung vien bac cung luot: hit[_hn++] thay push 0,58-0,84x, aeRms hoist errArr[i] nhieu 0,96-1,03x, aeStepScore Set thay toks.indexOf 0,87-0,92x, pts0 tien cap phat aeSamplePoints 0,92-0,97x. aeV3 khong doi theo cau truc (aeClampBand trong duong solver nhung chi bot doc thuoc tinh, khong doi so lan danh gia; khong do lai tren VM, gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   var hit=[], _f=b.freq;
   if (_f<AE_FMIN){ _f=AE_FMIN; b.freq=_f; hit.push("Fc"); }
   if (_f>AE_FMAX){ _f=AE_FMAX; b.freq=_f; hit.push("Fc"); }
   var _tr=_f>AE_LIMITS.trebleHz;
-  var gMax = _tr ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-  var qMax = _tr ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+  var gMax = AE_ROON_ON ? 24 : (_tr ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
+  var qMax = AE_ROON_ON ? 10 : (_tr ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax);
   var _g=b.gain;
   if (_g> gMax){ b.gain= gMax; _g=gMax; hit.push("Gain"); }
   if (_g<-gMax){ b.gain=-gMax; hit.push("Gain"); }
@@ -1375,7 +1382,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_LIMITS.trebleGainMax,_tbGMax=AE_LIMITS.gainMax,_tbTQMax=AE_LIMITS.trebleQMax,_tbQMax=AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
+    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_ROON_ON?24:AE_LIMITS.trebleGainMax,_tbGMax=AE_ROON_ON?24:AE_LIMITS.gainMax,_tbTQMax=AE_ROON_ON?10:AE_LIMITS.trebleQMax,_tbQMax=AE_ROON_ON?10:AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
     function toBand(x){ var t={ type:_bType, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if (_tbAnchor) t.freq=_bFreq; if (_tbShelfCap>0 && t.freq>_tbShelfCap) t.freq=_tbShelfCap;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>_tbTHz ? _tbTGMax : _tbGMax;
@@ -2141,7 +2148,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   function nmBand(bi){
     nmBase = null; nmBi = -1;
     var b=bands[bi];
-    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_LIMITS.trebleGainMax,_tbGMax=AE_LIMITS.gainMax,_tbTQMax=AE_LIMITS.trebleQMax,_tbQMax=AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
+    var _bType=b.type,_bFreq=b.freq,_tbAnchor=((anchorShelf && _bType!=="peaking") || _bFreq===31),_tbShelfCap=(AE_SHELF_CAP>0 && _bType==="lowshelf")?AE_SHELF_CAP:0,_tbTHz=AE_LIMITS.trebleHz,_tbTGMax=AE_ROON_ON?24:AE_LIMITS.trebleGainMax,_tbGMax=AE_ROON_ON?24:AE_LIMITS.gainMax,_tbTQMax=AE_ROON_ON?10:AE_LIMITS.trebleQMax,_tbQMax=AE_ROON_ON?10:AE_LIMITS.qMax,_tbQMin=AE_LIMITS.qMin; /* vong tu dong 18:47 2026-12-17 nhom A: hoist b.type/b.freq/anchor/AE_SHELF_CAP/AE_LIMITS trong toBand nmBand (2 ban aeSolveSingle/B2, goi moi trial NM toi 110 vong/band); b/anchorShelf/AE_SHELF_CAP/AE_LIMITS khong doi trong nmBand (cap dat truoc solve, bands[bi] chi thay sau NM) nen t giong tung bit, lab parity 252000/252000 0 bad x2, bench ABBA median 1,046-1,080x */
     function toBand(x){ var t={ type:_bType, freq:Math.exp(x[0]*0.6931471805599453), gain:x[1], q:Math.exp(x[2]*0.6931471805599453) }; if (_tbAnchor) t.freq=_bFreq; if (_tbShelfCap>0 && t.freq>_tbShelfCap) t.freq=_tbShelfCap;
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
       var gMax = t.freq>_tbTHz ? _tbTGMax : _tbGMax;
@@ -2266,8 +2273,8 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
     function __toTrial(type, v){
       var t = { type:type, freq:Math.exp(v[0]*0.6931471805599453), gain:v[1], q:Math.exp(v[2]*0.6931471805599453) };
       if (t.freq<AE_FMIN) t.freq=AE_FMIN; if (t.freq>AE_FMAX) t.freq=AE_FMAX;
-      var gMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-      var qMax = t.freq>AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+      var gMax = 24; /* Roon trial: tran Roon gain +-24 ke ca >6 kHz */
+      var qMax = 10; /* Roon trial: tran Roon Q <= 10 ke ca >6 kHz */
       if (t.gain> gMax) t.gain= gMax; if (t.gain<-gMax) t.gain=-gMax;
       if (t.q>qMax) t.q=qMax; if (t.q<AE_LIMITS.qMin) t.q=AE_LIMITS.qMin;
       if (type==="lowpass"){ if (t.freq<10000) t.freq=10000; t.gain=0; t.q=0.707; }
@@ -3918,7 +3925,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
         for (var t1BandJ=0;t1BandJ<pick.bands.length;t1BandJ++){ var t1Band = pick.bands[t1BandJ]; if (t1Band.type==="peaking" && t1Band.freq>10000 && Math.abs(t1Band.gain)<t1RepGain){ t1RepIdx = t1BandJ; t1RepGain = Math.abs(t1Band.gain); } }
       }
       if (t1RepIdx >= 0){
-        var t1CapDb = t1PeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1CapDb = AE_ROON_ON ? 24 : (t1PeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1SeedGain = Math.max(-t1CapDb, Math.min(t1CapDb, t1PeakR));
         var t1BestRes = null, t1BestObj = Infinity;
         var t1LamArr = [null, 0.3], t1ShelfArr = [105, 55];
@@ -3957,7 +3964,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
       if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
         var t1cPeakF = 0, t1cPeakR = 0, t1cPeakAbs = 0; /* vong tu dong 12:05 nhom A: hoist Math.abs(t1cPeakR) khoi vong quet peak T1c (aeSolve+aeSolveB2), t1cPeakAbs===Math.abs(t1cPeakR) bat bien, NaN so sanh false nhu cu */
         for (var t1cGridI=0;t1cGridI<freqs.length;t1cGridI++) if (freqs[t1cGridI]<=10000){ var t1cErr = errDb[t1cGridI]-pick.total[t1cGridI]; var _t1cAbs = Math.abs(t1cErr); if (_t1cAbs > t1cPeakAbs){ t1cPeakR = t1cErr; t1cPeakAbs = _t1cAbs; t1cPeakF = freqs[t1cGridI]; } }
-        var t1cCapDb = t1cPeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1cCapDb = AE_ROON_ON ? 24 : (t1cPeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1cSeedGain = Math.max(-t1cCapDb, Math.min(t1cCapDb, t1cPeakR));
         var t1cBestRes = null, t1cBestObj = Infinity;
         var t1cPickRms = pickRms();
@@ -4036,7 +4043,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
       var t1dLamArr = [null, 0.3], t1dShelfArr = [105, 55];
       var t1dWinLamI = t1dLamArr.indexOf(pickLam), t1dWinShelfI = t1dShelfArr.indexOf(pickShelf), t1dGateOn = (t1dWinLamI>=0 && t1dWinShelfI>=0);
       for (var t1dS=0;t1dS<4;t1dS++){
-        var t1dCapDb = t1dSeeds[t1dS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1dCapDb = AE_ROON_ON ? 24 : (t1dSeeds[t1dS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1dSeedGain = Math.max(-t1dCapDb, Math.min(t1dCapDb, t1dSeeds[t1dS].g));
         var t1dBestRes = null, t1dBestObj = Infinity;
         var t1dPickRms = pickRms();
@@ -4120,7 +4127,7 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
       var t1eLamArr = [null, 0.3], t1eShelfArr = [105, 55];
       var t1eWinLamI = t1eLamArr.indexOf(pickLam), t1eWinShelfI = t1eShelfArr.indexOf(pickShelf), t1eGateOn = (t1eWinLamI>=0 && t1eWinShelfI>=0);
       for (var t1eS=0;t1eS<6;t1eS++){
-        var t1eCapDb = t1eSeeds[t1eS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1eCapDb = AE_ROON_ON ? 24 : (t1eSeeds[t1eS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1eSeedGain = Math.max(-t1eCapDb, Math.min(t1eCapDb, t1eSeeds[t1eS].g));
         var t1eBestRes = null, t1eBestObj = Infinity;
         var t1ePickRms = pickRms();
@@ -4149,6 +4156,11 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
   return { bands:pick.bands, total:pick.total, ms:ms };
 }
 function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial){
+  if (roonTrial && !AE_ROON_ON){
+    AE_ROON_ON = true;
+    try { return aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial); }
+    finally { AE_ROON_ON = false; }
+  }
   /* (vong tu dong 02:24, huong A): gac dau vao aeSolve - fault-injection lan dau tren cua vao aeSolve cho thay moi ca rac (freqs/errDb/weights null/ngan, nBands 0/1/NaN/undefined/am, seedBands 42/[null]/chuoi) deu da bi aeSolveSingle gac san (17:38) nem TypeError ro rang, NGOAI TRU nBands=Infinity khong co seedBands: !(Infinity>=2) la false nen lot qua, vong dung band for(i<nP) voi nP=Infinity day band vo han gay OOM (Node abort ~1s o heap 128MB). Nay gac ngay dau aeSolve (nBands phai huu han >= 2 khi khong co seedBands; duong seeded bo qua vi nBands khong duoc dung) va siet guard aeSolveSingle bang isFinite. Duong hop le (ke ca nBands chuoi so "10", seedBands hop le + nBands=Infinity) khong doi hanh vi tung bit. Guard nam trong than ham nen AE_WORKER_SRC (dung tu .toString()) giu nguyen parity Worker. */
   if (!seedBands && (!isFinite(nBands) || !(nBands >= 2)))
     throw new TypeError("aeSolve: nBands phai la so huu han >= 2 khi khong co seedBands");
@@ -5453,7 +5465,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
         for (var t1BandJ=0;t1BandJ<pick.bands.length;t1BandJ++){ var t1Band = pick.bands[t1BandJ]; if (t1Band.type==="peaking" && t1Band.freq>10000 && Math.abs(t1Band.gain)<t1RepGain){ t1RepIdx = t1BandJ; t1RepGain = Math.abs(t1Band.gain); } }
       }
       if (t1RepIdx >= 0){
-        var t1CapDb = t1PeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1CapDb = AE_ROON_ON ? 24 : (t1PeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1SeedGain = Math.max(-t1CapDb, Math.min(t1CapDb, t1PeakR));
         var t1BestRes = null, t1BestObj = Infinity;
         var t1LamArr = [null, 0.3], t1ShelfArr = [105, 55];
@@ -5492,7 +5504,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
       if (!anchorShelf && nBands <= 10 && pickRms() > 0.50){
         var t1cPeakF = 0, t1cPeakR = 0, t1cPeakAbs = 0; /* vong tu dong 12:05 nhom A: hoist Math.abs(t1cPeakR) khoi vong quet peak T1c (aeSolve+aeSolveB2), t1cPeakAbs===Math.abs(t1cPeakR) bat bien, NaN so sanh false nhu cu */
         for (var t1cGridI=0;t1cGridI<freqs.length;t1cGridI++) if (freqs[t1cGridI]<=10000){ var t1cErr = errDb[t1cGridI]-pick.total[t1cGridI]; var _t1cAbs = Math.abs(t1cErr); if (_t1cAbs > t1cPeakAbs){ t1cPeakR = t1cErr; t1cPeakAbs = _t1cAbs; t1cPeakF = freqs[t1cGridI]; } }
-        var t1cCapDb = t1cPeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1cCapDb = AE_ROON_ON ? 24 : (t1cPeakF > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1cSeedGain = Math.max(-t1cCapDb, Math.min(t1cCapDb, t1cPeakR));
         var t1cBestRes = null, t1cBestObj = Infinity;
         var t1cPickRms = pickRms();
@@ -5571,7 +5583,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
       var t1dLamArr = [null, 0.3], t1dShelfArr = [105, 55];
       var t1dWinLamI = t1dLamArr.indexOf(pickLam), t1dWinShelfI = t1dShelfArr.indexOf(pickShelf), t1dGateOn = (t1dWinLamI>=0 && t1dWinShelfI>=0);
       for (var t1dS=0;t1dS<4;t1dS++){
-        var t1dCapDb = t1dSeeds[t1dS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1dCapDb = AE_ROON_ON ? 24 : (t1dSeeds[t1dS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1dSeedGain = Math.max(-t1dCapDb, Math.min(t1dCapDb, t1dSeeds[t1dS].g));
         var t1dBestRes = null, t1dBestObj = Infinity;
         var t1dPickRms = pickRms();
@@ -5655,7 +5667,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
       var t1eLamArr = [null, 0.3], t1eShelfArr = [105, 55];
       var t1eWinLamI = t1eLamArr.indexOf(pickLam), t1eWinShelfI = t1eShelfArr.indexOf(pickShelf), t1eGateOn = (t1eWinLamI>=0 && t1eWinShelfI>=0);
       for (var t1eS=0;t1eS<6;t1eS++){
-        var t1eCapDb = t1eSeeds[t1eS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+        var t1eCapDb = AE_ROON_ON ? 24 : (t1eSeeds[t1eS].f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
         var t1eSeedGain = Math.max(-t1eCapDb, Math.min(t1eCapDb, t1eSeeds[t1eS].g));
         var t1eBestRes = null, t1eBestObj = Infinity;
         var t1ePickRms = pickRms();
@@ -5711,8 +5723,23 @@ function aeCfMetrics(err, total, W, fr){
   return { m0: c0?Math.sqrt(s0/c0):0, m2: sw2?Math.sqrt(ss2/sw2):0, m3: c3?Math.sqrt(s3/c3):0 };
 }
 function aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial){
+  if (!roonTrial) return aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands);
+  var _prevRoonOn = AE_ROON_ON; AE_ROON_ON = true;
+  try { return aeSolveCF2Roon(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands); }
+  finally { AE_ROON_ON = _prevRoonOn; }
+}
+function aeSolveCF2Roon(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
   var plain = aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands);
-  if (!roonTrial) return plain;
+  /* Keep-best floor: noi tran doi quy dao NM, co o RMS te hon du khong band
+     nao vuot tran cu (lab 18/12: synth 20 band 0,113 -> 0,148 dB). Chay them
+     plain tran cu lam san, giu ban M0 thap hon; gate G1full/B2 strict so voi
+     san nay nen M0 khong bao gio te hon duong cu qua +0,005 dB. */
+  AE_ROON_ON = false;
+  var plainOld;
+  try { plainOld = aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands); }
+  finally { AE_ROON_ON = true; }
+  if (aeCfMetrics(errDb, plainOld.total, weights, freqs).m0 <
+      aeCfMetrics(errDb, plain.total, weights, freqs).m0) plain = plainOld;
   var mPl = aeCfMetrics(errDb, plain.total, weights, freqs);
   var nBeff = (seedBands && seedBands.length) ? seedBands.length : nBands;
   /* V-CF1c (05:53 08/12/2026): duong seeded (EQ-max / best-of 12 / band-locked /
@@ -5797,11 +5824,13 @@ var AE_WORKER_SRC = [
   "var AE_FS = 48000;",
   "var AE_FMIN = 20, AE_FMAX = 20000;",
   "var AE_LIMITS = { gainMax:12, qMin:0.5, qMax:10, trebleHz:6000, trebleQMax:6, trebleGainMax:8 };",
+  "var AE_ROON_ON = false;",
   "var bands = [];",
   "var AE_RLS_MODE = 3;",
   "var AE_RC_SCALE = 1;",
   "var AE_SHELF_CAP = 0;",
   "var __B2_SINGLE_CALLS = 0;",
+  "var RBJ_ID = { b0:1, b1:0, b2:0, a1:0, a2:0 };",
   rbjCoeffs.toString(),
   biquadMagDb.toString(),
   aeClampBand.toString(),
@@ -5815,6 +5844,7 @@ var AE_WORKER_SRC = [
   aeSolveB2.toString(),
   aeCfMetrics.toString(),
   aeSolveCF2.toString(),
+  aeSolveCF2Roon.toString(),
   aeSolveSeededCF2.toString()
 ].join("\n");
 var AE_WORKER_BOOT = "self.onmessage = function(ev){ var d = ev.data; try { var res = d.roonTrial ? (d.seedBands ? aeSolveSeededCF2(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, d.seedBands, true) : aeSolveCF2(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, undefined, true)) : (d.seedBands ? aeSolveSeeded(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs, d.seedBands) : aeSolve(d.freqs, d.errDb, d.weights, d.nBands, undefined, d.fs)); self.postMessage({ id: d.id, ok: true, res: res }); } catch (e){ self.postMessage({ id: d.id, ok: false, error: (e && e.message) || String(e) }); } };";
@@ -6283,7 +6313,7 @@ function aeComputeSetup(prep, targetId, adj, preserve){
      Worker không đổi nên parity giữ nguyên; mặc định không có gainCap thì
      mọi đường cũ giữ nguyên tuyệt đối. */
   var gainCapInfo = (adj && adj.gainCap && isFinite(+adj.gainCap) && +adj.gainCap > 0) ? +adj.gainCap : null;
-  if (gainCapInfo) warnings.push("Giới hạn gain mỗi band đang BẬT: ±"+gainCapInfo+" dB (kẹp sau solver, giới hạn cứng ±12 dB / ±8 dB trên 6 kHz vẫn áp dụng).");
+  if (gainCapInfo) warnings.push("Giới hạn gain mỗi band đang BẬT: ±"+gainCapInfo+" dB (kẹp sau solver; giới hạn cứng ±12 dB / ±8 dB trên 6 kHz, hoặc trần Roon ±24 dB khi Roon BẬT, vẫn áp dụng).");
   /* Chế độ chỉ cắt (adj.cutOnly do aeAdj() gắn từ #aeCutOnly khi tick):
      chỉ ghi nhận ở Setup, việc đưa gain dương về 0 làm ở aeComputeFinish
      sau khi solver chạy xong — cùng điểm chung với giới hạn gain, solver
@@ -6311,7 +6341,7 @@ function aeComputeSetup(prep, targetId, adj, preserve){
      và Worker không đổi nên parity giữ nguyên; mặc định tắt thì mọi đường cũ
      giữ nguyên tuyệt đối. Giới hạn Roon: F ≤ 22000 Hz, gain ±24 dB, Q ≤ 10. */
   var roonInfo = (adj && adj.roon) ? true : null;
-  if (roonInfo) warnings.push("Chế độ Roon đang BẬT: mọi band sẽ bị kẹp trong giới hạn Roon (F ≤ 22000 Hz, gain ±24 dB, Q ≤ 10) sau solver — band nào vượt giới hạn sẽ được liệt kê ở cảnh báo kẹp.");
+  if (roonInfo) warnings.push("Chế độ Roon đang BẬT: solver giải ngay trong giới hạn Roon (F ≤ 22000 Hz, gain ±24 dB, Q ≤ 10) — band nào chạm trần Roon sẽ được liệt kê ở cảnh báo chạm giới hạn.");
   return { W:W, warnings:warnings, tf:tf, tgtG:tgtG, err:err, preserveInfo:preserveInfo, range:rangeInfo, gainCap:gainCapInfo, cutOnly:cutOnlyInfo, deadband:deadbandInfo, gainRound:gainRoundInfo, roon:roonInfo };
 }
 /* Chế độ Roon Q2 V1 (vòng tự động 04:12, Roon mode Q2 — v224) + V2 (vòng tự động
@@ -6352,8 +6382,8 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
   for (var oi = 0; oi < order.length; oi++){
     var idx = order[oi], b = bands[idx];
     var oldCurve = aeBandCurve(b, AE.freqs, fsv);
-    var gMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
-    var qMax = b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax;
+    var gMax = 24; /* aeRoonTypeSwap chi chay cho Roon: tran Roon gain +-24 */
+    var qMax = 10; /* aeRoonTypeSwap chi chay cho Roon: tran Roon Q <= 10 */
     /* Q2 V2 (vòng tự động 04:30 — v225): bọc NM-lite thành tryShelf để thử cả
        lowshelf (V1) và highshelf; giữ nguyên Fc, bước NM, rc chấm điểm. */
     function tryShelf(shelfType){
@@ -6582,7 +6612,7 @@ function aeComputeFinish(prep, S, res, fs){
      đáp tuyến đã kẹp — đúng kết quả áp lên engine. Band đã bị vô hiệu hoá
      (gain 0) không bị ảnh hưởng. */
   if (S.gainCap){
-    var nCapped = 0, _capTHz = AE_LIMITS.trebleHz, _capT = Math.min(S.gainCap, AE_LIMITS.trebleGainMax), _capN = Math.min(S.gainCap, AE_LIMITS.gainMax), _cBands = res.bands;
+    var nCapped = 0, _capTHz = AE_LIMITS.trebleHz, _capT = Math.min(S.gainCap, S.roon ? 24 : AE_LIMITS.trebleGainMax), _capN = Math.min(S.gainCap, S.roon ? 24 : AE_LIMITS.gainMax), _cBands = res.bands;
     for (var _cBi = 0, _cNb = _cBands.length; _cBi < _cNb; _cBi++){
       var _cb = _cBands[_cBi]; if (_cb === undefined && !(_cBi in _cBands)) continue;
       var cap = _cb.freq > _capTHz ? _capT : _capN;
@@ -6618,7 +6648,7 @@ function aeComputeFinish(prep, S, res, fs){
      còn 11,6 dB làm tròn thành 12 dB cũng vậy; kẹp này chỉ phòng trường hợp
      biên). Band đã bị vô hiệu hoá (gain 0) không bị ảnh hưởng. */
   if (S.gainRound){
-    var nRnd = 0, _gr = S.gainRound, _grTHz = AE_LIMITS.trebleHz, _hardT = AE_LIMITS.trebleGainMax, _hardN = AE_LIMITS.gainMax, _gBands = res.bands;
+    var nRnd = 0, _gr = S.gainRound, _grTHz = AE_LIMITS.trebleHz, _hardT = S.roon ? 24 : AE_LIMITS.trebleGainMax, _hardN = S.roon ? 24 : AE_LIMITS.gainMax, _gBands = res.bands;
     for (var _gBi = 0, _gNb = _gBands.length; _gBi < _gNb; _gBi++){
       var _gb = _gBands[_gBi]; if (_gb === undefined && !(_gBi in _gBands)) continue;
       if (_gb.gain === 0) continue;
@@ -6653,18 +6683,18 @@ function aeComputeFinish(prep, S, res, fs){
   var _finMod = !!nullBoost || (S.roon && nSwapped > 0) || (S.range && nRanged > 0) || (S.gainCap && nCapped > 0) || (S.cutOnly && nCut > 0) || (S.deadband && nDb > 0) || (S.gainRound && nRnd > 0) || (S.roon && nRoon > 0);
   if (_finMod || !res.total || res.total.length !== AE.freqs.length || !Array.isArray(res.bands)) res.total = aeTotalCurve(res.bands, AE.freqs, fsv);
   /* cảnh báo chạm giới hạn cứng — liệt kê, không clamp im lặng */
-  var _wTHz = AE_LIMITS.trebleHz, _wGainMax = AE_LIMITS.gainMax, _wTrebleGainMax = AE_LIMITS.trebleGainMax, _wQMax = AE_LIMITS.qMax, _wTrebleQMax = AE_LIMITS.trebleQMax, _wBands = res.bands;
+  var _wTHz = AE_LIMITS.trebleHz, _wGainMax = S.roon ? 24 : AE_LIMITS.gainMax, _wTrebleGainMax = S.roon ? 24 : AE_LIMITS.trebleGainMax, _wQMax = S.roon ? 10 : AE_LIMITS.qMax, _wTrebleQMax = S.roon ? 10 : AE_LIMITS.trebleQMax, _wBands = res.bands;
   for (var bi = 0, _wNb = _wBands.length; bi < _wNb; bi++){
     var b = _wBands[bi]; if (b === undefined && !(bi in _wBands)) continue;
     var gMax = b.freq>_wTHz ? _wTrebleGainMax : _wGainMax;
     var qMax = b.freq>_wTHz ? _wTrebleQMax : _wQMax;
-    if (Math.abs(b.gain) >= gMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): gain chạm giới hạn "+(b.freq>AE_LIMITS.trebleHz ? "±8 dB trên 6 kHz" : "toàn cục ±12 dB")+" — correction bị giới hạn tại đây.");
-    if (b.q >= qMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): Q chạm giới hạn "+qMax+(b.freq>AE_LIMITS.trebleHz ? " trên 6 kHz" : "")+" — correction bị giới hạn tại đây.");
+    if (Math.abs(b.gain) >= gMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): gain chạm giới hạn "+(S.roon ? "Roon ±24 dB" : (b.freq>AE_LIMITS.trebleHz ? "±8 dB trên 6 kHz" : "toàn cục ±12 dB"))+" — correction bị giới hạn tại đây.");
+    if (b.q >= qMax-0.02) warnings.push("Band "+(bi+1)+" ("+fmtFreq(b.freq)+"): Q chạm giới hạn "+qMax+((!S.roon && b.freq>AE_LIMITS.trebleHz) ? " trên 6 kHz" : "")+" — correction bị giới hạn tại đây.");
   }
   /* (vòng tự động 05:55, nhóm A): tiền cấp phát errAfterArr + vòng for ghi chỉ số thay err.map(closure); lỗ thưa err bỏ qua như .map (chỉ kiểm tra `in` khi undefined), độ dài chốt một lần, cùng toán hạng e-res.total[i] nên giống từng bit. */
   var errAfterArr = new Array(err.length);
   for (var _ei=0, _en=err.length; _ei<_en; _ei++){ var _e=err[_ei]; if (_e===undefined && !(_ei in err)) continue; errAfterArr[_ei]=_e-res.total[_ei]; }
-  var viol = 0, _vGainMax = AE_LIMITS.gainMax+0.001, _vQMin = AE_LIMITS.qMin-0.001, _vQMax = AE_LIMITS.qMax+0.001, _vTHz = AE_LIMITS.trebleHz, _vTrebleGainMax = AE_LIMITS.trebleGainMax+0.001, _vTrebleQMax = AE_LIMITS.trebleQMax+0.001, _vBands = res.bands;
+  var viol = 0, _vGainMax = (S.roon ? 24 : AE_LIMITS.gainMax)+0.001, _vQMin = AE_LIMITS.qMin-0.001, _vQMax = (S.roon ? 10 : AE_LIMITS.qMax)+0.001, _vTHz = AE_LIMITS.trebleHz, _vTrebleGainMax = (S.roon ? 24 : AE_LIMITS.trebleGainMax)+0.001, _vTrebleQMax = (S.roon ? 10 : AE_LIMITS.trebleQMax)+0.001, _vBands = res.bands;
   for (var _vBi = 0, _vNb = _vBands.length; _vBi < _vNb; _vBi++){
     var _vb = _vBands[_vBi]; if (_vb === undefined && !(_vBi in _vBands)) continue;
     if (Math.abs(_vb.gain)>_vGainMax) viol++;
