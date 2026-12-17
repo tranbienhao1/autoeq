@@ -1,3 +1,4 @@
+/* vong tu dong 08:21 2026-12-17 nhom B (v966): qaDrawSmall hoist g.strokeStyle="#1b212a"/g.fillStyle="#5f6a78" 1 lan truoc 5 tick tan, bo 4+4 lan gan trung tick tan va gan fill trung trong vong tick y duong mang (yFmt _qaPhaseYFmt/_qaGdYFmt thuan, stroke/fillText khong doi fillStyle; duong forEach fallback giu nguyen; thresh/title tu gan mau rieng sau do). Setter canvas phase5 20->7, gd3 16->5 moi lan ve. Lab flat single-realm x2 process (hidden_files/run_20261217_0815_B/lab/lab2.js+lab3.js, ham trich verbatim orig/new): parity toan ham 150/150 0 bad ca hai (W bien 0/100/333/560/800/1024/1920/NaN/Inf/am x 5 opt x 3 freqs, log stroke/fillText kem trang thai style + width/height giong het); bench ABBA 15 vong segment tick median phase5 n20000 2,071/1,881x, n50000 2,595/2,491x, n200000 2,175/2,006x, gd3 2,046-2,212x thang 14-15/15 (mock setter re hon canvas that nen loi ich that lon hon). Ung vien bac cung luot: hoist truong band trong bandCoeffs js/01 (parity 32012/32012 nhung bench 0,72-0,87x). aeV3 khong doi theo cau truc (qaDrawSmall ve phase/GD QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 05:46 2026-12-17 nhom B (v950): limCoefTableMain (bang windowed-sinc x16 cho qaLimiter, kich thuoc co dinh 16x34) tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so tab[p]/row[b]; vong lap va bieu thuc sinc/w giu nguyen nen 544 he so giong tung bit, mang dac khong lo. Lab flat single-realm x2 process (hidden_files/run_20261217_0545_B/lab/lab.js, ham trich verbatim orig/new): parity 109000/109000 kiem tra 0 bad ca hai (200 bang, Object.is tung he so + kiem tra lo); bench ABBA 15 vong toan ham median n500 1,069/1,047x thang 15/15 ca hai, n2000 1,046/1,042x thang 15/15 va 13/15 (trig sinc/w chiem phan lon nen loi ich toan ham nho). aeV3 khong doi theo cau truc (bang he so limiter QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:21 2026-12-17 nhom B (v938): idCoeffs3/idCoeffs/nulls (fixture QA worklet, goi n=10) []+push -> tien cap phat new Array(Math.ceil(n)) + gan chi so khi n la number 0<n<=16777216, ngoai khoang giu [] gan chi so tuan tu giong push; typeof guard giu nguyen duong chuoi/null/bool/BigInt/object, ceil giu do dai n phan so, moi phan tu id van object rieng {b0:1,b1:0,b2:0,a1:0,a2:0}. Lab flat single-realm x2 process (hidden_files/run_20261217_0419_B/lab/lab.js): parity 40058/40058 0 bad ca hai (bien 0/1/10/1000/am/phan so/NaN/-Inf/chuoi/null/undefined/bool/mang/object/BigInt + fuzz 20000 n); bench ABBA 15 vong segment 10 id + 8 nulls median 1,217/1,207x thang 15/15 ca hai (id10 1,120/1,120x, null10 1,615/1,599x). aeV3 khong doi theo cau truc (fixture QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 03:20 2026-12-17 nhom B (v930): qaDrawPhaseGd (goi sau moi drawGraph) hoist tick pha wrapped [180,90,0,-90,-180] -> _qaPhaseTicks dung chung + 2 yFmt thuan khong capture -> _qaPhaseYFmt/_qaGdYFmt cap module, bo 1 mang + 2 closure cap phat moi lan ve; qaDrawSmall chi doc yTicks va goi opt.yFmt(v) (this khong dung), nhanh unwrapped/GD ticks dong giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0317_B/lab/lab.js): parity 6061/6061 0 bad ca hai (opt pha/GD wrapped+unwrapped gMax bien NaN/Inf/-0/1e308, fuzz 3000 formatter + bien null/undefined/chuoi/bool/object nem cung loai); bench ABBA 15 vong segment dung 2 opt median 1,110/1,119x thang 15/15 ca hai (canvas that pha loang ti le). aeV3 khong doi theo cau truc (qaDrawPhaseGd ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -284,13 +285,13 @@ function qaDrawSmall(cv, freqs, vals, opt){
   var _yMax = opt ? opt.yMax : undefined, _yMin = opt ? opt.yMin : undefined, _yRange = _yMax - _yMin;
   function X(f){ return padL + gw*(Math.log(f/20)*0.14476482730108392); }
   function Y(v){ return padT + gh*((_yMax - v)/_yRange); }
-  g.font = "10px 'IBM Plex Mono', monospace"; g.textAlign = "center";
+  g.font = "10px 'IBM Plex Mono', monospace"; g.textAlign = "center"; g.strokeStyle = "#1b212a"; g.fillStyle = "#5f6a78";
   var _tx;
-  _tx = padL + gw*0; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("20", _tx, H - 5);
-  _tx = padL + gw*0.23299000144533955; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("100", _tx, H - 5);
-  _tx = padL + gw*0.5663233347786728; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("1k", _tx, H - 5);
-  _tx = padL + gw*0.8996566681120061; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("10k", _tx, H - 5);
-  _tx = padL + gw*0.9999999999999998; g.strokeStyle = "#1b212a"; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillStyle = "#5f6a78"; g.fillText("20k", _tx, H - 5);
+  _tx = padL + gw*0; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillText("20", _tx, H - 5);
+  _tx = padL + gw*0.23299000144533955; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillText("100", _tx, H - 5);
+  _tx = padL + gw*0.5663233347786728; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillText("1k", _tx, H - 5);
+  _tx = padL + gw*0.8996566681120061; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillText("10k", _tx, H - 5);
+  _tx = padL + gw*0.9999999999999998; g.beginPath(); g.moveTo(_tx, padT); g.lineTo(_tx, padT + gh); g.stroke(); g.fillText("20k", _tx, H - 5);
   g.textAlign = "right";
   if (Array.isArray(opt.yTicks)){
     for (var _yi = 0, _yn = opt.yTicks.length; _yi < _yn; _yi++){
@@ -299,7 +300,7 @@ function qaDrawSmall(cv, freqs, vals, opt){
       var y = Y(_yv);
       g.strokeStyle = _yv === opt.zero ? "#39434f" : "#1b212a";
       g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + gw, y); g.stroke();
-      g.fillStyle = "#5f6a78"; g.fillText(opt.yFmt(_yv), padL - 5, y + 3);
+      g.fillText(opt.yFmt(_yv), padL - 5, y + 3);
     }
   } else opt.yTicks.forEach(function(v){
     var y = Y(v);
