@@ -1,3 +1,4 @@
+/* vong tu dong 22:05 2026-12-17 nhom D (v1040): dbRenderResults chen scored top-_K dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:20 2026-12-17 nhom D (v1033): hwClampBand P.types.indexOf(b.type) -> vong for quet truc tiep khi b.type la chuoi va types la mang that, invalid moi quet peaking pha hai, non-string/non-array giu duong indexOf cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 19:32 2026-12-17 nhom D (v1030): dbParseMeasurement bo indexOf("frequenc") thua + hoist _hasSpl (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:07 2026-12-17 nhom D (v1023): batchCurrentList _top60.map(closure) trich x.p -> vong for tien cap phat khi mang that (js/07-database.js) - chi tiet tai diem va. */
@@ -1272,7 +1273,7 @@ function dbRenderResults(){
     var _Qv2 = _qe2 ? _qe2.Q : dbNormStr(q);
     var _qc2 = _qe2 ? _qe2.qc : _Qv2.replace(/ /g, "");
     var _qclen2 = _qc2.length;
-    var scored = [];
+    var scored = [], _kSmall = _K < 24;
     for (var _di2 = 0; _di2 < _n; _di2++){
       if (!(_di2 in _base)) continue;
       if (_base[_di2] + 24 < _thresh) continue;
@@ -1306,8 +1307,28 @@ function dbRenderResults(){
       if (_ds2 > 10 && (scored.length < _K || _ds2 > scored[scored.length - 1].s)){
         var _ip2 = scored.length;
         while (_ip2 > 0 && scored[_ip2 - 1].s < _ds2) _ip2--;
-        scored.splice(_ip2, 0, { p: _dp2, s: _ds2 });
-        if (scored.length > _K) scored.length = _K;
+        /* (vong tu dong 22:05 2026-12-17 nhom D - AP DUNG v1040): chen top-_K
+           scored bang dich tay khi _K<24 (truy van that _K=8) thay
+           scored.splice cap phat mang ket qua moi lan chen; _K=24 giu splice
+           cu (memmove nhanh hon o K lon, nhu _top). Thu tu chen sau muc >=
+           diem moi, cat _K va wrapper {p,s} giong tung bit ke ca NaN/hoa.
+           Lab flat single-realm (hidden_files/run_20261217_2156_D/lab/lab.js,
+           lab2.js): parity 12000/12000 + 4000/4000 0 bad (fuzz n0..1000
+           K8/24 diem bien NaN/Inf/-0/hoa + asc/desc/all-ties); bench ABBA 15
+           vong segment median rand3700K8 1,035/1,053x, asc3700K8
+           1,159/1,143x, rand1000K8 1,100x thang 14-15/15, K24 giu splice cu
+           ~0,99x (chi them _kSmall hoist). aeV3 khong doi theo cau truc
+           (dbRenderResults tim kiem UI ngoai duong aeSolve <=10 band), khong
+           do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet
+           day du chua chay duoc tren VM. */
+        if (_kSmall){
+          var _sl2 = scored.length, _sn2 = _sl2 < _K ? _sl2 + 1 : _K;
+          for (var _sh2 = _sn2 - 1; _sh2 > _ip2; _sh2--) scored[_sh2] = scored[_sh2 - 1];
+          scored[_ip2] = { p: _dp2, s: _ds2 }; scored.length = _sn2;
+        } else {
+          scored.splice(_ip2, 0, { p: _dp2, s: _ds2 });
+          if (scored.length > _K) scored.length = _K;
+        }
       }
     }
     list = scored;
