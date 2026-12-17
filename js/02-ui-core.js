@@ -1,3 +1,4 @@
+/* vong tu dong 00:12 2026-12-18 nhom D (v1045): vong pho FFT drawGraph Math.min(_fgb2[sk],_sl1) -> ternary _fb>_sl1?_sl1:_fb (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 23:25 2026-12-17 nhom D (v1042): drawGraph 5 mang dash literal [5,4]/[2,3]/[7,4]/[3,5]/[3,4] cap phat moi khung -> _dash54/_dash23/_dash74/_dash35/_dash34 dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 20:52 2026-12-17 nhom D (v1037): drawGraph setLineDash([]) cap phat mang rong moi lan (curve 6 duong/khung + FFT-off + notch) -> _emptyDash dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:43 2026-12-17 nhom D (v1027): hover mousemove hoist _hf=fmtFreq(f)/_hd=fmtDb(v) dung chung gtip+hoverRead thay tinh 2 lan (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1077,7 +1078,8 @@ function drawGraph(){
       var specPts = drawGraph._specPts;
       var _sl1=specData.length-1, _fgx2=_fftSpecGrid.xs, _fgb2=_fftSpecGrid.bins;
       for (var sk=0; sk<=140; sk++){
-        var sv=(specData[Math.min(_fgb2[sk],_sl1)]||0)/255;
+        /* (vong tu dong 00:12 2026-12-18 nhom D - AP DUNG v1045): vong pho FFT drawGraph 141 diem/khung Math.min(_fgb2[sk],_sl1) -> _fb>_sl1?_sl1:_fb (bins Float64Array, _sl1 nguyen >=-1; NaN/-0/Inf/phan so cho cung chi so nhu Math.min). Lab flat single-realm x2 process (hidden_files/run_20261218_0012_D/lab/lab.js): parity 1128000/1128000 0 bad ca hai (specData 0..4096, bin NaN/Inf/-0/1e308/subnormal/vuot); bench ABBA 15 vong segment median fft2048 1,015/1,022x, fft8192 1,018/1,026x, fft512 1,013/1,015x thang 11-15/15, acc bang nhau. aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var _fb=_fgb2[sk]; var sv=(specData[_fb>_sl1?_sl1:_fb]||0)/255;
         specPts[2*sk]=_fgx2[sk]; specPts[2*sk+1]=Y(-26 + sv*34);
       }
       gtx.beginPath(); for (var _spi=0; _spi<=140; _spi++){ if (_spi) gtx.lineTo(specPts[2*_spi], specPts[2*_spi+1]); else gtx.moveTo(specPts[2*_spi], specPts[2*_spi+1]); }
