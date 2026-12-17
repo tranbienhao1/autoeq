@@ -511,7 +511,7 @@ function isoCompDb(listen, ref, f){
   }
   return (_sl - listen) - (_sr - ref);
 }
-function clampPsy(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function clampPsy(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); } /* vong tu dong 14:57 2026-12-17 nhom C (v1007): clampPsy Math.max/min long nhau -> so sanh truc tiep; caller duy nhat clampPsy(g[k]+dg,-15,15) trong vong Gauss-Newton loudGainsFor (dg isFinite, g gain huu han) nen v so, lo<hi hang so: NaN->NaN, +-Inf kep bien, -0 giu nguyen, giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1454_C/lab/lab.js): parity 600019/600019 0 bad ca hai (bien +-15/+-0/subnormal/Inf/NaN + fuzz 600k); bench ABBA 15 vong segment 6 section median 1,317/1,367x thang 15/15 ca hai. aeV3 khong doi theo cau truc (kep gain loudness ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* Ngan hang bu loudness: 6 section khop duong cong bu day du (khong con 2 shelf
    neo tai 50 Hz/10 kHz). Gains duoc khop bang Gauss-Newton tren 29 tan so ISO
    (luoi log), moi section kep +/-15 dB (gioi han an toan headroom; muc nghe cuc
