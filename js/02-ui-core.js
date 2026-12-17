@@ -1,3 +1,4 @@
+/* vong tu dong 08:37 2026-12-17 nhom D (v968): syncBandUI ca 2 nhanh cache parseFloat(e.vg.value)/parseFloat(e.qs.value) theo chuoi value tren e._vgv/_vgp + e._qsv/_qsp (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:37 2026-12-17 nhom D (v948): meterLoop khoa gop po/tp/grDb/limiterOn bo qua dung lai 5 chuoi readout khi meter chua cap nhat (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-17 nhom D (v944): syncBandUI ca 2 nhanh cache chuoi toFixed gain/Q tren e._gng/_gns + e._qvq/_qvs (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 04:34 2026-12-17 nhom D (v940): updateCoeffPanel chu ky chuoi noi 7 truong -> mang phang COEF_SIG so === tung truong (NaN bang NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -297,7 +298,26 @@ function syncBandUI(){
        9 band còn lại) — tránh làm bẩn layout/style thừa mỗi lần cập nhật. */
     var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
     var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
-    if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
+    /* (vong tu dong 08:37 2026-12-17 nhom D - AP DUNG v968): syncBandUI ca 2
+       nhanh parseFloat(e.vg.value)+parseFloat(e.qs.value) moi band moi lan
+       updateAll ke ca value khong doi -> cache ket qua parse theo chuoi value
+       tren chinh object bandEls e._vgv/_vgp + e._qsv/_qsp (cung tien le cache
+       toFixed v944); chi dung/ghi cache khi value la chuoi (value DOM luon
+       chuoi, parseFloat xac dinh theo chuoi nen ket qua giong tung bit ke ca
+       NaN/-0), value phi chuoi van parseFloat truc tiep va xoa khoa cache de
+       khong trung khoa cu, Symbol van nem cung loi, thu tu doc value -> so
+       sanh b.gain/b.q -> gan value giu nguyen. Lab flat single-realm x2
+       process (hidden_files/run_20261217_0834_D/lab/lab.js, segment
+       orig/new): parity 16072/16072 0 bad ca hai (chuoi 4 buoc x4000,
+       n0/1/2/10/20/31, value/gain/q bien NaN/Inf/-0/chuoi/null/undefined/
+       bool/object/Symbol/BigInt, sua value/gain ngoai giua cac lan goi);
+       bench ABBA 15 vong segment median khong doi n10 3,569/3,722x, n20
+       3,907/3,895x, n31 3,826/3,714x thang 15/15 (chi segment 2 dong
+       parseFloat, toan syncBandUI con fmtFreq/DOM nen loi ich toan ham nho
+       hon). aeV3 khong doi theo cau truc (syncBandUI UI ngoai duong aeSolve
+       <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay
+       2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var _vgv = e.vg.value; if (((typeof _vgv === "string" && e._vgv === _vgv) ? e._vgp : (e._vgp = parseFloat(_vgv), e._vgv = (typeof _vgv === "string" ? _vgv : undefined), e._vgp)) !== b.gain) e.vg.value = b.gain;
     /* (vong tu dong 10:41 2026-12-16 nhom D - AP DUNG v755): syncBandUI ca 2
        nhanh (mang that + forEach du phong) b.gain.toFixed(1) tinh 2 lan/band
        khi o gain-number lech (so sanh roi gan) -> gns tinh 1 lan trong chinh
@@ -339,7 +359,7 @@ function syncBandUI(){
        do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet
        day du chua chay duoc tren VM. */
     var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = (e._gng === b.gain && e._gns !== undefined) ? e._gns : (gns = b.gain.toFixed(1), e._gng = b.gain, e._gns = gns))) e.gn.value = gns;
-    if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
+    var _qsv = e.qs.value; if (((typeof _qsv === "string" && e._qsv === _qsv) ? e._qsp : (e._qsp = parseFloat(_qsv), e._qsv = (typeof _qsv === "string" ? _qsv : undefined), e._qsp)) !== b.q) e.qs.value = b.q;
     var qvs = (e._qvq === b.q && e._qvs !== undefined) ? e._qvs : (qvs = b.q.toFixed(2), e._qvq = b.q, e._qvs = qvs); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
     var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
@@ -356,9 +376,9 @@ function syncBandUI(){
        9 band còn lại) — tránh làm bẩn layout/style thừa mỗi lần cập nhật. */
     var fqs = fmtFreqFull(b.freq); if (e.fq.textContent !== fqs) e.fq.textContent = fqs;
     var tps = TYPELBL[b.type]; if (e.tp.textContent !== tps) e.tp.textContent = tps;
-    if (parseFloat(e.vg.value) !== b.gain) e.vg.value = b.gain;
+    var _vgv = e.vg.value; if (((typeof _vgv === "string" && e._vgv === _vgv) ? e._vgp : (e._vgp = parseFloat(_vgv), e._vgv = (typeof _vgv === "string" ? _vgv : undefined), e._vgp)) !== b.gain) e.vg.value = b.gain;
     var gns; if (document.activeElement !== e.gn && e.gn.value !== (gns = (e._gng === b.gain && e._gns !== undefined) ? e._gns : (gns = b.gain.toFixed(1), e._gng = b.gain, e._gns = gns))) e.gn.value = gns;
-    if (parseFloat(e.qs.value) !== b.q) e.qs.value = b.q;
+    var _qsv = e.qs.value; if (((typeof _qsv === "string" && e._qsv === _qsv) ? e._qsp : (e._qsp = parseFloat(_qsv), e._qsv = (typeof _qsv === "string" ? _qsv : undefined), e._qsp)) !== b.q) e.qs.value = b.q;
     var qvs = (e._qvq === b.q && e._qvs !== undefined) ? e._qvs : (qvs = b.q.toFixed(2), e._qvq = b.q, e._qvs = qvs); if (e.qv.textContent !== qvs) e.qv.textContent = qvs;
     var tgs = b.on ? "BẬT" : "TẮT"; if (e.tg.textContent !== tgs) e.tg.textContent = tgs;
     var tgc = "onoff"+(b.on?" on":""); if (e.tg.className !== tgc) e.tg.className = tgc;
