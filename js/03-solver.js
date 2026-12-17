@@ -1019,9 +1019,10 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       var _tf = trial.freq, _tg = trial.gain, _tq = trial.q;
       if (!isFinite(_tf) || !isFinite(_tg) || !isFinite(_tq) || !isFinite(fsv) || fsv <= 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
       else {
-        _tf = Math.min(Math.min(22000, 0.495*fsv), Math.max(10, _tf));
-        _tg = Math.max(-30, Math.min(30, _tg));
-        _tq = Math.max(0.1, Math.min(30, _tq));
+        var _cap = 0.495*fsv; if (_cap > 22000) _cap = 22000; /* vong tu dong 14:40 nhom A: kep trial objective/objectiveS Math.min/max -> so sanh (guard isFinite ngay tren nen _tf/_tg/_tq/fsv huu han, fsv>0; _cap<10 van tra _cap nhu Math.min(cap,Math.max(10,_tf)), -0/bien giu nguyen) ca 4 ban sao aeSolveSingle/B2+worker, parity 69130/69130, segment 1,181/1,225x thang 14/15 ca hai process */
+        _tf = _tf < 10 ? 10 : _tf; if (_tf > _cap) _tf = _cap;
+        _tg = _tg < -30 ? -30 : (_tg > 30 ? 30 : _tg);
+        _tq = _tq < 0.1 ? 0.1 : (_tq > 30 ? 30 : _tq);
         if (_tg === 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
@@ -1247,9 +1248,10 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       var _tf = trial.freq, _tg = trial.gain, _tq = trial.q;
       if (!isFinite(_tf) || !isFinite(_tg) || !isFinite(_tq) || !isFinite(fsv) || fsv <= 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
       else {
-        _tf = Math.min(Math.min(22000, 0.495*fsv), Math.max(10, _tf));
-        _tg = Math.max(-30, Math.min(30, _tg));
-        _tq = Math.max(0.1, Math.min(30, _tq));
+        var _cap = 0.495*fsv; if (_cap > 22000) _cap = 22000; /* vong tu dong 14:40 nhom A: kep trial objective/objectiveS Math.min/max -> so sanh (guard isFinite ngay tren nen _tf/_tg/_tq/fsv huu han, fsv>0; _cap<10 van tra _cap nhu Math.min(cap,Math.max(10,_tf)), -0/bien giu nguyen) ca 4 ban sao aeSolveSingle/B2+worker, parity 69130/69130, segment 1,181/1,225x thang 14/15 ca hai process */
+        _tf = _tf < 10 ? 10 : _tf; if (_tf > _cap) _tf = _cap;
+        _tg = _tg < -30 ? -30 : (_tg > 30 ? 30 : _tg);
+        _tq = _tq < 0.1 ? 0.1 : (_tq > 30 ? 30 : _tq);
         if (_tg === 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
@@ -1761,9 +1763,10 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       var _tf = trial.freq, _tg = trial.gain, _tq = trial.q;
       if (!isFinite(_tf) || !isFinite(_tg) || !isFinite(_tq) || !isFinite(fsv) || fsv <= 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
       else {
-        _tf = Math.min(Math.min(22000, 0.495*fsv), Math.max(10, _tf));
-        _tg = Math.max(-30, Math.min(30, _tg));
-        _tq = Math.max(0.1, Math.min(30, _tq));
+        var _cap = 0.495*fsv; if (_cap > 22000) _cap = 22000; /* vong tu dong 14:40 nhom A: kep trial objective/objectiveS Math.min/max -> so sanh (guard isFinite ngay tren nen _tf/_tg/_tq/fsv huu han, fsv>0; _cap<10 van tra _cap nhu Math.min(cap,Math.max(10,_tf)), -0/bien giu nguyen) ca 4 ban sao aeSolveSingle/B2+worker, parity 69130/69130, segment 1,181/1,225x thang 14/15 ca hai process */
+        _tf = _tf < 10 ? 10 : _tf; if (_tf > _cap) _tf = _cap;
+        _tg = _tg < -30 ? -30 : (_tg > 30 ? 30 : _tg);
+        _tq = _tq < 0.1 ? 0.1 : (_tq > 30 ? 30 : _tq);
         if (_tg === 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
@@ -1989,9 +1992,10 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       var _tf = trial.freq, _tg = trial.gain, _tq = trial.q;
       if (!isFinite(_tf) || !isFinite(_tg) || !isFinite(_tq) || !isFinite(fsv) || fsv <= 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
       else {
-        _tf = Math.min(Math.min(22000, 0.495*fsv), Math.max(10, _tf));
-        _tg = Math.max(-30, Math.min(30, _tg));
-        _tq = Math.max(0.1, Math.min(30, _tq));
+        var _cap = 0.495*fsv; if (_cap > 22000) _cap = 22000; /* vong tu dong 14:40 nhom A: kep trial objective/objectiveS Math.min/max -> so sanh (guard isFinite ngay tren nen _tf/_tg/_tq/fsv huu han, fsv>0; _cap<10 van tra _cap nhu Math.min(cap,Math.max(10,_tf)), -0/bien giu nguyen) ca 4 ban sao aeSolveSingle/B2+worker, parity 69130/69130, segment 1,181/1,225x thang 14/15 ca hai process */
+        _tf = _tf < 10 ? 10 : _tf; if (_tf > _cap) _tf = _cap;
+        _tg = _tg < -30 ? -30 : (_tg > 30 ? 30 : _tg);
+        _tq = _tq < 0.1 ? 0.1 : (_tq > 30 ? 30 : _tq);
         if (_tg === 0) { b0=1;b1=0;b2=0;a1=0;a2=0; }
         else {
           var _w0 = 2*Math.PI*_tf/fsv, _cw0 = Math.cos(_w0), _sw0 = Math.sin(_w0);
