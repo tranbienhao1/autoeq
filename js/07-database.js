@@ -1,3 +1,4 @@
+/* vong tu dong 12:48 2026-12-17 nhom C (v991): expMelodyApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:13 2026-12-17 nhom D (v980): qrMaskBit %2->&1 + floor->dich bit + _rc mot lan khi r,c nguyen >=0, ngoai mien giu cong thuc cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:58 2026-12-17 nhom D (v984): chen _top dbRenderResults dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:02 2026-12-17 nhom C (v979): dbExtAddEntries entries.forEach(closure) -> vong for snapshot do dai khi mang that, non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3358,6 +3359,15 @@ function expMelodyApoText(bands, preamp){
     }
   }
   var T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC", lowpass: "LPF", highpass: "HPF", bandpass: "BPF", allpass: "APF" };
+  if (Array.isArray(written)){ /* vong tu dong 12:48 2026-12-17 nhom C (v991): expMelodyApoText bo mang lines + written.forEach(closure) + join -> cong chuoi truc tiep vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined), thu tu doc preamp.toFixed -> b.type/Math.round(b.freq)/b.gain.toFixed/b.q.toFixed giu nguyen nen text giong tung ky tu, non-array giu duong lines/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1237_C/lab/lab.js, ham that trich verbatim): parity 4006/4006 0 bad ca hai (fuzz 4000 n0/1/2/5/8/10/20/31 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool + non-array/custom map); bench ABBA 15 vong toan ham median n8 1,195/1,605x, n10 1,567/1,512x, n20 1,367/1,300x thang 8-15/15. aeV3 khong doi theo cau truc (export Melody ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var text = "# Web AutoEQ — FiiO Snowsky Melody export (USB 2972:0126, slot USER1-3)\n# Shelf Q ghi x sqrt(2) (Contour 1.9.5 do rig 12/12 case, ASR converter); Melody an toan HS\nPreamp: " + preamp.toFixed(2) + " dB";
+    for (var _wi = 0, _wn = written.length; _wi < _wn; _wi++){
+      var b = written[_wi];
+      if (b === undefined && !(_wi in written)) continue;
+      text += "\nFilter " + (_wi + 1) + ": ON " + (T[b.type] || "PK") + " Fc " + Math.round(b.freq) + " Hz Gain " + b.gain.toFixed(2) + " dB Q " + b.q.toFixed(2);
+    }
+    return { ok: true, errs: [], text: text + "\n", written: written };
+  }
   var lines = ["# Web AutoEQ — FiiO Snowsky Melody export (USB 2972:0126, slot USER1-3)",
     "# Shelf Q ghi x sqrt(2) (Contour 1.9.5 do rig 12/12 case, ASR converter); Melody an toan HS",
     "Preamp: " + preamp.toFixed(2) + " dB"];
