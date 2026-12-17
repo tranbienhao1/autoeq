@@ -1,3 +1,4 @@
+/* vong tu dong 19:54 2026-12-17 nhom B - AP DUNG v1031: qaCollectStageRows (js/08-qa.js) dung chung bang tinh _qaStageMap 31 cap ID + vong for snapshot do dai thay cap phat 32 mang literal + map.forEach(closure) moi lan goi; noi dung/thu tu/doc DOM giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1954_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu phan tu/measured rong/gach/pending/skip/pass/fail/closest null), bench ABBA 15 vong toan ham stub 31 hang median 1,034/1,035x thang 13/15 va 11/15, acc bang nhau. Ung vien bac cung luot: Math.max.apply gdMs -> vong for (da bi bac o luot truoc, khong lap). aeV3 khong doi theo cau truc (thu thap QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:29 2026-12-17 nhom B - AP DUNG v1025: qaCrossfeed (js/08-qa.js) tach vong mau thanh 2 vong theo _ok (itd<=256, duong that itd<=67) thay ternary _ok?_rIdx:(pos-itd+256)%256 moi mau; nhanh _ok dung thang _rIdx tang dan &255, nhanh con lai giu %256 goc nguyen ven (itd NaN/Inf/lon), thu tu doc/ghi buf/lp/y va toan hang giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1824_B/lab/lab.js, lab3.js): parity 600/600 0 bad ca hai (N0..4096, fs/mix/itd bien NaN/Inf/am, mau NaN/Inf/-0/1e308, Object.is tung mau); bench ABBA 15 vong toan ham N16384 co gc truoc moi luot do median 1,423/1,461x thang 15/15 ca hai (khong gc bench nhieu GC cap phat 2x128KB/lan goi). Ung vien bac cung luot: qaLimiter envelope tach diem wrap (parity ok, 0,955-0,984x). aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:11 2026-12-17 nhom B - AP DUNG v1018: qaNoise (js/08-qa.js) seed nguyen [0,2^31) dung & 2147483647 thay % 2147483648 trong vong LCG (parity 1450/1450 Object.is, bench 4,70-5,01x thang 15/15 x2 process; seed ngoai dai giu vong % goc). aeV3 khong doi theo cau truc (qaNoise trong QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:47 2026-12-17 nhom B (v998): qaRenderDashboard gop dem np/FAIL that/conditional vao vong render khi QA6.results la mang that, bo 3 vong quet lai (qaRealFails + qaConditionals + dem PASS) va 2 mang trung gian chi de lay length cho dong tom tat; lo thua bo qua nhu cu, dieu kien dem dung nguyen ngu nghia qaRealFails/qaConditionals (pass truthy -> np, khong pass va kind khac mutation/conditional -> FAIL that, kind conditional dem rieng), duong non-array giu nguyen map/filter cu. Lab flat single-realm x2 process (lab4.js): parity 3000/3000 (fuzz n0/1/2/5/20/60/200 thua lo, kind/pass bien), bench ABBA 15 vong median n60 1,007-1,070x, n200 1,021-1,035x thang 8-15/15. Ung vien rbjCoeffs kep so sanh (0,94-0,98x) va biquadMagDb clamp ternary (~1,00x nhieu) bi bac cung luot. aeV3 khong doi theo cau truc (dashboard QA ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -2086,27 +2087,29 @@ function qaApplyGate(){
   }
 }
 /* ---------------- Thu thập kết quả các panel Giai đoạn 1–5 ---------------- */
-function qaCollectStageRows(){
-  var map = [
+var _qaStageMap = [
     ["vResp", "vRespOk", "1"], ["vPre", "vPreOk", "1"], ["wasmV1", "wasmV1Ok", "1"],
     ["aeV1", "aeV1Ok", "2"], ["aeV2", "aeV2Ok", "2"], ["aeV3", "aeV3Ok", "2"], ["aeV4", "aeV4Ok", "2"], ["aeV5", "aeV5Ok", "2"], ["aeV6", "aeV6Ok", "2"], ["aeV7", "aeV7Ok", "2"], ["aeV8", "aeV8Ok", "2"],
     ["psV1", "psV1Ok", "3"], ["psV2", "psV2Ok", "3"], ["psV3", "psV3Ok", "3"], ["psV4", "psV4Ok", "3"], ["psV5", "psV5Ok", "3"], ["psV6", "psV6Ok", "3"], ["psV7", "psV7Ok", "3"], ["psV8", "psV8Ok", "3"],
     ["p4V1", "p4V1Ok", "4"], ["p4V2", "p4V2Ok", "4"], ["p4V3", "p4V3Ok", "4"], ["p4V4", "p4V4Ok", "4"],
     ["p5V1", "p5V1Ok", "5"], ["p5V2", "p5V2Ok", "5"], ["p5V3", "p5V3Ok", "5"], ["p5V4", "p5V4Ok", "5"], ["p5V5", "p5V5Ok", "5"], ["p5V6", "p5V6Ok", "5"], ["p5V7", "p5V7Ok", "5"], ["p5V8", "p5V8Ok", "5"]
-  ];
+  ]; /* vong tu dong 19:54 2026-12-17 nhom B - AP DUNG v1031: bang 31 cap ID giai doan tinh dung chung, qaCollectStageRows chi doc */
+function qaCollectStageRows(){
+  var map = _qaStageMap;
   var rows = [];
-  map.forEach(function(m){
+  for (var _mi = 0, _mn = map.length; _mi < _mn; _mi++){
+    var m = map[_mi];
     var vEl = $(m[0]), oEl = $(m[1]);
-    if (!vEl || !oEl) return;
+    if (!vEl || !oEl) continue;
     var tr = vEl.closest("tr");
     var name = tr ? tr.children[0].textContent.trim() : m[0];
     var measured = vEl.textContent.trim();
-    if (!measured || measured === "—") return;
+    if (!measured || measured === "—") continue;
     var isCond = oEl.innerHTML.indexOf('class="skip"') >= 0;
     var isPending = oEl.textContent.trim() === "…" || measured.indexOf("đang đo") === 0 || measured.indexOf("đang chập") === 0;
     rows.push({ name: name, stage: m[2] + " · Kiểm chứng nghiệm thu", expect: "tiêu chí ghi trong panel Giai đoạn " + m[2], measured: isPending ? measured + " — lần thu thập này diễn ra khi phép đo chưa kịp hoàn tất trong môi trường hiện tại" : measured,
       pass: !isPending && oEl.innerHTML.indexOf('class="pass"') >= 0, cfg: "Chạy lại từ nút “Chạy toàn bộ QA” của Giai đoạn 6 trên đúng panel kiểm chứng gốc", kind: (isCond || isPending) ? "conditional" : "stage" });
-  });
+  }
   return rows;
 }
 function qaWaitFor(fn, timeoutMs){
