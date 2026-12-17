@@ -407,6 +407,80 @@
       });
       return out;
     }
+    /* D relocate weakest (lab phase2/relocate-splice-stage1 2026-12-18,
+       patch-proposal): dời band peaking |gain| nhỏ nhất của incumbent (không
+       band 31 Hz, không shelf) tới đỉnh |residual| 50-10000 Hz (W>0, cách
+       peaking khác >= 1/12 octave), gain = residual kẹp cap (treble 8/12),
+       Q theo lobe -3 dB kẹp [1,5; 4] đúng công thức lab (lab luôn chạm 4,0 —
+       giữ nguyên hành vi đã đo). Sàng lọc raw vs gain-LS refit
+       (_aeMaxGainOnlyLS + _aeMaxClampBand), bản RMS thô (20 Hz-10 kHz) thấp
+       hơn là seed polish ở nơi gọi; keep-best cả bản sàng lọc (qua
+       aeComputeFinish, viol=0) lẫn sau polish. Đúng bản lab driver.js mechD
+       (FS_HZ lab -> tham số fs, S.err/S.W lab -> errDb/W); chỉ thêm gác shape
+       suy biến (không band yếu/đỉnh residual/band phi hữu hạn -> null, nơi
+       gọi giữ incumbent) — fixture lab không chạm các gác này. Lab thứ tự DC:
+       D incremental mean -0,004866 dB/12 ô (10 band -0,005759, 4/10 thắng
+       >= 0,005), viol=0; cổng nơi gọi !S.roon && nB<=10 (nB>=20 polish
+       10-18 s cho mean -0,0004/ô nên tắt hẳn). */
+    function _aeMaxRelocateWeakest(freqs, errDb, W, bands, fs){
+      if (!freqs || !errDb || !W || !bands || !bands.length) return null;
+      var winBands = _aeMaxCloneBands(bands), i;
+      for (i = 0; i < winBands.length; i++){
+        var b0 = winBands[i];
+        if (!b0 || typeof b0.type !== "string" || !isFinite(b0.freq) || !(b0.freq > 0) ||
+            !isFinite(b0.gain) || !isFinite(b0.q)) return null;
+      }
+      function lsRefit(bandsIn){
+        var shapes = bandsIn.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+        var gains = _aeMaxGainOnlyLS(freqs, errDb, W, shapes, fs);
+        return shapes.map(function(s2, ii){
+          var b = { type:s2.type, freq:s2.freq, gain:gains[ii], q:s2.q };
+          _aeMaxClampBand(b); return b;
+        });
+      }
+      function errOfBands(bandsIn){
+        var tot = aeTotalCurve(_aeMaxCloneBands(bandsIn), freqs, fs);
+        return aeRms(errDb.map(function(e, ii){ return e - tot[ii]; }), freqs);
+      }
+      var totW = aeTotalCurve(_aeMaxCloneBands(winBands), freqs, fs);
+      var resid = errDb.map(function(e, ii){ return e - totW[ii]; });
+      var weakIdx = -1, weakGain = 1e18;
+      winBands.forEach(function(b, ii){
+        if (b.type === "peaking" && b.freq !== 31 && Math.abs(b.gain) < weakGain){
+          weakGain = Math.abs(b.gain); weakIdx = ii;
+        }
+      });
+      if (weakIdx < 0) return null;
+      var others = winBands.filter(function(b, ii){ return ii !== weakIdx && b.type === "peaking"; });
+      var bi = -1, bv = -1;
+      for (i = 0; i < freqs.length; i++){
+        var f = freqs[i];
+        if (f < 50 || f > 10000 || !(W[i] > 0) || !isFinite(resid[i])) continue;
+        var ok = others.every(function(b){ return Math.abs(Math.log2(f / b.freq)) >= 1 / 12; });
+        if (ok && Math.abs(resid[i]) > bv){ bv = Math.abs(resid[i]); bi = i; }
+      }
+      if (bi < 0) return null;
+      var peak = resid[bi], thr = Math.abs(peak) / Math.SQRT2, sgn = peak >= 0 ? 1 : -1;
+      var il = bi, ir = bi;
+      while (il > 0 && (resid[il - 1] >= 0 ? 1 : -1) === sgn && Math.abs(resid[il - 1]) >= thr) il--;
+      while (ir < resid.length - 1 && ir < freqs.length - 1 &&
+             (resid[ir + 1] >= 0 ? 1 : -1) === sgn && Math.abs(resid[ir + 1]) >= thr) ir++;
+      var widthOct = Math.max(Math.log2(freqs[ir] / freqs[il]), 1 / 24);
+      var qMoved = 1 / (2 * Math.sinh(0.34657359 * widthOct));
+      qMoved = Math.max(1.5, Math.min(4, qMoved));
+      var capMoved = freqs[bi] > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+      var moved = { type:"peaking", freq:freqs[bi],
+        gain: Math.max(-capMoved, Math.min(capMoved, resid[bi])), q:qMoved };
+      var rawBands = _aeMaxCloneBands(winBands);
+      rawBands[weakIdx] = _aeMaxCloneBands([moved])[0];
+      /* Gác shape suy biến: incumbent thật viol=0 nên clamp là identity;
+         incumbent gain/Q vượt cap (fuzz) bị kẹp về cap thay vì lọt seed. */
+      rawBands.forEach(function(b){ _aeMaxClampBand(b); });
+      var refitBands = lsRefit(rawBands);
+      var rawErr = errOfBands(rawBands), refitErr = errOfBands(refitBands);
+      if (!isFinite(rawErr)) return isFinite(refitErr) ? refitBands : null;
+      return (isFinite(refitErr) && refitErr <= rawErr) ? refitBands : rawBands;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -418,11 +492,23 @@
         try {
           var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
           var S = aeComputeSetup(prep, targetId, adj, preserve);
+          /* Cổng D relocate (+ C splice ở version sau): chỉ !Roon && nB<=10
+             (lab: nB>=20 D polish 10-18 s/mean -0,0004, C screen 0/8 thắng).
+             Lưu bands từng chặng (clone sâu ngay khi chặng xong, vì
+             aeComputeFinish đột biến band) phục vụ archive C; version D lưu
+             sẵn cả D-screened/D-polish, chưa dùng. Cổng tắt: không lưu,
+             không progress 96/98, đường chạy như stage1. */
+          var _aeMaxGateDC = !S.roon && nB <= 10;
+          var _aeMaxArchiveBands = [];
+          if (_aeMaxGateDC && out.res.bands && out.res.bands.length === nB)
+            _aeMaxArchiveBands.push(_aeMaxCloneBands(out.res.bands));
           _aeMaxProg(35, "Bản chính xong — đang polish theo band đã chọn…");
           /* V-CF1c (05:53 08/12/2026): truyen S.roon -> Worker chay CF2 khi Roon BAT. */
           aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res2){
             var out2 = null;
             try { out2 = aeComputeFinish(prep, S, res2, fsv); } catch(e2){}
+            if (_aeMaxGateDC && out2 && out2.res.bands && out2.res.bands.length === nB)
+              _aeMaxArchiveBands.push(_aeMaxCloneBands(out2.res.bands));
             var best = out;
             if (out2 && out2.errAfter < out.errAfter){
               out2.res.ms = (out.res.ms||0) + (out2.res.ms||0);
@@ -440,6 +526,8 @@
                 var outL = null;
                 try { outL = aeComputeFinish(prep, S, resL, fsv); } catch(eL){}
                 if (!outL){ _aeMaxProgDone(); cb(best); return; }
+                if (_aeMaxGateDC && outL.res.bands && outL.res.bands.length === nB)
+                  _aeMaxArchiveBands.push(_aeMaxCloneBands(outL.res.bands));
                 var bestL = best;
                 if (outL.errAfter < best.errAfter){
                   outL.res.ms = (best.res.ms||0) + (outL.res.ms||0);
@@ -449,6 +537,8 @@
                 aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resL2){
                   var outL2 = null;
                   try { outL2 = aeComputeFinish(prep, S, resL2, fsv); } catch(eL2){}
+                  if (_aeMaxGateDC && outL2 && outL2.res.bands && outL2.res.bands.length === nB)
+                    _aeMaxArchiveBands.push(_aeMaxCloneBands(outL2.res.bands));
                   var bestFinal = bestL;
                   if (outL2 && outL2.errAfter < bestL.errAfter){
                     outL2.res.ms = (bestL.res.ms||0) + (outL2.res.ms||0);
@@ -463,6 +553,8 @@
                   try {
                     if (!(nB >= 3 && nB <= 31)) throw new Error("varpro-candidate skipped");
                     var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
+                    if (_aeMaxGateDC && vpBands && vpBands.length === nB)
+                      _aeMaxArchiveBands.push(_aeMaxCloneBands(vpBands));
                     /* Giai doan 1 A+B (lab varpro-cluster 2026-12-18): A raw VarPro +
                        B gain refit (shape bestFinal + vpBands) cham qua aeComputeFinish
                        tren clone sau (Finish dot bien band; vpBands giu nguyen lam seed
@@ -479,6 +571,8 @@
                           return aeComputeFinish(prep, S, { bands: bs, total: aeTotalCurve(bs, AE.freqs, fsv), ms: 0 }, fsv);
                         };
                         var outRaw = _finishBandsAB(vpBands);
+                        if (_aeMaxGateDC && outRaw && outRaw.res.bands && outRaw.res.bands.length === nB)
+                          _aeMaxArchiveBands.push(_aeMaxCloneBands(outRaw.res.bands));
                         var bestB = null;
                         [bestFinal.res.bands, vpBands].forEach(function(srcBands){
                           _aeMaxGainRefit(AE.freqs, S.err, S.W, _aeMaxCloneBands(srcBands), fsv).forEach(function(candBands){
@@ -486,6 +580,8 @@
                             if (outB && outB.viol === 0 && isFinite(outB.errAfter) && (!bestB || outB.errAfter < bestB.errAfter)) bestB = outB;
                           });
                         });
+                        if (_aeMaxGateDC && bestB && bestB.res.bands && bestB.res.bands.length === nB)
+                          _aeMaxArchiveBands.push(_aeMaxCloneBands(bestB.res.bands));
                         var _msAB = Date.now() - _tAB;
                         if (outRaw && outRaw.viol === 0 && isFinite(outRaw.errAfter) && outRaw.errAfter < bestAB.errAfter){
                           outRaw.res.ms = (bestFinal.res.ms||0) + _msAB;
@@ -501,10 +597,52 @@
                     aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resV){
                       var outV = null;
                       try { outV = aeComputeFinish(prep, S, resV, fsv); } catch(eV){}
-                      if (outV && outV.errAfter < bestAB.errAfter){
+                      if (_aeMaxGateDC && outV && outV.res.bands && outV.res.bands.length === nB)
+                        _aeMaxArchiveBands.push(_aeMaxCloneBands(outV.res.bands));
+                      var bestStage1 = bestAB;
+                      if (outV && outV.errAfter < bestStage1.errAfter){
                         outV.res.ms = (bestAB.res.ms||0) + (outV.res.ms||0);
-                        _aeMaxProgDone(); cb(outV);
-                      } else { _aeMaxProgDone(); cb(bestAB); }
+                        bestStage1 = outV;
+                      }
+                      if (!_aeMaxGateDC){ _aeMaxProgDone(); cb(bestStage1); return; }
+                      /* D relocate weakest trên incumbent stage1 (lab
+                         relocate-splice-stage1, thứ tự DC): sàng lọc qua
+                         Finish (viol=0, thắng nghiêm ngặt <) + polish seeded
+                         qua aeSolveInWorker như varproPolish, keep-best cả
+                         hai; lỗi riêng -> giữ incumbent stage1. res.ms cộng
+                         dồn: screened thắng +ms sàng lọc, polish thắng
+                         +ms sàng lọc +ms polish. Archive lưu D-screened
+                         (trước Finish) + D-polish cho C ở version sau. */
+                      _aeMaxProg(96, "Đang thử relocate band yếu nhất…");
+                      try {
+                        var _tD = Date.now();
+                        var _dScreenedBands = _aeMaxRelocateWeakest(AE.freqs, S.err, S.W,
+                          _aeMaxCloneBands(bestStage1.res.bands), fsv);
+                        if (!_dScreenedBands) throw new Error("relocate skipped");
+                        if (_dScreenedBands.length === nB)
+                          _aeMaxArchiveBands.push(_aeMaxCloneBands(_dScreenedBands));
+                        var _dBs = _aeMaxCloneBands(_dScreenedBands);
+                        var outDScreened = aeComputeFinish(prep, S,
+                          { bands:_dBs, total:aeTotalCurve(_dBs, AE.freqs, fsv), ms:0 }, fsv);
+                        var _msD = Date.now() - _tD;
+                        var bestD = bestStage1;
+                        if (outDScreened && outDScreened.viol === 0 && isFinite(outDScreened.errAfter) &&
+                            outDScreened.errAfter < bestD.errAfter){
+                          outDScreened.res.ms = (bestStage1.res.ms||0) + _msD;
+                          bestD = outDScreened;
+                        }
+                        aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resD){
+                          var outD = null;
+                          try { outD = aeComputeFinish(prep, S, resD, fsv); } catch(eD2){}
+                          if (outD && outD.res.bands && outD.res.bands.length === nB)
+                            _aeMaxArchiveBands.push(_aeMaxCloneBands(outD.res.bands));
+                          if (outD && outD.viol === 0 && isFinite(outD.errAfter) &&
+                              outD.errAfter < bestD.errAfter){
+                            outD.res.ms = (bestStage1.res.ms||0) + _msD + (outD.res.ms||0);
+                            _aeMaxProgDone(); cb(outD);
+                          } else { _aeMaxProgDone(); cb(bestD); }
+                        }, _dScreenedBands, S.roon);
+                      } catch(eD){ _aeMaxProgDone(); cb(bestStage1); }
                     }, vpBands, S.roon);
                   } catch(eV0){ _aeMaxProgDone(); cb(bestAB || bestFinal); }
                 }, outL.res.bands, S.roon);
