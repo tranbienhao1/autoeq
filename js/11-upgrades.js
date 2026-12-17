@@ -1,3 +1,4 @@
+/* vong tu dong 01:34 2026-12-18 nhom A - AP DUNG v1051: h13RmsOnPts bo nap trig thua khi _secOk (chi tiet tai diem va). */
 /* vong tu dong 01:01 2026-12-18 nhom A - AP DUNG v1049: duong cham h13ClampParams hoist bounds _b0/_b1 + ternary kep thay Math.max(b[0],Math.min(b[1],v)) o ca 4 nhanh (js/11-upgrades.js); v da la so huu han/default, fallback Math.max/min nguyen ven khi bounds dao lo>hi hoac NaN (sua bounds tai cho van thay qua H13_BND), chuan hoa -0->+0 khi lo=+0 dung nhu Math.max, fast-path hop le giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261218_0054_A/lab/lab2.js, ham that trich verbatim orig/new): parity 20303/20303 0 bad ca hai (fuzz 20000, bien tung khoa 0/-0/NaN/+-Inf/1e308/subnormal/chuoi/null/bool/mang/object, null/primitive/rong, sua bounds dao/NaN/+-0/+-Inf, Object.is); bench ABBA 15 vong duong cham median allOut 1,709/1,710x, lastOut 1,421/1,398x, mixed 1,686/1,711x, null 1,979/1,971x thang 15/15 moi case, acc bang nhau. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:47 2026-12-18 nhom C - AP DUNG v1048: upErbWidthOct/upErbWidthOct3 inline upErbHz/upErbHz3 (24.7*(4.37*f/1000+1), cung toan hang/thu tu) + ternary kep lo _lo<10?10:_lo thay Math.max(10,f-e/2) (NaN giu NaN, -0 -> 10 nhu Math.max), bo 1 call + 1 Math.max moi diem luoi (upSmoothWidth/upErbFactor goi theo diem); upErbHz/upErbHz3 giu nguyen cho caller khac. Lab flat single-realm x2 process (hidden_files/run_20261218_0046_C/lab/lab.js): parity 252022/252022 0 bad ca hai (luoi log 10-24000, fuzz 250000, bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/bool/mang, Object.is); bench ABBA 15 vong luoi 481 diem median 1,097/1,100x thang 13-14/15, acc bang nhau. aeV3 khong doi theo cau truc (ERB smoothing ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:36 2026-12-18 nhom A (v1046): upAudiogramBalance hoist _li/_ri + ternary maxDiff thay Math.max (js/11-upgrades.js) - chi tiet tai diem va. */
@@ -2177,9 +2178,9 @@ function h13RmsOnPts(p, pts){
     var pt = pts[idx];
     var f = pt[0];
     var _cw, _sw, _cw2, _sw2;
-    if (_tc){
+    if (_tc && !_secOk){ /* vong tu dong 01:34 2026-12-18 nhom A: khi _secOk, nhanh s chi cong _sv0.._sv4[idx] nen bo 4 lan nap trig _tc.cw/sw/cw2/sw2 moi diem (241 diem x hang nghin lan goi h13RmsOnPts trong harmanIe13FitToCurve); _secOk keo theo _tc nen else-if !_tc giu nguyen duong tinh trig+build, duong _tc&&!_secOk (thua) van nap du. Lab segment flat single-realm: parity 4800/4800 0 bad, bench ABBA 15 vong median 1,011-1,033x qua 4 process. */
       _cw = _tc.cw[idx]; _sw = _tc.sw[idx]; _cw2 = _tc.cw2[idx]; _sw2 = _tc.sw2[idx];
-    } else {
+    } else if (!_tc) {
       var _w = 2*Math.PI*f/fs, _cwT = Math.cos(_w), _swT = Math.sin(_w);
       _cw = _cwT; _sw = _swT; _cw2 = 2*_cw*_cw - 1; _sw2 = 2*_sw*_cw;
       if (_build){ _build.fr[idx] = f; _build.cw[idx] = _cw; _build.sw[idx] = _sw; _build.cw2[idx] = _cw2; _build.sw2[idx] = _sw2; }
