@@ -1,3 +1,4 @@
+/* vong tu dong 09:45 2026-12-17 nhom D (v976): qrEncode khoi tao M/F []+push + ghi 2 cap M[y][x]/F[y][x] -> tien cap phat new Array(size) + hoist hang _mr/_fr (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:08 2026-12-17 nhom D (v972): vong khoi 2x2 qrPenalty hoist _qr0/_qr1/_qc (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:58 2026-12-17 nhom C (v971): batchSelCount Object.keys(BATCH_SEL).length -> bo dem BATCH_SEL_N (js/07-database.js); moi writer BATCH_SEL (batchRestoreSel/checkbox change/batchSelAll/batchSelNone) deu trong file nay (grep toan js+index.html), cap nhat dem bang hasOwnProperty truoc/sau gan/xoa nen dung ca id __proto__ (gan no-op), id ep kieu thanh __proto__, constructor/toString ke thua, trung lap restore/selAll; batchSaveSel/batchRun van Object.keys nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261217_0854_C/lab/lab.js, segment writer/count): parity 72501/72501 0 bad ca hai (fuzz 4000 chuoi restore/toggle/selAll/clear, pool gom __proto__/constructor/toString/hasOwnProperty/id ep kieu); bench ABBA 15 vong segment batchSelInfo-string median n0 5,531/3,524x, n1 1,319/1,366x, n10 1,743/1,721x, n60 62,188/60,319x, n500 732,566/696,342x thang 13-15/15 (chi segment dem+chuoi, toan batchSelInfo con ghi textContent). aeV3 khong doi theo cau truc (batch UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:45 2026-12-17 nhom C (v963): qrEncode dataCw/blocks/ecBlocks/finalCw []+push/map(closure) -> tien cap phat dung do dai cuoi (dc/blk/blk/dc+blk*ec) + gan chi so _dcN/_fcN va vong for qrRsRemainder (js/07-database.js); bits.length/8<=dc, pad lap du dc, blocks phan hoach dc, interleave du dc+blk*ec nen khong lo thua, thu tu doc/ghi va qrRsRemainder tung block giu nguyen. Lab flat single-realm (hidden_files/run_20261217_0741_C/lab/lab.js ham that trich verbatim + lab2.js segment): parity toan ham 364/364 0 bad (rong/link/tieng Viet/emoji, len 1..4000 gom bien 2953/2954 vuot dung luong -> null, fuzz 300, null/undefined/so/bool/object/Symbol/BigInt nem cung loai), segment parity 4/4; bench ABBA 15 vong segment x2 process median dc80 1,242/1,418x, dc200 1,349/1,240x, dc1000 1,535/1,455x, dc2900 1,693/1,364x thang 10-15/15 (toan ham qrPenalty chi phoi + tai may nhieu). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -4832,11 +4833,23 @@ function qrEncode(text){
     for (bj = 0; bj < ecBlocks.length; bj++) finalCw[_fcN++] = ecBlocks[bj][ei];
   var finalBits = new Array(finalCw.length * 8), _fb = 0;
   for (i = 0; i < finalCw.length; i++) for (j = 7; j >= 0; j--) finalBits[_fb++] = (finalCw[i] >> j) & 1;
-  var M = [], F = [], y, x;
+  /* (vong tu dong 09:45 2026-12-17 nhom D - AP DUNG v976): khoi tao M/F qrEncode
+     []+push(new Array(size)) + ghi M[y][x]/F[y][x] 2 cap moi o -> tien cap phat
+     new Array(size) + hoist hang _mr/_fr ghi truc tiep (mang dac 0/false giong
+     tung bit, setFn/finderAt/markFormat doc M/F nhu cu). Lab flat single-realm
+     x2 process (hidden_files/run_20261217_0941_D/lab/lab.js): parity segment
+     173498/173498 0 bad ca hai (size 0..200, kiem dac tung o); bench ABBA 15
+     vong segment median size25 2,239/2,248x, size41 2,398/2,349x, size57
+     2,389/2,401x, size97 2,361/2,380x, size177 2,258/2,273x thang 14-15/15.
+     Ung vien bac cung luot: new Array(size).fill(0/false) cham hon ban cu o
+     size<=97 (0,51-0,91x). aeV3 khong doi theo cau truc (qrEncode chi chay khi
+     tao QR chia se, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan
+     nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var M = new Array(size), F = new Array(size), y, x;
   for (y = 0; y < size; y++){
-    M.push(new Array(size));
-    F.push(new Array(size));
-    for (x = 0; x < size; x++){ M[y][x] = 0; F[y][x] = false; }
+    var _mr = new Array(size), _fr = new Array(size);
+    M[y] = _mr; F[y] = _fr;
+    for (x = 0; x < size; x++){ _mr[x] = 0; _fr[x] = false; }
   }
   function setFn(xx, yy, val){
     if (xx >= 0 && xx < size && yy >= 0 && yy < size){ M[yy][xx] = val; F[yy][xx] = true; }
