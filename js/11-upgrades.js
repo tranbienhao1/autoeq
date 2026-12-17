@@ -1,3 +1,4 @@
+/* vong tu dong 18:15 2026-12-17 nhom A (v1024): duong cham h13ClampParams dung H13_BND can hang + vong 13 co dinh (js/11-upgrades.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1810_A/lab/lab.js): parity 20287/20287 0 bad ca hai (bien tung khoa NaN/Inf/-0/chuoi/null/bool/mang, null/primitive, fuzz 20000, sua bounds tai cho, H13_KEYS 14 khoa fallback); bench ABBA 15 vong median oobLast 1,225/1,200x, oobFirst 1,293/1,263x, nanMid 1,233/1,228x, missing 1,278/1,250x, null 1,240/1,278x thang 14-15/15, valid fast-path khong doi 0,996-0,997x trung tinh. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 14:14 2026-12-17 nhom A (v1001): h13ClampParams fast-path bo tra cuu H13_BOUNDS[_k] theo chuoi -> bang H13_BND can hang chi so H13_KEYS (js/11-upgrades.js), duong cu giu khi H13_KEYS doi do dai/dau-cuoi. Lab flat single-realm x2 process (hidden_files/run_20261217_1408_A/lab/lab.js, doan that trich verbatim orig/new): parity 4290/4290 0 bad ca hai (bien lo/hi/justOut tung khoa, NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/array/thieu khoa, fuzz 4000, frozen, sua bounds tai cho, H13_KEYS 14 khoa); bench ABBA 15 vong median valid 1,406/1,430x thang 15/15, oob-last 1,079/1,087x, oob-first ~1,00x trung tinh. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 10:42 2026-12-17 nhom C (v983): upAverageRuns bo Object.keys(freqSet)+parseFloat khi thu tan so - push so truc tiep lan dau thay (js/11-upgrades.js), duong cu giu cho NaN/kieu la/non-array. Lab flat single-realm x2 process (hidden_files/run_20261217_1039_C/lab/lab.js, ham that trich verbatim orig/new): parity 4013/4013 0 bad ca hai (fuzz 4000 runs 1-5 x 0-80 diem thua lo/chua sap + bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object/mang + custom forEach); bench ABBA 15 vong toan ham median fast3x241 1,244/1,255x, fast4x481 1,272/1,284x, slow2x40 1,197/1,191x, offset3x241 1,104/1,090x thang 13-15/15. aeV3 khong doi theo cau truc (upAverageRuns trung binh do lap ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 07:06 2026-12-17, nhom C - AP DUNG v959): bo _c++ trong vong cong Kahan cua so nhanh upSmoothWidth (js/11-upgrades.js) -> _c=_R-_L+1 tinh mot lan sau vong (cua so [L,R] da hieu chinh lien tuc, rong khi L>R cho _c<=0 va out[i]=vals[i] nhu cu, thu tu cong Kahan va phep chia _s/_c giu nguyen tung bit). Lab flat single-realm x2 process (hidden_files/run_20261217_0702_C/lab/lab2.js, segment orig/new): parity 2097/2097 0 bad ca hai (cua so rong/le, offset 1e16, NaN/Inf); bench ABBA 15 vong segment median w9 1,177/1,182x, w49 1,057/1,070x thang 13-15/15, w241 toan luoi trung tinh 1,008/0,996x (khong phai cua so that ERB/1/3-oct). Ung vien bac cung luot: gop maxT vao vong target loudGainsFor js/04 (parity 3000/3000 nhung gn29 0,979/0,967x). aeV3 khong doi theo cau truc (upSmoothWidth ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1824,19 +1825,35 @@ function h13ClampParams(p){
   }
   var out = {};
   /* vong tu dong 21:29 nhom C: duong cham h13ClampParams H13_KEYS.forEach(closure) + doc p[k] 3 lan/khoa -> vong for + hoist _pv=p[k] doc 1 lan khi p truthy, nhanh !p rieng chi kep defaults (khong doc p[k]); thu tu khoa/Math.max/min va gia tri giong tung bit tren params phang, fast-path hop le giu nguyen */
-  if (p){
-    for (var _ki = 0; _ki < H13_KEYS.length; _ki++){
-      var k = H13_KEYS[_ki];
-      var _pv = p[k];
-      var v = (typeof _pv === "number" && isFinite(_pv)) ? _pv : HARMAN_IE_13_DEFAULTS[k];
-      var b = H13_BOUNDS[k];
-      out[k] = Math.max(b[0], Math.min(b[1], v));
+  if (H13_KEYS.length === 13 && H13_KEYS[0] === "f1_bassHz" && H13_KEYS[12] === "g5_airShelfDb"){ /* vong tu dong 18:15 nhom A: duong cham h13ClampParams dung bang H13_BND can hang + vong co dinh 13 thay tra cuu H13_BOUNDS[k] theo chuoi va doc H13_KEYS.length moi vong (cung guard/cung gia dinh can hang nhu fast-path v1001, phan tu H13_BND la cung mang [lo,hi] nen sua tai cho van thay); H13_KEYS doi do dai/dau-cuoi giu duong cu nguyen ven */
+    if (p){
+      for (var _ki = 0; _ki < 13; _ki++){
+        var k = H13_KEYS[_ki];
+        var _pv = p[k];
+        var v = (typeof _pv === "number" && isFinite(_pv)) ? _pv : HARMAN_IE_13_DEFAULTS[k];
+        var b = H13_BND[_ki];
+        out[k] = Math.max(b[0], Math.min(b[1], v));
+      }
+    } else {
+      for (var _kj = 0; _kj < 13; _kj++){
+        var k2 = H13_KEYS[_kj];
+        var b2 = H13_BND[_kj];
+        out[k2] = Math.max(b2[0], Math.min(b2[1], HARMAN_IE_13_DEFAULTS[k2]));
+      }
+    }
+  } else if (p){
+    for (var _ki2 = 0; _ki2 < H13_KEYS.length; _ki2++){
+      var k3 = H13_KEYS[_ki2];
+      var _pv2 = p[k3];
+      var v2 = (typeof _pv2 === "number" && isFinite(_pv2)) ? _pv2 : HARMAN_IE_13_DEFAULTS[k3];
+      var b3 = H13_BOUNDS[k3];
+      out[k3] = Math.max(b3[0], Math.min(b3[1], v2));
     }
   } else {
-    for (var _kj = 0; _kj < H13_KEYS.length; _kj++){
-      var k2 = H13_KEYS[_kj];
-      var b2 = H13_BOUNDS[k2];
-      out[k2] = Math.max(b2[0], Math.min(b2[1], HARMAN_IE_13_DEFAULTS[k2]));
+    for (var _kj2 = 0; _kj2 < H13_KEYS.length; _kj2++){
+      var k4 = H13_KEYS[_kj2];
+      var b4 = H13_BOUNDS[k4];
+      out[k4] = Math.max(b4[0], Math.min(b4[1], HARMAN_IE_13_DEFAULTS[k4]));
     }
   }
   return out;
