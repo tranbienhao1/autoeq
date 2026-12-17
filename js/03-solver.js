@@ -1,3 +1,4 @@
+/* vong tu dong 09:14 2026-12-17 nhom A (v973): aeInterp hoist _p0/_pl/_plo/_phi/_y0 bo doc trung pts (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 08:42 2026-12-17 nhom A (v969): aeSamplePoints duong cham pts0 tien cap phat 481 + ghi chi so thay []+push (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 08:11 2026-12-17 nhom A (v965): aeSolveObjective vong reg hoist b.gain/b.q + _g12 tinh 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 07:26 2026-12-17 nhom A (v961): aeUpdateTarget AE.freqs.map(tf) -> for tien cap phat dung tgtG (js/03-solver.js) - chi tiet tai diem va. */
@@ -250,17 +251,20 @@ function aeInterp(pts, f){ /* pts: [[f,dB]...] đã sắp xếp; nội suy tuy�
   /* (vòng tự động 08:54 nhóm A): gác đầu vào — fault-injection lần đầu trên cửa vào nội suy (các lượt A trước đã phủ aeSolveSingle/geqFit/harmanIe13FitToCurve/hwSolve/harmanIe13SolveAutoEq/aeSolveObjective/aeSolve/aeDetectNulls/aePrepare/aeTargetCurve/aeWeight). Trước vá: pts là chuỗi "abc" trả NaN im lặng; f=NaN trả NaN, f=Infinity trả giá trị cuối, f=null/[]/true ép về 0 rồi kẹp về điểm đầu, f="500" ép số thành 500; pts null/42/[]/{} ném TypeError sâu khó hiểu từ pts[0][0]. Nay ném TypeError rõ ràng ngay đầu hàm. Đường hợp lệ giữ nguyên từng bit: gác chỉ kiểm tra pts là mảng >=1 điểm và f là số hữu hạn (O(1), không duyệt phần tử — phần tử hỏng vẫn theo ngữ nghĩa cũ); mọi caller production truyền AE.freqs/lưới tần số hữu hạn và pts từ AE_TARGETS/knots/điểm đo đã chuẩn hoá nên không đổi hành vi; f hữu hạn <=0 vẫn kẹp về điểm đầu như cũ. */
   if (!Array.isArray(pts) || pts.length < 1) throw new TypeError("aeInterp: pts phải là mảng ít nhất 1 điểm [freqHz, dB]");
   if (!(typeof f === "number" && isFinite(f))) throw new TypeError("aeInterp: f phải là số hữu hạn");
-  if (f <= pts[0][0]) return pts[0][1];
-  if (f >= pts[pts.length-1][0]) return pts[pts.length-1][1];
+  var _p0=pts[0], _pl=pts[pts.length-1]; /* vong tu dong 09:14 2026-12-17 nhom A (v973): hoist _p0/_pl/_plo/_phi/_y0 trong aeInterp, bo doc trung pts[0]/pts[length-1]/pts[lo]/pts[hi] (aeTargetCurve fallback/aeDetectNulls/aeSamplePoints goi ~481 lan/luot); thu tu so sanh va toan hang giu nguyen, phan tu null/lo thua van nem cung TypeError. Lab flat single-realm x2 process: parity 20263/20263 0 bad ca hai (fuzz 20000 + bien null/lo/string/NaN/Inf), bench ABBA 15 vong median interior n31 1,078/1,065x, n121 1,075/1,067x, n481 1,077/1,056x, clamp 1,022/1,021x. aeV3 khong doi theo cau truc (aeInterp ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  if (f <= _p0[0]) return _p0[1];
+  if (f >= _pl[0]) return _pl[1];
   var lo=0, hi=pts.length-1;
   while (hi-lo>1){ var m=(lo+hi)>>1; if (pts[m][0]<=f) lo=m; else hi=m; }
   /* (vòng tự động 13:07 nhóm D): nội suy log-tỉ lệ — t=log(f/f0)/log(f1/f0) thay cho (log f−log f0)/(log f1−log f0) vốn triệt tiêu catastrofe khi f gần nút lưới (log f, log f0 đều ~3–10, hiệu có thể ~1e-7); tỉ lệ tính chính xác tới 1 ulp rồi mới log. Mọi trường hợp khác (f/f0/f1 không dương, tỉ lệ tràn/không hữu hạn) rơi về biểu thức log-hiệu gốc. Đối xứng với vá log-tỉ lệ ở js/11 (v115, 03:24 hôm nay). Lab (hidden_files/run_20261128_1307_D/lab/, tham chiếu mpmath 50 chữ số, 4161 ca): sai số tối đa 1,51e-11 → 8,47e-13 dB (17,8×; bản mới tốt hơn 2646, tệ hơn 337, hòa 1178); biên: chỉ 2 ca lệch ≤3,3e-13 dB, còn lại giống từng bit hoặc trong 1e-11; tốc độ paired-median xen kẽ 21 vòng ×2 lần độc lập: 1,08–1,12× mọi workload (thắng 19–21/21, control old/old ~1,00×). aeInterp không nằm trong AE_WORKER_SRC nên parity Worker giữ nguyên; các đường nhanh tiền tính log (aeTargetCurve/aeDetectNulls/aeSamplePoints) giữ nguyên biểu thức log-hiệu — lệch tối đa ~1,6e-11 dB, trong mọi dung sai QA. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
-  var _f0=pts[lo][0], _f1=pts[hi][0];
+  var _plo=pts[lo], _phi=pts[hi];
+  var _f0=_plo[0], _f1=_phi[0];
   var _r0=f/_f0, _r1=_f1/_f0;
   var t;
   if (_f0>0 && _f1>0 && f>0 && isFinite(_r0) && _r0>0 && isFinite(_r1) && _r1>0) t=Math.log(_r0)/Math.log(_r1);
   else t=(Math.log(f)-Math.log(_f0))/(Math.log(_f1)-Math.log(_f0));
-  return pts[0+lo][1] + t*(pts[hi][1]-pts[lo][1]);
+  var _y0=_plo[1];
+  return _y0 + t*(_phi[1]-_y0);
 }
 var _aeGridFreqsCache = null;
 function aeGridFreqs(){
