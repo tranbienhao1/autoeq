@@ -1,3 +1,4 @@
+/* vong tu dong 20:20 2026-12-17 nhom D (v1033): hwClampBand P.types.indexOf(b.type) -> vong for quet truc tiep khi b.type la chuoi va types la mang that, invalid moi quet peaking pha hai, non-string/non-array giu duong indexOf cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 19:32 2026-12-17 nhom D (v1030): dbParseMeasurement bo indexOf("frequenc") thua + hoist _hasSpl (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:07 2026-12-17 nhom D (v1023): batchCurrentList _top60.map(closure) trich x.p -> vong for tien cap phat khi mang that (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:27 2026-12-17 nhom D (v1020): batchApoSection bo mang lines + bands.forEach(closure) + join, cong chuoi truc tiep vong for khi mang that (js/07-database.js) - chi tiet tai diem va. */
@@ -1784,7 +1785,13 @@ var HW_PROFILES = {
 };
 var HW = { last: null };
 function hwClampBand(b, P){ /* vong tu dong 15:03 2026-12-17 nhom D (v1008): 6 clamp Math.min/max long nhau -> ternary + hoist _f/_g/_q doc 1 lan (profile registry lo<hi huu han, band so hoc; NaN->NaN, +-Inf kep bien, -0 giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261217_1501_D/lab/lab.js, ham that + aeClampBand that): parity 303528/303528 0 bad ca hai (4 profile x type/bien NaN/Inf/-0/subnormal + fuzz 300000); bench ABBA 15 vong toan ham median n20000 1,183/1,171x, n50000 1,168/1,184x, n200000 1,175/1,183x thang 14-15/15. Ban ternary doc property 3 lan cham 0,79x nen hoist local. aeV3 khong doi theo cau truc (hwClampBand trong hwSolve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
-  if (P.types.indexOf(b.type) < 0) b.type = P.types.indexOf("peaking") >= 0 ? "peaking" : P.types[0];
+  /* (vong tu dong 20:20 2026-12-17 nhom D - AP DUNG v1033): hwClampBand (goi moi danh gia NM hwSolve + lsGainStep) kiem tra type bang P.types.indexOf(b.type) -> vong for quet truc tiep khi b.type la chuoi va P.types la mang that (snapshot do dai, dung o khop dau nhu indexOf, lo thua doc undefined khong khop chuoi nao nhu indexOf bo lo), type invalid moi quet pha hai tim "peaking" thay indexOf thu hai, thay the peaking/types[0] giu nguyen; b.type khong phai chuoi hoac types khong phai mang giu duong indexOf cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_2016_D/lab/lab.js, hwClampBand+aeClampBand that trich verbatim): parity 60000/60000 0 bad ca hai (types 0/1/3/7/thua/undefined/null/array-like/chuoi, band type bien, freq/gain/q NaN/Inf/-0/subnormal, step bat/tat); bench ABBA 15 vong toan ham median generic 1,440/1,443x, fioBtr15 1,471/1,477x, moondrop 1,560/1,535x, export7types 1,210/1,211x, invalid 1,429/1,443x thang 15/15 moi o, acc bang nhau. Ban theo doi _pk cung vong quet bi bac (7 types 0,95-0,96x). aeV3 khong doi theo cau truc (hwClampBand trong hwSolve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var _ty = P.types, _bt = b.type;
+  if (typeof _bt === "string" && Array.isArray(_ty)){
+    var _ok = false;
+    for (var _ti2 = 0, _tn = _ty.length; _ti2 < _tn; _ti2++){ if (_ty[_ti2] === _bt){ _ok = true; break; } }
+    if (!_ok){ var _pk = false; for (var _ti3 = 0; _ti3 < _tn; _ti3++){ if (_ty[_ti3] === "peaking"){ _pk = true; break; } } b.type = _pk ? "peaking" : _ty[0]; }
+  } else if (_ty.indexOf(_bt) < 0) b.type = _ty.indexOf("peaking") >= 0 ? "peaking" : _ty[0];
   var fLo = AE_FMIN > P.fcMin ? AE_FMIN : P.fcMin, fHi = AE_FMAX < P.fcMax ? AE_FMAX : P.fcMax, _f = b.freq, _g = b.gain, _q = b.q;
   b.freq = _f < fLo ? fLo : (_f > fHi ? fHi : _f);
   b.gain = _g < P.gainMin ? P.gainMin : (_g > P.gainMax ? P.gainMax : _g);
