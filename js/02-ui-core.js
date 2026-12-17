@@ -1,3 +1,4 @@
+/* vong tu dong 20:52 2026-12-17 nhom D (v1037): drawGraph setLineDash([]) cap phat mang rong moi lan (curve 6 duong/khung + FFT-off + notch) -> _emptyDash dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:43 2026-12-17 nhom D (v1027): hover mousemove hoist _hf=fmtFreq(f)/_hd=fmtDb(v) dung chung gtip+hoverRead thay tinh 2 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:55 2026-12-17 nhom D (v1016): vong pho meterLoop 56 bar/khung Math.min(bin,_sl1) -> ternary bin>_sl1?_sl1:bin (bin Int32Array, _sl1 nguyen >=-1, khong NaN/-0) + Math.max(2,v*(H-8)) -> hoist _hm8=H-8 + _bh<2?2:_bh (giu NaN khi H NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:37 2026-12-17 nhom D (v968): syncBandUI ca 2 nhanh cache parseFloat(e.vg.value)/parseFloat(e.qs.value) theo chuoi value tren e._vgv/_vgp + e._qsv/_qsp (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -686,6 +687,7 @@ _btnLimiterEl.addEventListener("click", function(){
 
 /* ---------------- Graph ---------------- */
 var graph = $("graph"), gtx = graph.getContext("2d");
+var _emptyDash = []; /* vong tu dong 20:52 nhom D v1037: mang dash rong dung chung cho moi setLineDash([]) trong drawGraph (curve() dash||[] + reset sau stroke, nhanh FFT chua co tin hieu, notch) - setLineDash sao chep sequence theo spec canvas, khong giu tham chieu va khong noi nao ghi vao _emptyDash (grep toan js chi doc) nen trang thai dash giong het, bo ~8 cap phat mang rong/khung ve. Lab flat single-realm x2 process (hidden_files/run_20261217_2049_D/lab/lab.js): parity 40000/40000 0 bad ca hai (dash null/undefined/0/rong/[5,4]/[2,3]/[] + fill loop), bench ABBA 15 vong segment mock setLineDash median dash-null 1,070/1,103x thang 15/15, dash-[5,4] 1,034/1,019x thang 12/15, acc bang nhau, _emptyDash.length van 0. Ung vien bac cung luot: chi so buoc 2 vong ve lai fill pts[2*_pi] (0,947-0,974x). aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 var hoverF = null;
 /* Cache kích thước CSS của canvas qua ResizeObserver: đọc clientWidth/
    clientHeight GIỮA lúc DOM đang bẩn (ngay sau khi refreshDerived/syncBandUI
@@ -981,9 +983,9 @@ function drawGraph(){
       gtx.fillStyle=fill; gtx.fill(); gtx.restore();
       gtx.beginPath(); for (var _pi=0; _pi<=N; _pi++){ if (_pi) gtx.lineTo(pts[2*_pi],pts[2*_pi+1]); else gtx.moveTo(pts[2*_pi],pts[2*_pi+1]); }
     }
-    gtx.setLineDash(dash||[]);
+    gtx.setLineDash(dash||_emptyDash);
     gtx.strokeStyle=color; gtx.lineWidth=width; gtx.stroke();
-    gtx.setLineDash([]);
+    gtx.setLineDash(_emptyDash);
   }
   /* ===== Lớp phổ FFT thời gian thực (Giai đoạn 4) — vẽ dưới các đường cong ===== */
   if (typeof LYR!=="undefined" && LYR.fft){
@@ -1084,7 +1086,7 @@ function drawGraph(){
       gtx.strokeStyle="rgba(240,228,66,0.55)"; gtx.lineWidth=1.2; gtx.stroke();
     } else {
       gtx.strokeStyle="rgba(240,228,66,0.35)"; gtx.setLineDash([3,5]);
-      gtx.beginPath(); gtx.moveTo(padL, Y(-26)); gtx.lineTo(padL+gw, Y(-26)); gtx.stroke(); gtx.setLineDash([]);
+      gtx.beginPath(); gtx.moveTo(padL, Y(-26)); gtx.lineTo(padL+gw, Y(-26)); gtx.stroke(); gtx.setLineDash(_emptyDash);
       gtx.fillStyle="rgba(240,228,66,0.6)"; gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="left";
       gtx.fillText("Phổ FFT: chưa có tín hiệu — khởi tạo engine & phát nhạc để xem phổ trực tiếp", padL+8, Y(-26)-6);
     }
@@ -1146,7 +1148,7 @@ function drawGraph(){
   if (typeof PSY!=="undefined" && PSY && PSY.notch.on && !PSY.bypassAll){
     var nx=X(Math.max(fMin,Math.min(fMax,PSY.notch.freq)));
     gtx.strokeStyle="rgba(255,93,93,.6)"; gtx.setLineDash([3,4]);
-    gtx.beginPath(); gtx.moveTo(nx,padT); gtx.lineTo(nx,padT+gh); gtx.stroke(); gtx.setLineDash([]);
+    gtx.beginPath(); gtx.moveTo(nx,padT); gtx.lineTo(nx,padT+gh); gtx.stroke(); gtx.setLineDash(_emptyDash);
     gtx.fillStyle="#ff5d5d"; gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center";
     gtx.fillText("notch cá nhân "+Math.round(PSY.notch.freq)+" Hz", nx, padT+11);
   }
