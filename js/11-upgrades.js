@@ -2220,7 +2220,7 @@ function h13RmsOnPts(p, pts){
   else if (!_te && H13_TRIG_WM && pts !== null && (typeof pts === "object" || typeof pts === "function") && _dense) H13_TRIG_WM.set(pts, { warm: 1 });
   return { rms: Math.sqrt(se / pts.length), max: mx };
 }
-var h13FitCache = {};
+var h13FitCache = {}; var h13FitCacheKeys = []; /* vong tu dong 20:06 2026-12-17 nhom C: hang doi khoa FIFO cho h13FitCache (noi ghi duy nhat la cuoi harmanIe13FitToCurve, trung cache tra som nen khoa chen luon moi) thay Object.keys(h13FitCache) moi lan chen */
 function h13FitCacheKey(targetPts, p){
   var id = null;
   if (typeof AE_TARGETS !== "undefined"){ var _ks = Object.keys(AE_TARGETS); for (var _ki = 0; _ki < _ks.length; _ki++){ var _k = _ks[_ki]; if (AE_TARGETS[_k].knots === targetPts) id = _k; } } /* vong tu dong 12:33 nhom C: Object.keys().forEach(closure) -> vong for, id cuoi cung thang nhu cu */
@@ -2329,9 +2329,8 @@ function harmanIe13FitToCurve(targetPts, initP){
     if (fin2.rms < fin.rms * 0.995){ p = p2; fin = fin2; } else break;
   }
   var result = { params: p, rmsError: fin.rms, maxError: fin.max, knots22: targetPts.length };
-  var keys = Object.keys(h13FitCache);
-  if (keys.length >= 24) delete h13FitCache[keys[0]];
-  h13FitCache[cacheKey] = h13FitResultCopy(result);
+  h13FitCache[cacheKey] = h13FitResultCopy(result); h13FitCacheKeys.push(cacheKey);
+  if (h13FitCacheKeys.length > 24) delete h13FitCache[h13FitCacheKeys.shift()]; /* vong tu dong 20:06 nhom C: chen roi loai khoa cu nhat khi >24 cho cung cache/thu tu khoa nhu loai-truoc-chen khi >=24 (khoa moi khac khoa cu nhat vi trung cache da tra som), bo cap phat mang Object.keys 24 khoa moi lan fit */
   return result;
 }
 function h13NmPolish(p0, targetPts){
