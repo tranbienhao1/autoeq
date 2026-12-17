@@ -1,3 +1,4 @@
+/* vong tu dong 07:26 2026-12-17 nhom A (v961): aeUpdateTarget AE.freqs.map(tf) -> for tien cap phat dung tgtG (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 06:49 2026-12-17 nhom A (v957): aeApplyToEngine idx tien cap phat + ghi chi so o duong thuong n<=last+1, du phong giu push/indexOf (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 06:12 2026-12-17 nhom A (v953): aeRenderStepResults dua cur len dau khi list>1000 dung thang 120 muc dau thay splice+unshift+slice (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:47 2026-12-17 nhom A (v949): aeParseMeasurement pts/ded tien cap phat + gan chi so + trim co dieu kien (js/03-solver.js) - chi tiet tai diem va. */
@@ -6801,7 +6802,12 @@ var _aeTargetNoteEl = $("aeTargetNote"); /* vong tu dong 19:30 2026-12-16 nhom A
 function aeUpdateTarget(){
   var id = _aeSigTargetEl.value, adj = aeAdj();
   var tf = aeTargetCurve(id, adj.tilt, adj.bass, adj.ear);
-  AE.tgtFn = tf; AE.tgtG = AE.freqs.map(tf);
+  AE.tgtFn = tf;
+  if (Array.isArray(AE.freqs)){ /* vong tu dong 07:26 2026-12-17 nhom A (v961): AE.freqs.map(tf) dung tgtG (~240 diem, moi lan doi target/keo slider Tilt/Bass/Ear qua scheduleAeTarget) -> vong for tien cap phat khi mang that, snapshot do dai, lo thua bo qua nhu map (chi kiem in khi undefined, undefined tuong minh van goi tf nhu cu), AE.tgtG chi gan sau khi dung xong nen tf nem van giu tgtG cu nhu map, non-array giu duong map cu ke ca throw/custom */
+    var _tgn = AE.freqs.length, _tgg = new Array(_tgn);
+    for (var _tgi = 0; _tgi < _tgn; _tgi++){ var _tgf = AE.freqs[_tgi]; if (_tgf === undefined && !(_tgi in AE.freqs)) continue; _tgg[_tgi] = tf(_tgf); }
+    AE.tgtG = _tgg;
+  } else AE.tgtG = AE.freqs.map(tf);
   _aeTargetNoteEl.textContent = AE_TARGETS[id].note+". Target và đáp tuyến tai nghe đều chuẩn hoá 0 dB tại 1 kHz trước khi trừ nhau (correction = Target − đáp tuyến tai nghe).";
   drawGraph();
 }
