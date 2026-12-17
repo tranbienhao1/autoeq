@@ -1,3 +1,4 @@
+/* vong tu dong 17:36 2026-12-17 nhom A (v1021): aeGridFn gop 3 vong setup thanh 1 + snapshot _nP (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 17:02 2026-12-17 nhom A (v1017): hoist _n=freqs.length + _xs/_shs khoi vong aePreserveFit/aePreserveMeasure (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1656_A/lab/lab.js, ham that trich verbatim): parity 6006/6006 0 bad ca hai (n0..481, cache/fallback, err/weights NaN/Inf/-0/subnormal, curve null, sparse/chuoi/null); bench ABBA 15 vong toan ham median fit cache481 1,047/1,046x, cache241 1,045/1,050x, fallback481 1,026/1,033x; measure cache481 1,022/1,015x, cache241 1,041/1,020x thang 12-14/15. aeV3 khong doi theo cau truc (aePreserveFit/Measure ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:32 2026-12-17 nhom A (v1013): vong reg objective/objectiveS (g/12)*(g/12) -> _g12 tinh 1 lan + hoist trial.gain ca 4 ban sao aeSolveSingle/B2 (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1628_A/lab/lab3.js): parity 20000/20000 0 bad ca hai (bands 0..34, bi trong/ngoai, gain NaN/Inf/-0/subnormal); bench ABBA 15 vong segment median bands10 1,034/1,049x, bands20 1,067/1,059x, bands31 1,064/1,086x thang 10-15/15. Ung vien bac cung luot: Math.max(1e-30,dr*dr+di*di) ternary aeTotalCurve (parity 300235/300235 nhung bench 0,990-1,009x), duoi objective qPen/sumW ternary (parity 300660/300660 nhung bench 0,936-0,998x cham hon). aeV3 khong do lai tren VM (vong reg trong objective NM, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:26 2026-12-17 nhom A (v1009): kep buoc gain RLS aeSolveSingle/B2 Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + +(x[bi]||0) ca 2 ban sao (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1524_A/lab/lab.js): parity 300264/300264 0 bad ca hai (bien +-6/NaN/Inf/-0/subnormal/chuoi/mang/bool/null + fuzz 300000); bench ABBA 15 vong segment median n10 1,129/1,149x, n20 1,128/1,161x, n31 1,147/1,064x, n20000 1,090/1,081x thang 9-15/15. aeV3 khong do lai tren VM (kep buoc RLS trong aeSolveSingle, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5874,20 +5875,16 @@ var AE_RIGLBL = { "711":"IEC 60318-4 (711)", "5128":"B&K 5128", "other":"Rig kh�
 var AE_TYPLBL = { lowshelf:"Low Shelf", peaking:"Peaking", highshelf:"High Shelf", lowpass:"Low Pass", highpass:"High Pass", bandpass:"Band Pass", notch:"Notch", allpass:"All Pass" };
 
 /* (vòng tự động 02:44 nhóm A): aeGridFn tiền cấp phát pairs theo vals.length, vòng for ghi chỉ số thay vals.map(closure) — lỗ thưa vẫn bỏ qua (chỉ kiểm tra `in` khi phần tử undefined, undefined tường minh giữ nguyên), thứ tự đọc vals/AE.freqs và mọi giá trị pairs/logF giữ nguyên nên closure giống từng bit; lab hàm thật parity 151730/151730 ×2, dựng nhanh 1,31–1,44×. --- */
-function aeGridFn(vals){
-  var pairs = new Array(vals.length);
-  for (var _pi=0; _pi<vals.length; _pi++){ var _v = vals[_pi]; if (_v === undefined && !(_pi in vals)) continue; pairs[_pi] = [AE.freqs[_pi], _v]; }
-  var logF = new Array(pairs.length);
-  for (var _li=0; _li<pairs.length; _li++) logF[_li] = Math.log(pairs[_li][0]);
-  var _sorted = true, _logOk = pairs.length >= 2;
-  for (var _si=1; _si<pairs.length; _si++){ if (!(pairs[_si-1][0] <= pairs[_si][0])){ _sorted = false; break; } }
-  if (_logOk){
-    if (!(isFinite(logF[0]) && isFinite(logF[pairs.length-1]) && logF[pairs.length-1] > logF[0])) _logOk = false;
-    else { for (var _lj=0; _lj<pairs.length; _lj++){ if (!isFinite(logF[_lj])){ _logOk = false; break; } } }
-  }
-  var _logSpan = _logOk ? (logF[pairs.length-1] - logF[0]) : 0;
-  var _nM1 = pairs.length - 1;
-  var _nP = pairs.length, _p0 = pairs[0], _pL = pairs[_nP-1], _logF0 = logF[0], _invSpan = _logOk ? (_nM1 / _logSpan) : 0, _useInv = _logOk && isFinite(_invSpan);
+function aeGridFn(vals){ /* vong tu dong 17:36 2026-12-17 nhom A (v1021): gop 3 vong setup aeGridFn (logF + kiem sap tang + kiem logF huu han) thanh 1 vong duy nhat + snapshot _nP=vals.length dung cho pairs/logF/_nM1, bo doc vals.length/pairs.length lap lai; _sorted/_logOk cuoi cung tuong duong ban cu (_logOk = n>=2 va moi logF huu han va logF cuoi > logF dau), pairs/logF gia tri tung phan tu va thu tu nem loi lo thua giu nguyen nen closure giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1730_A/lab/lab.js, ham that trich verbatim): parity 12505/12505 0 bad ca hai (fuzz n0..481 thura/NaN/Inf + AE.freqs dao/NaN/trung + upBandProfileGain), bench ABBA 15 vong median grid481 1,066/1,065x thang 14/15, grid240 1,068/1,071x thang 10-14/15. Ung vien bac cung luot: upBandProfileGain hoist freq/type/gain (parity ok nhung 0,97-0,99x). aeV3 khong doi theo cau truc (aeGridFn dung closure hien thi ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var _nP = vals.length, pairs = new Array(_nP);
+  for (var _pi=0; _pi<_nP; _pi++){ var _v = vals[_pi]; if (_v === undefined && !(_pi in vals)) continue; pairs[_pi] = [AE.freqs[_pi], _v]; }
+  var logF = new Array(_nP);
+  var _sorted = true, _logOk = _nP >= 2, _prevF;
+  for (var _li=0; _li<_nP; _li++){ var _pf = pairs[_li][0]; var _lf = Math.log(_pf); logF[_li] = _lf; if (_li > 0 && !(_prevF <= _pf)) _sorted = false; if (!isFinite(_lf)) _logOk = false; _prevF = _pf; }
+  if (_logOk && !(logF[_nP-1] > logF[0])) _logOk = false;
+  var _logSpan = _logOk ? (logF[_nP-1] - logF[0]) : 0;
+  var _nM1 = _nP - 1;
+  var _p0 = pairs[0], _pL = pairs[_nP-1], _logF0 = logF[0], _invSpan = _logOk ? (_nM1 / _logSpan) : 0, _useInv = _logOk && isFinite(_invSpan);
   return function(f){
     if (f <= _p0[0]) return _p0[1];
     if (f >= _pL[0]) return _pL[1];
