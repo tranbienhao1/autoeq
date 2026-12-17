@@ -1,3 +1,4 @@
+/* vong tu dong 13:36 2026-12-17 nhom A (v997): aeSmooth kep bien cua so a/b Math.max(0,floor)/Math.min(n-1,ceil) -> so sanh _ai<=0/_bi>=n-1 ca 2 nhanh (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1331_A/lab/lab.js, ham that trich verbatim): parity 4344/4344 0 bad ca hai (n0..1000, octAt 0/am/NaN/Inf/100/chuoi/null, perOct bien, fuzz vals NaN/Inf/-0/subnormal); bench ABBA 15 vong toan ham median n958 oct1/3 po96 1,027/1,027x thang 13-15/15, n128 1,017/1,026x thang 14-15/15, n481 1,000-1,018x. aeV3 khong doi theo cau truc (aeSmooth o aePrepare/aeDetectNulls ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:05 2026-12-17 nhom A (v993): hoist mang cuc bo + doc weights/err 1 lan trong vong RMS co trong so applyOut (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 11:06 2026-12-17 nhom A (v985): cache theo doan _lo (_segF0/_segF1/_segR1/_segLogR1/_segV0/_segDV) trong vong rawG aePrepare, bo Math.log(_r1) + doc ptsN[_lo] lap moi diem luoi (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 10:16 2026-12-17 nhom A (v981): cache _bestRms chon ung vien aeRoonTypeSwap, bo rmsOf(best.total) tinh lai + rmsAfter tinh lai (js/03-solver.js) - chi tiet tai diem va. */
@@ -296,7 +297,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
     if (n < 128 || _wEst <= 18){
       for (i=0;i<n;i++){
         var half = octAt(freqs[i])*po/2, s=0;
-        var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
+        var _ai=i-half, _bi=i+half; var a=_ai<=0?0:Math.floor(_ai), b=_bi>=n-1?n-1:Math.ceil(_bi); /* vong tu dong 13:36 nhom A (v997): aeSmooth kep a/b Math.max/min -> so sanh (NaN roi vao floor/ceil nhu cu, -0/Inf giu nguyen) ca 2 nhanh n<512 va n>=512 */
         for (j=a;j<=b;j++){ s+=vals[j]; }
         out[i]=s/(b-a+1>0 ? b-a+1 : 0);
       }
@@ -307,7 +308,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
   var _aArr=new Array(n), _bArr=new Array(n), _pref=new Array(n+1), _prefOk=true, _totW=0; _pref[0]=0;
   for (i=0;i<n;i++){
     var half = octAt(freqs[i])*po/2;
-    var a=Math.max(0, Math.floor(i-half)), b=Math.min(n-1, Math.ceil(i+half));
+    var _ai=i-half, _bi=i+half; var a=_ai<=0?0:Math.floor(_ai), b=_bi>=n-1?n-1:Math.ceil(_bi); /* vong tu dong 13:36 nhom A (v997): aeSmooth kep a/b Math.max/min -> so sanh (NaN roi vao floor/ceil nhu cu, -0/Inf giu nguyen) ca 2 nhanh n<512 va n>=512 */
     _aArr[i]=a; _bArr[i]=b;
     if (b>=a) _totW += (b-a+1);
     if (_prefOk){ _pref[i+1]=_pref[i]+vals[i]; if (!isFinite(_pref[i+1])) _prefOk=false; }
