@@ -1,3 +1,4 @@
+/* vong tu dong 05:24 2026-12-18 nhom A (v1066): bands.map(closure aeBandCurve) -> vong for tien cap phat ca 4 diem aeSolveSingle+B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 03:29 2026-12-18 nhom A (v1056): rut gon dai so vong tot cuoi RLS aeSolveSingle+B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:34 2026-12-18 nhom A (v1053): unroll x4 vong diem objective nhanh huu han (js/03-solver.js, 2 ban sao objective aeSolveSingle+B2) - chi tiet tai diem va. */
 /* vong tu dong 23:56 2026-12-17 nhom A (v1043): hoist _pn/_p0f/_p0v/_pLf/_pLv trong aeDetectNulls (js/03-solver.js) - chi tiet tai diem va. */
@@ -829,7 +830,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
     tot = _fin ? new Array(n).fill(0) : aeTotalCurve(bands, freqs, fsv);
   } else if (contBands){
     /* (vong tu dong 16:24, huong A): bo tinh trung tot/curves o duong contBands - truoc day tot = aeTotalCurve tinh lai duong cong tung band (m x n log10) roi giai doan NM lai tinh curves = bands.map(aeBandCurve) them m x n log10 nua; nay tinh curves MOT lan som (dung aeBandCurve nhu cu) roi cong don thanh tot theo dung thu tu band 0..m-1 tu diem bat dau fill(0) nhu aeTotalCurve (cung bieu thuc biquad, cung thu tu cong tung diem) nen tot va curves GIONG TUNG BIT theo cau truc ke ca NaN/Infinity/cuc doan; duong !contBands giu nguyen. Khong tham chieu bien ngoai moi (chi aeBandCurve da co trong AE_WORKER_SRC) nen parity Worker giu nguyen. */
-    _preCurves = bands.map(function(b){ return aeBandCurve(b, freqs, fsv); });
+    var _pbn=bands.length; _preCurves=new Array(_pbn); for (var _pbi=0;_pbi<_pbn;_pbi++){ var _pbb=bands[_pbi]; if (_pbb===undefined && !(_pbi in bands)) continue; _preCurves[_pbi]=aeBandCurve(_pbb, freqs, fsv); } /* vong tu dong 05:24 nhom A (v1066): bands.map(closure aeBandCurve) -> for tien cap phat, lo thua bo qua nhu map, thu tu goi aeBandCurve giu nguyen */
     tot = new Array(n).fill(0);
     for (var _fb = 0; _fb < _preCurves.length; _fb++){
       var _fc = _preCurves[_fb];
@@ -1009,7 +1010,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
   }
 
   /* --- Giai đoạn 2: Nelder–Mead trên (Fc, Gain, Q) từng band, lặp vòng --- */
-  var curves = _preCurves || bands.map(function(b){ return aeBandCurve(b, freqs, fsv); });
+  var curves = _preCurves; if (!curves){ var _cvn=bands.length; curves=new Array(_cvn); for (var _cvi=0;_cvi<_cvn;_cvi++){ var _cvb=bands[_cvi]; if (_cvb===undefined && !(_cvi in bands)) continue; curves[_cvi]=aeBandCurve(_cvb, freqs, fsv); } } /* vong tu dong 05:24 nhom A (v1066): nhu tren */
   /* --- Tối ưu tốc độ objective NM (2026-10-31, vòng tự động 12:24):
        Profile trên trình duyệt thật: một lần aeSolve 10 band gọi
        aeBandCurve ~49.867 lần, mỗi lần cấp phát một mảng 240 điểm rồi
@@ -1595,7 +1596,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
     tot = _fin ? new Array(n).fill(0) : aeTotalCurve(bands, freqs, fsv);
   } else if (contBands){
     /* (vong tu dong 16:24, huong A): bo tinh trung tot/curves o duong contBands - truoc day tot = aeTotalCurve tinh lai duong cong tung band (m x n log10) roi giai doan NM lai tinh curves = bands.map(aeBandCurve) them m x n log10 nua; nay tinh curves MOT lan som (dung aeBandCurve nhu cu) roi cong don thanh tot theo dung thu tu band 0..m-1 tu diem bat dau fill(0) nhu aeTotalCurve (cung bieu thuc biquad, cung thu tu cong tung diem) nen tot va curves GIONG TUNG BIT theo cau truc ke ca NaN/Infinity/cuc doan; duong !contBands giu nguyen. Khong tham chieu bien ngoai moi (chi aeBandCurve da co trong AE_WORKER_SRC) nen parity Worker giu nguyen. */
-    _preCurves = bands.map(function(b){ return aeBandCurve(b, freqs, fsv); });
+    var _pbn=bands.length; _preCurves=new Array(_pbn); for (var _pbi=0;_pbi<_pbn;_pbi++){ var _pbb=bands[_pbi]; if (_pbb===undefined && !(_pbi in bands)) continue; _preCurves[_pbi]=aeBandCurve(_pbb, freqs, fsv); } /* vong tu dong 05:24 nhom A (v1066): bands.map(closure aeBandCurve) -> for tien cap phat, lo thua bo qua nhu map, thu tu goi aeBandCurve giu nguyen */
     tot = new Array(n).fill(0);
     for (var _fb = 0; _fb < _preCurves.length; _fb++){
       var _fc = _preCurves[_fb];
@@ -1775,7 +1776,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
   }
 
   /* --- Giai đoạn 2: Nelder–Mead trên (Fc, Gain, Q) từng band, lặp vòng --- */
-  var curves = _preCurves || bands.map(function(b){ return aeBandCurve(b, freqs, fsv); });
+  var curves = _preCurves; if (!curves){ var _cvn=bands.length; curves=new Array(_cvn); for (var _cvi=0;_cvi<_cvn;_cvi++){ var _cvb=bands[_cvi]; if (_cvb===undefined && !(_cvi in bands)) continue; curves[_cvi]=aeBandCurve(_cvb, freqs, fsv); } } /* vong tu dong 05:24 nhom A (v1066): nhu tren */
   /* --- Tối ưu tốc độ objective NM (2026-10-31, vòng tự động 12:24):
        Profile trên trình duyệt thật: một lần aeSolve 10 band gọi
        aeBandCurve ~49.867 lần, mỗi lần cấp phát một mảng 240 điểm rồi
