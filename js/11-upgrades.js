@@ -2782,7 +2782,11 @@ if (typeof document !== "undefined"){
           var utH = _aeUsedTgtEl;
           if (utH) utH.textContent = AE_TARGETS.harmanIE13.name;
           if (!preserve && typeof aeTargetCurve === "function" && typeof AE !== "undefined"){
-            try { AE.tgtFn = aeTargetCurve("harmanIE13", adj.tilt, adj.bass, adj.ear); AE.tgtG = AE.freqs.map(AE.tgtFn); if (typeof drawGraph === "function") drawGraph(); } catch (e) {}
+            try { AE.tgtFn = aeTargetCurve("harmanIE13", adj.tilt, adj.bass, adj.ear);
+              /* vong tu dong 12:35 2026-12-17 nhom A (v989): AE.freqs.map(AE.tgtFn) dung tgtG (~240 diem, sau khi AutoEQ tu khop Harman13) -> vong for tien cap phat khi mang that, snapshot do dai, lo thua bo qua nhu map (chi kiem in khi undefined, undefined tuong minh van goi tgtFn), tgtG chi gan sau khi dung xong nen tgtFn nem van giu tgtG cu nhu map, non-array giu duong map cu; tgtFn la closure aeTargetCurve chi nhan f nen bo qua doi so index/array cua map khong doi ket qua. Lab parity 3005/3005 0 bad x2, bench ABBA 15 vong median n60 1,076/1,093x, n240 1,075/1,071x, n481 1,045/1,066x. */
+              if (Array.isArray(AE.freqs)){ var _fnH = AE.freqs.length, _tgH = new Array(_fnH); for (var _fiH = 0; _fiH < _fnH; _fiH++){ var _fvH = AE.freqs[_fiH]; if (_fvH === undefined && !(_fiH in AE.freqs)) continue; _tgH[_fiH] = AE.tgtFn(_fvH); } AE.tgtG = _tgH; }
+              else AE.tgtG = AE.freqs.map(AE.tgtFn);
+              if (typeof drawGraph === "function") drawGraph(); } catch (e) {}
           }
           if (infoH) infoH.textContent = "Khối 6 trong AutoEQ: lần chạy vừa rồi đã tự khớp mô hình 13 tham số với target " + srcName + " — sai số mô hình RMS " + fitH.rmsError.toFixed(4) + " dB · max " + fitH.maxError.toFixed(4) + " dB; solver đã giải trên đường mô hình.";
           var hiH = _upH13InfoElH;
