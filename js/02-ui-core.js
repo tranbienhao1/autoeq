@@ -1,3 +1,4 @@
+/* vong tu dong 23:25 2026-12-17 nhom D (v1042): drawGraph 5 mang dash literal [5,4]/[2,3]/[7,4]/[3,5]/[3,4] cap phat moi khung -> _dash54/_dash23/_dash74/_dash35/_dash34 dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 20:52 2026-12-17 nhom D (v1037): drawGraph setLineDash([]) cap phat mang rong moi lan (curve 6 duong/khung + FFT-off + notch) -> _emptyDash dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 18:43 2026-12-17 nhom D (v1027): hover mousemove hoist _hf=fmtFreq(f)/_hd=fmtDb(v) dung chung gtip+hoverRead thay tinh 2 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:55 2026-12-17 nhom D (v1016): vong pho meterLoop 56 bar/khung Math.min(bin,_sl1) -> ternary bin>_sl1?_sl1:bin (bin Int32Array, _sl1 nguyen >=-1, khong NaN/-0) + Math.max(2,v*(H-8)) -> hoist _hm8=H-8 + _bh<2?2:_bh (giu NaN khi H NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -687,7 +688,7 @@ _btnLimiterEl.addEventListener("click", function(){
 
 /* ---------------- Graph ---------------- */
 var graph = $("graph"), gtx = graph.getContext("2d");
-var _emptyDash = []; /* vong tu dong 20:52 nhom D v1037: mang dash rong dung chung cho moi setLineDash([]) trong drawGraph (curve() dash||[] + reset sau stroke, nhanh FFT chua co tin hieu, notch) - setLineDash sao chep sequence theo spec canvas, khong giu tham chieu va khong noi nao ghi vao _emptyDash (grep toan js chi doc) nen trang thai dash giong het, bo ~8 cap phat mang rong/khung ve. Lab flat single-realm x2 process (hidden_files/run_20261217_2049_D/lab/lab.js): parity 40000/40000 0 bad ca hai (dash null/undefined/0/rong/[5,4]/[2,3]/[] + fill loop), bench ABBA 15 vong segment mock setLineDash median dash-null 1,070/1,103x thang 15/15, dash-[5,4] 1,034/1,019x thang 12/15, acc bang nhau, _emptyDash.length van 0. Ung vien bac cung luot: chi so buoc 2 vong ve lai fill pts[2*_pi] (0,947-0,974x). aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+var _emptyDash = [], _dash54 = [5,4], _dash23 = [2,3], _dash74 = [7,4], _dash35 = [3,5], _dash34 = [3,4]; /* vong tu dong 23:25 nhom D v1042: 5 mang dash co dinh cua drawGraph (band chon [5,4], raw [2,3], target [7,4], FFT chua tin hieu [3,5], notch [3,4]) cap phat literal moi khung ve -> mang dung chung khai bao 1 lan canh _emptyDash (v1037); setLineDash sao chep sequence theo spec canvas, khong giu tham chieu, curve() chi doc dash truyen vao, grep toan js khong noi nao ghi vao 5 mang nay nen trang thai dash giong het, bo toi 5 cap phat/khung. Lab flat single-realm x2 process (hidden_files/run_20261217_2324_D/lab/lab.js): parity 0 bad ca hai (log dash 1000 khung + acc 10000 khung bang nhau, 5 mang khong doi), bench ABBA 15 vong segment mock setLineDash sao chep median 1,101/1,074x thang 15/15 ca hai. aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */ /* vong tu dong 20:52 nhom D v1037: mang dash rong dung chung cho moi setLineDash([]) trong drawGraph (curve() dash||[] + reset sau stroke, nhanh FFT chua co tin hieu, notch) - setLineDash sao chep sequence theo spec canvas, khong giu tham chieu va khong noi nao ghi vao _emptyDash (grep toan js chi doc) nen trang thai dash giong het, bo ~8 cap phat mang rong/khung ve. Lab flat single-realm x2 process (hidden_files/run_20261217_2049_D/lab/lab.js): parity 40000/40000 0 bad ca hai (dash null/undefined/0/rong/[5,4]/[2,3]/[] + fill loop), bench ABBA 15 vong segment mock setLineDash median dash-null 1,070/1,103x thang 15/15, dash-[5,4] 1,034/1,019x thang 12/15, acc bang nhau, _emptyDash.length van 0. Ung vien bac cung luot: chi so buoc 2 vong ve lai fill pts[2*_pi] (0,947-0,974x). aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 var hoverF = null;
 /* Cache kích thước CSS của canvas qua ResizeObserver: đọc clientWidth/
    clientHeight GIỮA lúc DOM đang bẩn (ngay sau khi refreshDerived/syncBandUI
@@ -1085,7 +1086,7 @@ function drawGraph(){
       gtx.beginPath(); for (var _spi2=0; _spi2<=140; _spi2++){ if (_spi2) gtx.lineTo(specPts[2*_spi2], specPts[2*_spi2+1]); else gtx.moveTo(specPts[2*_spi2], specPts[2*_spi2+1]); }
       gtx.strokeStyle="rgba(240,228,66,0.55)"; gtx.lineWidth=1.2; gtx.stroke();
     } else {
-      gtx.strokeStyle="rgba(240,228,66,0.35)"; gtx.setLineDash([3,5]);
+      gtx.strokeStyle="rgba(240,228,66,0.35)"; gtx.setLineDash(_dash35);
       gtx.beginPath(); gtx.moveTo(padL, Y(-26)); gtx.lineTo(padL+gw, Y(-26)); gtx.stroke(); gtx.setLineDash(_emptyDash);
       gtx.fillStyle="rgba(240,228,66,0.6)"; gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="left";
       gtx.fillText("Phổ FFT: chưa có tín hiệu — khởi tạo engine & phát nhạc để xem phổ trực tiếp", padL+8, Y(-26)-6);
@@ -1103,7 +1104,7 @@ function drawGraph(){
      (lệch <= 0,05 dB theo ngưỡng wasmV1, thường 0,0025 dB) — trong dung sai
      hiển thị đã chấp nhận cho các đường tổng. Thiếu mảng -> bandDbAt như cũ. */
   var _bArr = (selBand >= 0 && selBand < bands.length && typeof GRID_TOT !== "undefined" && GRID_TOT[GRAPH_N] && GRID_TOT[GRAPH_N].arrs) ? GRID_TOT[GRAPH_N].arrs[selBand] : null;
-  curve(function(f, k){ var ix = (typeof k === "number" && k >= 0 && k <= GRAPH_N) ? k : -1; return (ix >= 0 && _bArr) ? _bArr[ix] : bandDbAt(selBand, f, displayFs); }, "#8b95a3", 1.2, [5,4], null);
+  curve(function(f, k){ var ix = (typeof k === "number" && k >= 0 && k <= GRAPH_N) ? k : -1; return (ix >= 0 && _bArr) ? _bArr[ix] : bandDbAt(selBand, f, displayFs); }, "#8b95a3", 1.2, _dash54, null);
   /* ===== Lớp AutoEQ (Giai đoạn 2): Đáp tuyến tai nghe / Target / Tai nghe sau EQ — chuẩn hoá 0 dB @ 1 kHz ===== */
   if (typeof AE!=="undefined" && AE && AE.rawFn){
     gtx.globalAlpha = 1;
@@ -1120,8 +1121,8 @@ function drawGraph(){
       AE_GRID_CACHE = { rawFn: AE.rawFn, smFn: AE.smFn, tgtFn: AE.tgtFn, raw: _gRaw, sm: _gSm, tgt: _gTgt };
     }
     var _gc = AE_GRID_CACHE;
-    if (AE.show.raw) curve(function(f, k){ return _gc.raw[k]; }, "#d7dee8", 1.3, [2,3], null);
-    if (AE.show.target && AE.tgtFn) curve(function(f, k){ return _gc.tgt[k]; }, "#3ddc84", 1.8, [7,4], null);
+    if (AE.show.raw) curve(function(f, k){ return _gc.raw[k]; }, "#d7dee8", 1.3, _dash23, null);
+    if (AE.show.target && AE.tgtFn) curve(function(f, k){ return _gc.tgt[k]; }, "#3ddc84", 1.8, _dash74, null);
     if (AE.show.eq && AE.tgtFn) curve(function(f, k){ return _gc.sm[k] + (bypass ? 0 : totalArr[k]); }, "#ff8c42", 2.0, null, null);
   }
   /* Lớp đường lọc EQ (Giai đoạn 4: bật/tắt riêng) — EQ tổng + EQ kèm pre-amp/trim */
@@ -1147,7 +1148,7 @@ function drawGraph(){
   /* marker notch cá nhân (Giai đoạn 3) */
   if (typeof PSY!=="undefined" && PSY && PSY.notch.on && !PSY.bypassAll){
     var nx=X(Math.max(fMin,Math.min(fMax,PSY.notch.freq)));
-    gtx.strokeStyle="rgba(255,93,93,.6)"; gtx.setLineDash([3,4]);
+    gtx.strokeStyle="rgba(255,93,93,.6)"; gtx.setLineDash(_dash34);
     gtx.beginPath(); gtx.moveTo(nx,padT); gtx.lineTo(nx,padT+gh); gtx.stroke(); gtx.setLineDash(_emptyDash);
     gtx.fillStyle="#ff5d5d"; gtx.font="10.5px 'IBM Plex Mono', monospace"; gtx.textAlign="center";
     gtx.fillText("notch cá nhân "+Math.round(PSY.notch.freq)+" Hz", nx, padT+11);
