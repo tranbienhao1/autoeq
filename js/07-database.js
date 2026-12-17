@@ -1,3 +1,4 @@
+/* vong tu dong 16:25 2026-12-17 nhom D (v1012): geqClampGain kep +-30 Math.max/min -> +g + ternary (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:03 2026-12-17 nhom D (v1008): hwClampBand 6 clamp Math.min/max -> ternary + hoist _f/_g/_q (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-17 nhom D (v1004): dbIdbRestorePhones 2 vong forEach long nhau -> vong for snapshot do dai khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:10 2026-12-17 nhom D (v1000): expRender camilla bo out+B.forEach+push+names+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3568,7 +3569,7 @@ function geqText(fit, meta, preamp){
      < 1e-30 ve 0. Tan so co dinh lay tu GEQ_SETS nen luon huu han, van
      ve sinh phong thu ve 0 neu khong huu han. Moi gia tri hop le trong
      dai deu cho file byte-identical voi ban cu. */
-  function geqClampGain(g){ if (!isFinite(g)) return 0; if (Math.abs(g) < 1e-30) return 0; return Math.max(-30, Math.min(30, g)); }
+  function geqClampGain(g){ if (!isFinite(g)) return 0; if (Math.abs(g) < 1e-30) return 0; g = +g; return g < -30 ? -30 : (g > 30 ? 30 : g); } /* vong tu dong 16:25 2026-12-17 nhom D (v1012): kep gain GEQ Math.max(-30,Math.min(30,g)) -> +g roi ternary (dau + giu ep kieu ToNumber cua Math.min cho chuoi/mang/bool/null, guard isFinite/Math.abs truoc giu nguyen nen NaN/Inf->0, denormal<1e-30->0, BigInt/Symbol van nem o isFinite nhu cu). Lab flat single-realm x2 process (hidden_files/run_20261217_1621_D/lab/lab2.js): parity 350029/350029 0 bad ca hai (bien +-30/1e-30/NaN/Inf/-0/subnormal/chuoi/bool/null/undefined/mang/object/BigInt/Symbol + fuzz 350000); bench ABBA 15 vong toan ham median 1,113/1,125x thang 13-14/15, acc Object.is bang nhau. Ung vien bac cung luot: kep _tf/_tg/_tq objective/objectiveS hwSolve ternary++g (parity 308112/308112 nhung bench segment chi 1,010/1,031x). aeV3 khong doi theo cau truc (geqClampGain trong geqText xuat GEQ ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
   var geqPre = isFinite(preamp) ? preamp : 0;
   if (Math.abs(geqPre) < 1e-30) geqPre = 0;
   var geqMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: geqPre };
