@@ -1,3 +1,4 @@
+/* vong tu dong 14:10 2026-12-17 nhom D (v1000): expRender camilla bo out+B.forEach+push+names+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:24 2026-12-17 nhom D (v996): expRender proq bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:18 2026-12-17 nhom C (v995): expRender apo bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:55 2026-12-17 nhom D (v992): expK13ApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3878,6 +3879,25 @@ function expRender(kind, src, meta){
        truong hop chi co band OFF deu cho file byte-identical voi ban cu. */
     function camClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var CAM_T = { peaking: "Peaking", lowshelf: "Lowshelf", highshelf: "Highshelf" };
+    if (Array.isArray(B)){ /* vong tu dong 14:10 2026-12-17 nhom D (v1000): expRender camilla bo mang out + B.forEach(closure) + 7 push/band + names + join -> cong chuoi truc tiep vong for snapshot do dai khi B la mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, undefined/null tuong minh van nem nhu cu), thu tu doc meta.headphone/targetName/profile/dateISO/pre -> b.on/b.freq/b.gain/b.q/b.type giu nguyen nen text giong tung ky tu, danh sach names pipeline cong chuoi _camNames cung thu tu, non-array giu duong out/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1403_D/lab/lab.js, segment verbatim): parity 4006/4006 0 bad ca hai (fuzz 4000 n0/1/2/5/8/10/20/31/60 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/bool + non-array/custom forEach/frozen); bench ABBA 15 vong segment median n8 1,970/1,921x, n10 1,926/1,926x, n20 1,792/1,787x, n31 1,800/1,834x thang 15/15. aeV3 khong doi theo cau truc (export CamillaDSP ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      var _camS = "# Web AutoEQ — CamillaDSP export (Nhom 5 v2)\n# Headphone: " + meta.headphone + "\n# Target: " + meta.targetName + "\n# Profile: " + meta.profile + "\n# Date: " + meta.dateISO + "\n# Preamp: " + (isFinite(pre) ? pre.toFixed(2) : "0.00") + " dB (Gain filter 'preamp' ben duoi)\n# GHEP VAO FILE CAU HINH CUA BAN: doan nay chi co filters + pipeline;\n# muc devices (capture/playback) la cua rieng he thong ban, khong xuat o day.\nfilters:\n  preamp:\n    type: Gain\n    parameters:\n      gain: " + (isFinite(pre) ? pre.toFixed(2) : "0.00") + "\n      inverted: false";
+      var skipped = 0, camInvalid = 0, n = 0;
+      var _camNames = "\n      - preamp";
+      for (var _bi = 0, _bn = B.length; _bi < _bn; _bi++){
+        var b = B[_bi];
+        if (b === undefined && !(_bi in B)) continue;
+        if (b.on === false){ skipped++; continue; }
+        var cf = camClamp(b.freq, 10, 22000), cg = camClamp(b.gain, -30, 30), cq = camClamp(b.q, 0.1, 30);
+        if (cf === null || cg === null || cq === null){ camInvalid++; continue; }
+        n++;
+        var nm = "band_" + n;
+        _camNames += "\n      - " + nm;
+        _camS += "\n  " + nm + ":\n    type: Biquad\n    parameters:\n      type: " + (CAM_T[b.type] || "Peaking") + "\n      freq: " + (Math.round(cf * 10) / 10) + "\n      gain: " + cg.toFixed(2) + "\n      q: " + cq.toFixed(2);
+      }
+      if (skipped) _camS += "\n# Da bo " + skipped + " band OFF (CamillaDSP khong co band OFF).";
+      if (camInvalid) _camS += "\n# Da bo " + camInvalid + " band khong hop le (NaN/Infinity) (CamillaDSP khong co band OFF).";
+      return _camS + "\npipeline:\n  - type: Filter\n    channels: [0, 1]\n    names:" + _camNames + "\n";
+    }
     var out = ["# Web AutoEQ — CamillaDSP export (Nhom 5 v2)",
       "# Headphone: " + meta.headphone,
       "# Target: " + meta.targetName,
