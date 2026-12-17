@@ -1,3 +1,4 @@
+/* vong tu dong 22:24 2026-12-17 nhom A (v1041): hoist _kn/_k0f/_k0v/_kLf/_kLv + _loV trong _interp aeTargetCurve (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 20:29 2026-12-17 nhom A (v1034): aeInNull snapshot _nn=nullIv.length ca 2 ban sao aeSolveSingle/B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 17:36 2026-12-17 nhom A (v1021): aeGridFn gop 3 vong setup thanh 1 + snapshot _nP (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 17:02 2026-12-17 nhom A (v1017): hoist _n=freqs.length + _xs/_shs khoi vong aePreserveFit/aePreserveMeasure (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1656_A/lab/lab.js, ham that trich verbatim): parity 6006/6006 0 bad ca hai (n0..481, cache/fallback, err/weights NaN/Inf/-0/subnormal, curve null, sparse/chuoi/null); bench ABBA 15 vong toan ham median fit cache481 1,047/1,046x, cache241 1,045/1,050x, fallback481 1,026/1,033x; measure cache481 1,022/1,015x, cache241 1,041/1,020x thang 12-14/15. aeV3 khong doi theo cau truc (aePreserveFit/Measure ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -438,14 +439,16 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
       _logK[_ki] = Math.log(_kf);
     }
   }
+  var _kn = _useFast ? knots.length : 0, _k0f = _useFast ? knots[0][0] : 0, _k0v = _useFast ? knots[0][1] : 0, _kLf = _useFast ? knots[_kn-1][0] : 0, _kLv = _useFast ? knots[_kn-1][1] : 0; /* vong tu dong 22:24 2026-12-17 nhom A (v1041): hoist _kn/_k0f/_k0v/_kLf/_kLv + _loV trong _interp aeTargetCurve, bo doc trung knots[0]/knots[length-1]/knots[lo][1] moi lan goi (481-881 diem/luot dung target, knots target tinh phang, _useFast chi bat khi moi knots[i][0] huu han >0 va >=2 diem, non-fast giu aeInterp cu, bieu thuc tt/thu tu cong giu nguyen tung bit) */
   function _interp(f){
     if (!_useFast) return aeInterp(knots, f);
-    if (f <= knots[0][0]) return knots[0][1];
-    if (f >= knots[knots.length-1][0]) return knots[knots.length-1][1];
-    var lo=0, hi=knots.length-1;
+    if (f <= _k0f) return _k0v;
+    if (f >= _kLf) return _kLv;
+    var lo=0, hi=_kn-1;
     while (hi-lo>1){ var m=(lo+hi)>>1; if (knots[m][0]<=f) lo=m; else hi=m; }
     var tt=(Math.log(f)-_logK[lo])/(_logK[hi]-_logK[lo]);
-    return knots[lo][1] + tt*(knots[hi][1]-knots[lo][1]);
+    var _loV = knots[lo][1];
+    return _loV + tt*(knots[hi][1]-_loV);
   }
   var at1k = _interp(1000) + _adjUse(1000);
   return function(f){ return _interp(f) + _adjUse(f) - at1k; }; /* chuẩn hoá 0 dB @ 1 kHz */
