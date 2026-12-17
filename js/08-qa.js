@@ -1,3 +1,4 @@
+/* vong tu dong 21:09 2026-12-17 nhom B - AP DUNG v1038: qaDrawPhaseGd (sau moi drawGraph) dung chung _qaPhaseOpt/_qaGdOpt + _qaPhaseTicksDyn + tick GD thay cap phat 2 object opt + 2 mang tick moi lan ve; qaDrawSmall chi doc opt/yTicks dong bo khong giu tham chieu, truong dong ghi de truoc moi lan goi, bieu thuc tick/thresh giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_2101_B/lab/lab.js): parity 420000/420000 0 bad ca hai (pMin/pMax/gMax NaN/Inf/-0/1e308/subnormal/chuoi/null/bool, wrapped/unwrapped, fir/iir, Object.is moi truong opt/tick); bench ABBA 15 vong segment dung opt median 1,110/1,136x thang 15/15,12/15 (canvas that pha loang ti le). Ung vien bac cung luot: inline Y + snapshot freqs.length vong _xt qaDrawSmall (parity 3259676/3259676, 1,017/1,018x). aeV3 khong doi theo cau truc (ve phase/GD QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 20:41 2026-12-17 nhom B - AP DUNG v1035: qaDrawPhaseGd snapshot _phU=d.phU/_phN=_phU.length dung chung 2 nhanh dung phVals (unwrapped/wrapped) thay doc d.phU/d.phU.length lap moi vong 241 diem sau moi drawGraph; bieu thuc *180/Math.PI, qaWrapDeg, Math.min/max pMin/pMax giu nguyen tung bit, phU dac 241 tu qaPhaseGdData khong sua trong vong. Lab flat single-realm x2 process (hidden_files/run_20261217_2032_B/lab/lab.js): parity 40000/40000 0 bad ca hai (n0/1/2/3/241/242 thua lo, NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined, Object.is phVals/pMin/pMax); bench ABBA 15 vong segment median unwrapped 1,073/1,091x thang 13/15,12/15, wrapped 1,048/1,073x thang 14/15,12/15, acc bang nhau. aeV3 khong doi theo cau truc (ve phase/GD QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-17 nhom B - AP DUNG v1031: qaCollectStageRows (js/08-qa.js) dung chung bang tinh _qaStageMap 31 cap ID + vong for snapshot do dai thay cap phat 32 mang literal + map.forEach(closure) moi lan goi; noi dung/thu tu/doc DOM giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1954_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu phan tu/measured rong/gach/pending/skip/pass/fail/closest null), bench ABBA 15 vong toan ham stub 31 hang median 1,034/1,035x thang 13/15 va 11/15, acc bang nhau. Ung vien bac cung luot: Math.max.apply gdMs -> vong for (da bi bac o luot truoc, khong lap). aeV3 khong doi theo cau truc (thu thap QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:29 2026-12-17 nhom B - AP DUNG v1025: qaCrossfeed (js/08-qa.js) tach vong mau thanh 2 vong theo _ok (itd<=256, duong that itd<=67) thay ternary _ok?_rIdx:(pos-itd+256)%256 moi mau; nhanh _ok dung thang _rIdx tang dan &255, nhanh con lai giu %256 goc nguyen ven (itd NaN/Inf/lon), thu tu doc/ghi buf/lp/y va toan hang giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1824_B/lab/lab.js, lab3.js): parity 600/600 0 bad ca hai (N0..4096, fs/mix/itd bien NaN/Inf/am, mau NaN/Inf/-0/1e308, Object.is tung mau); bench ABBA 15 vong toan ham N16384 co gc truoc moi luot do median 1,423/1,461x thang 15/15 ca hai (khong gc bench nhieu GC cap phat 2x128KB/lan goi). Ung vien bac cung luot: qaLimiter envelope tach diem wrap (parity ok, 0,955-0,984x). aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -351,6 +352,9 @@ var _qaPhaseReadEl = $("qaPhaseRead"), _qaGdReadEl = $("qaGdRead"), _qaPhaseCvEl
 var _qaPhaseTicks = [180, 90, 0, -90, -180]; /* vong tu dong 03:20 nhom B: tick pha wrapped co dinh dung chung, qaDrawSmall chi doc yTicks */
 function _qaPhaseYFmt(v){ return Math.round(v) + "°"; } /* vong tu dong 03:20 nhom B: yFmt pha thuan, khong capture */
 function _qaGdYFmt(v){ return v.toFixed(1); } /* vong tu dong 03:20 nhom B: yFmt GD thuan, khong capture */
+var _qaPhaseTicksDyn = [0, 0, 0]; /* vong tu dong 21:09 nhom B: tick pha unwrapped dung chung, ghi de 3 phan tu moi lan ve; qaDrawSmall chi doc yTicks dong bo, khong giu tham chieu */
+var _qaPhaseOpt = { yMin: 0, yMax: 0, yTicks: _qaPhaseTicks, zero: 0, yFmt: _qaPhaseYFmt, color: "#3fd2dc", title: "Phase (wrapped)" }; /* vong tu dong 21:09 nhom B: opt pha dung chung, truong dong ghi de truoc moi qaDrawSmall */
+var _qaGdOpt = { yMin: 0, yMax: 0, yTicks: [0, 0, 0], zero: 0, yFmt: _qaGdYFmt, color: "#ffb224", title: "Group Delay (ms)", thresh: null, threshLbl: "ngưỡng cảnh báo 5 ms" }; /* vong tu dong 21:09 nhom B: opt GD + tick GD dung chung, truong dong ghi de truoc moi qaDrawSmall */
 function qaDrawPhaseGd(){
   try {
     var fs = displayFs || 48000;
@@ -415,18 +419,19 @@ function qaDrawPhaseGd(){
         pMin = Math.min(pMin, _pv); pMax = Math.max(pMax, _pv);
       }
       var span = Math.max(90, pMax - pMin); pMin -= span*0.06; pMax += span*0.06;
-      pTicks = [pMax - (pMax - pMin)*0.25, (pMax + pMin)/2, pMin + (pMax - pMin)*0.25];
+      _qaPhaseTicksDyn[0] = pMax - (pMax - pMin)*0.25; _qaPhaseTicksDyn[1] = (pMax + pMin)/2; _qaPhaseTicksDyn[2] = pMin + (pMax - pMin)*0.25; pTicks = _qaPhaseTicksDyn;
     } else {
       phVals = new Array(_phN);
       for (var _pi = 0; _pi < _phN; _pi++) phVals[_pi] = qaWrapDeg(_phU[_pi]*180/Math.PI);
       pMin = -180; pMax = 180; pTicks = _qaPhaseTicks;
     }
-    qaDrawSmall(_qaPhaseCvEl, d.freqs, phVals, { yMin: pMin, yMax: pMax, yTicks: pTicks, zero: 0,
-      yFmt: _qaPhaseYFmt, color: "#3fd2dc", title: QA6.unwrapped ? "Phase (unwrapped)" : "Phase (wrapped)" });
+    _qaPhaseOpt.yMin = pMin; _qaPhaseOpt.yMax = pMax; _qaPhaseOpt.yTicks = pTicks;
+    _qaPhaseOpt.title = QA6.unwrapped ? "Phase (unwrapped)" : "Phase (wrapped)";
+    qaDrawSmall(_qaPhaseCvEl, d.freqs, phVals, _qaPhaseOpt);
     var gMax = Math.max(1.2, Math.max.apply(null, d.gdMs)*1.15);
-    qaDrawSmall(_qaGdCvEl, d.freqs, d.gdMs, { yMin: 0, yMax: gMax, yTicks: [gMax*0.98, gMax/2, 0], zero: 0,
-      yFmt: _qaGdYFmt, color: "#ffb224", title: "Group Delay (ms)",
-      thresh: (mode === "iir" && gMax > 5) ? 5 : null, threshLbl: "ngưỡng cảnh báo 5 ms" });
+    _qaGdOpt.yMax = gMax; _qaGdOpt.yTicks[0] = gMax*0.98; _qaGdOpt.yTicks[1] = gMax/2; _qaGdOpt.yTicks[2] = 0;
+    _qaGdOpt.thresh = (mode === "iir" && gMax > 5) ? 5 : null;
+    qaDrawSmall(_qaGdCvEl, d.freqs, d.gdMs, _qaGdOpt);
     var warn = _qaGdWarnEl;
     if (mode === "iir" && QA6.gdMaxLow !== null && QA6.gdMaxLow > 5){
       warn.style.display = "block";
