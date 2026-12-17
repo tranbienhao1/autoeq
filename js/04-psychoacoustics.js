@@ -6473,7 +6473,7 @@ function importPresetBundle(items, store){
         if (seen[nm]) { dup++; if (dupNames.indexOf(nm) < 0) dupNames.push(nm); continue; }
         try {
           var r = vaultSavePreset(mig.p, store);
-          if (r.saved){ saved++; seen[nm] = true; if (r.dropped) dropped = dropped.concat(r.dropped); }
+          if (r.saved){ saved++; seen[nm] = true; if (r.dropped){ if (Array.isArray(r.dropped) && r.dropped[Symbol.isConcatSpreadable] !== false){ var _rd = r.dropped, _rdn = _rd.length; if (_rdn){ var _dl = dropped.length; dropped.length = _dl + _rdn; for (var _di = 0; _di < _rdn; _di++) if (_di in _rd) dropped[_dl + _di] = _rd[_di]; } } else dropped = dropped.concat(r.dropped); } } /* vong tu dong 21:41 2026-12-17 nhom C (v1039): importPresetBundle gop r.dropped tai cho thay dropped.concat moi lan luu (mang rong van truthy nen truoc day sao chep ca khi khong loai preset nao, dropped lon dan thi concat O(n^2)); mang that ghi thang vao cuoi dropped giu lo thua nhu concat, phi-mang/isConcatSpreadable=false giu concat cu, nhanh non-array items giu nguyen (js/04-psychoacoustics.js). Lab flat single-realm x2 process (hidden_files/run_20261217_2121_C/lab/lab3.js): parity 3003/3003 0 bad ca hai (fuzz dup/drop0/1/2/scalar/thua/isConcatSpreadable=false/throwSave/nosave/bad/non-array); bench ABBA 15 vong toan ham stub migrate/save median n20-drop0 5,401/5,442x, n20-drop1 8,048/8,024x, n200-drop0 5,633/5,466x, n200-drop1 71,043/69,828x thang 15/15, acc bang nhau. aeV3 khong doi theo cau truc (import bundle ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
         } catch (e){}
       } catch (e){}
     }
