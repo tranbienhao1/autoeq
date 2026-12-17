@@ -339,10 +339,15 @@ function qaDrawSmall(cv, freqs, vals, opt){
       if (_xt) QA_DRAW_X_WM.set(freqs, _xt);
     }
   }
-  if (_xt){
-    for (var _xj = 0, _xn = freqs.length; _xj < _xn; _xj++){
-      var x = padL + gw*_xt[_xj], y = padT + gh*((_yMax - Math.max(_yMin, Math.min(_yMax, vals[_xj])))/_yRange); /* vong tu dong 00:00 2026-12-18 nhom B: inline Y + snapshot _xn=freqs.length trong vong _xt qaDrawSmall, bieu thuc Y giu nguyen tung toan hang/thu tu nen y giong tung bit */
-      _xj ? g.lineTo(x, y) : g.moveTo(x, y);
+  if (_xt){ /* vong tu dong 02:41 2026-12-18 nhom B: peel diem 0 khoi vong _xt qaDrawSmall (241 diem x2 bieu do/drawGraph), moveTo diem dau + vong lineTo vo dieu kien thay nhanh _xj moi diem; bieu thuc x/y va thu tu doc _xt/vals/moveTo/lineTo giu nguyen tung bit, guard _xn>0 giu parity ca length 0/am/NaN/phan so */
+    var _xn = freqs.length;
+    if (_xn > 0){
+      var x = padL + gw*_xt[0], y = padT + gh*((_yMax - Math.max(_yMin, Math.min(_yMax, vals[0])))/_yRange);
+      g.moveTo(x, y);
+      for (var _xj = 1; _xj < _xn; _xj++){
+        x = padL + gw*_xt[_xj]; y = padT + gh*((_yMax - Math.max(_yMin, Math.min(_yMax, vals[_xj])))/_yRange);
+        g.lineTo(x, y);
+      }
     }
   } else freqs.forEach(function(f, i){
     var x = X(f), y = Y(Math.max(_yMin, Math.min(_yMax, vals[i])));
