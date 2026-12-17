@@ -1,3 +1,4 @@
+/* vong tu dong 13:24 2026-12-17 nhom D (v996): expRender proq bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:18 2026-12-17 nhom C (v995): expRender apo bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:55 2026-12-17 nhom D (v992): expK13ApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:48 2026-12-17 nhom C (v991): expMelodyApoText bo lines+written.forEach+join -> cong chuoi truc tiep khi written la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -4067,13 +4068,31 @@ function expRender(kind, src, meta){
     var PQ_T = { peaking: "Bell", lowshelf: "Low Shelf", highshelf: "High Shelf" };
     var pqPre = isFinite(pre) ? pre : 0;
     var pqMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: pqPre };
+    var pqInvalid = 0, pqN = 0;
+    if (Array.isArray(B)){ /* vong tu dong 13:24 2026-12-17 nhom D (v996): expRender proq bo mang lines + B.forEach(closure) + join -> cong chuoi truc tiep vong for snapshot do dai khi B la mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined), thu tu doc expHead/pqPre.toFixed -> b.freq/b.gain/b.q/b.type/b.on giu nguyen nen text giong tung ky tu, non-array giu duong lines/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1324_D/lab/lab.js, segment verbatim): parity 4006/4006 0 bad ca hai (fuzz 4000 n0/1/2/5/8/10/20/24/31/60 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/bool + non-array/custom forEach/frozen); bench ABBA 15 vong segment median n8 1,314/1,336x, n10 1,401/1,284x, n20 1,259/1,255x, n24 1,248/1,240x thang 14-15/15. aeV3 khong doi theo cau truc (export Pro-Q ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      var _pqS = expHead(pqMeta, "#") +
+        "\n# FabFilter Pro-Q — BANG BAND NHAP TAY (KHONG PHAI FILE .ffp GOC)." +
+        "\n# Dinh dang .ffp la nhi phan doc quyen cua FabFilter, khong co dac ta text cong khai;" +
+        "\n# file nay chi liet ke band de ban nhap tay vao Pro-Q. Pro-Q ho tro toi 24 band." +
+        "\n# Output Gain (duoi day) = pre-amp." +
+        "\nPro-Q Output Gain: " + pqPre.toFixed(2) + " dB";
+      for (var _pqI = 0, _pqN2 = B.length; _pqI < _pqN2; _pqI++){
+        var _pqB = B[_pqI];
+        if (_pqB === undefined && !(_pqI in B)) continue;
+        var f = pqClamp(_pqB.freq, 10, 22000), g = pqClamp(_pqB.gain, -30, 30), q = pqClamp(_pqB.q, 0.1, 30);
+        if (f === null || g === null || q === null){ pqInvalid++; continue; }
+        pqN++;
+        _pqS += "\nBand " + pqN + ": " + (PQ_T[_pqB.type] || "Bell") + ", Freq " + Math.round(f * 10) / 10 + " Hz, Gain " + g.toFixed(2) + " dB, Q " + q.toFixed(2) + (_pqB.on === false ? " (OFF — bo qua khi nhap)" : "");
+      }
+      if (pqInvalid) _pqS += "\n# Da bo " + pqInvalid + " band khong hop le.";
+      return _pqS + "\n";
+    }
     var lines = [expHead(pqMeta, "#"),
       "# FabFilter Pro-Q — BANG BAND NHAP TAY (KHONG PHAI FILE .ffp GOC).",
       "# Dinh dang .ffp la nhi phan doc quyen cua FabFilter, khong co dac ta text cong khai;",
       "# file nay chi liet ke band de ban nhap tay vao Pro-Q. Pro-Q ho tro toi 24 band.",
       "# Output Gain (duoi day) = pre-amp.",
       "Pro-Q Output Gain: " + pqPre.toFixed(2) + " dB"];
-    var pqInvalid = 0, pqN = 0;
     B.forEach(function(b){
       var f = pqClamp(b.freq, 10, 22000), g = pqClamp(b.gain, -30, 30), q = pqClamp(b.q, 0.1, 30);
       if (f === null || g === null || q === null){ pqInvalid++; return; }
