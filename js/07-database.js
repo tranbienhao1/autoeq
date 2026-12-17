@@ -1,3 +1,4 @@
+/* vong tu dong 07:45 2026-12-17 nhom C (v963): qrEncode dataCw/blocks/ecBlocks/finalCw []+push/map(closure) -> tien cap phat dung do dai cuoi (dc/blk/blk/dc+blk*ec) + gan chi so _dcN/_fcN va vong for qrRsRemainder (js/07-database.js); bits.length/8<=dc, pad lap du dc, blocks phan hoach dc, interleave du dc+blk*ec nen khong lo thua, thu tu doc/ghi va qrRsRemainder tung block giu nguyen. Lab flat single-realm (hidden_files/run_20261217_0741_C/lab/lab.js ham that trich verbatim + lab2.js segment): parity toan ham 364/364 0 bad (rong/link/tieng Viet/emoji, len 1..4000 gom bien 2953/2954 vuot dung luong -> null, fuzz 300, null/undefined/so/bool/object/Symbol/BigInt nem cung loai), segment parity 4/4; bench ABBA 15 vong segment x2 process median dc80 1,242/1,418x, dc200 1,349/1,240x, dc1000 1,535/1,455x, dc2900 1,693/1,364x thang 10-15/15 (toan ham qrPenalty chi phoi + tai may nhieu). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:17 2026-12-17 nhom D (v960): shareParseState 3 map(autoSanitizeBand) -> vong for tai cho s.bands10/20/31 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:42 2026-12-17 nhom D (v956): dbExtParseCsv bo mang toks cap phat moi dong du lieu -> 2 bien vo huong _t0/_t1 + dem _tn (chi can 2 token dau; thu tu quet/_dbTokClean/dieu kien _tn<2 va bieu thuc parseFloat giu nguyen tung toan hang, tuong tu dbParseMeasurement v952). Lab flat single-realm x2 process (hidden_files/run_20261217_0639_D/lab/lab.js, ham that trich verbatim): parity 3093/3093 0 bad ca hai (0..5000 dong x 5 delim x extra, comment/ngoac kep/chau Au/loi dong/null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median csv241 1,082/1,112x, csv1000 1,091/1,109x, csv5000 1,090/1,106x, semi241 1,045/1,088x, space241 1,056/1,123x thang 8-14/15, comment241 trung tinh 1,005/0,985x (khong cham code). aeV3 khong doi theo cau truc (parser nhap pack CSV ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:06 2026-12-17 nhom D (v952): dbParseMeasurement bo mang toks cap phat moi dong du lieu -> 2 bien vo huong _t0/_t1 + dem _tn (chi can 2 token dau, thu tu quet/_dbTokClean/dieu kien _tn<2 va bieu thuc parseFloat giu nguyen tung toan hang; diem dbExtParseCsv tuong tu de luot D sau). Lab flat single-realm x2 process (hidden_files/run_20261217_0601_D/lab/lab_toks.js, ham that trich verbatim): parity 3040/3040 0 bad ca hai (8/121/241/1000/5000 dong x 4 delim, comment/header/rig/trung/dao thu tu/loi dong/null/undefined/so/object/array/bool, fuzz 3000); bench ABBA 15 vong toan ham median valid241 1,062/1,128x, valid1000 1,073/1,137x, valid5000 1,061/1,311x, csv241 1,037/1,090x, comment241 1,065/1,124x thang 12-15/15. Ung vien bac cung luot: pts/bad/headText/ded tien cap phat dbParseMeasurement (parity 3040/3040 nhung 2/3 process hoi quy 0,947-0,996x). aeV3 khong doi theo cau truc (parser nhap file do ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -4767,27 +4768,28 @@ function qrEncode(text){
   pushBits(bytes.length, (ver <= 9) ? 8 : 16);
   for (i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
   while (_bp < bits.length) bits[_bp++] = 0;
-  var dataCw = [], k, j, w;
+  var dataCw = new Array(dc), _dcN = 0, k, j, w; /* vong tu dong 07:41 nhom C: dataCw/blocks/ecBlocks/finalCw tien cap phat dung do dai cuoi + gan chi so thay []+push/map (xem comment dau file) */
   for (k = 0; k < bits.length; k += 8){
     w = 0;
     for (j = 0; j < 8; j++) w = (w << 1) | bits[k + j];
-    dataCw.push(w);
+    dataCw[_dcN++] = w;
   }
   var pad = [0xEC, 0x11], pi = 0;
-  while (dataCw.length < dc){ dataCw.push(pad[pi % 2]); pi++; }
-  var shortLen = Math.floor(dc / blk), numLong = dc % blk, blocks = [], off = 0, bi, len;
+  while (_dcN < dc){ dataCw[_dcN++] = pad[pi % 2]; pi++; }
+  var shortLen = Math.floor(dc / blk), numLong = dc % blk, blocks = new Array(blk), off = 0, bi, len;
   for (bi = 0; bi < blk; bi++){
     len = shortLen + (bi >= blk - numLong ? 1 : 0);
-    blocks.push(dataCw.slice(off, off + len));
+    blocks[bi] = dataCw.slice(off, off + len);
     off += len;
   }
-  var ecBlocks = blocks.map(function(bl){ return qrRsRemainder(bl, ec); });
-  var finalCw = [], ci, bj;
+  var ecBlocks = new Array(blk);
+  for (bi = 0; bi < blk; bi++) ecBlocks[bi] = qrRsRemainder(blocks[bi], ec);
+  var finalCw = new Array(dc + blk * ec), _fcN = 0, ci, bj;
   for (ci = 0; ci < shortLen + 1; ci++)
     for (bj = 0; bj < blocks.length; bj++)
-      if (ci < blocks[bj].length) finalCw.push(blocks[bj][ci]);
+      if (ci < blocks[bj].length) finalCw[_fcN++] = blocks[bj][ci];
   for (var ei = 0; ei < ec; ei++)
-    for (bj = 0; bj < ecBlocks.length; bj++) finalCw.push(ecBlocks[bj][ei]);
+    for (bj = 0; bj < ecBlocks.length; bj++) finalCw[_fcN++] = ecBlocks[bj][ei];
   var finalBits = new Array(finalCw.length * 8), _fb = 0;
   for (i = 0; i < finalCw.length; i++) for (j = 7; j >= 0; j--) finalBits[_fb++] = (finalCw[i] >> j) & 1;
   var M = [], F = [], y, x;
