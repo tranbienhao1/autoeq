@@ -1,3 +1,4 @@
+/* vong tu dong 02:32 2026-12-18 nhom D (v1052): peel diem 0 khoi 3 vong ve lai drawGraph (fill curve 881 diem + specPts 141x2) bo nhanh if moi diem, guard N>=0 cho fill (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 01:29 2026-12-18 nhom D (v1050): peel diem k=0 khoi vong curve() drawGraph, bo nhanh k===0 moi diem (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 00:12 2026-12-18 nhom D (v1045): vong pho FFT drawGraph Math.min(_fgb2[sk],_sl1) -> ternary _fb>_sl1?_sl1:_fb (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 23:25 2026-12-17 nhom D (v1042): drawGraph 5 mang dash literal [5,4]/[2,3]/[7,4]/[3,5]/[3,4] cap phat moi khung -> _dash54/_dash23/_dash74/_dash35/_dash34 dung chung (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -990,10 +991,11 @@ function drawGraph(){
       if (pts){ pts[2*k]=x; pts[2*k+1]=y; }
       gtx.lineTo(x,y);
     }
+    /* (vong tu dong 02:32 2026-12-18 nhom D - AP DUNG v1052): peel diem 0 khoi 3 vong ve lai drawGraph - fill curve() (881 diem, guard N>=0 nhu v1050) + 2 vong specPts FFT (141 diem moi vong): moveTo diem dau roi vong lineTo vo dieu kien thay nhanh if(_pi)/if(_spi) moi diem; thu tu goi moveTo/lineTo va toa do pts/specPts giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261218_0225_D/lab/lab2.js+lab3.js): parity 804/804 0 bad (N -2..880, NaN/Inf/-0/subnormal, mang thuong undefined/chuoi/null, Object.is log canvas); bench ABBA 15 vong segment 3 vong mock canvas median 1,011/1,007x thang 10-12/15, acc bang nhau. Ung vien bac cung luot: bo `in` moi phan tu 3 pha dbRenderResults (0,70-0,74x), hoist length dbScoreBase (~0,999x). aeV3 khong doi theo cau truc (drawGraph ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
     if (fill){
       gtx.save(); gtx.lineTo(padL+gw, Y(0)); gtx.lineTo(padL, Y(0)); gtx.closePath();
       gtx.fillStyle=fill; gtx.fill(); gtx.restore();
-      gtx.beginPath(); for (var _pi=0; _pi<=N; _pi++){ if (_pi) gtx.lineTo(pts[2*_pi],pts[2*_pi+1]); else gtx.moveTo(pts[2*_pi],pts[2*_pi+1]); }
+      gtx.beginPath(); if (N>=0) gtx.moveTo(pts[0],pts[1]); for (var _pi=1; _pi<=N; _pi++) gtx.lineTo(pts[2*_pi],pts[2*_pi+1]);
     }
     gtx.setLineDash(dash||_emptyDash);
     gtx.strokeStyle=color; gtx.lineWidth=width; gtx.stroke();
@@ -1092,10 +1094,10 @@ function drawGraph(){
         var _fb=_fgb2[sk]; var sv=(specData[_fb>_sl1?_sl1:_fb]||0)/255;
         specPts[2*sk]=_fgx2[sk]; specPts[2*sk+1]=Y(-26 + sv*34);
       }
-      gtx.beginPath(); for (var _spi=0; _spi<=140; _spi++){ if (_spi) gtx.lineTo(specPts[2*_spi], specPts[2*_spi+1]); else gtx.moveTo(specPts[2*_spi], specPts[2*_spi+1]); }
+      gtx.beginPath(); gtx.moveTo(specPts[0], specPts[1]); for (var _spi=1; _spi<=140; _spi++) gtx.lineTo(specPts[2*_spi], specPts[2*_spi+1]);
       gtx.lineTo(padL+gw,padT+gh); gtx.lineTo(padL,padT+gh); gtx.closePath();
       gtx.fillStyle="rgba(240,228,66,0.10)"; gtx.fill();
-      gtx.beginPath(); for (var _spi2=0; _spi2<=140; _spi2++){ if (_spi2) gtx.lineTo(specPts[2*_spi2], specPts[2*_spi2+1]); else gtx.moveTo(specPts[2*_spi2], specPts[2*_spi2+1]); }
+      gtx.beginPath(); gtx.moveTo(specPts[0], specPts[1]); for (var _spi2=1; _spi2<=140; _spi2++) gtx.lineTo(specPts[2*_spi2], specPts[2*_spi2+1]);
       gtx.strokeStyle="rgba(240,228,66,0.55)"; gtx.lineWidth=1.2; gtx.stroke();
     } else {
       gtx.strokeStyle="rgba(240,228,66,0.35)"; gtx.setLineDash(_dash35);
