@@ -1,3 +1,4 @@
+/* vong tu dong 05:07 2026-12-18 nhom D (v1064): vong kiem tra sorted dbExtNormalizePoints hoist tan so truoc _pf, bo doc lai pts[_si-1][0] moi vong (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:07 2026-12-18 nhom D (v1059): dbScore + pha 2 dbRenderResults bo String(name||"") khi name da la chuoi, khoa _dbScoreCache giong tung ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:05 2026-12-17 nhom D (v1040): dbRenderResults chen scored top-_K dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:20 2026-12-17 nhom D (v1033): hwClampBand P.types.indexOf(b.type) -> vong for quet truc tiep khi b.type la chuoi va types la mang that, invalid moi quet peaking pha hai, non-string/non-array giu duong indexOf cu (js/07-database.js) - chi tiet tai diem va. */
@@ -670,9 +671,28 @@ function dbExtNormalizePoints(points){
   }
   /* (vòng tự động 14:54 nhóm D, bản đa file): bỏ sort thừa khi điểm đã sắp tăng dần — dbExtParseCsv luôn trả điểm đã sắp và pack JSON thường đã sắp, nên sort ổn định (ES2019) trên mảng không giảm sẽ giữ nguyên thứ tự; nay quét một lượt kiểm tra tính đơn điệu (kèm kiểm tra lỗ thưa bằng `in` để mảng thưa rơi về đường sort gốc nguyên vẹn) và chỉ sort khi thật sự cần. Mọi giá trị đầu ra GIỐNG TỪNG BIT theo cấu trúc (điểm đã qua kiểm chứng hữu hạn nên comparator không bao giờ NaN; tần số bằng nhau giữ nguyên thứ tự tương đối như sort ổn định). Lab (hidden_files/run_20261128_1454_D/lab/, hàm trích verbatim + harness, 2 lần bench độc lập): parity 3048/3048 GIỐNG TỪNG BIT (đã sắp/chưa sắp/trùng tần số/cực đoan/mảng thưa/lỗi ném đúng loại+thông điệp/3000 fuzz/determinism); tốc độ paired-median xen kẽ 21 vòng — đường đã sắp lần 1 1,029–1,040× (thắng 17–19/21), lần 2 1,018–1,034× (thắng 16–18/21); đường chưa sắp trung tính ~1,00×. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không chạm solver; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm A. --- */
   var pts = points.slice();
+  /* (vong tu dong 05:07 2026-12-18 nhom D - AP DUNG v1064): vong kiem tra
+     sorted dbExtNormalizePoints hoist tan so truoc _pf (truoc doc lai
+     pts[_si-1][0] moi vong, 121-481 diem/muc pack); kiem tra lo thua `in`
+     hai phia va thu tu break giu nguyen, _pf chi doc khi pts.length>1 va
+     0 in pts nen mang rong/1 diem/lo o 0 khong doc them, ket qua _sorted
+     giong het moi dau vao (diem da kiem chung huu han truoc do). Lab flat
+     single-realm x2 process (hidden_files/run_20261218_0456_D/lab/lab2.js):
+     parity 20007/20007 0 bad ca hai (fuzz thua/trung tan so/NaN/bien);
+     bench ABBA 15 vong segment median n24 1,287/1,597x, n121 1,749/1,654x,
+     n481 1,275/1,181x thang 10-13/15. Ung vien bac cung luot: dbNormStr
+     _str[_i] thay String.fromCharCode (0,78-0,94x), hoist _knots.length
+     dbIdbChunkPhones (1,01-1,03x nhieu), raw[0] thay charAt(0)
+     dbParseMeasurement (0,96-0,99x). aeV3 khong doi theo cau truc (nap pack
+     ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA
+     trinh duyet day du chua chay duoc tren VM. */
   var _sorted = true;
+  var _pf = (pts.length > 1 && (0 in pts)) ? pts[0][0] : 0;
   for (var _si = 1; _si < pts.length; _si++){
-    if (!((_si - 1) in pts) || !(_si in pts) || pts[_si - 1][0] > pts[_si][0]){ _sorted = false; break; }
+    if (!((_si - 1) in pts) || !(_si in pts)){ _sorted = false; break; }
+    var _cf = pts[_si][0];
+    if (_pf > _cf){ _sorted = false; break; }
+    _pf = _cf;
   }
   if (!_sorted) pts.sort(function(a, b){ return a[0] - b[0]; });
   if (!_dbGridLog){ _dbGridLog = new Array(DB_GRID.length); for (var _gl = 0; _gl < DB_GRID.length; _gl++) _dbGridLog[_gl] = Math.log(DB_GRID[_gl]); } /* (vong tu dong 09:04 nhom D 2026-12-16 - AP DUNG v735: dung _dbGridLog 121 diem []+push -> new Array(DB_GRID.length) ghi chi so; bieu thuc Math.log va thu tu ghi giu nguyen, mang cuoi dac giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261216_0902_D/lab/lab.js): parity 605000/605000 0 bad ca hai; bench ABBA 15 vong dung cache median 1,217/1,214x thang 15/15 ca hai. aeV3 khong doi theo cau truc (_dbGridLog dung lan dau dbExtNormalizePoints ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM.) */
