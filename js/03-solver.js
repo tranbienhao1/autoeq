@@ -1,3 +1,4 @@
+/* vong tu dong 23:56 2026-12-17 nhom A (v1043): hoist _pn/_p0f/_p0v/_pLf/_pLv trong aeDetectNulls (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 22:24 2026-12-17 nhom A (v1041): hoist _kn/_k0f/_k0v/_kLf/_kLv + _loV trong _interp aeTargetCurve (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 20:29 2026-12-17 nhom A (v1034): aeInNull snapshot _nn=nullIv.length ca 2 ban sao aeSolveSingle/B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 17:36 2026-12-17 nhom A (v1021): aeGridFn gop 3 vong setup thanh 1 + snapshot _nP (js/03-solver.js) - chi tiet tai diem va. */
@@ -487,18 +488,19 @@ function aeDetectNulls(points){
       _logK[_ki]=Math.log(_kf);
     }
   }
+  var _pn=0,_p0f=0,_p0v=0,_pLf=0,_pLv=0; if(_useFast){_pn=points.length;_p0f=points[0][0];_p0v=points[0][1];_pLf=points[_pn-1][0];_pLv=points[_pn-1][1];} /* vong tu dong 23:56 2026-12-17 nhom A (v1043): hoist _pn/_p0f/_p0v/_pLf/_pLv trong aeDetectNulls, bo doc trung points[0]/points[length-1]/points.length trong vong luoi 958 diem - lab flat single-realm x2 process ham that: parity 320/320 0 bad (4 throw giong nhau), bench ABBA 15 vong toan ham median wide25-notch 1.022/1.039x, wide481 1.007/1.008x, narrow10 1.081/1.056x, wide25-flat 1.030/1.021x, acc bang nhau. aeV3 khong doi theo cau truc (aeDetectNulls ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   for (i=0;i<n;i++){ var f=_aeNullGridF[i]; if (freqs!==_aeNullGridF) freqs[i]=f; /* vong tu dong 04:39 nhom A (v941): aeDetectNulls dung thang luoi _aeNullGridF lam freqs khi n===_aeNullGridN (cung cong thuc PO=96) thay cap phat + sao chep 958 phan tu moi lan goi; aeSmooth chi doc freqs (octAt hang so 1/3), widthOct/fLo/fHi/fc doc cung gia tri nen nulls giong tung bit, n khac giu duong sao chep cu */
     if (!_useFast){ raw[i]=aeInterp(points, f); }
-    else if (f <= points[0][0]){ raw[i]=points[0][1]; }
-    else if (f >= points[points.length-1][0]){ raw[i]=points[points.length-1][1]; }
+    else if (f <= _p0f){ raw[i]=_p0v; }
+    else if (f >= _pLf){ raw[i]=_pLv; }
     else if (_sorted){
-      while (_tpLo+1<points.length && points[_tpLo+1][0]<=f) _tpLo++;
+      while (_tpLo+1<_pn && points[_tpLo+1][0]<=f) _tpLo++;
       var _hi=_tpLo+1;
       var _t=(_aeNullGridLogF[i]-_logK[_tpLo])/(_logK[_hi]-_logK[_tpLo]);
       raw[i]=points[_tpLo][1] + _t*(points[_hi][1]-points[_tpLo][1]);
     }
     else {
-      var _lo=0, _hi=points.length-1;
+      var _lo=0, _hi=_pn-1;
       while (_hi-_lo>1){ var _m=(_lo+_hi)>>1; if (points[_m][0]<=f) _lo=_m; else _hi=_m; }
       var _t=(_aeNullGridLogF[i]-_logK[_lo])/(_logK[_hi]-_logK[_lo]);
       raw[i]=points[_lo][1] + _t*(points[_hi][1]-points[_lo][1]);
