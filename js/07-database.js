@@ -1,3 +1,4 @@
+/* vong tu dong 17:27 2026-12-17 nhom D (v1020): batchApoSection bo mang lines + bands.forEach(closure) + join, cong chuoi truc tiep vong for khi mang that (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 17:19 2026-12-17 nhom C (v1019): batchRestoreSel JSON.parse(raw).forEach(closure) + 2x hasOwnProperty.call/id -> vong for snapshot do dai khi mang that, bo hasOwnProperty thu hai (chi tru __proto__), non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:25 2026-12-17 nhom D (v1012): geqClampGain kep +-30 Math.max/min -> +g + ternary (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:03 2026-12-17 nhom D (v1008): hwClampBand 6 clamp Math.min/max -> ternary + hoist _f/_g/_q (js/07-database.js) - chi tiet tai diem va. */
@@ -4403,6 +4404,20 @@ function batchApoSection(name, rig, targetName, preamp, bands){
   var APO_T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
   var batchApoPre = isFinite(preamp) ? preamp : 0;
   if (Math.abs(batchApoPre) < 1e-30) batchApoPre = 0;
+  if (Array.isArray(bands)){ /* vong tu dong 17:27 2026-12-17 nhom D (v1020): batchApoSection bo mang lines + bands.forEach(closure) + join -> cong chuoi truc tiep vong for snapshot do dai khi mang that (lo thua bo qua nhu forEach, chi kiem in khi undefined, undefined/null tuong minh van nem nhu cu), thu tu doc name/rig/targetName/batchApoPre.toFixed -> b.freq/b.gain/b.q/b.type giu nguyen nen text giong tung ky tu, non-array giu duong lines/forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1724_D/lab/lab.js, ham that trich verbatim): parity 20004/20004 0 bad ca hai (fuzz 20000 n0/1/2/5/8/10/20/31/60 thua/null/undefined, type/freq/gain/q/preamp bien NaN/Inf/-0/1e308/subnormal/chuoi/null/bool + non-array/custom forEach); bench ABBA 15 vong toan ham median n8 1,421/1,377x, n10 1,443/1,414x, n20 1,355/1,347x, n31 1,342/1,343x thang 14-15/15, acc bang nhau. aeV3 khong doi theo cau truc (batchApoSection export hang loat ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var text = "##### " + name + "\n# Rig: " + (AE_RIGLBL[rig] || rig) + "\n# Target: " + targetName + "\nPreamp: " + batchApoPre.toFixed(2) + " dB";
+    var batchApoInvalid = 0, batchApoN = 0;
+    for (var _bi = 0, _bn = bands.length; _bi < _bn; _bi++){
+      var b = bands[_bi];
+      if (b === undefined && !(_bi in bands)) continue;
+      var f = batchApoClamp(b.freq, 10, 22000), g = batchApoClamp(b.gain, -30, 30), q = batchApoClamp(b.q, 0.1, 30);
+      if (f === null || g === null || q === null){ batchApoInvalid++; continue; }
+      batchApoN++;
+      text += "\nFilter " + batchApoN + ": ON " + (APO_T[b.type] || "PK") + " Fc " + Math.round(f) + " Hz Gain " + g.toFixed(2) + " dB Q " + q.toFixed(2);
+    }
+    if (batchApoInvalid) text += "\n# Da bo " + batchApoInvalid + " band khong hop le.";
+    return text;
+  }
   var lines = ["##### " + name, "# Rig: " + (AE_RIGLBL[rig] || rig), "# Target: " + targetName,
     "Preamp: " + batchApoPre.toFixed(2) + " dB"];
   var batchApoInvalid = 0, batchApoN = 0;
