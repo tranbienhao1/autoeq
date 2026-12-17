@@ -1,3 +1,4 @@
+/* vong tu dong 01:01 2026-12-18 nhom A - AP DUNG v1049: duong cham h13ClampParams hoist bounds _b0/_b1 + ternary kep thay Math.max(b[0],Math.min(b[1],v)) o ca 4 nhanh (js/11-upgrades.js); v da la so huu han/default, fallback Math.max/min nguyen ven khi bounds dao lo>hi hoac NaN (sua bounds tai cho van thay qua H13_BND), chuan hoa -0->+0 khi lo=+0 dung nhu Math.max, fast-path hop le giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261218_0054_A/lab/lab2.js, ham that trich verbatim orig/new): parity 20303/20303 0 bad ca hai (fuzz 20000, bien tung khoa 0/-0/NaN/+-Inf/1e308/subnormal/chuoi/null/bool/mang/object, null/primitive/rong, sua bounds dao/NaN/+-0/+-Inf, Object.is); bench ABBA 15 vong duong cham median allOut 1,709/1,710x, lastOut 1,421/1,398x, mixed 1,686/1,711x, null 1,979/1,971x thang 15/15 moi case, acc bang nhau. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:47 2026-12-18 nhom C - AP DUNG v1048: upErbWidthOct/upErbWidthOct3 inline upErbHz/upErbHz3 (24.7*(4.37*f/1000+1), cung toan hang/thu tu) + ternary kep lo _lo<10?10:_lo thay Math.max(10,f-e/2) (NaN giu NaN, -0 -> 10 nhu Math.max), bo 1 call + 1 Math.max moi diem luoi (upSmoothWidth/upErbFactor goi theo diem); upErbHz/upErbHz3 giu nguyen cho caller khac. Lab flat single-realm x2 process (hidden_files/run_20261218_0046_C/lab/lab.js): parity 252022/252022 0 bad ca hai (luoi log 10-24000, fuzz 250000, bien 0/-0/NaN/+-Inf/1e308/subnormal/null/undefined/chuoi/bool/mang, Object.is); bench ABBA 15 vong luoi 481 diem median 1,097/1,100x thang 13-14/15, acc bang nhau. aeV3 khong doi theo cau truc (ERB smoothing ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:36 2026-12-18 nhom A (v1046): upAudiogramBalance hoist _li/_ri + ternary maxDiff thay Math.max (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 18:15 2026-12-17 nhom A (v1024): duong cham h13ClampParams dung H13_BND can hang + vong 13 co dinh (js/11-upgrades.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1810_A/lab/lab.js): parity 20287/20287 0 bad ca hai (bien tung khoa NaN/Inf/-0/chuoi/null/bool/mang, null/primitive, fuzz 20000, sua bounds tai cho, H13_KEYS 14 khoa fallback); bench ABBA 15 vong median oobLast 1,225/1,200x, oobFirst 1,293/1,263x, nanMid 1,233/1,228x, missing 1,278/1,250x, null 1,240/1,278x thang 14-15/15, valid fast-path khong doi 0,996-0,997x trung tinh. aeV3 khong doi theo cau truc (clamp Harman13 ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1835,13 +1836,13 @@ function h13ClampParams(p){
         var _pv = p[k];
         var v = (typeof _pv === "number" && isFinite(_pv)) ? _pv : HARMAN_IE_13_DEFAULTS[k];
         var b = H13_BND[_ki];
-        out[k] = Math.max(b[0], Math.min(b[1], v));
+        var _b0=b[0],_b1=b[1],_r=(_b0>_b1||_b0!==_b0||_b1!==_b1)?Math.max(_b0,Math.min(_b1,v)):(v<_b0?_b0:(v>_b1?_b1:v)); out[k]=(_r===0&&_b0===0&&1/_b0>0)?0:_r; /* vong tu dong 01:01 2026-12-18 nhom A v1049: hoist bounds + ternary thay Math.max/min duong cham h13ClampParams (4 diem), fallback Math.max/min khi bounds dao/NaN, chuan hoa -0->+0 khi lo=+0 nhu Math.max */
       }
     } else {
       for (var _kj = 0; _kj < 13; _kj++){
         var k2 = H13_KEYS[_kj];
         var b2 = H13_BND[_kj];
-        out[k2] = Math.max(b2[0], Math.min(b2[1], HARMAN_IE_13_DEFAULTS[k2]));
+        var _d2=HARMAN_IE_13_DEFAULTS[k2],_b20=b2[0],_b21=b2[1],_r2=(_b20>_b21||_b20!==_b20||_b21!==_b21)?Math.max(_b20,Math.min(_b21,_d2)):(_d2<_b20?_b20:(_d2>_b21?_b21:_d2)); out[k2]=(_r2===0&&_b20===0&&1/_b20>0)?0:_r2;
       }
     }
   } else if (p){
@@ -1850,13 +1851,13 @@ function h13ClampParams(p){
       var _pv2 = p[k3];
       var v2 = (typeof _pv2 === "number" && isFinite(_pv2)) ? _pv2 : HARMAN_IE_13_DEFAULTS[k3];
       var b3 = H13_BOUNDS[k3];
-      out[k3] = Math.max(b3[0], Math.min(b3[1], v2));
+      var _b30=b3[0],_b31=b3[1],_r3=(_b30>_b31||_b30!==_b30||_b31!==_b31)?Math.max(_b30,Math.min(_b31,v2)):(v2<_b30?_b30:(v2>_b31?_b31:v2)); out[k3]=(_r3===0&&_b30===0&&1/_b30>0)?0:_r3;
     }
   } else {
     for (var _kj2 = 0; _kj2 < H13_KEYS.length; _kj2++){
       var k4 = H13_KEYS[_kj2];
       var b4 = H13_BOUNDS[k4];
-      out[k4] = Math.max(b4[0], Math.min(b4[1], HARMAN_IE_13_DEFAULTS[k4]));
+      var _d4=HARMAN_IE_13_DEFAULTS[k4],_b40=b4[0],_b41=b4[1],_r4=(_b40>_b41||_b40!==_b40||_b41!==_b41)?Math.max(_b40,Math.min(_b41,_d4)):(_d4<_b40?_b40:(_d4>_b41?_b41:_d4)); out[k4]=(_r4===0&&_b40===0&&1/_b40>0)?0:_r4;
     }
   }
   return out;
