@@ -1,3 +1,4 @@
+/* vong tu dong 17:19 2026-12-17 nhom C (v1019): batchRestoreSel JSON.parse(raw).forEach(closure) + 2x hasOwnProperty.call/id -> vong for snapshot do dai khi mang that, bo hasOwnProperty thu hai (chi tru __proto__), non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:25 2026-12-17 nhom D (v1012): geqClampGain kep +-30 Math.max/min -> +g + ternary (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:03 2026-12-17 nhom D (v1008): hwClampBand 6 clamp Math.min/max -> ternary + hoist _f/_g/_q (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-17 nhom D (v1004): dbIdbRestorePhones 2 vong forEach long nhau -> vong for snapshot do dai khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -4277,7 +4278,18 @@ function batchRestoreSel(){
   if (BATCH_RESTORED) return; BATCH_RESTORED = true;
   try {
     var raw = localStorage.getItem("webAutoEq.batchsel.v1"); if (!raw) return;
-    JSON.parse(raw).forEach(function(id){ if (AE_PHONES[id]) { var _bh = Object.prototype.hasOwnProperty.call(BATCH_SEL, id); BATCH_SEL[id] = true; if (!_bh && Object.prototype.hasOwnProperty.call(BATCH_SEL, id)) BATCH_SEL_N++; } });
+    var _selIds = JSON.parse(raw);
+    if (Array.isArray(_selIds)){ /* vong tu dong 17:19 2026-12-17 nhom C (v1019): batchRestoreSel JSON.parse(raw).forEach(closure) + 2x hasOwnProperty.call/id -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem in khi undefined), bo hasOwnProperty thu hai: gan BATCH_SEL[id]=true luon tao khoa rieng tru id="__proto__" (setter Object.prototype bo qua gia tri khong phai object) nen chi can kiem _rid!=="__proto__" de dem BATCH_SEL_N dung nhu cu (ke ca constructor/toString ke thua, trung id, id so/null tu JSON); non-array giu duong forEach cu ke ca throw. Lab flat single-realm x2 process (hidden_files/run_20261217_1715_C/lab/lab3.js): parity 20010/20010 0 bad ca hai (fuzz 20000 + __proto__/constructor/toString/trung/thua/kieu la/non-array); bench ABBA 15 vong median n5000 1,040/1,031x thang 14-13/15, n500 1,073/1,074x thang 15/15, acc bang nhau. Ung vien bac cung luot: dbExtSeenFromPhones list.forEach -> for (parity 20011/20011 nhung bench 0,989-1,010x khong on dinh vi noi chuoi+toLowerCase+hash chi phoi). aeV3 khong doi theo cau truc (batchRestoreSel ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      var _selN = _selIds.length;
+      for (var _selI = 0; _selI < _selN; _selI++){
+        var _selId = _selIds[_selI];
+        if (_selId === undefined && !(_selI in _selIds)) continue;
+        if (AE_PHONES[_selId] && !Object.prototype.hasOwnProperty.call(BATCH_SEL, _selId)){
+          BATCH_SEL[_selId] = true;
+          if (_selId !== "__proto__") BATCH_SEL_N++;
+        }
+      }
+    } else _selIds.forEach(function(id){ if (AE_PHONES[id]) { var _bh = Object.prototype.hasOwnProperty.call(BATCH_SEL, id); BATCH_SEL[id] = true; if (!_bh && Object.prototype.hasOwnProperty.call(BATCH_SEL, id)) BATCH_SEL_N++; } });
   } catch (e) {}
 }
 function batchSelCount(){ return BATCH_SEL_N; } /* v971: truoc Object.keys(BATCH_SEL).length cap phat mang khoa moi lan batchSelInfo; moi writer BATCH_SEL (restore/checkbox/selAll/selNone) deu trong file nay va cap nhat BATCH_SEL_N bang hasOwnProperty truoc/sau gan/xoa (dung ca id ep kieu thanh __proto__ gan no-op, constructor/toString ke thua); grep toan js+index.html khong writer ngoai */
