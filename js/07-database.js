@@ -1,3 +1,4 @@
+/* vong tu dong 09:08 2026-12-17 nhom D (v972): vong khoi 2x2 qrPenalty hoist _qr0/_qr1/_qc (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:58 2026-12-17 nhom C (v971): batchSelCount Object.keys(BATCH_SEL).length -> bo dem BATCH_SEL_N (js/07-database.js); moi writer BATCH_SEL (batchRestoreSel/checkbox change/batchSelAll/batchSelNone) deu trong file nay (grep toan js+index.html), cap nhat dem bang hasOwnProperty truoc/sau gan/xoa nen dung ca id __proto__ (gan no-op), id ep kieu thanh __proto__, constructor/toString ke thua, trung lap restore/selAll; batchSaveSel/batchRun van Object.keys nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261217_0854_C/lab/lab.js, segment writer/count): parity 72501/72501 0 bad ca hai (fuzz 4000 chuoi restore/toggle/selAll/clear, pool gom __proto__/constructor/toString/hasOwnProperty/id ep kieu); bench ABBA 15 vong segment batchSelInfo-string median n0 5,531/3,524x, n1 1,319/1,366x, n10 1,743/1,721x, n60 62,188/60,319x, n500 732,566/696,342x thang 13-15/15 (chi segment dem+chuoi, toan batchSelInfo con ghi textContent). aeV3 khong doi theo cau truc (batch UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:45 2026-12-17 nhom C (v963): qrEncode dataCw/blocks/ecBlocks/finalCw []+push/map(closure) -> tien cap phat dung do dai cuoi (dc/blk/blk/dc+blk*ec) + gan chi so _dcN/_fcN va vong for qrRsRemainder (js/07-database.js); bits.length/8<=dc, pad lap du dc, blocks phan hoach dc, interleave du dc+blk*ec nen khong lo thua, thu tu doc/ghi va qrRsRemainder tung block giu nguyen. Lab flat single-realm (hidden_files/run_20261217_0741_C/lab/lab.js ham that trich verbatim + lab2.js segment): parity toan ham 364/364 0 bad (rong/link/tieng Viet/emoji, len 1..4000 gom bien 2953/2954 vuot dung luong -> null, fuzz 300, null/undefined/so/bool/object/Symbol/BigInt nem cung loai), segment parity 4/4; bench ABBA 15 vong segment x2 process median dc80 1,242/1,418x, dc200 1,349/1,240x, dc1000 1,535/1,455x, dc2900 1,693/1,364x thang 10-15/15 (toan ham qrPenalty chi phoi + tai may nhieu). aeV3 khong doi theo cau truc (qrEncode tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:17 2026-12-17 nhom D (v960): shareParseState 3 map(autoSanitizeBand) -> vong for tai cho s.bands10/20/31 (js/07-database.js) - chi tiet tai diem va. */
@@ -4726,8 +4727,23 @@ function qrPenalty(M){
     return s;
   }
   for (y = 0; y < size; y++) pen += runScore(M[y]);
-  for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++)
-    if (M[y][x] === M[y][x + 1] && M[y][x] === M[y + 1][x] && M[y][x] === M[y + 1][x + 1]) pen += 3;
+  /* (vong tu dong 09:08 2026-12-17 nhom D - AP DUNG v972): vong khoi 2x2
+     qrPenalty hoist 2 hang _qr0/_qr1 + o _qc ra bien cuc bo thay doc lai
+     M[y]/M[y+1]/M[y][x] moi o (qrEncode cham 8 mat na, size toi 177);
+     thu tu so sanh === va cong pen giu nguyen, M la mang hang thuong do
+     qrEncode dung nen pen giong tung bit, hang null/ragged van nem cung
+     TypeError. Lab flat single-realm x2 process
+     (hidden_files/run_20261217_0901_D/lab/lab.js, ham trich verbatim):
+     parity 5510/5510 0 bad ca hai (fuzz 3000 size0-69 p0-1 + 2000 phan tu
+     la + 500 ragged + bien rong/null/chuoi/checker); bench ABBA 15 vong
+     toan ham median size25 1,122/1,105x, size41 1,127/1,117x, size57
+     1,084/1,086x thang 13-15/15. aeV3 khong doi theo cau truc (qrPenalty
+     chi chay khi tao QR chia se, ngoai duong aeSolve <=10 band), khong do
+     lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day
+     du chua chay duoc tren VM. */
+  for (y = 0; y < size - 1; y++){ var _qr0 = M[y], _qr1 = M[y + 1];
+    for (x = 0; x < size - 1; x++){ var _qc = _qr0[x];
+      if (_qc === _qr0[x + 1] && _qc === _qr1[x] && _qc === _qr1[x + 1]) pen += 3; } }
   /* (vòng tự động 16:54 nhóm D 2026-12-14 — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit thay slice+join mỗi cửa sổ; phần tử không phải 0/1 rơi về đúng vòng cũ. Chi tiết ở đầu file.) */
   function finderLike(arr){
     var s = 0, t, _bits = 0, _v;
