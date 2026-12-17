@@ -644,7 +644,7 @@ function up2Interp(pts, f){
   else t = (Math.log(f) - Math.log(_f0)) / (Math.log(_f1) - Math.log(_f0));
   return pts[lo][1] + t * (pts[hi][1] - pts[lo][1]);
 }
-function up2Clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function up2Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); } /* vong tu dong 16:11 2026-12-17 nhom C: up2Clamp/up3Clamp Math.max/min long nhau -> so sanh truc tiep khi v la so (moi caller lo<hi hang so huu han, v so/NaN/+-Inf/-0 giong tung bit; v khong phai so giu duong Math.max/min cu ke ca ep kieu/throw). Lab flat single-realm x2 process (hidden_files/run_20261217_1611_C/lab/lab.js): parity 600984/600984 0 bad ca hai (7 cap bien caller x bien/NaN/Inf/-0/subnormal/chuoi/null/bool/object/BigInt/Symbol + fuzz 300k + erbFactor luoi 481); bench ABBA 15 vong median up2Clamp 1,501/1,417x thang 15/15, up3Clamp 1,085/1,117x, erbFactor481 1,067/1,024x. aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band mac dinh), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 var UP_AUDIO_FREQS = [250, 500, 1000, 2000, 4000, 8000];
 function upAudiogramBalance(L, R){
   function mean(a){ var s = 0, n = 0; if (Array.isArray(a)){ for (var _mi = 0; _mi < a.length; _mi++){ var v = a[_mi]; if (v === undefined && !(_mi in a)) continue; if (isFinite(v)){ s += v; n++; } } } else a.forEach(function(v){ if (isFinite(v)){ s += v; n++; } }); return n ? s / n : NaN; } /* vong tu dong 12:54 nhom C: mean forEach(closure) -> vong for khi mang that, lo thua bo qua nhu forEach, non-array giu duong cu ke ca throw */
@@ -1063,7 +1063,7 @@ if (typeof document !== "undefined"){
 (function(){
 "use strict";
 var UP = window.UP = window.UP || {};
-function up3Clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function up3Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); } /* vong tu dong 16:11 2026-12-17 nhom C: cung mau up2Clamp o tren */
 function upErbHz3(f){ return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
   var e = upErbHz3(f), lo = Math.max(10, f - e / 2), hi = f + e / 2;
