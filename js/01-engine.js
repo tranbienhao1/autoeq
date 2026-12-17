@@ -1,3 +1,4 @@
+/* vong tu dong 09:54 2026-12-17 nhom B - AP DUNG v978: limCoefTable ban nhung WORKLET_SRC (js/01-engine.js) dong bo voi js/worklet.js v974, tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so tab[p]/row[b]; cong thuc sinc*w giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0954_B/lab/lab.js): parity 112200/112200 0 bad ca hai (200 bang x 544 he so Object.is + do dai); bench ABBA 15 vong toan ham median n2000 1,074/1,037x, n10000 1,050/1,042x thang 11-13/15. aeV3 khong doi theo cau truc (bang he so limiter worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:52 2026-12-17 nhom B (v970): bo dem khoa GRID_FREQ_CACHE_N/GRID_TRIG_CACHE_N thay Object.keys(...).length o 3 diem miss trong js/01-engine.js (gridTrigTable + 2 cho dung luoi gridTotalDb) - chi tiet tai khai bao GRID_FREQ_CACHE_N. */
 /* vong tu dong 07:37 2026-12-17 nhom B - AP DUNG v962: micCaptureUpTo quet done dung som khi micMeasured da sap tang (guard luoi tinh vong dau: entry object, f number khong NaN, khong giam; lech bat ky giu vong quet cu nguyen ven ke ca throw entry null/lo thua, target khong phai number giu vong cu, append lam mat thu tu tang thi tat guard; micMeasured chi chua {f,db} plain tu micLoad/push nen duong that luon qua guard) (js/01-engine.js). Lab flat single-realm x2 process (hidden_files/run_20261217_0729_B/lab/lab.js): parity 20166/20166 0 bad ca hai (fixture that 31 target x measured prefix 0..31/reversed/load-20000/dup-target, fuzz 20000 target/measured thua lo, f bien NaN/Inf/-0/1e308/subnormal/chuoi/null/undefined/bool/object, v NaN/Inf/chuoi, freqNow bien); bench ABBA 15 vong segment median m0 1,074/1,068x, m5 1,072/1,059x, m15 1,278/1,295x, m31 2,004/2,044x, push-all 1,067/1,058x thang 9-15/15. Ung vien bac cung luot: vault shift->splice (excess=1 that cham 0,61-0,89x), micRmsDb cache length+/128->x2^-7 (1,001/1,003x), specBandRanges pow hang (da bac nhieu lan), Set/object-map done (0,03-1,22x). aeV3 khong doi theo cau truc (micCaptureUpTo mic UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 06:58 2026-12-17 nhom B - AP DUNG v958: vong envelope limiter 112 vong/mau trong process (WORKLET_SRC) bo 2 phep %256 moi vong -> chi so bat dau _cIdx=((oIdx%256)+256)%256 tinh 1 lan/mau, _ei=_cIdx+ek tru 256 mot lan khi >=256 (ek<112 nen tong <368); cong typeof number + |oIdx|<2^53 (oIdx=outCount-128 dem mau nguyen) ngoai cong giu vong cu nguyen ven ke ca hap thu 1e308/chuoi/null. Lab flat single-realm x2 process (hidden_files/run_20261217_0654_B/lab/lab.js): parity 7215/7215 0 bad ca hai (fuzz 6000 cRing/rPow thua lo/bien NaN/Inf/-0/subnormal/chuoi/null/object, oIdx nguyen/am/lon/phan so/bien 143-145/255-257, quet nguyen -600..599, khoa phan so/chuoi/NaN); bench ABBA 15 vong segment median 1,676/1,669x thang 15/15 (chi segment envelope, toan process con tpInterval/IIR). aeV3 khong doi theo cau truc (limiter worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1351,17 +1352,17 @@ var LIM_SLOPE = Math.pow(10, 0.005/20);
    sinc(d)*Blackman(d/16) với d = back-17+p/16. Hai đầu bảng bằng 0 do
    cửa sổ Blackman triệt tiêu tại |d| = 16, giữ lại cho chỉ số đơn giản. */
 function limCoefTable(){
-  var tab=[], p, b, d, sinc, u, w;
+  var tab=new Array(16), p, b, d, sinc, u, w; /* vong tu dong 09:54 2026-12-17 nhom B (v978): dong bo ban nhung WORKLET_SRC voi js/worklet.js v974 - tab/row tien cap phat 16/34 + gan chi so thay []+push (kich thuoc co dinh 16x34), cong thuc sinc*w giu nguyen tung bit */
   for (p=0;p<16;p++){
-    var row=[];
+    var row=new Array(34);
     for (b=0;b<=33;b++){
       d=b-17+p/16;
       sinc=(d===0)?1:Math.sin(Math.PI*d)/(Math.PI*d);
       u=d/16;
       w=(Math.abs(u)>=1)?0:(0.42-0.5*Math.cos(Math.PI*(u+1))+0.08*Math.cos(2*Math.PI*(u+1)));
-      row.push(sinc*w);
+      row[b]=sinc*w;
     }
-    tab.push(row);
+    tab[p]=row;
   }
   return tab;
 }
