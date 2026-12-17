@@ -1,3 +1,4 @@
+/* (vong tu dong 11:28 2026-12-17, nhom C - AP DUNG v987): list/det trong dynConfigForWorklet (js/04-psychoacoustics.js) []+push moi band -> tien cap phat new Array(_bn=bands.length) + gan chi so list[i]/det[i], snapshot _bn thay doc bands.length moi vong; moi vong cu push dung 1 muc vao ca hai mang nen do dai/thu tu/entry/null giong tung bit, thu tu goi dynScCoeffs sau khi gan entry giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1125_C/lab/lab.js, ham that trich verbatim): parity 247/247 0 bad ca hai (n0..40, on/off xen ke, bypass, thieu dyn); bench ABBA 15 vong toan ham median n10 1,040/1,043x, n20 1,079/1,075x, n31 1,061/1,061x, n20 mot phan on 1,122/1,083x, n31 mot phan on 1,104/1,046x thang 9-15/15. aeV3 khong doi theo cau truc (dyn config worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 09:36 2026-12-17, nhom C - AP DUNG v975): unroll x4 hai vong chep+kiem isFinite qua Float32Array/Float64Array view (_vw4/_vw8, LE can le) trong sofaReadDataset (js/04-psychoacoustics.js), duoi le giu vong goc; thu tu doc/kiem/gan tung phan tu va sofaFail cung thong diep tai cung chi so khong huu han dau tien giu nguyen, values la mang cuc bo bi bo khi nem nen ket qua/loi giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0925_C/lab/lab.js, ham that trich verbatim + stub sofaReadOh1 + fixture HDF5 tu che): parity 7992/7992 0 bad ca hai (f32/f64 x LE/BE x addr/byteOffset lech can x total 1..1025 + NaN/Inf tai dau/giua/cuoi + fuzz 3000); bench ABBA 15 vong toan ham median f32 n1024 1,079/1,077x, n16384 1,040/1,023x, n262144 1,020/1,023x, f64 n1024 1,057/1,062x, n16384 ~1,00x, n262144 ~1,00x thang 8-15/15 (1 lan f64 n16384 0,549x nhieu tai, lan 2 1,001x). Ung vien bac cung luot: qrMaskBit hoist r*c (~1,00x), Array.from(view) cham ~5x, hrtfResample bo xc thua (~1,007x da bac truoc). aeV3 khong doi theo cau truc (sofaReadDataset nap SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 04:27 2026-12-17, nhom C - AP DUNG v939): queue.shift() trong sofaReadOh1 (js/04-psychoacoustics.js) -> con tro chi so _qi (while _qi<queue.length, c=queue[_qi++]); queue chi noi bo ham, readBlock chi push them vao cuoi nen thu tu FIFO/seenCont/thong diep loi giu nguyen tung buoc, bo dich chuyen phan tu con lai cua shift moi lan lay continuation. Lab flat single-realm x2 process (hidden_files/run_20261217_0424_C/lab/lab.js, ham that trich verbatim, fixture HDF5 tong hop): parity 3037/3037 0 bad ca hai (N0..100, trung continuation, loi version/cat/ngoai file + fuzz dot bien 3000); bench ABBA 15 vong toan ham median N4 1,090/1,093x, N16 1,083/1,088x, N64 1,099/1,101x, N256 1,281/1,258x, N1024 1,284/1,281x thang 12-15/15. aeV3 khong doi theo cau truc (doc object header SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 03:54 2026-12-17, nhom C - AP DUNG v935): dirs=[]+push(dir) trong sofaExtractHrtf (js/04-psychoacoustics.js) -> tien cap phat new Array(M) + dirs[m]=dir khi 0<=M<=16777216 (M=ir.dims[0] so huong, file SOFA that thuong tram-nghin huong), ngoai khoang giu [] va gan chi so tuan tu cho ket qua giong push; thu tu kiem tra sofaFail/tao dir/left/right giu nguyen, dirs khong lo ra ngoai khi nem nen khong quan sat duoc khac biet. Lab flat single-realm x2 process (hidden_files/run_20261217_0354_C/lab/lab3.js): parity 42/42 0 bad ca hai (M 0..3000); bench ABBA 15 vong segment median M100 1,213/1,295x, M1000 1,798/1,813x, M5000 1,494/1,505x thang 13-15/15. Ung vien truoc hoist literal upSelfCheck4 bi bac (median 0,999/1,031x nhieu). aeV3 khong doi theo cau truc (nap SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -5575,8 +5576,8 @@ function normalizeDynEntry(d){
 }
 function dynConfigForWorklet(){
   if (PSY.bypassAll) return null;
-  var list = [], det = [], any = false;
-  for (var i=0;i<bands.length;i++){
+  var _bn = bands.length, list = new Array(_bn), det = new Array(_bn), any = false; /* vong tu dong 11:28 nhom C: list/det tien cap phat bands.length + gan chi so thay push (xem comment dau file) */
+  for (var i=0;i<_bn;i++){
     var d = PSY.dyn[i];
     if (d && d.on && bands[i].on){
       any = true;
@@ -5590,9 +5591,9 @@ function dynConfigForWorklet(){
          entry.fL=MS_M[i].freq; entry.tL=MS_M[i].type; entry.qL=MS_M[i].q; entry.gL=MS_M[i].gain;
          entry.fR=MS_S[i].freq; entry.tR=MS_S[i].type; entry.qR=MS_S[i].q; entry.gR=MS_S[i].gain;
        }
-       list.push(entry);
-      det.push(dynScCoeffs(sc, displayFs));
-    } else { list.push(null); det.push(null); }
+       list[i] = entry;
+      det[i] = dynScCoeffs(sc, displayFs);
+    } else { list[i] = null; det[i] = null; }
   }
   return any ? { list:list, det:det } : null;
 }
