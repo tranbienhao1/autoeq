@@ -1,3 +1,4 @@
+/* vong tu dong 11:06 2026-12-17 nhom A (v985): cache theo doan _lo (_segF0/_segF1/_segR1/_segLogR1/_segV0/_segDV) trong vong rawG aePrepare, bo Math.log(_r1) + doc ptsN[_lo] lap moi diem luoi (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 10:16 2026-12-17 nhom A (v981): cache _bestRms chon ung vien aeRoonTypeSwap, bo rmsOf(best.total) tinh lai + rmsAfter tinh lai (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 09:53 2026-12-17 nhom A (v977): dung cache _rmsIdx trong aeRmsLocal (aeSolve+aeSolveB2, js/03-solver.js) []+push -> tien cap phat new Array(freqs.length)+ghi chi so _rmsK+trim length, snapshot _rmsFl thay doc lai freqs.length moi vong; thu tu quet va tap chi so <=10000 giu nguyen nen RMS giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0950_A/lab/lab.js): parity 30060/30060 0 bad ca hai (luoi 0..958, bien 10000/NaN/Inf/chuoi/null/thua, fuzz 5000), bench ABBA 15 vong segment dung cache median n241 1.533/2.584x, n481 1.979/2.075x, n958 2.658/2.685x thang 11-15/15 (chi segment dung cache 1 lan/solve, toan solve nho hon). aeV3 khong doi theo cau truc, khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:14 2026-12-17 nhom A (v973): aeInterp hoist _p0/_pl/_plo/_phi/_y0 bo doc trung pts (js/03-solver.js) - chi tiet tai diem va. */
@@ -5990,17 +5991,18 @@ function aePrepare(pts, smoothMode){
   }
   if (_frOk){
     var _lo = 0, _lastF = ptsN[_npn-1][0], _lastV = ptsN[_npn-1][1], _firstF = ptsN[0][0], _firstV = ptsN[0][1];
+    var _segLo = -1, _segF0 = 0, _segF1 = 0, _segR1 = 0, _segLogR1 = 0, _segV0 = 0, _segDV = 0; /* vong tu dong 11:06 2026-12-17 nhom A (v985): cache theo doan _lo trong vong rawG aePrepare - Math.log(_r1) va ptsN[_lo]/[_lo+1] chi doi khi _lo tien, truoc day tinh/doc lai moi diem luoi (481 diem, doan ~pts); gia tri cache giong tung bit (cung phep chia/tru/log) nen rawG bit-identical. Lab flat single-realm x2 process (hidden_files/run_20261217_1058_A/lab/lab2.js): parity 3333/3333 0 bad ca hai (fuzz pts 2-201 diem, luoi 1-958, bien 1e308); bench ABBA 15 vong segment median n481/pts50 1,486/1,503x, n481/pts200 1,163/1,171x, n958/pts100 1,449/1,451x, n241/pts30 1,402/1,389x thang 14-15/15. Ung vien bac cung luot: hoist AE.freqs/prep.sm/_nl.fLo/fHi aeWorkerParityCheck (parity 6001/6001, 0,94-1,06x nhieu, lab/lab.js). aeV3 khong doi theo cau truc (aePrepare chuan bi du lieu ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
     for (var _ri = 0; _ri < _nfr; _ri++){
       var _rf = _fr[_ri];
       if (_rf <= _firstF){ rawG[_ri] = _firstV; continue; }
       if (_rf >= _lastF){ rawG[_ri] = _lastV; continue; }
       while (_lo + 1 < _npn && ptsN[_lo+1][0] <= _rf) _lo++;
-      var _f0 = ptsN[_lo][0], _f1 = ptsN[_lo+1][0];
-      var _r0 = _rf/_f0, _r1 = _f1/_f0;
+      if (_lo !== _segLo){ _segLo = _lo; _segF0 = ptsN[_lo][0]; _segF1 = ptsN[_lo+1][0]; _segR1 = _segF1/_segF0; _segLogR1 = Math.log(_segR1); _segV0 = ptsN[_lo][1]; _segDV = ptsN[_lo+1][1]-_segV0; }
+      var _r0 = _rf/_segF0;
       var _t;
-      if (_f0 > 0 && _f1 > 0 && _rf > 0 && isFinite(_r0) && _r0 > 0 && isFinite(_r1) && _r1 > 0) _t = Math.log(_r0)/Math.log(_r1);
-      else _t = (Math.log(_rf)-Math.log(_f0))/(Math.log(_f1)-Math.log(_f0));
-      rawG[_ri] = ptsN[_lo][1] + _t*(ptsN[_lo+1][1]-ptsN[_lo][1]);
+      if (_segF0 > 0 && _segF1 > 0 && _rf > 0 && isFinite(_r0) && _r0 > 0 && isFinite(_segR1) && _segR1 > 0) _t = Math.log(_r0)/_segLogR1;
+      else _t = (Math.log(_rf)-Math.log(_segF0))/(Math.log(_segF1)-Math.log(_segF0));
+      rawG[_ri] = _segV0 + _t*_segDV;
     }
   } else {
   for (var _ri = 0; _ri < _nfr; _ri++){ var _rf = _fr[_ri]; if (_rf === undefined && !(_ri in _fr)) continue; rawG[_ri] = aeInterp(ptsN, _rf); }
