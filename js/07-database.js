@@ -1,4 +1,5 @@
 /* vong tu dong 10:13 2026-12-17 nhom D (v980): qrMaskBit %2->&1 + floor->dich bit + _rc mot lan khi r,c nguyen >=0, ngoai mien giu cong thuc cu (js/07-database.js) - chi tiet tai diem va. */
+/* vong tu dong 10:58 2026-12-17 nhom D (v984): chen _top dbRenderResults dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:02 2026-12-17 nhom C (v979): dbExtAddEntries entries.forEach(closure) -> vong for snapshot do dai khi mang that, non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-17 nhom D (v976): qrEncode khoi tao M/F []+push + ghi 2 cap M[y][x]/F[y][x] -> tien cap phat new Array(size) + hoist hang _mr/_fr (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:08 2026-12-17 nhom D (v972): vong khoi 2x2 qrPenalty hoist _qr0/_qr1/_qc (js/07-database.js) - chi tiet tai diem va. */
@@ -1207,8 +1208,33 @@ function dbRenderResults(){
         if (_top.length < _K || _bv > _top[_top.length - 1]){
           var _ip = _top.length;
           while (_ip > 0 && _top[_ip - 1] < _bv) _ip--;
-          _top.splice(_ip, 0, _bv);
-          if (_top.length > _K) _top.length = _K;
+          /* (vong tu dong 10:58 2026-12-17 nhom D - AP DUNG v984): chen top-_K
+             nguong dbRenderResults bang dich tay khi _K<24 (truy van that
+             _K=8, quet ~5000 diem) thay _top.splice cap phat mang ket qua
+             moi lan chen; _K=24 (truy van rong, day tang dan splice memmove
+             nhanh hon trong lab) giu splice cu. Thu tu chen sau muc >= diem
+             moi, cat _K va nguong _top[_K-1] giong tung bit ke ca NaN/hoa.
+             Lab flat single-realm x2 process (hidden_files/run_20261217_1046_D/lab/lab6.js):
+             parity 12000/12000 0 bad ca hai (fuzz 6000 n0..1000 K8/24 diem
+             bien NaN/Inf/-0/hoa + scored cung co che); bench ABBA 15 vong
+             segment median top K8 ngau nhien 1,050/1,042x thang 13-15/15,
+             K8 tang dan 1,266/1,278x thang 15/15, K24 giu splice cu nen
+             khong doi. Ung vien bac cung luot: dbExtSeenFromPhones
+             forEach->for (0,986-1,034x nhieu), expRender APO forEach->for
+             + tien cap phat lines (0,98-1,02x), buildBandStrips/
+             batchRenderList forEach->for let (0,95-1,02x, let cham hon).
+             aeV3 khong doi theo cau truc (dbRenderResults tim kiem UI
+             ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat
+             468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay
+             duoc tren VM. */
+          if (_K < 24){
+            var _tl = _top.length, _nl = _tl < _K ? _tl + 1 : _K;
+            for (var _sh = _nl - 1; _sh > _ip; _sh--) _top[_sh] = _top[_sh - 1];
+            _top[_ip] = _bv; _top.length = _nl;
+          } else {
+            _top.splice(_ip, 0, _bv);
+            if (_top.length > _K) _top.length = _K;
+          }
         }
       }
       _thresh = _top[_K - 1];
