@@ -1,3 +1,4 @@
+/* Radar EQ-max LM restart 20b 18/12/2026 Asia/Saigon: 20 band chay them 2 luot LM tu bestLm (tong toi da 3), keep-best viol=0 thang nghiem ngat, tat khi Roon; lab 12 tai mean dRMS -0.005054 dB thang 12/12. */
 /* Radar EQ-max LM-Ufc 05:12 18/12/2026 Asia/Saigon v1065: LM joint (log2fc,gain,log2Q) polish sau stage1+D+C, tat khi Roon, keep-best viol=0; lab 14 o mean dRMS -0.027265 dB thang 14/14. */
 /* Radar EQ-max stage1 A+B 03:44 18/12/2026 Asia/Saigon: raw VarPro keep-best + gain refit BVLS/GN, tat khi Roon; lab 10b HD600 ΔRMS -0.005061 dB, IE300 -0.000854 dB. */
 /* Web AutoEQ split module: 13-eq-max.js (nguon: khoi script L25316, L25390, L25423 cua ban 1 file) */
@@ -920,19 +921,30 @@
                           var bestLm = bestIn;
                           var _rangeLo = (S.range && S.range.lo) || 20;
                           var _rangeHi = (S.range && S.range.hi) || 10000;
-                          _aeMaxLmPolish(AE.freqs, S.err, S.W, _aeMaxCloneBands(bestIn.res.bands),
-                            fsv, _rangeLo, _rangeHi, function(candBands){
-                              try {
-                                var bsLm = _aeMaxCloneBands(candBands);
-                                var outLm = aeComputeFinish(prep, S,
-                                  { bands: bsLm, total: aeTotalCurve(bsLm, AE.freqs, fsv), ms: 0 }, fsv);
-                                if (outLm && outLm.viol === 0 && isFinite(outLm.errAfter) &&
-                                    outLm.errAfter < bestLm.errAfter){
-                                  outLm.res.ms = (bestIn.res.ms || 0) + (Date.now() - _tLm);
-                                  bestLm = outLm;
-                                }
-                              } catch(eLm1){}
-                            });
+                          /* LM restart (lab lm-20-31-after-lm 2026-12-18):
+                             20 band chay tong toi da 3 luot LM, luot sau
+                             xuat phat tu bestLm hien tai (trajectory
+                             keep-best viol=0 thang nghiem ngat nhu luot
+                             dau); band khac 1 luot nhu cu. Lab 12 tai 20b:
+                             restart x2 mean -0,005054 dB thang 12/12,
+                             +175 ms median VM; nang tran vong LM kem hon
+                             cung ngan sach nen khong doi tran 50. */
+                          var _lmRounds = (nB === 20) ? 3 : 1;
+                          for (var _lmRound = 0; _lmRound < _lmRounds; _lmRound++){
+                            _aeMaxLmPolish(AE.freqs, S.err, S.W, _aeMaxCloneBands(bestLm.res.bands),
+                              fsv, _rangeLo, _rangeHi, function(candBands){
+                                try {
+                                  var bsLm = _aeMaxCloneBands(candBands);
+                                  var outLm = aeComputeFinish(prep, S,
+                                    { bands: bsLm, total: aeTotalCurve(bsLm, AE.freqs, fsv), ms: 0 }, fsv);
+                                  if (outLm && outLm.viol === 0 && isFinite(outLm.errAfter) &&
+                                      outLm.errAfter < bestLm.errAfter){
+                                    outLm.res.ms = (bestIn.res.ms || 0) + (Date.now() - _tLm);
+                                    bestLm = outLm;
+                                  }
+                                } catch(eLm1){}
+                              });
+                          }
                           done(bestLm);
                         } catch(eLm){ done(bestIn); }
                       };
