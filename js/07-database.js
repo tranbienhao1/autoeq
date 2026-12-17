@@ -1,3 +1,4 @@
+/* vong tu dong 14:33 2026-12-17 nhom D (v1004): dbIdbRestorePhones 2 vong forEach long nhau -> vong for snapshot do dai khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:10 2026-12-17 nhom D (v1000): expRender camilla bo out+B.forEach+push+names+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:24 2026-12-17 nhom D (v996): expRender proq bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:18 2026-12-17 nhom C (v995): expRender apo bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -1433,7 +1434,33 @@ function dbIdbRestorePhones(chunks, meta){
   var phones = [], rejected = 0;
   if (!chunks || !chunks.length) return { phones: phones, rejected: rejected };
   var sorted = chunks.slice().sort(function(a, b){ return a.i - b.i; });
-  sorted.forEach(function(ch){
+  /* (vong tu dong 14:33 2026-12-17 nhom D - AP DUNG v1004): dbIdbRestorePhones bo 2 vong forEach(closure) long nhau (sorted + ch.items, toi ~5000 muc cache) -> vong for snapshot do dai khi mang that, lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined tuong minh van vao kiem chung/rejected nhu cu), thu tu sort/kiem chung/push/rejected giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261217_1430_D/lab/lab2.js): parity 8/8 (rong/1 muc/hong/thua/null-items); bench ABBA 15 vong median 10x50 1,041/1,034x, 50x100 1,005/1,027x, 3x5bad 1,032/1,029x thang 9-14/15. Ung vien bac cung luot: p5Fixture push+join -> cong chuoi (rew 1,008x 8/15, squig 1,063x 10/15, p5FixVal ap dao). aeV3 khong doi theo cau truc (khoi phuc cache IDB ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  if (Array.isArray(sorted)){
+    for (var _ci = 0, _cn = sorted.length; _ci < _cn; _ci++){
+      var ch = sorted[_ci];
+      if (ch === undefined && !(_ci in sorted)) continue;
+      var _items = ch.items || [];
+      if (Array.isArray(_items)){
+        for (var _ii = 0, _in = _items.length; _ii < _in; _ii++){
+          var it = _items[_ii];
+          if (it === undefined && !(_ii in _items)) continue;
+          var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
+          if (ok) for (var k = 0; k < it.knots.length; k++){
+            var kp = it.knots[k];
+            if (!kp || kp.length !== 2 || !isFinite(kp[0]) || !isFinite(kp[1])){ ok = false; break; }
+          }
+          if (ok) phones.push(it); else rejected++;
+        }
+      } else _items.forEach(function(it){
+        var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
+        if (ok) for (var k = 0; k < it.knots.length; k++){
+          var kp = it.knots[k];
+          if (!kp || kp.length !== 2 || !isFinite(kp[0]) || !isFinite(kp[1])){ ok = false; break; }
+        }
+        if (ok) phones.push(it); else rejected++;
+      });
+    }
+  } else sorted.forEach(function(ch){
     (ch.items || []).forEach(function(it){
       var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
       if (ok) for (var k = 0; k < it.knots.length; k++){
