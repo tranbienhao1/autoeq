@@ -1,3 +1,4 @@
+/* vong tu dong 16:00 2026-12-17 nhom B - AP DUNG v1010: kep gain dyn +-12 dB trong updateDyn (js/worklet.js, 3 diem egL/egR/eg, moi band dong moi block) Math.max(-12,Math.min(12,g+off)) -> +(g+off) roi ternary; dau + giu ep kieu ToNumber cua Math.min cho chuoi/mang/bool/null, NaN giu NaN, +-Inf kep bien, -0 giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1555_B/lab/lab.js): parity 300900/300900 0 bad ca hai (bien +-12/NaN/Inf/-0/subnormal/chuoi/mang/bool/null/undefined/object valueOf + fuzz 300000); bench ABBA 15 vong segment median nb10 1,075/1,092x, nb20 1,082/1,108x, nb31 1,096/1,100x thang 13-15/15. Ban nhung WORKLET_SRC trong js/01-engine.js giu nguyen (diff 1 file), dong bo luot B sau. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:20 2026-12-17 nhom B - AP DUNG v974: limCoefTable trong js/worklet.js (bang windowed-sinc x16 cho true-peak limiter, kich thuoc co dinh 16x34) tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so; cong thuc sinc*w giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0918_B/lab/lab.js): parity 109000/109000 0 bad ca hai (200 bang x 544 he so Object.is + do dai); bench ABBA 15 vong toan ham median 1,053x/1,048x thang 11/15 va 10/15. Ban nhung WORKLET_SRC trong js/01-engine.js giu nguyen (diff 1 file), dong bo luot rieng. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:54 2026-12-15, nhom B - AP DUNG v436): dyn lvl + grDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, kep max(1e-6,.) giu nguyen) trong js/worklet.js, dong bo ban nhung WORKLET_SRC v432. Lab flat single-realm x2 process: parity 500.010 ca, 29.033 giong tung bit, lech toi da 9,09e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment 31 band dyn+grDb median 1,259x/1,211x thang 12/15 va 11/15. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:15 2026-12-15, nhom B - AP DUNG v424): rbjW A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) trong js/worklet.js (duong AudioWorklet that, goi moi band dong moi block 128 mau; gain da kep +-12 dB o caller). Lab flat single-realm x2 process (hidden_files/run_20261215_0015_B/lab/lab.js): parity 1.000.150 he so (200.000 cau hinh peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000), 713.612 giong tung bit, lech tuong doi toi da 2,82e-13, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal; bench ABBA 15 vong toan ham median 1,275x/1,228x. Ban nhung trong js/01-engine.js giu nguyen (diff 1 file). aeV3 khong doi theo cau truc (rbjW ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
@@ -237,12 +238,12 @@ class AutoEqProcessor extends AudioWorkletProcessor {
       var off = this.dynCurveW(lvl, cfg);
       this.dynOff[b] = off; this.dynLvl[b] = lvl;
       if (cfg.gL !== undefined && cfg.gR !== undefined){
-        var egL = Math.max(-12, Math.min(12, cfg.gL + off));
-        var egR = Math.max(-12, Math.min(12, cfg.gR + off));
+        var egL = +(cfg.gL + off); egL = egL < -12 ? -12 : (egL > 12 ? 12 : egL); /* vong tu dong 16:00 nhom B: kep +-12 ternary + ep kieu + giu Math.min coercion/NaN/-0 */
+        var egR = +(cfg.gR + off); egR = egR < -12 ? -12 : (egR > 12 ? 12 : egR);
         eff[b] = this.rbjW(cfg.tL || cfg.type, cfg.fL || cfg.freq, egL, cfg.qL || cfg.q);
         effR[b] = this.rbjW(cfg.tR || cfg.type, cfg.fR || cfg.freq, egR, cfg.qR || cfg.q);
       } else {
-        var eg = Math.max(-12, Math.min(12, cfg.gain + off));
+        var eg = +(cfg.gain + off); eg = eg < -12 ? -12 : (eg > 12 ? 12 : eg);
         eff[b] = this.rbjW(cfg.type, cfg.freq, eg, cfg.q);
         effR[b] = eff[b];
       }
