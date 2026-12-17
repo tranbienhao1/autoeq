@@ -1,3 +1,4 @@
+/* (vong tu dong 09:36 2026-12-17, nhom C - AP DUNG v975): unroll x4 hai vong chep+kiem isFinite qua Float32Array/Float64Array view (_vw4/_vw8, LE can le) trong sofaReadDataset (js/04-psychoacoustics.js), duoi le giu vong goc; thu tu doc/kiem/gan tung phan tu va sofaFail cung thong diep tai cung chi so khong huu han dau tien giu nguyen, values la mang cuc bo bi bo khi nem nen ket qua/loi giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0925_C/lab/lab.js, ham that trich verbatim + stub sofaReadOh1 + fixture HDF5 tu che): parity 7992/7992 0 bad ca hai (f32/f64 x LE/BE x addr/byteOffset lech can x total 1..1025 + NaN/Inf tai dau/giua/cuoi + fuzz 3000); bench ABBA 15 vong toan ham median f32 n1024 1,079/1,077x, n16384 1,040/1,023x, n262144 1,020/1,023x, f64 n1024 1,057/1,062x, n16384 ~1,00x, n262144 ~1,00x thang 8-15/15 (1 lan f64 n16384 0,549x nhieu tai, lan 2 1,001x). Ung vien bac cung luot: qrMaskBit hoist r*c (~1,00x), Array.from(view) cham ~5x, hrtfResample bo xc thua (~1,007x da bac truoc). aeV3 khong doi theo cau truc (sofaReadDataset nap SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 04:27 2026-12-17, nhom C - AP DUNG v939): queue.shift() trong sofaReadOh1 (js/04-psychoacoustics.js) -> con tro chi so _qi (while _qi<queue.length, c=queue[_qi++]); queue chi noi bo ham, readBlock chi push them vao cuoi nen thu tu FIFO/seenCont/thong diep loi giu nguyen tung buoc, bo dich chuyen phan tu con lai cua shift moi lan lay continuation. Lab flat single-realm x2 process (hidden_files/run_20261217_0424_C/lab/lab.js, ham that trich verbatim, fixture HDF5 tong hop): parity 3037/3037 0 bad ca hai (N0..100, trung continuation, loi version/cat/ngoai file + fuzz dot bien 3000); bench ABBA 15 vong toan ham median N4 1,090/1,093x, N16 1,083/1,088x, N64 1,099/1,101x, N256 1,281/1,258x, N1024 1,284/1,281x thang 12-15/15. aeV3 khong doi theo cau truc (doc object header SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 03:54 2026-12-17, nhom C - AP DUNG v935): dirs=[]+push(dir) trong sofaExtractHrtf (js/04-psychoacoustics.js) -> tien cap phat new Array(M) + dirs[m]=dir khi 0<=M<=16777216 (M=ir.dims[0] so huong, file SOFA that thuong tram-nghin huong), ngoai khoang giu [] va gan chi so tuan tu cho ket qua giong push; thu tu kiem tra sofaFail/tao dir/left/right giu nguyen, dirs khong lo ra ngoai khi nem nen khong quan sat duoc khac biet. Lab flat single-realm x2 process (hidden_files/run_20261217_0354_C/lab/lab3.js): parity 42/42 0 bad ca hai (M 0..3000); bench ABBA 15 vong segment median M100 1,213/1,295x, M1000 1,798/1,813x, M5000 1,494/1,505x thang 13-15/15. Ung vien truoc hoist literal upSelfCheck4 bi bac (median 0,999/1,031x nhieu). aeV3 khong doi theo cau truc (nap SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 01:42 2026-12-17, nhom C - AP DUNG v915): Object.keys(PSY.dyn).forEach(closure) trong applyPresetV2 -> vong for snapshot khoa (js/04-psychoacoustics.js); Object.keys luon tra mang that nen khong can nhanh non-array, thu tu khoa va doc/ghi PSY.dyn[k] + normalizeDynEntry giu nguyen tung buoc. Lab flat single-realm x2 process (hidden_files/run_20261217_0142_C/lab/lab2.js): parity 1800/1800 0 bad ca hai (rong/null/undefined/so/chuoi/mang/khoa __proto__/constructor/toString); bench ABBA 15 vong segment median n4 1,028/1,038x thang 14/13, n16 1,042/1,000x, n64 1,010/1,005x. Ung vien blindRankPairs filter bi bac truoc do (n4 that 0,72x). aeV3 khong doi theo cau truc (nap preset ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7189,7 +7190,13 @@ function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
         (new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)) ?
         new Float32Array(dv.buffer, dv.byteOffset + addr, total) : null;
       if (_vw4){
-        for (idx = 0; idx < total; idx++){
+        for (idx = 0; idx + 3 < total; idx += 4){ /* vong tu dong 09:36 nhom C: unroll x4 vong chep+kiem finite view _vw4 sofaReadDataset (xem comment dau file) */
+          v = _vw4[idx]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx] = v;
+          v = _vw4[idx + 1]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 1] = v;
+          v = _vw4[idx + 2]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 2] = v;
+          v = _vw4[idx + 3]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 3] = v;
+        }
+        for (; idx < total; idx++){
           v = _vw4[idx];
           if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
           values[idx] = v;
@@ -7206,7 +7213,13 @@ function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
         (new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)) ?
         new Float64Array(dv.buffer, dv.byteOffset + addr, total) : null;
       if (_vw8){
-        for (idx = 0; idx < total; idx++){
+        for (idx = 0; idx + 3 < total; idx += 4){ /* vong tu dong 09:36 nhom C: unroll x4 vong chep+kiem finite view _vw8 sofaReadDataset (xem comment dau file) */
+          v = _vw8[idx]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx] = v;
+          v = _vw8[idx + 1]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 1] = v;
+          v = _vw8[idx + 2]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 2] = v;
+          v = _vw8[idx + 3]; if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)"); values[idx + 3] = v;
+        }
+        for (; idx < total; idx++){
           v = _vw8[idx];
           if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
           values[idx] = v;
