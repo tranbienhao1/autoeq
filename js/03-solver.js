@@ -1,3 +1,4 @@
+/* vong tu dong 10:16 2026-12-17 nhom A (v981): cache _bestRms chon ung vien aeRoonTypeSwap, bo rmsOf(best.total) tinh lai + rmsAfter tinh lai (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 09:53 2026-12-17 nhom A (v977): dung cache _rmsIdx trong aeRmsLocal (aeSolve+aeSolveB2, js/03-solver.js) []+push -> tien cap phat new Array(freqs.length)+ghi chi so _rmsK+trim length, snapshot _rmsFl thay doc lai freqs.length moi vong; thu tu quet va tap chi so <=10000 giu nguyen nen RMS giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0950_A/lab/lab.js): parity 30060/30060 0 bad ca hai (luoi 0..958, bien 10000/NaN/Inf/chuoi/null/thua, fuzz 5000), bench ABBA 15 vong segment dung cache median n241 1.533/2.584x, n481 1.979/2.075x, n958 2.658/2.685x thang 11-15/15 (chi segment dung cache 1 lan/solve, toan solve nho hon). aeV3 khong doi theo cau truc, khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:14 2026-12-17 nhom A (v973): aeInterp hoist _p0/_pl/_plo/_phi/_y0 bo doc trung pts (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 08:42 2026-12-17 nhom A (v969): aeSamplePoints duong cham pts0 tien cap phat 481 + ghi chi so thay []+push (js/03-solver.js) - chi tiet tai diem va. */
@@ -6460,14 +6461,15 @@ function aeRoonTypeSwap(bands, total, errDb, weights, fs){
     var rmsBefore = rmsOf(tot);
     var candLo = tryShelf("lowshelf");
     var candHi = tryShelf("highshelf");
-    var best = (rmsOf(candHi.total) < rmsOf(candLo.total)) ? candHi : candLo;
+    var _rHi = rmsOf(candHi.total), _rLo = rmsOf(candLo.total); /* vong tu dong 10:16 2026-12-17 nhom A (v981): cache _bestRms trong aeRoonTypeSwap - truoc day rmsOf(best.total) tinh lai toi 3 lan + rmsAfter tinh lai lan nua (moi lan cap phat ea 241 diem + aeRms), du total ung vien khong bi sua giua cac lan so (tryShelf/tryPass/tryNotch dung tt moi, chi doc tot); nay giu _rHi/_rLo/_bestRms va cap nhat khi ung vien thang, thu tu goi tryPass/tryNotch va moi so sanh < giu nguyen nen best/rmsAfter giong tung bit (ke ca NaN/hoa). Lab flat single-realm x2 process (hidden_files/run_20261217_1016_A/lab/lab2.js): parity 4000/4000 0 bad ca hai, bench ABBA 15 vong segment chon ung vien median n241 du ung vien 1,628/1,630x, n481 1,670/1,668x, n241 chi shelf 1,340/1,353x thang 14-15/15 (toan aeRoonTypeSwap con NM try* nen loi ich nho hon). Ung vien bac cung luot: inline rmsOf bo ea (parity 4004/4004 nhung 0,98-1,00x, lab/lab.js). aeV3 khong doi theo cau truc (aeRoonTypeSwap chi o duong Roon, ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var best = (_rHi < _rLo) ? candHi : candLo, _bestRms = (_rHi < _rLo) ? _rHi : _rLo;
     var candHP = tryPass("highpass");
-    if (candHP && rmsOf(candHP.total) < rmsOf(best.total)) best = candHP;
+    if (candHP){ var _rHP = rmsOf(candHP.total); if (_rHP < _bestRms){ best = candHP; _bestRms = _rHP; } }
     var candLP = tryPass("lowpass");
-    if (candLP && rmsOf(candLP.total) < rmsOf(best.total)) best = candLP;
+    if (candLP){ var _rLP = rmsOf(candLP.total); if (_rLP < _bestRms){ best = candLP; _bestRms = _rLP; } }
     var candNotch = tryNotch();
-    if (candNotch && rmsOf(candNotch.total) < rmsOf(best.total)) best = candNotch;
-    var rmsAfter = rmsOf(best.total);
+    if (candNotch){ var _rN = rmsOf(candNotch.total); if (_rN < _bestRms){ best = candNotch; _bestRms = _rN; } }
+    var rmsAfter = _bestRms;
     if (rmsBefore - rmsAfter >= 0.02){
       bands[idx] = best.band; tot = best.total;
       out.swapped++;
