@@ -1,3 +1,4 @@
+/* vong tu dong 17:02 2026-12-17 nhom A (v1017): hoist _n=freqs.length + _xs/_shs khoi vong aePreserveFit/aePreserveMeasure (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1656_A/lab/lab.js, ham that trich verbatim): parity 6006/6006 0 bad ca hai (n0..481, cache/fallback, err/weights NaN/Inf/-0/subnormal, curve null, sparse/chuoi/null); bench ABBA 15 vong toan ham median fit cache481 1,047/1,046x, cache241 1,045/1,050x, fallback481 1,026/1,033x; measure cache481 1,022/1,015x, cache241 1,041/1,020x thang 12-14/15. aeV3 khong doi theo cau truc (aePreserveFit/Measure ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 16:32 2026-12-17 nhom A (v1013): vong reg objective/objectiveS (g/12)*(g/12) -> _g12 tinh 1 lan + hoist trial.gain ca 4 ban sao aeSolveSingle/B2 (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1628_A/lab/lab3.js): parity 20000/20000 0 bad ca hai (bands 0..34, bi trong/ngoai, gain NaN/Inf/-0/subnormal); bench ABBA 15 vong segment median bands10 1,034/1,049x, bands20 1,067/1,059x, bands31 1,064/1,086x thang 10-15/15. Ung vien bac cung luot: Math.max(1e-30,dr*dr+di*di) ternary aeTotalCurve (parity 300235/300235 nhung bench 0,990-1,009x), duoi objective qPen/sumW ternary (parity 300660/300660 nhung bench 0,936-0,998x cham hon). aeV3 khong do lai tren VM (vong reg trong objective NM, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:26 2026-12-17 nhom A (v1009): kep buoc gain RLS aeSolveSingle/B2 Math.max(-6,Math.min(6,x[bi]||0)) -> ternary + +(x[bi]||0) ca 2 ban sao (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1524_A/lab/lab.js): parity 300264/300264 0 bad ca hai (bien +-6/NaN/Inf/-0/subnormal/chuoi/mang/bool/null + fuzz 300000); bench ABBA 15 vong segment median n10 1,129/1,149x, n20 1,128/1,161x, n31 1,147/1,064x, n20000 1,090/1,081x thang 9-15/15. aeV3 khong do lai tren VM (kep buoc RLS trong aeSolveSingle, ket qua bit-identical); gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 13:36 2026-12-17 nhom A (v997): aeSmooth kep bien cua so a/b Math.max(0,floor)/Math.min(n-1,ceil) -> so sanh _ai<=0/_bi>=n-1 ca 2 nhanh (js/03-solver.js) - chi tiet tai diem va. Lab flat single-realm x2 process (hidden_files/run_20261217_1331_A/lab/lab.js, ham that trich verbatim): parity 4344/4344 0 bad ca hai (n0..1000, octAt 0/am/NaN/Inf/100/chuoi/null, perOct bien, fuzz vals NaN/Inf/-0/subnormal); bench ABBA 15 vong toan ham median n958 oct1/3 po96 1,027/1,027x thang 13-15/15, n128 1,017/1,026x thang 14-15/15, n481 1,000-1,018x. aeV3 khong doi theo cau truc (aeSmooth o aePrepare/aeDetectNulls ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -6060,15 +6061,15 @@ function _aePreserveGrid(freqs){
 function aePreserveFit(freqs, errDb, weights){
   /* T: độ dốc LS có chặn trên 500 Hz–8 kHz; B: mức trung bình trên 50–150 Hz.
      Giải hệ 2×2: [T(x) T(s); B(x) B(s)] · [a;b] = [T(err); B(err)]. */
-  var _pg = _aePreserveGrid(freqs);
+  var _pg = _aePreserveGrid(freqs), _n = freqs.length, _xs = _pg ? _pg.xs : null, _shs = _pg ? _pg.shs : null; /* vong tu dong 17:02 2026-12-17 nhom A (v1017): hoist _n/_xs/_shs khoi vong aePreserveFit/aePreserveMeasure, bo doc freqs.length va _pg.xs/_pg.shs moi diem; thu tu cong giu nguyen tung bit */
   var sw=0, sx=0, sy=0, sxx=0, sxy=0, ss=0, sxs=0, i, w, x, sh, e;
   var bw=0, be=0, bx=0, bs=0;
-  for (i=0;i<freqs.length;i++){
+  for (i=0;i<_n;i++){
     var _f = freqs[i];
     if (!(_f<500 || _f>8000)){
       e = errDb[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
+          x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _shs[i] : aeBassShelfShape(_f);
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e; ss += w*sh; sxs += w*x*sh;
         }
       }
@@ -6076,7 +6077,7 @@ function aePreserveFit(freqs, errDb, weights){
     if (!(_f<50 || _f>150)){
       e = errDb[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _pg.shs[i] : aeBassShelfShape(_f);
+          x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _shs[i] : aeBassShelfShape(_f);
           bw += w; be += w*e; bx += w*x; bs += w*sh;
         }
       }
@@ -6100,15 +6101,15 @@ function aePreserveFit(freqs, errDb, weights){
    50–150 Hz, cùng trọng số weights (vùng null đã loại). */
 function aePreserveMeasure(freqs, curve, weights){
   /* (vòng tự động 04:55 nhóm A): hợp nhất hai vòng quét rời nhau (tilt 500 Hz–8 kHz, bass 50–150 Hz) thành một vòng duy nhất như aePreserveFit — thứ tự cộng của từng accumulator giữ nguyên tuyệt đối nên tilt/bass giống từng bit; _hasCurve giữ nguyên hành vi curve null/undefined (chỉ ném ở dải tilt như cũ, dải bass không đọc curve khi curve null). Lab hidden_files/run_20261214_0455_A/: parity 523/523, nhanh 1,20–1,38x (ABBA paired-median 15 vòng x2 process). */
-  var _pg = _aePreserveGrid(freqs);
+  var _pg = _aePreserveGrid(freqs), _n = freqs.length, _xs = _pg ? _pg.xs : null;
   var sw=0, sx=0, sy=0, sxx=0, sxy=0, i, w, x, e;
   var bw=0, bs=0, _hasCurve = curve != null;
-  for (i=0;i<freqs.length;i++){
+  for (i=0;i<_n;i++){
     var _f = freqs[i];
     if (!(_f<500 || _f>8000)){
       e = curve[i]; if (isFinite(e)){
         w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
-          x = _pg ? _pg.xs[i] : Math.log(_f/1000)*1.4426950408889634;
+          x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634;
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e;
         }
       }
