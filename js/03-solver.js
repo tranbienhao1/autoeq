@@ -1,3 +1,4 @@
+/* vong tu dong 03:29 2026-12-18 nhom A (v1056): rut gon dai so vong tot cuoi RLS aeSolveSingle+B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:34 2026-12-18 nhom A (v1053): unroll x4 vong diem objective nhanh huu han (js/03-solver.js, 2 ban sao objective aeSolveSingle+B2) - chi tiet tai diem va. */
 /* vong tu dong 23:56 2026-12-17 nhom A (v1043): hoist _pn/_p0f/_p0v/_pLf/_pLv trong aeDetectNulls (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 22:24 2026-12-17 nhom A (v1041): hoist _kn/_k0f/_k0v/_kLf/_kLv + _loV trong _interp aeTargetCurve (js/03-solver.js) - chi tiet tai diem va. */
@@ -978,11 +979,22 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
         var _bt = bands[_ti];
         var _ct = rbjCoeffs(_bt.type, _bt.freq, _bt.gain, _bt.q, fsv);
         var _t0 = _ct.b0, _t1 = _ct.b1, _t2 = _ct.b2, _u1 = _ct.a1, _u2 = _ct.a2;
-        for (var _tk = 0; _tk < n; _tk++){
-          var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
-          var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
-          var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
-          tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+        var _tm2 = _t0 - _t2, _2t2 = 2*_t2, _1mu2 = 1 - _u2, _2u2 = 2*_u2; /* vong tu dong 03:29 2026-12-18 nhom A (v1056): rut gon dai so vong tot cuoi RLS (ca 2 ban sao aeSolveSingle+B2) dang aeTotalCurve v323 - nr=(b0-b2)+c1*(b1+2*b2*c1), ni=s1*(b1+2*b2*c1), tuong tu mau; bo doc _rC2/_rS2 va 4 phep nhan moi band-diem; guard huu han, phi huu han giu vong goc nguyen ven; tot khop tung bit aeTotalCurve nhanh huu han, lech toi da 7,5e-10 dB so cong thuc day du cu */
+        if (isFinite(_t0 + _t1 + _t2 + _u1 + _u2) && isFinite(_tm2 + _2t2 + _1mu2 + _2u2)){
+          for (var _tk = 0; _tk < n; _tk++){
+            var _c1 = _rC1[_tk], _s1 = _rS1[_tk];
+            var _tb = _t1 + _2t2*_c1, _ta = _u1 + _2u2*_c1;
+            var _tnr = _tm2 + _c1*_tb, _tni = _s1*_tb;
+            var _tdr = _1mu2 + _c1*_ta, _tdi = _s1*_ta;
+            tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          }
+        } else {
+          for (var _tk = 0; _tk < n; _tk++){
+            var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
+            var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
+            var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
+            tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          }
         }
       }
     }
@@ -1733,11 +1745,22 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
         var _bt = bands[_ti];
         var _ct = rbjCoeffs(_bt.type, _bt.freq, _bt.gain, _bt.q, fsv);
         var _t0 = _ct.b0, _t1 = _ct.b1, _t2 = _ct.b2, _u1 = _ct.a1, _u2 = _ct.a2;
-        for (var _tk = 0; _tk < n; _tk++){
-          var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
-          var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
-          var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
-          tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+        var _tm2 = _t0 - _t2, _2t2 = 2*_t2, _1mu2 = 1 - _u2, _2u2 = 2*_u2; /* vong tu dong 03:29 2026-12-18 nhom A (v1056): rut gon dai so vong tot cuoi RLS (ca 2 ban sao aeSolveSingle+B2) dang aeTotalCurve v323 - nr=(b0-b2)+c1*(b1+2*b2*c1), ni=s1*(b1+2*b2*c1), tuong tu mau; bo doc _rC2/_rS2 va 4 phep nhan moi band-diem; guard huu han, phi huu han giu vong goc nguyen ven; tot khop tung bit aeTotalCurve nhanh huu han, lech toi da 7,5e-10 dB so cong thuc day du cu */
+        if (isFinite(_t0 + _t1 + _t2 + _u1 + _u2) && isFinite(_tm2 + _2t2 + _1mu2 + _2u2)){
+          for (var _tk = 0; _tk < n; _tk++){
+            var _c1 = _rC1[_tk], _s1 = _rS1[_tk];
+            var _tb = _t1 + _2t2*_c1, _ta = _u1 + _2u2*_c1;
+            var _tnr = _tm2 + _c1*_tb, _tni = _s1*_tb;
+            var _tdr = _1mu2 + _c1*_ta, _tdi = _s1*_ta;
+            tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          }
+        } else {
+          for (var _tk = 0; _tk < n; _tk++){
+            var _c1 = _rC1[_tk], _s1 = _rS1[_tk], _c2 = _rC2[_tk], _s2 = _rS2[_tk];
+            var _tnr = _t0 + _t1*_c1 + _t2*_c2, _tni = _t1*_s1 + _t2*_s2;
+            var _tdr = 1 + _u1*_c1 + _u2*_c2, _tdi = _u1*_s1 + _u2*_s2;
+            tot[_tk] += 4.342944819032518*Math.log((_tnr*_tnr+_tni*_tni)/Math.max(1e-30, _tdr*_tdr+_tdi*_tdi));
+          }
         }
       }
     }
