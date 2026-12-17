@@ -1,3 +1,4 @@
+/* vong tu dong 16:55 2026-12-17 nhom D (v1016): vong pho meterLoop 56 bar/khung Math.min(bin,_sl1) -> ternary bin>_sl1?_sl1:bin (bin Int32Array, _sl1 nguyen >=-1, khong NaN/-0) + Math.max(2,v*(H-8)) -> hoist _hm8=H-8 + _bh<2?2:_bh (giu NaN khi H NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:37 2026-12-17 nhom D (v968): syncBandUI ca 2 nhanh cache parseFloat(e.vg.value)/parseFloat(e.qs.value) theo chuoi value tren e._vgv/_vgp + e._qsv/_qsp (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:37 2026-12-17 nhom D (v948): meterLoop khoa gop po/tp/grDb/limiterOn bo qua dung lai 5 chuoi readout khi meter chua cap nhat (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-17 nhom D (v944): syncBandUI ca 2 nhanh cache chuoi toFixed gain/Q tren e._gng/_gns + e._qvq/_qvs (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1293,12 +1294,12 @@ function meterLoop(){
        dbNormStr _str[_i] thay fromCharCode (0,77-0,99x cham hon). aeV3 khong doi
        theo cau truc (meterLoop ngoai duong aeSolve <=10 band; gan nhat 468/482 ms
        2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
-    var _sbw=W/bars, _sl1=specData.length-1;
+    var _sbw=W/bars, _sl1=specData.length-1, _hm8=H-8;
     var _lastFill=null;
     for (var i=0;i<bars;i++){
       var bin=_sbins[i];
-      var v=(specData[Math.min(bin,_sl1)]||0)/255;
-      var bh=Math.max(2, v*(H-8));
+      var v=(specData[bin>_sl1?_sl1:bin]||0)/255;
+      var _bh=v*_hm8, bh=_bh<2?2:_bh;
       var _fc = v>0.85 ? "#ff5d5d" : (v>0.6 ? "#ffb224" : "#2f7f86");
       if (_fc!==_lastFill){ sx.fillStyle=_fc; _lastFill=_fc; }
       sx.fillRect(i*_sbw+1, H-bh, _sbw-2, bh);
