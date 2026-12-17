@@ -1,3 +1,4 @@
+/* vong tu dong 10:02 2026-12-17 nhom C (v979): dbExtAddEntries entries.forEach(closure) -> vong for snapshot do dai khi mang that, non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:45 2026-12-17 nhom D (v976): qrEncode khoi tao M/F []+push + ghi 2 cap M[y][x]/F[y][x] -> tien cap phat new Array(size) + hoist hang _mr/_fr (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:08 2026-12-17 nhom D (v972): vong khoi 2x2 qrPenalty hoist _qr0/_qr1/_qc (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:58 2026-12-17 nhom C (v971): batchSelCount Object.keys(BATCH_SEL).length -> bo dem BATCH_SEL_N (js/07-database.js); moi writer BATCH_SEL (batchRestoreSel/checkbox change/batchSelAll/batchSelNone) deu trong file nay (grep toan js+index.html), cap nhat dem bang hasOwnProperty truoc/sau gan/xoa nen dung ca id __proto__ (gan no-op), id ep kieu thanh __proto__, constructor/toString ke thua, trung lap restore/selAll; batchSaveSel/batchRun van Object.keys nhu cu. Lab flat single-realm x2 process (hidden_files/run_20261217_0854_C/lab/lab.js, segment writer/count): parity 72501/72501 0 bad ca hai (fuzz 4000 chuoi restore/toggle/selAll/clear, pool gom __proto__/constructor/toString/hasOwnProperty/id ep kieu); bench ABBA 15 vong segment batchSelInfo-string median n0 5,531/3,524x, n1 1,319/1,366x, n10 1,743/1,721x, n60 62,188/60,319x, n500 732,566/696,342x thang 13-15/15 (chi segment dem+chuoi, toan batchSelInfo con ghi textContent). aeV3 khong doi theo cau truc (batch UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -550,7 +551,27 @@ function dbExtAddEntries(entries, targetList, seen, opts){
   var bulk = !!(opts && opts.register);
   if (bulk) AE_REG_BULK = true;
   try {
-    entries.forEach(function(e){
+    if (Array.isArray(entries)){ /* vong tu dong 10:02 nhom C: entries.forEach(closure) -> vong for snapshot do dai khi mang that (pack import hang nghin muc), lo thua bo qua nhu forEach (chi kiem in khi undefined, undefined tuong minh van vao nhanh thieu truong), return trong closure -> continue, thu tu decode/validate/seen/push/register va finally giu nguyen, non-array giu duong forEach cu ke ca throw/custom */
+      var _en = entries.length;
+      for (var _ei = 0; _ei < _en; _ei++){
+        var e = entries[_ei];
+        if (e === undefined && !(_ei in entries)) continue;
+        var err, vals;
+        if (!e || !e.n || typeof e.v !== "string") err = "thiếu trường dữ liệu";
+        else if (e.v.length % 2) err = "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
+        else { vals = dbDecodeV(e.v); err = dbValidateVals(vals); }
+        if (err){ rejected.push({ n: (e && e.n) || "(không tên)", s: (e && e.s) || "?", r: err }); continue; }
+        var key = ((e.n || "") + "|" + (e.s || "")).toLowerCase();
+        if (seen[key]){ rejected.push({ n: e.n, s: e.s, r: "trùng tên + nguồn" }); continue; }
+        seen[key] = 1;
+        var p = dbExtEntryToPhoneVals(e, vals);
+        targetList.push(p);
+        added.push(p);
+        if (opts && opts.register && typeof aeRegisterPhone === "function"){
+          aeRegisterPhone({ id: "db:" + p.srcKey + "|" + p.name, name: p.name, rig: p.rig, group: "db", entry: p });
+        }
+      }
+    } else entries.forEach(function(e){
       var err, vals;
       if (!e || !e.n || typeof e.v !== "string") err = "thiếu trường dữ liệu";
       else if (e.v.length % 2) err = "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
@@ -575,6 +596,7 @@ function dbExtAddEntries(entries, targetList, seen, opts){
   }
   return { added: added, rejected: rejected };
 }
+
 function dbExtSeenFromPhones(list){
   var seen = {};
   list.forEach(function(p){ seen[((p.name || "") + "|" + (p.srcKey || "")).toLowerCase()] = 1; });
