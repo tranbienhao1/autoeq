@@ -1,3 +1,4 @@
+/* vong tu dong 03:37 2026-12-18 nhom B - AP DUNG v1057: autoPickTarget duong nhanh khop dung 3 type that DB In-ear/Over-ear/Earbud bo quet charCodeAt (js/10-autopilot.js) - chi tiet tai diem va. */
 /* vong tu dong 14:27 2026-12-17 nhom C (v1003): autoPickCrossfeed (js/10-autopilot.js) cap phat object {mix,itdMs} moi moi lan goi -> tra _CF_IE/_CF_OE cap module dung chung (nhu RBJ_ID v1002); gia tri tung truong giong tung bit, caller js/09-auto.js + uxAutoPilotSelfCheck chi doc mix/itdMs, grep toan js khong mutate/so sanh identity tren ket qua. Lab flat single-realm x2 process (hidden_files/run_20261217_1424_C/lab/lab.js, ham trich verbatim): parity 4047/4047 0 bad ca hai (type bien/null/undefined/mang/object toString/getter nem + fuzz 4000); bench ABBA 15 vong median ie-exact 1,281/1,257x, oe-exact 1,308/1,273x, regex-ie 1,119/1,111x, null 1,473/1,459x thang 13-15/15. aeV3 khong doi theo cau truc (chon crossfeed ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:31 2026-12-17 nhom C (v967): uxMarkStyle bo mang _sels + object map cap phat moi lan goi tren duong khoa chuoi (js/10-autopilot.js) -> 4 if classList.remove truc tiep + ternary khoa auto/warm/vocal/preserve, khoa ke thua Object.prototype cho null va khoa la cho auto nhu cu, khoa phi chuoi giu duong map cu nguyen ven. Lab flat single-realm x2 process (hidden_files/run_20261217_0824_C/lab/lab2.js, ham that trich verbatim): parity 4031/4031 0 bad ca hai (fuzz 4000 khoa chuoi/ke thua/null/undefined/so/bool/Symbol/BigInt/mang/object toString x hien/thieu/trung phan tu + nem remove/add + el undefined); bench ABBA 15 vong mock classList median 4 khoa that 1,711/1,390x thang 15/15, khoa la 1,122/1,045x, toString 1,363/1,279x (classList that nang hon nen ti le thuc nho hon). Ung vien bac cung luot: blind.cands.forEach->for blindRefresh js/04 (parity 3005/3005 nhung bench toan ham mock DOM n1 1,025x thang 10/15, DOM chi phoi). aeV3 khong doi theo cau truc (nut phong cach UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:59 2026-12-17 nhom C (v927): literal table (object + 4 mang) + Object.keys(table) trong uxAutoPilotSelfCheck cap phat lai moi lan tu kiem -> _uxStyleTable/_uxStyleKeys cap module dung chung (js/10-autopilot.js); table chi doc tai cho (v[0..3]), khong truyen ra ngoai, khong noi nao ghi vao bang/khoa, thu tu khoa auto/warm/vocal/preserve = thu tu Object.keys cua literal cu, thu tu autoApplySoundStyle/parseFloat/so sanh va diem nem giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_0259_C/lab/lab.js, segment logic nguyen van): parity 3020/3020 0 bad ca hai (init bien + nem tai tung phong cach + fuzz 3000 gia tri phong cach sai/dung), bang dung chung nguyen ven sau lab; bench ABBA 15 vong segment stub median n10000 1,054/1,081x thang 14/14, n30000 1,002/1,040x thang 8/10, n100000 1,032/1,052x thang 10/12 (DOM that + autoApplySoundStyle nang hon nen ti le thuc nho hon). aeV3 khong doi theo cau truc (tu kiem autopilot ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -30,13 +31,18 @@
 function autoPickTarget(entry){
   if (!entry) return "harmanOE";
   var t = String(entry.type || ""), r = String(entry.rig || "");
-  var _ie = t.length > 16 ? /in-?ear/i.test(t) : false;
+  var _ie; /* vong tu dong 03:37 nhom B (v1057): duong nhanh khop dung 3 type that trong DB (In-ear/Over-ear/Earbud, nhu autoPickCrossfeed v741) bo quet charCodeAt; type la giu quet/regex cu nguyen ven, thu tu doc type/rig + String 1 lan giu nguyen */
+  if (t === "In-ear") _ie = true;
+  else if (t === "Over-ear" || t === "Earbud") _ie = false;
+  else {
+  _ie = t.length > 16 ? /in-?ear/i.test(t) : false;
   for (var _i = 0, _n = t.length; _n <= 16 && _i + 4 <= _n; _i++){
     if ((t.charCodeAt(_i) | 32) === 105 && (t.charCodeAt(_i + 1) | 32) === 110){
       var _j = _i + 2;
       if (t.charCodeAt(_j) === 45) _j++;
       if (_j + 2 < _n && (t.charCodeAt(_j) | 32) === 101 && (t.charCodeAt(_j + 1) | 32) === 97 && (t.charCodeAt(_j + 2) | 32) === 114){ _ie = true; break; }
     }
+  }
   }
   if (_ie){
     return r.indexOf("5128") >= 0 ? "jm1" : "harmanIE";
