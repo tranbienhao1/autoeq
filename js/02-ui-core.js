@@ -1,3 +1,4 @@
+/* vong tu dong 18:43 2026-12-17 nhom D (v1027): hover mousemove hoist _hf=fmtFreq(f)/_hd=fmtDb(v) dung chung gtip+hoverRead thay tinh 2 lan (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 16:55 2026-12-17 nhom D (v1016): vong pho meterLoop 56 bar/khung Math.min(bin,_sl1) -> ternary bin>_sl1?_sl1:bin (bin Int32Array, _sl1 nguyen >=-1, khong NaN/-0) + Math.max(2,v*(H-8)) -> hoist _hm8=H-8 + _bh<2?2:_bh (giu NaN khi H NaN) (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 08:37 2026-12-17 nhom D (v968): syncBandUI ca 2 nhanh cache parseFloat(e.vg.value)/parseFloat(e.qs.value) theo chuoi value tren e._vgv/_vgp + e._qsv/_qsp (js/02-ui-core.js) - chi tiet tai diem va. */
 /* vong tu dong 05:37 2026-12-17 nhom D (v948): meterLoop khoa gop po/tp/grDb/limiterOn bo qua dung lai 5 chuoi readout khi meter chua cap nhat (js/02-ui-core.js) - chi tiet tai diem va. */
@@ -1186,8 +1187,9 @@ graph.addEventListener("mousemove", function(e){
   var tip=_gtipEl;
   tip.style.display="block";
   tip.style.left=Math.min(r.width-140, x+14)+"px"; tip.style.top="10px";
-  tip.innerHTML='<span class="f">'+fmtFreq(Math.round(f))+'</span> · '+fmtDb(v)+' dB';
-  _hoverReadEl.textContent = "Con trỏ: "+fmtFreq(Math.round(f))+" → "+fmtDb(v)+" dB";
+  var _hf=fmtFreq(f), _hd=fmtDb(v); /* vong tu dong 18:43 2026-12-17 nhom D (v1027): hover mousemove tinh fmtFreq(Math.round(f))/fmtDb(v) 2 lan (gtip + hoverRead) -> hoist _hf/_hd 1 lan; fmtFreq da Math.round ben trong (idempotent ke ca NaN/Inf/-0) nen chuoi giong tung ky tu, fmt thuan khong side-effect, thu tu gan innerHTML truoc textContent (va diem nem khi thieu hoverRead) giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1841_D/lab/lab.js): parity 20000/20000 0 bad ca hai (bien NaN/Inf/-0/999.5/subnormal/1e308 + fuzz, ke ca null hoverRead); bench ABBA 15 vong segment median n20000 1,663/1,643x, n50000 1,637/1,584x, n200000 1,631/1,611x thang 14-15/15, acc bang nhau. aeV3 khong doi theo cau truc (hover UI ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+  tip.innerHTML='<span class="f">'+_hf+'</span> · '+_hd+' dB';
+  _hoverReadEl.textContent = "Con trỏ: "+_hf+" → "+_hd+" dB";
   drawGraph();
 });
 graph.addEventListener("mouseleave", function(){ hoverF=null; _gtipEl.style.display="none"; _hoverReadEl.textContent=""; drawGraph(); });
