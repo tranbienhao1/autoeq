@@ -1,3 +1,4 @@
+/* Radar EQ-max stage1 A+B 03:44 18/12/2026 Asia/Saigon: raw VarPro keep-best + gain refit BVLS/GN, tat khi Roon; lab 10b HD600 ΔRMS -0.005061 dB, IE300 -0.000854 dB. */
 /* Web AutoEQ split module: 13-eq-max.js (nguon: khoi script L25316, L25390, L25423 cua ban 1 file) */
 
 /* ---------- EQ chuan xac toi da - 1 lan bam (yeu cau nguoi dung 02/11/2026;
@@ -241,6 +242,171 @@
       }
       return bands;
     }
+    /* Giai doan 1 A+B cum VarPro (lab varpro-cluster 2026-12-18, patch-proposal):
+       A = raw VarPro qua aeComputeFinish vao keep-best (viol=0); B = gain-only
+       refit tren shape bestFinal + vpBands (BVLS active-set quet ridge/trong so
+       + Gauss-Newton relinearize 3 vong), moi ung vien qua Finish, keep-best,
+       khong polish sau B. Chi chay khi !S.roon (lab chua do Roon). Toan BVLS/GN
+       dung ban lab driver.js (bvls/gainRefitCandidates), chi doi ten noi bo
+       _aeMaxBvls/_aeMaxSolveLin/_aeMaxGainRefit va FS_HZ lab -> tham so fs,
+       S.W lab -> tham so W. Lab 14 o: B mean delta -0,0052 dB, thang 9/14
+       (gom ca 2 o 31 band); A cuu HD600 20 band -0,0198 dB; them median ~0,1 s. */
+    function _aeMaxCloneBands(bs){
+      return bs.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
+    }
+    function _aeMaxSolveLin(Min, bin){
+      var n = bin.length, M = Min.map(function(r, i){ return r.concat([bin[i]]); }), i, j, c;
+      for (i = 0; i < n; i++){
+        var piv = i, pv = Math.abs(M[i][i]);
+        for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > pv){ pv = Math.abs(M[j][i]); piv = j; }
+        if (piv !== i){ var t = M[i]; M[i] = M[piv]; M[piv] = t; }
+        if (Math.abs(M[i][i]) < 1e-14) continue;
+        for (j = i + 1; j < n; j++){
+          var fct = M[j][i] / M[i][i];
+          for (c = i; c <= n; c++) M[j][c] -= fct * M[i][c];
+        }
+      }
+      var x = new Array(n).fill(0);
+      for (i = n - 1; i >= 0; i--){
+        var s = M[i][n];
+        for (j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+        x[i] = Math.abs(M[i][i]) < 1e-14 ? 0 : s / M[i][i];
+      }
+      return x;
+    }
+    /* min ||sqrt(W)(A x - y)||^2 + ridgeRel*meanDiag*||x||^2, lo<=x<=hi.
+       A = mang cot. Active-set: co dinh bien vi pham bound nang nhat, giai
+       lai; KKT release bien co dinh sai dau. Xac dinh, khong RNG. */
+    function _aeMaxBvls(A, y, W, lo, hi, ridgeRel){
+      var n = A.length, K = y.length, i, j, k;
+      var AtA = [], Atb = new Array(n).fill(0);
+      for (i = 0; i < n; i++){
+        AtA.push(new Array(n).fill(0));
+        for (j = 0; j < n; j++){
+          var s = 0;
+          for (k = 0; k < K; k++){ var w = W[k]; if (w) s += w * A[i][k] * A[j][k]; }
+          AtA[i][j] = s;
+        }
+        var sb = 0;
+        for (k = 0; k < K; k++){ var w2 = W[k]; if (w2) sb += w2 * A[i][k] * y[k]; }
+        Atb[i] = sb;
+      }
+      var meanDiag = 0;
+      for (i = 0; i < n; i++) meanDiag += AtA[i][i];
+      meanDiag /= Math.max(1, n);
+      var lam = (ridgeRel || 0) * meanDiag;
+      for (i = 0; i < n; i++) AtA[i][i] += lam;
+      var fixed = {}; /* idx -> gia tri bound */
+      var x = new Array(n).fill(0);
+      for (var iter = 0; iter < 6 * n + 20; iter++){
+        var free = [];
+        for (i = 0; i < n; i++) if (!(i in fixed)) free.push(i);
+        if (free.length){
+          var M = free.map(function(fi){
+            return free.map(function(fj){ return AtA[fi][fj]; });
+          });
+          var rhs = free.map(function(fi){
+            var r = Atb[fi];
+            for (var fj2 in fixed) r -= AtA[fi][fj2] * fixed[fj2];
+            return r;
+          });
+          var xf = _aeMaxSolveLin(M, rhs);
+          free.forEach(function(fi, t){ x[fi] = xf[t]; });
+        }
+        for (var fk in fixed) x[fk] = fixed[fk];
+        /* vi pham bound nang nhat trong bien tu do */
+        var worst = -1, worstV = 1e-12, worstBound = 0;
+        free.forEach(function(fi){
+          if (x[fi] > hi[fi] + 1e-12 && x[fi] - hi[fi] > worstV){ worst = fi; worstV = x[fi] - hi[fi]; worstBound = hi[fi]; }
+          if (x[fi] < lo[fi] - 1e-12 && lo[fi] - x[fi] > worstV){ worst = fi; worstV = lo[fi] - x[fi]; worstBound = lo[fi]; }
+        });
+        if (worst >= 0){ fixed[worst] = worstBound; x[worst] = worstBound; continue; }
+        /* KKT release */
+        var rel = -1, relV = 1e-10;
+        for (var gi in fixed){
+          var g = -Atb[gi];
+          for (j = 0; j < n; j++) g += AtA[gi][j] * x[j];
+          var bad = (fixed[gi] === lo[gi]) ? -g : g; /* >0 nghia la release co loi */
+          if (bad > relV){ relV = bad; rel = +gi; }
+        }
+        if (rel >= 0){ delete fixed[rel]; continue; }
+        break;
+      }
+      for (i = 0; i < n; i++) x[i] = Math.max(lo[i], Math.min(hi[i], x[i]));
+      return x;
+    }
+    /* B: danh sach ung vien band gain-refit tren shape co dinh (type/freq giu
+       nguyen — band 31 Hz giu fc; Q kep ve [qMin, treble?trebleQMax:qMax],
+       gain trong cap +-(treble?trebleGainMax:gainMax)). 23 ung vien/shape:
+       15 BVLS (ridge x trong so) + 8 GN. Chon theo errAfter sau Finish o noi goi. */
+    function _aeMaxGainRefit(freqs, errDb, W, srcBands, fs){
+      var shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+      var g0 = srcBands.map(function(b){ return b.gain; });
+      var lo = shapes.map(function(s){ return -(s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax); });
+      var hi = shapes.map(function(s){ return (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax); });
+      /* sua kep Q treble: _aeMaxClampBand kep Q<=qMax bat ke treble */
+      var shapesQ = shapes.map(function(s){
+        return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, AE_LIMITS.qMin), s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax) };
+      });
+      var Wcur = W;
+      var W1gate = freqs.map(function(f, i){ return (f >= 20 && f <= 10000 && W[i] > 0) ? 1 : 0; });
+      var W1pure = freqs.map(function(f){ return (f <= 10000) ? 1 : 0; });
+      var unitBasis = shapesQ.map(function(s){
+        return aeBandCurve({ type:s.type, freq:s.freq, gain:1, q:s.q }, freqs, fs);
+      });
+      var out = [];
+      function push(gains){
+        out.push(shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gains[i], q:s.q }; }));
+      }
+      var ridges = [0, 1e-5, 1e-4, 1e-3, 1e-2];
+      [Wcur, W1gate, W1pure].forEach(function(Wv){
+        ridges.forEach(function(r){
+          push(_aeMaxBvls(unitBasis, errDb, Wv, lo, hi, r));
+        });
+      });
+      /* Gauss-Newton relinearize: Jacobian dcurve/dgain tai gain hien tai,
+         buoc BVLS co bound, chi nhan khi RMS that (f<=10 kHz) giam. */
+      function gn(gStart, Wg, ridgeRel, rounds){
+        var g = gStart.map(function(v, i){ return Math.max(lo[i], Math.min(hi[i], v)); });
+        function trueRms(gg){
+          var bands = shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gg[i], q:s.q }; });
+          var tot = aeTotalCurve(bands, freqs, fs);
+          var e = errDb.map(function(v, i){ return v - tot[i]; });
+          return { rms: aeRms(e, freqs), tot: tot };
+        }
+        var cur = trueRms(g);
+        for (var rd = 0; rd < rounds; rd++){
+          var J = shapesQ.map(function(s, i){
+            var bp = { type:s.type, freq:s.freq, gain:g[i] + 0.5, q:s.q };
+            var bm = { type:s.type, freq:s.freq, gain:g[i] - 0.5, q:s.q };
+            var cp = aeBandCurve(bp, freqs, fs), cm = aeBandCurve(bm, freqs, fs);
+            return cp.map(function(v, k){ return v - cm[k]; }); /* /(2*0.5)=/1 */
+          });
+          var resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
+          var dlo = g.map(function(v, i){ return lo[i] - v; });
+          var dhi = g.map(function(v, i){ return hi[i] - v; });
+          var delta = _aeMaxBvls(J, resid, Wg, dlo, dhi, ridgeRel);
+          var step = 1, improved = false;
+          for (var h = 0; h < 5; h++){
+            var g2 = g.map(function(v, i){ return v + step * delta[i]; });
+            var t2 = trueRms(g2);
+            if (t2.rms < cur.rms - 1e-12){ g = g2; cur = t2; improved = true; break; }
+            step /= 2;
+          }
+          if (!improved) break;
+        }
+        push(g);
+        return g;
+      }
+      [Wcur, W1pure].forEach(function(Wg){
+        [0, 1e-4, 1e-3].forEach(function(r){
+          gn(g0, Wg, r, 3);
+        });
+        var gBv = _aeMaxBvls(unitBasis, errDb, Wg, lo, hi, 1e-4);
+        gn(gBv, Wg, 1e-4, 3);
+      });
+      return out;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -297,15 +463,50 @@
                   try {
                     if (!(nB >= 3 && nB <= 31)) throw new Error("varpro-candidate skipped");
                     var vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6);
+                    /* Giai doan 1 A+B (lab varpro-cluster 2026-12-18): A raw VarPro +
+                       B gain refit (shape bestFinal + vpBands) cham qua aeComputeFinish
+                       tren clone sau (Finish dot bien band; vpBands giu nguyen lam seed
+                       polish), chi nhan viol=0 va errAfter huu han, keep-best
+                       min(bestFinal, outRaw, bestB, outV). Chi khi !S.roon. Loi A/B
+                       rieng -> bo qua A/B, van polish VarPro nhu duong cu. */
+                    var bestAB = bestFinal;
+                    if (!S.roon){
+                      _aeMaxProg(93, "Đang thử raw VarPro + gain refit (BVLS/GN)…");
+                      try {
+                        var _tAB = Date.now();
+                        var _finishBandsAB = function(bandsIn){
+                          var bs = _aeMaxCloneBands(bandsIn);
+                          return aeComputeFinish(prep, S, { bands: bs, total: aeTotalCurve(bs, AE.freqs, fsv), ms: 0 }, fsv);
+                        };
+                        var outRaw = _finishBandsAB(vpBands);
+                        var bestB = null;
+                        [bestFinal.res.bands, vpBands].forEach(function(srcBands){
+                          _aeMaxGainRefit(AE.freqs, S.err, S.W, _aeMaxCloneBands(srcBands), fsv).forEach(function(candBands){
+                            var outB = _finishBandsAB(candBands);
+                            if (outB && outB.viol === 0 && isFinite(outB.errAfter) && (!bestB || outB.errAfter < bestB.errAfter)) bestB = outB;
+                          });
+                        });
+                        var _msAB = Date.now() - _tAB;
+                        if (outRaw && outRaw.viol === 0 && isFinite(outRaw.errAfter) && outRaw.errAfter < bestAB.errAfter){
+                          outRaw.res.ms = (bestFinal.res.ms||0) + _msAB;
+                          bestAB = outRaw;
+                        }
+                        if (bestB && bestB.errAfter < bestAB.errAfter){
+                          bestB.res.ms = (bestFinal.res.ms||0) + _msAB;
+                          bestAB = bestB;
+                        }
+                      } catch(eAB){}
+                      _aeMaxProg(95, "Đang polish Variable Projection…");
+                    }
                     aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resV){
                       var outV = null;
                       try { outV = aeComputeFinish(prep, S, resV, fsv); } catch(eV){}
-                      if (outV && outV.errAfter < bestFinal.errAfter){
-                        outV.res.ms = (bestFinal.res.ms||0) + (outV.res.ms||0);
+                      if (outV && outV.errAfter < bestAB.errAfter){
+                        outV.res.ms = (bestAB.res.ms||0) + (outV.res.ms||0);
                         _aeMaxProgDone(); cb(outV);
-                      } else { _aeMaxProgDone(); cb(bestFinal); }
+                      } else { _aeMaxProgDone(); cb(bestAB); }
                     }, vpBands, S.roon);
-                  } catch(eV0){ _aeMaxProgDone(); cb(bestFinal); }
+                  } catch(eV0){ _aeMaxProgDone(); cb(bestAB || bestFinal); }
                 }, outL.res.bands, S.roon);
               }, seedL, S.roon);
             } catch(eL0){ _aeMaxProgDone(); cb(best); }
