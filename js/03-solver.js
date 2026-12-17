@@ -1,3 +1,4 @@
+/* vong tu dong 08:42 2026-12-17 nhom A (v969): aeSamplePoints duong cham pts0 tien cap phat 481 + ghi chi so thay []+push (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 08:11 2026-12-17 nhom A (v965): aeSolveObjective vong reg hoist b.gain/b.q + _g12 tinh 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 07:26 2026-12-17 nhom A (v961): aeUpdateTarget AE.freqs.map(tf) -> for tien cap phat dung tgtG (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 06:49 2026-12-17 nhom A (v957): aeApplyToEngine idx tien cap phat + ghi chi so o duong thuong n<=last+1, du phong giu push/indexOf (js/03-solver.js) - chi tiet tai diem va. */
@@ -5913,8 +5914,9 @@ function aeSamplePoints(sample){
     }
   }
   if (!useFast){
-    var pts0 = [];
-    for (var k0 = 0; k0 <= 480; k0++){ var f0 = _aeSampFreqs[k0]; if (f0 > 20000) break; pts0.push([f0, aeInterp(sample.knots, f0)]); }
+    var pts0 = new Array(481), _pn0 = 0; /* vong tu dong 08:42 nhom A (v969): aeSamplePoints duong cham (!useFast) tien cap phat pts0 481 + ghi chi so _pn0 thay []+push tung diem (479 diem <=20000 Hz), trim length=_pn0 sau vong; thu tu doc sample.knots/aeInterp tung vong giu nguyen nen getter/throw va gia tri tung diem giong tung bit, duong nhanh da tien cap phat tu truoc. Lab flat single-realm x2 process (hidden_files/run_20261217_0840_A/lab/lab.js): parity 272/272 0 bad ca hai (knots null/undefined/rong/1 diem/khong sap/chuoi/so/object, throw tai nhieu vi tri, getter knots doi moi lan doc); bench ABBA 15 vong segment median 1,197/1,225x thang 15/15 (stub aeInterp re, aeInterp that chi phoi hon nen loi ich toan ham nho hon). aeV3 khong doi theo cau truc (aeSamplePoints duong cham ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    for (var k0 = 0; k0 <= 480; k0++){ var f0 = _aeSampFreqs[k0]; if (f0 > 20000) break; pts0[_pn0++] = [f0, aeInterp(sample.knots, f0)]; }
+    pts0.length = _pn0;
     if (_cacheable){ _aeSampCache.push({ s: sample, knots: sample.knots, pts: pts0 }); if (_aeSampCache.length > 16) _aeSampCache.shift(); }
     return pts0;
   }
