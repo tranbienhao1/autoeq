@@ -1,3 +1,4 @@
+/* vong tu dong 04:07 2026-12-18 nhom D (v1059): dbScore + pha 2 dbRenderResults bo String(name||"") khi name da la chuoi, khoa _dbScoreCache giong tung ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:05 2026-12-17 nhom D (v1040): dbRenderResults chen scored top-_K dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:20 2026-12-17 nhom D (v1033): hwClampBand P.types.indexOf(b.type) -> vong for quet truc tiep khi b.type la chuoi va types la mang that, invalid moi quet peaking pha hai, non-string/non-array giu duong indexOf cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 19:32 2026-12-17 nhom D (v1030): dbParseMeasurement bo indexOf("frequenc") thua + hoist _hasSpl (js/07-database.js) - chi tiet tai diem va. */
@@ -1192,7 +1193,7 @@ function dbScore(q, name){
   if (_qe){ Qv = _qe.Q; qcv = _qe.qc; }
   else { Qv = dbNormStr(q); qcv = Qv.replace(/ /g, ""); }
   if (!Qv) return sc;
-  var _ce = _dbScoreCache.get(String(name || ""));
+  var _ce = _dbScoreCache.get(typeof name === "string" ? name : String(name || "")); /* vong tu dong 04:07 nhom D (v1059): bo String() khi name da la chuoi (ke ca rong: String(""||"")=""), khoa cache giong tung ky tu, non-string giu duong cu; cung co che diem pha 2 dbRenderResults. Lab flat single-realm x2 process (hidden_files/run_20261218_0404_D/lab/lab4.js): parity bien 0 bad, acc bang nhau; bench ABBA 15 vong segment Map.get 5000 ten median 1,348/1,336x thang 15/15 ca hai. aeV3 khong doi theo cau truc (tim kiem DB ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
   var nc = _ce ? _ce.nc : dbNormStr(name).replace(/ /g, "");
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
@@ -1280,7 +1281,7 @@ function dbRenderResults(){
       var _dp2 = DB_PHONES[_di2];
       var _ds2 = _base[_di2];
       if (_Qv2){
-        var _ce2 = _dbScoreCache.get(String(_dp2.name || ""));
+        var _nm2 = _dp2.name; var _ce2 = _dbScoreCache.get(typeof _nm2 === "string" ? _nm2 : String(_nm2 || ""));
         var _nc2 = _ce2 ? _ce2.nc : dbNormStr(_dp2.name).replace(/ /g, "");
         /* (vòng tự động 10:41 nhóm D): cap Lev theo điểm nền — mục có điểm nền b < 8 chỉ cần lev tới floor((13+b)/3) (lev lớn hơn cho điểm cuối <= 10, bị lọc s>10 dù tính đúng hay 0); b >= 8 giữ cap 7 như cũ. Cổng độ dài siết theo cap (lev >= |Δlen|). Danh sách hiển thị giống từng bit theo cấu trúc — xem comment dbLevCapN. */
         var _cap2 = _ds2 >= 8 ? 7 : Math.floor((13 + _ds2) / 3);
