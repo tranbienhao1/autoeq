@@ -481,6 +481,116 @@
       if (!isFinite(rawErr)) return isFinite(refitErr) ? refitBands : null;
       return (isFinite(refitErr) && refitErr <= rawErr) ? refitBands : rawBands;
     }
+    /* C archive splice (lab phase2/relocate-splice-stage1 2026-12-18,
+       patch-proposal): archive = bands từng chặng stage1 (main, polish,
+       lockedSeeded, lockedPolish, vpBands, A-raw, B-best, varproPolish) +
+       D-screened + D-polish, dedupe theo bands nguyên văn (giữ thứ tự
+       chặng); splice theo slot peaking sắp fc — mọi cặp parent có thứ tự x
+       điểm cắt 1..slotCount-1, không componentwise; shelf + band 31 Hz của
+       incumbent; parent thừa slot bỏ peaking gần 31 Hz nhất (ca ATH-M50x);
+       dedupe con theo (type,freq,q). Gain-LS refit (_aeMaxGainOnlyLS +
+       _aeMaxClampBand) sàng lọc mọi con theo RMS thô 20 Hz-10 kHz, con tốt
+       nhất là seed polish ở nơi gọi; keep-best cả bản sàng lọc (qua
+       aeComputeFinish, viol=0) lẫn sau polish, không ngưỡng cắt polish theo
+       screenDelta (tránh overfit 10 ô). Đúng bản lab driver.js mechC
+       (FS_HZ lab -> tham số fs, S.err/S.W lab -> errDb/W, archive lab
+       {name,bands} -> mảng bands, incumbent lab {err,bands,stage} -> bands;
+       xếp hạng con bằng quét strict < giữ con đầu tiên khi hòa = sort ổn
+       định của lab); chỉ thêm gác shape suy biến (archive <2 parent khác
+       nhau/không con/band phi hữu hạn -> null, nơi gọi giữ incumbent) —
+       fixture lab không chạm các gác này. Lab sau D: C incremental mean
+       -0,001379 dB/12 ô (10 band -0,001655, thắng bất kỳ 5/10), tổng DC
+       -0,006245/12 ô, viol=0; cổng nơi gọi !S.roon && nB<=10 (nB>10 screen
+       0/8 lượt thắng tốn 0,5-4,4 s nên tắt hẳn, không screen). */
+    function _aeMaxArchiveSplice(freqs, errDb, W, incumbent, archive, fs){
+      if (!freqs || !errDb || !W || !incumbent || !incumbent.length ||
+          !archive || !archive.length) return null;
+      var incB = _aeMaxCloneBands(incumbent), i;
+      for (i = 0; i < incB.length; i++){
+        var b0 = incB[i];
+        if (!b0 || typeof b0.type !== "string" || !isFinite(b0.freq) || !(b0.freq > 0) ||
+            !isFinite(b0.gain) || !isFinite(b0.q)) return null;
+      }
+      function lsRefit(bandsIn){
+        var shapes = bandsIn.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+        var gains = _aeMaxGainOnlyLS(freqs, errDb, W, shapes, fs);
+        return shapes.map(function(s2, ii){
+          var b = { type:s2.type, freq:s2.freq, gain:gains[ii], q:s2.q };
+          _aeMaxClampBand(b); return b;
+        });
+      }
+      function errOfBands(bandsIn){
+        var tot = aeTotalCurve(_aeMaxCloneBands(bandsIn), freqs, fs);
+        return aeRms(errDb.map(function(e, ii){ return e - tot[ii]; }), freqs);
+      }
+      var incLo = incB.filter(function(b){ return b.type === "lowshelf"; })[0];
+      var incHi = incB.filter(function(b){ return b.type === "highshelf"; })[0];
+      var inc31 = incB.filter(function(b){ return b.type === "peaking" && b.freq === 31; })[0];
+      var slotCount = incB.length - (incLo ? 1 : 0) - (incHi ? 1 : 0) - (inc31 ? 1 : 0);
+      if (slotCount < 2) return null;
+      function slots(bandsIn){
+        var pk = bandsIn.filter(function(b){ return b.type === "peaking"; })
+          .slice().sort(function(a, b){ return a.freq - b.freq; });
+        if (pk.length > slotCount){
+          var dropI = 0, dropD = 1e18;
+          pk.forEach(function(b, ii){
+            var d = Math.abs(Math.log2(b.freq / 31));
+            if (d < dropD){ dropD = d; dropI = ii; }
+          });
+          pk.splice(dropI, 1);
+        }
+        return pk;
+      }
+      function childFromSlots(sl){
+        var bs = [];
+        if (incLo) bs.push(_aeMaxCloneBands([incLo])[0]);
+        if (inc31) bs.push(_aeMaxCloneBands([inc31])[0]);
+        sl.forEach(function(b){ bs.push(_aeMaxCloneBands([b])[0]); });
+        if (incHi) bs.push(_aeMaxCloneBands([incHi])[0]);
+        return bs;
+      }
+      var seenParent = {}, parents = [];
+      archive.forEach(function(pBands){
+        if (!pBands || pBands.length !== incB.length) return;
+        for (var ii = 0; ii < pBands.length; ii++){
+          var pb = pBands[ii];
+          if (!pb || typeof pb.type !== "string" || !isFinite(pb.freq) || !(pb.freq > 0) ||
+              !isFinite(pb.gain) || !isFinite(pb.q)) return;
+        }
+        var k = JSON.stringify(pBands);
+        if (seenParent[k]) return;
+        seenParent[k] = true;
+        parents.push(_aeMaxCloneBands(pBands));
+      });
+      if (parents.length < 2) return null;
+      var children = {}, childList = [];
+      parents.forEach(function(pa, pai){
+        parents.forEach(function(pb, pbi){
+          if (pai === pbi) return;
+          var sa = slots(pa), sb = slots(pb);
+          if (sa.length !== slotCount || sb.length !== slotCount) return;
+          for (var k = 1; k < slotCount; k++){
+            var bs = childFromSlots(sa.slice(0, k).concat(sb.slice(k)));
+            var kk = bs.map(function(b){
+              return b.type + ":" + b.freq.toFixed(2) + ":" + b.q.toFixed(4);
+            }).join("|");
+            if (children[kk]) continue;
+            children[kk] = true;
+            childList.push(bs);
+          }
+        });
+      });
+      if (!childList.length) return null;
+      var bestChild = null, bestScreenErr = Infinity;
+      childList.forEach(function(bs){
+        var refitBands = lsRefit(bs);
+        var screenErr = errOfBands(refitBands);
+        if (isFinite(screenErr) && screenErr < bestScreenErr){
+          bestScreenErr = screenErr; bestChild = refitBands;
+        }
+      });
+      return bestChild;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -613,6 +723,42 @@
                          dồn: screened thắng +ms sàng lọc, polish thắng
                          +ms sàng lọc +ms polish. Archive lưu D-screened
                          (trước Finish) + D-polish cho C ở version sau. */
+                      /* C archive splice trên incumbent sau D (lab thứ tự
+                         DC): archive gồm cả D-screened/D-polish đã lưu;
+                         sàng lọc qua Finish (viol=0, thắng nghiêm ngặt <) +
+                         polish seeded qua aeSolveInWorker như varproPolish,
+                         keep-best cả hai; lỗi riêng -> giữ incumbent sau D
+                         (kể cả khi D lỗi/bỏ qua, C vẫn chạy trên archive
+                         stage1). res.ms cộng dồn như D. Progress 98 chỉ
+                         khi cổng bật (hàm này chỉ gọi khi cổng bật). */
+                      var _aeMaxRunSplice = function(bestD){
+                        _aeMaxProg(98, "Đang thử archive splice…");
+                        try {
+                          var _tC = Date.now();
+                          var _cScreenedBands = _aeMaxArchiveSplice(AE.freqs, S.err, S.W,
+                            _aeMaxCloneBands(bestD.res.bands), _aeMaxArchiveBands, fsv);
+                          if (!_cScreenedBands) throw new Error("splice skipped");
+                          var _cBs = _aeMaxCloneBands(_cScreenedBands);
+                          var outCScreened = aeComputeFinish(prep, S,
+                            { bands:_cBs, total:aeTotalCurve(_cBs, AE.freqs, fsv), ms:0 }, fsv);
+                          var _msC = Date.now() - _tC;
+                          var bestC = bestD;
+                          if (outCScreened && outCScreened.viol === 0 && isFinite(outCScreened.errAfter) &&
+                              outCScreened.errAfter < bestC.errAfter){
+                            outCScreened.res.ms = (bestD.res.ms||0) + _msC;
+                            bestC = outCScreened;
+                          }
+                          aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(resC){
+                            var outC = null;
+                            try { outC = aeComputeFinish(prep, S, resC, fsv); } catch(eC2){}
+                            if (outC && outC.viol === 0 && isFinite(outC.errAfter) &&
+                                outC.errAfter < bestC.errAfter){
+                              outC.res.ms = (bestD.res.ms||0) + _msC + (outC.res.ms||0);
+                              _aeMaxProgDone(); cb(outC);
+                            } else { _aeMaxProgDone(); cb(bestC); }
+                          }, _cScreenedBands, S.roon);
+                        } catch(eC){ _aeMaxProgDone(); cb(bestD); }
+                      };
                       _aeMaxProg(96, "Đang thử relocate band yếu nhất…");
                       try {
                         var _tD = Date.now();
@@ -639,10 +785,11 @@
                           if (outD && outD.viol === 0 && isFinite(outD.errAfter) &&
                               outD.errAfter < bestD.errAfter){
                             outD.res.ms = (bestStage1.res.ms||0) + _msD + (outD.res.ms||0);
-                            _aeMaxProgDone(); cb(outD);
-                          } else { _aeMaxProgDone(); cb(bestD); }
+                            bestD = outD;
+                          }
+                          _aeMaxRunSplice(bestD);
                         }, _dScreenedBands, S.roon);
-                      } catch(eD){ _aeMaxProgDone(); cb(bestStage1); }
+                      } catch(eD){ _aeMaxRunSplice(bestStage1); }
                     }, vpBands, S.roon);
                   } catch(eV0){ _aeMaxProgDone(); cb(bestAB || bestFinal); }
                 }, outL.res.bands, S.roon);
