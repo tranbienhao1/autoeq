@@ -1,3 +1,4 @@
+/* vong tu dong 15:03 2026-12-17 nhom D (v1008): hwClampBand 6 clamp Math.min/max -> ternary + hoist _f/_g/_q (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:33 2026-12-17 nhom D (v1004): dbIdbRestorePhones 2 vong forEach long nhau -> vong for snapshot do dai khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:10 2026-12-17 nhom D (v1000): expRender camilla bo out+B.forEach+push+names+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 13:24 2026-12-17 nhom D (v996): expRender proq bo lines+B.forEach+join -> cong chuoi truc tiep khi B la mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -1762,19 +1763,20 @@ var HW_PROFILES = {
     note:"Moondrop DSP chỉ chấp nhận filter peaking, tối đa 8 band (khai báo trong registry của app) — shelf của bản gốc được solver tối ưu lại thành peaking, không bị cắt bỏ." }
 };
 var HW = { last: null };
-function hwClampBand(b, P){
+function hwClampBand(b, P){ /* vong tu dong 15:03 2026-12-17 nhom D (v1008): 6 clamp Math.min/max long nhau -> ternary + hoist _f/_g/_q doc 1 lan (profile registry lo<hi huu han, band so hoc; NaN->NaN, +-Inf kep bien, -0 giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261217_1501_D/lab/lab.js, ham that + aeClampBand that): parity 303528/303528 0 bad ca hai (4 profile x type/bien NaN/Inf/-0/subnormal + fuzz 300000); bench ABBA 15 vong toan ham median n20000 1,183/1,171x, n50000 1,168/1,184x, n200000 1,175/1,183x thang 14-15/15. Ban ternary doc property 3 lan cham 0,79x nen hoist local. aeV3 khong doi theo cau truc (hwClampBand trong hwSolve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
   if (P.types.indexOf(b.type) < 0) b.type = P.types.indexOf("peaking") >= 0 ? "peaking" : P.types[0];
-  var fLo = Math.max(AE_FMIN, P.fcMin), fHi = Math.min(AE_FMAX, P.fcMax);
-  b.freq = Math.min(fHi, Math.max(fLo, b.freq));
-  b.gain = Math.min(P.gainMax, Math.max(P.gainMin, b.gain));
-  b.q = Math.min(P.qMax, Math.max(P.qMin, b.q));
+  var fLo = AE_FMIN > P.fcMin ? AE_FMIN : P.fcMin, fHi = AE_FMAX < P.fcMax ? AE_FMAX : P.fcMax, _f = b.freq, _g = b.gain, _q = b.q;
+  b.freq = _f < fLo ? fLo : (_f > fHi ? fHi : _f);
+  b.gain = _g < P.gainMin ? P.gainMin : (_g > P.gainMax ? P.gainMax : _g);
+  b.q = _q < P.qMin ? P.qMin : (_q > P.qMax ? P.qMax : _q);
   aeClampBand(b); /* safety Giai đoạn 2: gain ±12 toàn cục, >6 kHz gain ±8 & Q ≤ 6 */
   if (P.fcStep) b.freq = Math.round(b.freq / P.fcStep) * P.fcStep;
   if (P.gainStep) b.gain = Math.round(b.gain / P.gainStep) * P.gainStep;
   if (P.qStep) b.q = Math.round(b.q / P.qStep) * P.qStep;
-  b.freq = Math.min(fHi, Math.max(fLo, b.freq));
-  b.gain = Math.min(P.gainMax, Math.max(P.gainMin, b.gain));
-  b.q = Math.min(P.qMax, Math.max(P.qMin, b.q));
+  _f = b.freq; _g = b.gain; _q = b.q;
+  b.freq = _f < fLo ? fLo : (_f > fHi ? fHi : _f);
+  b.gain = _g < P.gainMin ? P.gainMin : (_g > P.gainMax ? P.gainMax : _g);
+  b.q = _q < P.qMin ? P.qMin : (_q > P.qMax ? P.qMax : _q);
   return b;
 }
 function hwInitBands(P, nB){
