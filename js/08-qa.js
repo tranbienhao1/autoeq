@@ -1,3 +1,4 @@
+/* vong tu dong 20:41 2026-12-17 nhom B - AP DUNG v1035: qaDrawPhaseGd snapshot _phU=d.phU/_phN=_phU.length dung chung 2 nhanh dung phVals (unwrapped/wrapped) thay doc d.phU/d.phU.length lap moi vong 241 diem sau moi drawGraph; bieu thuc *180/Math.PI, qaWrapDeg, Math.min/max pMin/pMax giu nguyen tung bit, phU dac 241 tu qaPhaseGdData khong sua trong vong. Lab flat single-realm x2 process (hidden_files/run_20261217_2032_B/lab/lab.js): parity 40000/40000 0 bad ca hai (n0/1/2/3/241/242 thua lo, NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/undefined, Object.is phVals/pMin/pMax); bench ABBA 15 vong segment median unwrapped 1,073/1,091x thang 13/15,12/15, wrapped 1,048/1,073x thang 14/15,12/15, acc bang nhau. aeV3 khong doi theo cau truc (ve phase/GD QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 19:54 2026-12-17 nhom B - AP DUNG v1031: qaCollectStageRows (js/08-qa.js) dung chung bang tinh _qaStageMap 31 cap ID + vong for snapshot do dai thay cap phat 32 mang literal + map.forEach(closure) moi lan goi; noi dung/thu tu/doc DOM giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261217_1954_B/lab/lab.js): parity 20000/20000 0 bad ca hai (fuzz thieu phan tu/measured rong/gach/pending/skip/pass/fail/closest null), bench ABBA 15 vong toan ham stub 31 hang median 1,034/1,035x thang 13/15 va 11/15, acc bang nhau. Ung vien bac cung luot: Math.max.apply gdMs -> vong for (da bi bac o luot truoc, khong lap). aeV3 khong doi theo cau truc (thu thap QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 18:29 2026-12-17 nhom B - AP DUNG v1025: qaCrossfeed (js/08-qa.js) tach vong mau thanh 2 vong theo _ok (itd<=256, duong that itd<=67) thay ternary _ok?_rIdx:(pos-itd+256)%256 moi mau; nhanh _ok dung thang _rIdx tang dan &255, nhanh con lai giu %256 goc nguyen ven (itd NaN/Inf/lon), thu tu doc/ghi buf/lp/y va toan hang giu nguyen nen giong tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_1824_B/lab/lab.js, lab3.js): parity 600/600 0 bad ca hai (N0..4096, fs/mix/itd bien NaN/Inf/am, mau NaN/Inf/-0/1e308, Object.is tung mau); bench ABBA 15 vong toan ham N16384 co gc truoc moi luot do median 1,423/1,461x thang 15/15 ca hai (khong gc bench nhieu GC cap phat 2x128KB/lan goi). Ung vien bac cung luot: qaLimiter envelope tach diem wrap (parity ok, 0,955-0,984x). aeV3 khong doi theo cau truc (qaCrossfeed QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 17:11 2026-12-17 nhom B - AP DUNG v1018: qaNoise (js/08-qa.js) seed nguyen [0,2^31) dung & 2147483647 thay % 2147483648 trong vong LCG (parity 1450/1450 Object.is, bench 4,70-5,01x thang 15/15 x2 process; seed ngoai dai giu vong % goc). aeV3 khong doi theo cau truc (qaNoise trong QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -405,18 +406,19 @@ function qaDrawPhaseGd(){
     _qaGdReadEl.textContent = "tối đa dưới 100 Hz: " + (QA6.gdMaxLow === null ? "—" : QA6.gdMaxLow.toFixed(2) + " ms") + " · tại 1 kHz: " + (QA6.gdAt1k === null ? "—" : QA6.gdAt1k.toFixed(2) + " ms") + (mode === "fir" ? " · hằng số ở mọi tần số (pha tuyến tính)" : "");
     var phVals, pMin, pMax, pTicks;
     /* (vòng tự động 01:07, hướng B — ÁP DỤNG, vá code): qaDrawPhaseGd bỏ phU.map closure + concat + Math.min/max.apply — mỗi lần vẽ (mọi drawGraph) bản cũ cấp phát mảng phVals qua map, hai mảng concat([0]) và hai lần apply 242 đối số chỉ để lấy min/max kèm 0; nay MỘT vòng for chỉ số dựng phVals và cập nhật pMin/pMax bằng Math.min/Math.max từng phần tử khởi tạo 0 (đúng phần tử 0 của concat) nên ngữ nghĩa NaN/±0/±Infinity giữ nguyên từng bit (Math.min/max lan truyền NaN và giữ -0 như apply), biểu thức r*180/Math.PI và qaWrapDeg giữ nguyên từng toán hạng; nhánh wrapped cũng thay map bằng vòng for. phU từ qaPhaseGdData luôn đặc 241 phần tử. Lab Node single-realm (hidden_files/run_20261214_0107_B/lab/lab5.js, 2 lần chạy): parity 418/418 giống từng bit cả 2 lần (200 fuzz 241 điểm + rỗng/0/-0/NaN/±Infinity/1e308/FIR-like, Object.is trên phVals/pMin/pMax); tốc độ paired-median 15 vòng: unwrapped 9,99x/9,98x thắng 15/15, wrapped 1,89x/1,89x thắng 15/15, unwrapped FIR-like 8,29x/8,28x thắng 15/15. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc. QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm C. */
+    var _phU = d.phU, _phN = _phU.length; /* vong tu dong 20:41 nhom B: snapshot _phU/_phN dung chung 2 nhanh phVals */
     if (QA6.unwrapped){
-      phVals = new Array(d.phU.length); pMin = 0; pMax = 0;
-      for (var _pi = 0; _pi < d.phU.length; _pi++){
-        var _pv = d.phU[_pi]*180/Math.PI;
+      phVals = new Array(_phN); pMin = 0; pMax = 0;
+      for (var _pi = 0; _pi < _phN; _pi++){
+        var _pv = _phU[_pi]*180/Math.PI;
         phVals[_pi] = _pv;
         pMin = Math.min(pMin, _pv); pMax = Math.max(pMax, _pv);
       }
       var span = Math.max(90, pMax - pMin); pMin -= span*0.06; pMax += span*0.06;
       pTicks = [pMax - (pMax - pMin)*0.25, (pMax + pMin)/2, pMin + (pMax - pMin)*0.25];
     } else {
-      phVals = new Array(d.phU.length);
-      for (var _pi = 0; _pi < d.phU.length; _pi++) phVals[_pi] = qaWrapDeg(d.phU[_pi]*180/Math.PI);
+      phVals = new Array(_phN);
+      for (var _pi = 0; _pi < _phN; _pi++) phVals[_pi] = qaWrapDeg(_phU[_pi]*180/Math.PI);
       pMin = -180; pMax = 180; pTicks = _qaPhaseTicks;
     }
     qaDrawSmall(_qaPhaseCvEl, d.freqs, phVals, { yMin: pMin, yMax: pMax, yTicks: pTicks, zero: 0,
