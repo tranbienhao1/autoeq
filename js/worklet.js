@@ -1,3 +1,4 @@
+/* vong tu dong 09:20 2026-12-17 nhom B - AP DUNG v974: limCoefTable trong js/worklet.js (bang windowed-sinc x16 cho true-peak limiter, kich thuoc co dinh 16x34) tab=[]/row=[]+push -> new Array(16)/new Array(34) + gan chi so; cong thuc sinc*w giu nguyen tung bit. Lab flat single-realm x2 process (hidden_files/run_20261217_0918_B/lab/lab.js): parity 109000/109000 0 bad ca hai (200 bang x 544 he so Object.is + do dai); bench ABBA 15 vong toan ham median 1,053x/1,048x thang 11/15 va 10/15. Ban nhung WORKLET_SRC trong js/01-engine.js giu nguyen (diff 1 file), dong bo luot rieng. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:54 2026-12-15, nhom B - AP DUNG v436): dyn lvl + grDb 20*Math.log10(x) -> 8.685889638065035*Math.log(x) (20/ln10, kep max(1e-6,.) giu nguyen) trong js/worklet.js, dong bo ban nhung WORKLET_SRC v432. Lab flat single-realm x2 process: parity 500.010 ca, 29.033 giong tung bit, lech toi da 9,09e-13 dB, 0 mismatch phi huu han; bench ABBA 15 vong segment 31 band dyn+grDb median 1,259x/1,211x thang 12/15 va 11/15. aeV3 khong doi theo cau truc (worklet ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 /* (vong tu dong 00:15 2026-12-15, nhom B - AP DUNG v424): rbjW A=Math.pow(10,gainDb/40) -> Math.exp(gainDb*0.05756462732485115) (ln10/40) trong js/worklet.js (duong AudioWorklet that, goi moi band dong moi block 128 mau; gain da kep +-12 dB o caller). Lab flat single-realm x2 process (hidden_files/run_20261215_0015_B/lab/lab.js): parity 1.000.150 he so (200.000 cau hinh peaking/lowshelf/highshelf, gain -30..30, Q 0,1..30, fs 44100/48000/96000/192000), 713.612 giong tung bit, lech tuong doi toi da 2,82e-13, 0 mismatch phi huu han gom 0/-0/NaN/+-Inf/1e308/subnormal; bench ABBA 15 vong toan ham median 1,275x/1,228x. Ban nhung trong js/01-engine.js giu nguyen (diff 1 file). aeV3 khong doi theo cau truc (rbjW ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
 
@@ -32,17 +33,17 @@ var LIM_SLOPE = Math.pow(10, 0.005/20);
    sinc(d)*Blackman(d/16) với d = back-17+p/16. Hai đầu bảng bằng 0 do
    cửa sổ Blackman triệt tiêu tại |d| = 16, giữ lại cho chỉ số đơn giản. */
 function limCoefTable(){
-  var tab=[], p, b, d, sinc, u, w;
+  var tab=new Array(16), p, b, d, sinc, u, w; /* vong tu dong 09:20 2026-12-17 nhom B (v974): tab/row tien cap phat 16/34 + gan chi so thay []+push (kich thuoc co dinh 16x34); ban nhung WORKLET_SRC trong js/01-engine.js dong bo luot rieng */
   for (p=0;p<16;p++){
-    var row=[];
+    var row=new Array(34);
     for (b=0;b<=33;b++){
       d=b-17+p/16;
       sinc=(d===0)?1:Math.sin(Math.PI*d)/(Math.PI*d);
       u=d/16;
       w=(Math.abs(u)>=1)?0:(0.42-0.5*Math.cos(Math.PI*(u+1))+0.08*Math.cos(2*Math.PI*(u+1)));
-      row.push(sinc*w);
+      row[b]=sinc*w;
     }
-    tab.push(row);
+    tab[p]=row;
   }
   return tab;
 }
