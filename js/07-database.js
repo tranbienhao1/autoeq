@@ -1,3 +1,4 @@
+/* vong tu dong 09:01 2026-12-18 nhom D (v1075): qrDrawQr hoist _mods/_row/_yy khoi vong o (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-18 nhom D (v1064): vong kiem tra sorted dbExtNormalizePoints hoist tan so truoc _pf, bo doc lai pts[_si-1][0] moi vong (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:07 2026-12-18 nhom D (v1059): dbScore + pha 2 dbRenderResults bo String(name||"") khi name da la chuoi, khoa _dbScoreCache giong tung ky tu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:05 2026-12-17 nhom D (v1040): dbRenderResults chen scored top-_K dich tay khi _K<24 thay splice, _K=24 giu splice cu (js/07-database.js) - chi tiet tai diem va. */
@@ -5505,8 +5506,22 @@ function qrDrawQr(canvas, qr){
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, px, px);
   ctx.fillStyle = "#000000";
-  for (y = 0; y < qr.size; y++) for (x = 0; x < qr.size; x++)
-    if (qr.modules[y][x] === 1) ctx.fillRect((x + qz) * scale, (y + qz) * scale, scale, scale);
+  /* (vong tu dong 09:01 2026-12-18 nhom D - AP DUNG v1075): qrDrawQr truoc day doc
+     qr.modules[y] lai moi o (size^2 lan, toi 177^2) va tinh (y+qz)*scale lai moi o
+     den; nay _mods doc 1 lan, _row=modules[y] va _yy=(y+qz)*scale tinh 1 lan moi
+     hang, bieu thuc (x+qz)*scale va thu tu fillRect giu nguyen tung toan hang nen
+     log fillRect giong tung bit (hang undefined/modules null van nem TypeError cung
+     diem, size 0/NaN khong vao vong). Lab flat single-realm x3 process
+     (hidden_files/run_20261218_0854_D/lab/lab.js): parity 360/360 + parity2
+     3003/3003 0 bad (size 0..177, phan so/am/NaN/Inf, module la/thua/null); bench
+     ABBA 15 vong mock canvas median size41 1,190/1,170/1,174x, size97
+     1,240/1,216/1,159x, size177 1,813/1,236/1,246x thang 10-15/15. Bien the _xx
+     tang dan cham hon (1,03-1,72x) khong lay. aeV3 khong doi theo cau truc
+     (qrDrawQr tao QR chia se ngoai duong aeSolve <=10 band), khong do lai tren VM;
+     gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var _mods = qr.modules;
+  for (y = 0; y < qr.size; y++){ var _row = _mods[y]; var _yy = (y + qz) * scale; for (x = 0; x < qr.size; x++)
+    if (_row[x] === 1) ctx.fillRect((x + qz) * scale, _yy, scale, scale); }
   return px;
 }
 $("shareBuild").addEventListener("click", function(){ shareBuild(); });
