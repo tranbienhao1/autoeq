@@ -2191,6 +2191,7 @@ function makePinkBuffer(){
   }
   return buf;
 }
+/* vong tu dong 03:54 2026-12-19 nhom B - AP DUNG v1110: makeSweepBuffer peel vung envelope=1 (0,25-7,5 s) bo 2 Math.min/mau + hoist _sr=AC.sampleRate (readonly) thay doc thuoc tinh moi mau; vung ramp giu bieu thuc goc, nhan 1 chinh xac nen mau giong tung bit. Lab flat single-realm (hidden_files/run_20261219_0354_B/lab/lab3.js): parity 46 buffer 0 bad (sr 0..192k, phan so/am/NaN) x2 process; bench ABBA toan ham median 48k 1,091/1,005x, 44,1k 1,176/1,159x thang 6-10/11 (tai VM cao load 5-7); pilot segment peel 1,157/1,164x. aeV3 khong doi theo cau truc (tao buffer demo ngoai duong aeSolve <=10 band), gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 function makeSweepBuffer(){
   var dur=8, len=AC.sampleRate*dur, buf=AC.createBuffer(2, len, AC.sampleRate);
   var f0=20, f1=20000;
@@ -2199,8 +2200,21 @@ function makeSweepBuffer(){
     var d = buf.getChannelData(ch);
     if (_d0){ d.set(_d0); }
     else {
-      for (var i=0;i<len;i++){
-        var t=i/AC.sampleRate, k=t/dur;
+      var _sr=AC.sampleRate, _i1=Math.ceil(_sr/4), _i2=Math.floor(_sr*7.5);
+      if (_i1<0) _i1=0; if (_i1>len) _i1=len;
+      if (_i2>=len) _i2=len-1;
+      for (var i=0;i<_i1;i++){
+        var t=i/_sr, k=t/dur;
+        var ph=_c*(Math.exp(k*_lr)-1);
+        d[i]=Math.sin(ph)*0.35*Math.min(1,t*4)*Math.min(1,(dur-t)*2);
+      }
+      for (var i=_i1;i<=_i2;i++){
+        var t=i/_sr, k=t/dur;
+        var ph=_c*(Math.exp(k*_lr)-1);
+        d[i]=Math.sin(ph)*0.35;
+      }
+      for (var i=_i2+1;i<len;i++){
+        var t=i/_sr, k=t/dur;
         var ph=_c*(Math.exp(k*_lr)-1);
         d[i]=Math.sin(ph)*0.35*Math.min(1,t*4)*Math.min(1,(dur-t)*2);
       }
