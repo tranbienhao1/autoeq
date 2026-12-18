@@ -1,3 +1,4 @@
+/* vong tu dong 20:54 2026-12-18 nhom D (v1096): errOfBands expQuantRefit gop errDb.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-18 nhom D (v1093): dbExtReadStore _out tien cap phat + gan chi so thay push (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:12 2026-12-18 nhom D (v1087): qrPenalty hop nhat 3 vong hang khi ma vuong size>=65 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:01 2026-12-18 nhom D (v1075): qrDrawQr hoist _mods/_row/_yy khoi vong o (js/07-database.js) - chi tiet tai diem va. */
@@ -3321,6 +3322,30 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
     }
     function errOfBands(bs){
       var tot = aeTotalCurve(clone(bs), freqs, fs);
+      /* (vong tu dong 20:54 2026-12-18 nhom D - AP DUNG v1096): errOfBands
+         cua expQuantRefit (goi moi danh gia flip, toi ~500 lan/luot refit)
+         bo errDb.map(closure) cap phat mang 481 diem + aeRms quet lai ->
+         vong RMS truc tiep khi errDb/freqs la mang that: cung thu tu cong
+         s theo chi so tang dan nhu aeRms (unroll x4 cua aeRms cong tuan tu),
+         cung dieu kien freqs[ii]<=10000, lo thua errDb doc undefined -> NaN
+         va van dem c nhu aeRms doc lo cua mang map, errDb dai hon
+         tot/freqs thi freqs[ii] undefined khong <=10000 nhu cu; non-array
+         giu duong map+aeRms cu ke ca throw. Lab flat single-realm x2
+         process (hidden_files/run_20261218_2054_D/lab/lab.js, aeRms that
+         trich verbatim): parity 4000/4000 Object.is 0 bad ca hai (n
+         0..1000, NaN/Inf/-0/subnormal/undefined/null/chuoi, lo thua,
+         errDb dai/ngan hon tot/freqs); bench ABBA 15 vong segment median
+         n481 2,115/2,224x thang 15/15 ca hai, n240 2,737x, n121 2,304x.
+         aeV3 khong doi theo cau truc (expQuantRefit export ngoai duong
+         aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms
+         ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      if (Array.isArray(errDb) && Array.isArray(freqs)){
+        var _s = 0, _c = 0;
+        for (var _ii = 0; _ii < errDb.length; _ii++){
+          if (freqs[_ii] <= 10000){ var _e = errDb[_ii] - tot[_ii]; _s += _e * _e; _c++; }
+        }
+        return _c ? Math.sqrt(_s / _c) : 0;
+      }
       return aeRms(errDb.map(function(e, ii){ return e - tot[ii]; }), freqs);
     }
     var straight = bands.map(quantizeBand);
