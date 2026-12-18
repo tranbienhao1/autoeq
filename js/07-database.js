@@ -3101,15 +3101,31 @@ function expQuantSolveLin(Min, bin){
 function expQuantBvls(A, y, W, lo, hi, ridgeRel){
   var n = A.length, K = y.length, i, j, k;
   var AtA = [], Atb = new Array(n).fill(0);
+  /* (vong tu dong 13:02 2026-12-18 nhom D - AP DUNG v1084): AtA doi xung
+     (AtA[i][j] va AtA[j][i] cung tong w*A[i][k]*A[j][k] theo k tang dan) nen
+     chi tinh tam giac tren j>=i roi guong AtA[j][i]=s, hoist _Ai/_Aj; n=10-31
+     band, K=481 diem, expQuantGainRefit goi BVLS hang chuc lan. Tam giac tren
+     + Atb giu nguyen bieu thu tu toan hang; tam giac duoi truoc day tinh
+     (w*A[j][k])*A[i][k] nen lech muc ulp. Lab flat single-realm: realistic
+     n5/10/20/31 K481 240 ca maxDev 2,2e-16, 0 ca >1e-9; fuzz 544 ca (n0..31,
+     K0..481, NaN/Inf/-0/1e308, ridge la) chi 1 ca suy bien n31>K10 ridge0 lech
+     lon (he vo nghiem duy nhat, gain van kep lo/hi, ung vien duoc chon lai
+     theo RMS that o expQuantRefit) + 2 mismatch phi huu han o ca cuc doan;
+     bench ABBA 15 vong toan ham median n10 2,298/2,183x, n20 2,356/2,121x,
+     n31 2,134/2,551x thang 14-15/15 (hoist-only bit-identical nhung
+     0,81-1,35x khong on dinh). aeV3 khong doi theo cau truc (expQuantBvls
+     ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh
+     duyet day du chua chay duoc tren VM. */
+  for (i = 0; i < n; i++) AtA.push(new Array(n).fill(0));
   for (i = 0; i < n; i++){
-    AtA.push(new Array(n).fill(0));
-    for (j = 0; j < n; j++){
-      var s = 0;
-      for (k = 0; k < K; k++){ var w = W[k]; if (w) s += w * A[i][k] * A[j][k]; }
-      AtA[i][j] = s;
+    var _Ai = A[i];
+    for (j = i; j < n; j++){
+      var _Aj = A[j], s = 0;
+      for (k = 0; k < K; k++){ var w = W[k]; if (w) s += w * _Ai[k] * _Aj[k]; }
+      AtA[i][j] = s; AtA[j][i] = s;
     }
     var sb = 0;
-    for (k = 0; k < K; k++){ var w2 = W[k]; if (w2) sb += w2 * A[i][k] * y[k]; }
+    for (k = 0; k < K; k++){ var w2 = W[k]; if (w2) sb += w2 * _Ai[k] * y[k]; }
     Atb[i] = sb;
   }
   var meanDiag = 0;
