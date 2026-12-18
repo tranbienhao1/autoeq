@@ -1,3 +1,4 @@
+/* vong tu dong 07:33 2026-12-18 nhom A (v1072): aeSmooth hoist _cnt/_cnt2=b-a+1 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 05:24 2026-12-18 nhom A (v1066): bands.map(closure aeBandCurve) -> vong for tien cap phat ca 4 diem aeSolveSingle+B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 03:29 2026-12-18 nhom A (v1056): rut gon dai so vong tot cuoi RLS aeSolveSingle+B2 (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 02:34 2026-12-18 nhom A (v1053): unroll x4 vong diem objective nhanh huu han (js/03-solver.js, 2 ban sao objective aeSolveSingle+B2) - chi tiet tai diem va. */
@@ -309,7 +310,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
         var half = octAt(freqs[i])*po/2, s=0;
         var _ai=i-half, _bi=i+half; var a=_ai<=0?0:Math.floor(_ai), b=_bi>=n-1?n-1:Math.ceil(_bi); /* vong tu dong 13:36 nhom A (v997): aeSmooth kep a/b Math.max/min -> so sanh (NaN roi vao floor/ceil nhu cu, -0/Inf giu nguyen) ca 2 nhanh n<512 va n>=512 */
         for (j=a;j<=b;j++){ s+=vals[j]; }
-        out[i]=s/(b-a+1>0 ? b-a+1 : 0);
+        var _cnt=b-a+1; out[i]=s/(_cnt>0 ? _cnt : 0); /* vong tu dong 07:33 2026-12-18 nhom A (v1072): aeSmooth hoist _cnt=b-a+1 (tinh 2 lan) nhanh truc tiep + _cnt2 nhanh fallback, NaN/Inf giu nguyen s/0 */
       }
       return out;
     }
@@ -333,7 +334,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
   for (i=0;i<n;i++){
     var s=0, _a2=_aArr[i], _b2=_bArr[i];
     for (j=_a2;j<=_b2;j++){ s+=vals[j]; }
-    out[i]=s/(_b2>=_a2 ? _b2-_a2+1 : 0);
+    var _cnt2=_b2-_a2+1; out[i]=s/(_cnt2>0 ? _cnt2 : 0);
   }
   return out;
 }
