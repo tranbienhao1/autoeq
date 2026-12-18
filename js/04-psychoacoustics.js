@@ -1,3 +1,4 @@
+/* vong tu dong 06:24 2026-12-19 nhom C - AP DUNG v1114: sofaReadDataset float16 LE can le doc qua Uint16Array view + giai ma inline thay dv.getUint16+sofaF16+isFinite tung phan tu (exp===31 nem sofaFail cung thong diep tai cung chi so dau tien khong huu han, bieu thuc mant/SOFA_F16_POW2/dau giu nguyen; BE/lech can/nen BE giu vong cu). Lab flat single-realm (hidden_files/run_20261219_0624_C/lab/lab3.js): parity 516 ca 0 bad (63488 mau bit huu han LE/BE/lech can + loi Inf/NaN o vi tri 0/1/50/999 + fuzz 500); bench ABBA 15 vong median n1024 1,501x thang 13/15, n16384 1,301x 11/15, n262144 1,295x 14/15, acc khop. Ung vien bac cung luot: view nguyen 1/2/4 byte sofaReadDataset (0,22-0,61x). aeV3 khong doi theo cau truc (doc dataset SOFA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:24 2026-12-19 nhom C - AP DUNG v1111: psychoCoeffs snapshot so sanh truc tiep fs/bypassAll/loud.on/cur[0..5] luu trong PSY_CC thay dung chuoi khoa (noi chuoi 6 so) moi lan goi khi trang thai khong doi - duong nong psychoDbAt goi tung diem tan so; chi bat khi fs + 6 cur deu la number, _skey doi chieu PSY_CC.key nen psyCoeffsFast (js/01) thay key/v thi snapshot tu truot ve khoa chuoi cu nguyen ven, notch khong nam trong khoa nhu cu. Lab flat single-realm (hidden_files/run_20261219_0424_C/lab/psy_parity_*.js, psy_bench_flat.js, psy_db_bench.js): parity 2039 buoc kich ban (hit/miss, doi cur/fs/bypass/on/notch, NaN/-0/Inf/cur la/ngan/dai/khong-mang, PSY_CC bi thay ngoai, fuzz 2000) JSON IDENTICAL ca hai ban, rbjCalls 3386=3386; bench ABBA 15 vong psychoCoeffs hit median 35,3/99,1x (old ~1-2 us/lan dung khoa chuoi, new ~18-350 ns/lan, nhieu GC), psychoDbAt grid481 median 2,36/4,53x thang 14-15/15. Ung vien bac cung luot: hrtfMakeBuffer v*0, hrtfSanitizeDir x*0, hrtfParseJson push->prealloc, apoParseText push->prealloc (bench phang toan ham ~0,92-1,03x). aeV3 khong doi theo cau truc (psychoCoeffs ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 02:24 2026-12-19 nhom C - AP DUNG v1107: hrtfParseWav PCM8 stereo doc byte truc tiep tu u (Uint8Array) thay goi _rd closure + 2 dv.getUint8 moi khung, cung bieu thuc (byte-128)/128 nen giong tung bit (uint8 luon huu han, bo isFinite); ch khac 2/data vuot buffer/fmt khac giu vong goc nguyen ven ke ca throw. Lab flat single-realm parity 393/393 0 bad x2 process (frames 1..8192, junk 0..20, fill cuc tri, offset 1..8, ArrayBuffer, sr bien, PCM8/16/24/32 ch1-4, float32/64+NaN/Inf/-0, audio/bits loi, dataLen>buf, trunc, fuzz 300); bench ABBA 15 vong toan ham median PCM8 512f 23,35/23,62x, 8192f 29,09/32,38x, 262144f 3,16/3,71x thang 15/15 (tai may cao, bench sach hon 512f 4,93/14,22x, 8192f 13,87/20,50x, 262144f 1,19/1,42x). aeV3 khong doi theo cau truc (hrtfParseWav ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:24 2026-12-19 nhom C - AP DUNG v1103: hrtfParseWav PCM24 stereo doc byte truc tiep tu u (Uint8Array) thay goi _rd closure + 6 dv.getUint8 moi khung, cung bieu thuc ghep/sign-extend/chia 8388608 nen giong tung bit (int24 luon huu han, bo isFinite); ch khac 2/data vuot buffer/fmt khac giu vong goc nguyen ven ke ca throw. Lab flat single-realm parity 393/393 0 bad x2 process (frames 1..8192, junk 0..20, fill cuc tri, offset 1..8, ArrayBuffer, sr bien, PCM8/16/24/32 ch1-4, float32/64+NaN/Inf/-0, audio/bits loi, dataLen>buf, trunc, fuzz 300); bench ABBA 15 vong toan ham median PCM24 512f 9,12/7,81x, 8192f 9,08/9,14x, 262144f 4,27/4,71x thang 15/15. aeV3 khong doi theo cau truc (hrtfParseWav ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -7233,10 +7234,21 @@ function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
   var values = new Array(total), idx, v, _o, _bg;
   if (kind === "float"){
     if (typeSize === 2){
-      for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
-        v = sofaF16(dv.getUint16(_o, !be));
-        if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
-        values[idx] = v;
+      if (!be && ((dv.byteOffset + addr) % 2 === 0) && (new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)){ /* vong tu dong 06:24 nhom C (v1114): float16 LE can le doc qua Uint16Array view + giai ma inline (exp===31 -> sofaFail cung thong diep/vi tri nhu isFinite(sofaF16) cu, bieu thuc mant/POW2/dau giu nguyen tung bit), BE/lech can giu vong dv.getUint16+sofaF16 cu */
+        var _vw16 = new Uint16Array(dv.buffer, dv.byteOffset + addr, total);
+        for (idx = 0; idx < total; idx++){
+          var _bits = _vw16[idx], _exp = (_bits >> 10) & 0x1F;
+          if (_exp === 31) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          var _mant = _bits & 0x3FF;
+          v = _exp === 0 ? _mant * SOFA_F16_POW2[0] : (1024 + _mant) * SOFA_F16_POW2[_exp - 1];
+          values[idx] = (_bits & 0x8000) ? -v : v;
+        }
+      } else {
+        for (idx = 0, _o = addr; idx < total; idx++, _o += typeSize){
+          v = sofaF16(dv.getUint16(_o, !be));
+          if (!isFinite(v)) sofaFail("dataset chứa giá trị không hữu hạn (NaN/Infinity)");
+          values[idx] = v;
+        }
       }
     } else if (typeSize === 4){
       var _vw4 = (!be && ((dv.byteOffset + addr) % 4 === 0) &&
