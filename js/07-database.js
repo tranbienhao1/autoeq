@@ -1,3 +1,4 @@
+/* vong tu dong 00:54 2026-12-19 nhom D (v1104): expQuantSolveLin bo map+concat sao chep ma tran, noi cot bin truc tiep khi Min dung hinh (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:54 2026-12-18 nhom D (v1100): expQuantRefit JSON.stringify so try/flip -> so sanh 4 truong truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-18 nhom D (v1096): errOfBands expQuantRefit gop errDb.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-18 nhom D (v1093): dbExtReadStore _out tien cap phat + gan chi so thay push (js/07-database.js) - chi tiet tai diem va. */
@@ -3114,7 +3115,37 @@ function expProfileApoText(pid, bands, preamp){
    tra null, noi goi giu ban cu (straight/hwSolve) - khong chan export. */
 function expQuantClamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 function expQuantSolveLin(Min, bin){
-  var n = bin.length, M = Min.map(function(r, i){ return r.concat([bin[i]]); }), i, j, c;
+  var n = bin.length, M, i, j, c;
+  /* (vong tu dong 00:54 2026-12-19 nhom D - AP DUNG v1104): bo
+     Min.map(closure)+r.concat([bin[i]]) sao chep toan bo ma tran
+     n x n moi lan giai (expQuantBvls goi toi ~6n+20 lan/refit) -
+     caller duy nhat dung M tuoi bang free.map moi iter va khong doc
+     lai sau khi giai, nen khi Min la mang that dung n hang mang that
+     dai n khong dong bang thi noi cot tang cuong truc tiep
+     M[i][n]=bin[i] roi M=Min; gia tri tung phan tu va thu tu khu
+     Gauss giu nguyen tung bit. Hinh dang khac (non-array, lech do
+     dai, hang dong bang/thua) giu duong map+concat cu ke ca throw.
+     Lab flat single-realm x2 process (hidden_files/
+     run_20261219_0054_D/lab/lab4.js+verify.js+bench_clean.js):
+     parity 2917/2917 Object.is 0 bad x2 process (fuzz n0..31,
+     NaN/Inf/-0/1e308/subnormal, singular, dong bang, lech do dai,
+     thua, non-array/custom map, bin chuoi/null); bench ABBA 15
+     vong toan ham process sach (gom dung hang tuoi ca hai phia)
+     median n5 1,774/1,531x, n10 1,501/1,624x, n20 1,051/3,573x
+     (spike tai), n31 1,105/1,091x thang 9-14/15 moi o ca hai. Ung vien bac cung luot: dbScoreBase bo
+     indexOf thua theo suy dien chuoi con (parity 60800/60800 nhung
+     bench quet 5000 ten 0,98-1,03x da token, ca 3 bien the nhieu).
+     aeV3 khong doi theo cau truc (expQuantSolveLin export ngoai
+     duong aeSolve <=10 band), khong do lai tren VM; gan nhat
+     468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay
+     duoc tren VM. */
+  var _ok = Array.isArray(Min) && Min.length === n && !Object.isFrozen(Min);
+  if (_ok) for (i = 0; i < n; i++){
+    var _r = Min[i];
+    if (!Array.isArray(_r) || _r.length !== n || Object.isFrozen(_r)){ _ok = false; break; }
+  }
+  if (_ok){ M = Min; for (i = 0; i < n; i++) M[i][n] = bin[i]; }
+  else M = Min.map(function(r, i2){ return r.concat([bin[i2]]); });
   for (i = 0; i < n; i++){
     var piv = i, pv = Math.abs(M[i][i]);
     for (j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > pv){ pv = Math.abs(M[j][i]); piv = j; }
