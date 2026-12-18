@@ -1,3 +1,4 @@
+/* vong tu dong 22:54 2026-12-18 nhom D (v1100): expQuantRefit JSON.stringify so try/flip -> so sanh 4 truong truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-18 nhom D (v1096): errOfBands expQuantRefit gop errDb.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-18 nhom D (v1093): dbExtReadStore _out tien cap phat + gan chi so thay push (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:12 2026-12-18 nhom D (v1087): qrPenalty hop nhat 3 vong hang khi ma vuong size>=65 (js/07-database.js) - chi tiet tai diem va. */
@@ -3391,7 +3392,26 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
           tries.push(b);
         });
         for (var t = 0; t < tries.length; t++){
-          if (JSON.stringify(tries[t]) === JSON.stringify(flip[i])) continue;
+          /* (vong tu dong 22:54 2026-12-18 nhom D - AP DUNG v1100):
+             JSON.stringify(tries[t])===JSON.stringify(flip[i]) (2 lan
+             stringify moi try, toi 6 try/band x 31 band x 4 round) ->
+             so sanh 4 truong truc tiep. tries/flip deu do clone/
+             quantizeBand dung trong ham nay: dung 4 truong type/freq/
+             gain/q, freq/gain/q da qua expQuantClamp voi bien huu han
+             (fMin/fMax/cap AE_LIMITS) nen luon so huu han; JSON so huu
+             han bang nhau <=> === (ke ca -0 in "0" ca hai), type chuoi
+             === nhu JSON. Lab flat single-realm (run_20261218_2254_D/
+             lab/lab.js+lab2.js): parity 20000/20000 0 bad (fuzz +
+             bien -0/NaN/Inf/subnormal/1e308, ban numEq xu ly ca phi
+             huu han), bench ABBA 15 vong segment median 192/213x
+             thang 15/15 (segment so sanh, khong phai toan refit -
+             errOfBands van chiem phan lon). aeV3 khong doi theo cau
+             truc (expQuantRefit export ngoai duong aeSolve <=10 band),
+             khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11.
+             QA trinh duyet day du chua chay duoc tren VM. */
+          var _tb = tries[t], _fb = flip[i];
+          if (_tb.type === _fb.type && _tb.freq === _fb.freq &&
+              _tb.gain === _fb.gain && _tb.q === _fb.q) continue;
           var trial = clone(flip); trial[i] = tries[t];
           var e = errOfBands(trial); evals++;
           if (e < flipErr - 1e-12){ flip = trial; flipErr = e; flipMoves++; improved = true; }
