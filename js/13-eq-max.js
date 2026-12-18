@@ -1386,9 +1386,15 @@
                           _aeMaxLib64Arm(bestLm, function(bestLibDone){
                             /* R&R #8603 sau lib64: chi 10 band (!Roon o
                                cong FinishLm), keep-best viol=0 thang
-                               nghiem ngat, loi -> incumbent lib64. */
-                            if (nB !== 10){ done(bestLibDone); return; }
+                               nghiem ngat, loi -> incumbent lib64.
+                               MBH #8602: 10 band sau R&R, 20 band don
+                               doc sau lib64 (bo qua R&R o 20 band —
+                               lab phase7: seq khong hon MBH don doc va
+                               treble xau hon). */
+                            if (nB !== 10 && nB !== 20){ done(bestLibDone); return; }
                             try {
+                              var _incMbh = bestLibDone;
+                              if (nB === 10){
                               _aeMaxProg(99, "Đang thử Ruin-and-Recreate…");
                               var _tRr = Date.now();
                               var _rrSeed = (860300000 ^
@@ -1404,10 +1410,11 @@
                                   bestRr.viol === 0 && isFinite(bestRr.errAfter) &&
                                   bestRr.errAfter < bestLibDone.errAfter)
                                 bestRr.res.ms = (bestLibDone.res.ms || 0) + (Date.now() - _tRr);
-                              var _incMbh = bestRr || bestLibDone;
-                              /* MBH #8602 sau R&R: chi 10 band (!Roon o
-                                 cong FinishLm), keep-best viol=0 thang
-                                 nghiem ngat, loi -> incumbent R&R. */
+                              _incMbh = bestRr || bestLibDone;
+                              }
+                              /* MBH #8602: 10 band sau R&R / 20 band sau
+                                 lib64 (!Roon o cong FinishLm), keep-best
+                                 viol=0 thang nghiem ngat, loi -> incumbent. */
                               try {
                                 _aeMaxProg(99, "Đang thử Monotonic Basin Hopping…");
                                 var _tMbh = Date.now();
