@@ -1,3 +1,4 @@
+/* vong tu dong 23:24 2026-12-18 nhom A (v1101): vong cuoi h13RmsOnPts chuyen biet duong _secOk (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 21:24 2026-12-18 nhom A - AP DUNG v1097: steps onePass harmanIe13FitToCurve object theo khoa -> mang can chi so H13_KEYS (chi tiet tai diem va). */
 /* vong tu dong 19:24 2026-12-18 nhom A - AP DUNG v1094: toP h13NmPolish object khoa dong -> literal 13 khoa canonical co guard _canon13 (chi tiet tai diem va). */
 /* vong tu dong 17:44 2026-12-18 nhom A - AP DUNG v1090: clone p/trial onePass harmanIe13FitToCurve Object.assign -> literal 13 khoa khi pin dung canonical (chi tiet tai diem va). */
@@ -2178,7 +2179,12 @@ function h13RmsOnPts(p, pts){
       && (Math.abs(_fc3.b0) + Math.abs(_fc3.b1) + Math.abs(_fc3.b2) + Math.abs(_fc3.a1) + Math.abs(_fc3.a2) <= 1e4)
       && (Math.abs(_fc4.b0) + Math.abs(_fc4.b1) + Math.abs(_fc4.b2) + Math.abs(_fc4.a1) + Math.abs(_fc4.a2) <= 1e4);
   }
-  for (var idx = 0; idx < pts.length; idx++){
+  if (_secOk){ /* vong tu dong 23:24 2026-12-18 nhom A: vong cuoi h13RmsOnPts chuyen biet duong _secOk (dense da kiem o vong xac thuc, _tc co san nen _build null) - bo kiem in/doc pt[0]/nhanh _tc moi diem, thu tu cong s/se va Math.max mx giu nguyen tung bit; duong khac giu vong goc nguyen ven */
+    for (var idx = 0; idx < pts.length; idx++){
+      var s = 0; s += _sv0[idx]; s += _sv1[idx]; s += _sv2[idx]; s += _sv3[idx]; s += _sv4[idx];
+      var e = (s - base) - pts[idx][1]; se += e * e; mx = Math.max(mx, Math.abs(e));
+    }
+  } else for (var idx = 0; idx < pts.length; idx++){
     if (!(idx in pts)) continue;
     var pt = pts[idx];
     var f = pt[0];
