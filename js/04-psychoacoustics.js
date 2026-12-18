@@ -7408,6 +7408,7 @@ function sofaExtractHrtf(u8){
   return { sampleRate: Math.round(sr0), directions: dirs, taps: N, delayMax: delayMax, measurements: M };
 }
 /* --- Mở rộng 2026-11-23 (vòng tự động 18:51, hướng C — ÁP DỤNG, vá code): Lượt nhóm C (sau B 18:38, BÁC BỎ). File Drive tải về (fileId 1TAhnChBQPRlbsrMUOhq5ZF3tHWHGIvbi, sửa 18:46:54+07, 6.226.904 byte / 25.284 dòng, md5 fe9f5c600e562e1008afce4bd3eb647c, version 283) khớp từng byte bản cục bộ — không có thay đổi ngoài; backup pre-download/pre-C lưu tại ~/workspace/autoeq/backups/*2026-11-23_1849*. Ứng viên C duy nhất: bỏ parseFloat thừa trong nhánh sanitize của sofaExtractHrtf (2 dòng _az/_el) — az là kết quả hrtfWrapAz (luôn là number hữu hạn trong (-180,180]) và elRaw là giá trị dataset (luôn là number) nên parseFloat(x) === x + 0 với mọi double (roundtrip ToString/parse của JS; -0 chuẩn hoá về +0 như nhau; NaN/Infinity vẫn qua isFinite về 0 như cũ) — giữ nguyên isFinite + clamp + vòng chuẩn hoá -0 của left/right từng toán hạng, chỉ bớt 2 lần chuyển đổi chuỗi (ToString+parse) mỗi hướng. Khác hướng đã bác: đổi log10 trong isoSplIdxX (12:48) và tiền tính 10/af (16:24) — lượt này không đổi biểu thức ISO, chỉ bỏ parseFloat thừa trên đường SOFA. Lab Node trên khối trích verbatim (extract.py + harness.js trong hidden_files/run_20261123_1849_C/, 2 lần chạy độc lập): parity 414.199/414.199 GIỐNG TỪNG BIT cả 2 lần (Object.is trên azimuth/elevation + mọi phần tử left/right; gồm lưới biên ±180/±90/±360, -0/NaN/±Infinity/subnormal/1e21, đường hrtfWrapAz thật trên lưới -360..360, 400.000 fuzz double ngẫu nhiên); tốc độ paired-median xen kẽ 15 vòng: lần 1 M1000×N512 1,1277× thắng 13/15, M1000×N64 1,1672× thắng 15/15; lần 2 M1000×N512 1,1554× thắng 15/15, M1000×N64 1,2285× thắng 15/15 — cải thiện ổn định cả 2 lần trên mọi workload. Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). Bộ đếm lab-only vẫn 12. Lượt kế: nhóm D. Lab: hidden_files/run_20261123_1849_C/. --- */
+/* vong tu dong 14:37 2026-12-18 nhom C (v1086): hrtfResample hai nhanh sinc (down/up) bo 4 isFinite/tap trong vong tich luy Kahan khi max|xc|<=1e150 (va _hwi<=100000 o nhanh down): xc da lam sach huu han, |wk| bi chan (~1,3/ratio down, ~1,3 up) nen _y/_s/_wsum khong the tran, guard cu luon dung -> Kahan thuan giong tung bit; phan tu khong phai so hoac max lon giu vong goc nguyen ven, so lan doc x[i]/valueOf giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261218_1424_C/lab/): parity 473/473 0 bad (fuzz 400, typed/weird/object/getter doc 128=128, bien ti le) + pilot 180/180; bench ABBA 15 vong median down48k->44,1k n512 1,136/1,130x, up44,1k->48k 1,132/1,137x, down96k->48k n4096 1,320/1,297x, up48k->96k 1,310/1,316x thang 13-15/15. aeV3 khong doi theo cau truc (hrtfResample ngoai duong aeSolve <=10 band), gan nhat 468/482 ms 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 function hrtfResample(x, from, to){
   if (!x || !x.length) return [];
   if (!isFinite(from) || !isFinite(to) || from <= 0 || to <= 0 || Math.abs(from - to) < 1) return x.slice();
@@ -7423,8 +7424,8 @@ function hrtfResample(x, from, to){
     /* (vòng tự động 21:46, hướng C): đường chống-alias cho downsample tỉ lệ >= 2 trong hrtfResample — trước đây Catmull-Rom thoái hoá thành decimation thuần ở tỉ lệ nguyên (tỉ lệ 2: p=i*2, f=0 luôn nên out[i]=x[2i], không lọc chống-alias nào; thành phần trên Nyquist của đầu ra alias toàn phần vào dải nghe được — đo với ground-truth đa sin: 96k->48k RMS sai 0,226 so với đáp án band-limited lý tưởng, ~39% RMS tín hiệu). Nay với ratio>=2 dùng nội suy windowed-sinc (Blackman, nửa-bề-rộng 16*ratio mẫu đầu vào = 16 mẫu phía đầu ra, tần số cắt = to/2) đánh giá trực tiếp tại p=i*ratio, chuẩn hoá theo tổng trọng số trong cửa sổ nên bảo toàn DC chính xác; mẫu không hữu hạn coi như 0 như hai đường còn lại. Trọng số kernel chỉ phụ thuộc phần phân số của p nên cache theo đúng double của frac (tỉ lệ nguyên: 1 kernel cho mọi mẫu) — cùng toán hạng nên kết quả giống từng bit với tính lại mỗi mẫu. Tỉ lệ < 2 giữ nguyên đường Catmull-Rom từng ký tự (đã kiểm chứng ở 08:17/18:20) nên mọi kết quả cũ ở dải đó giống từng bit. */
     /* (vòng tự động 01:24, hướng C — ÁP DỤNG, vá code): mở rộng đường chống-alias windowed-sinc xuống MỌI downsample tỉ lệ > 1 (điều kiện ratio>=2 -> ratio>1) — trước đây downsample nhẹ (1 < ratio < 2, vd 48k->44,1k là trường hợp phổ biến nhất khi nạp HRTF 48k vào engine 44,1k) dùng Catmull-Rom không lọc AA nên thành phần trên Nyquist đầu ra alias toàn phần; nay dùng cùng đường sinc Blackman. Với ratio<2 nửa-bề-rộng kernel mở rộng thành max(16*ratio, 32) mẫu đầu vào (32 mẫu khi ratio gần 1) để vùng chuyển tiếp đủ hẹp (16*ratio ở ratio 1,088 chỉ ~17 mẫu, chuyển tiếp ~1,4 kHz không loại được thành phần 23 kHz trong khi vẫn cắt 20 kHz dưới Nyquist); ratio>=2 giữ nguyên 16*ratio từng ký tự nên kết quả cũ ở dải đó giống từng bit; tỉ lệ <= 1 (upsample/slice) giữ nguyên đường Catmull-Rom từng ký tự. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_0124_C/lab/, extract2.py + make_varB.py + harness2B.js, 2 lần chạy độc lập): sai số RMS so với ground-truth band-limited đa sin (thành phần trên Nyquist đầu ra phải bị loại): 48k->44,1k 0,24922 -> 0,02524 (9,9x), 48k->32k 0,25675 -> 0,01035 (24,8x); 96k->48k không đổi (đường >=2 giữ nguyên, 6,86e-3 cả hai); parity tỉ lệ >=2 và <=1: 350/350 GIỐNG TỪNG BIT (gồm upsample, slice, biên diff<1); DC exact (lệch tối đa 0), impulse peak 0,859/sum 0,919; giá trị đặc biệt NaN/Infinity/-0/subnormal/1e308 hữu hạn, input không hợp lệ giữ nguyên hành vi; thời gian HRIR 512 mẫu 48k->44,1k ~35 us/lần gọi (đường import/rebuild, không phải đường nóng). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
     /* (vòng tự động 04:04, hướng C — ÁP DỤNG, vá code): mở rộng nửa-bề-rộng kernel windowed-sinc trong hrtfResample gấp đôi (16*ratio -> 32*ratio; max(16*ratio,32) -> max(32*ratio,64)) — vùng chuyển tiếp hẹp hơn nên thành phần trên Nyquist đầu ra bị loại tốt hơn; chuẩn hoá theo tổng trọng số trong cửa sổ giữ nguyên nên DC vẫn chính xác tuyệt đối, đường upsample/slice (Catmull-Rom) không đổi từng ký tự. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_0404_C/lab/, ground-truth đa sin + tín hiệu dừng): sai số nội bộ 48k->44,1k 4,62e-3 -> 6,37e-5 (72x), 96k->44,1k 5,19e-2 -> 2,75e-3 (19x), 96k->48k 7,64e-3 -> 1,44e-4 (53x), tín hiệu dừng 1k+5k 4,22e-7 -> 9,82e-8 (4,3x); biên HRIR thực tế (biên gần 0) lệch tối đa 1,3e-3–1,2e-2 so với nội bộ 2,6e-2–3,2e-2 (không đáng kể); DC sai số ~1e-15 cả hai bản; parity đường không downsample 6/6 giống từng bit; chi phí resample ~2x (đường import/rebuild, không phải đường nóng). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
-    var _fc = 0.5 / ratio, _hw = ratio < 2 ? Math.max(32 * ratio, 64) : 32 * ratio, _hwi = Math.ceil(_hw), _xn2 = x.length, _xc = new Array(_xn2), _ai;
-    for (_ai = 0; _ai < _xn2; _ai++){ var _xv2 = x[_ai]; _xc[_ai] = isFinite(_xv2) ? _xv2 : 0; }
+    var _fc = 0.5 / ratio, _hw = ratio < 2 ? Math.max(32 * ratio, 64) : 32 * ratio, _hwi = Math.ceil(_hw), _xn2 = x.length, _xc = new Array(_xn2), _ai, _xcMax = 0;
+    for (_ai = 0; _ai < _xn2; _ai++){ var _xv2 = x[_ai]; var _xcs = isFinite(_xv2) ? _xv2 : 0; _xc[_ai] = _xcs; if (typeof _xcs === 'number'){ var _xca = _xcs < 0 ? -_xcs : _xcs; if (_xca > _xcMax) _xcMax = _xca; } else _xcMax = Infinity; }
     var _kernCache = {};
     for (i = 0; i < n; i++){
       p = i * ratio;
@@ -7454,11 +7455,20 @@ function hrtfResample(x, from, to){
       var _m0 = Math.max(-_hwi, Math.ceil(_frac - _hw), -_ip), _m1 = Math.min(_hwi, Math.floor(_frac + _hw), x.length - 1 - _ip);
       /* (vòng tự động 06:24, hướng C — ÁP DỤNG, vá code): tổng bù Kahan cho hai bộ tích lũy _s/_wsum trong nhánh windowed-sinc của hrtfResample — trước đây cộng dồn ngây thơ theo thứ tự _mm tăng dần nên sai số tích lũy O(n·ε) khi HRIR có dải động rộng/triệt tiêu; nay dùng biến bù _cs/_cw (cùng mẫu Kahan đã áp trong loudFitError/upSolverReport) giữ nguyên thứ tự cộng và phép chia _s/_wsum, kèm guard isFinite rơi về cộng thuần khi _s/_wsum không hữu hạn (giữ bit-identical đường tràn/không hữu hạn). Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_0624_C/lab/, tham chiếu double-double TwoSum): sai số tối đa trên 7 fixture đối kháng giảm 1,5–24× (48k→44.1k adv16 1,5×, 96k→48k 8×, 48k→32k 10×, const±1e16 24×, tiny+big 8×, mild 2×); parity đường không downsample + 1892 đầu ra tràn/không hữu hạn khớp từng bit; tốc độ vòng tích lũy trong ngữ cảnh trình duyệt (main-context) chậm ~1,9× (đường import/rebuild, ~0,7 ms/HRIR 512 mẫu — chấp nhận đổi lấy độ chính xác). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
       var _s = 0, _wsum = 0, _cs = 0, _cw = 0;
-      for (var _mm = _m0; _mm <= _m1; _mm++){
-        var _wk = _kern[_mm + _hwi];
-        var _y = _wk * _xc[_ip + _mm];
-        if (isFinite(_s) && isFinite(_y)){ var _ky = _y - _cs; var _kt = _s + _ky; _cs = (_kt - _s) - _ky; _s = _kt; } else _s += _y;
-        if (isFinite(_wsum) && isFinite(_wk)){ var _kw = _wk - _cw; var _ktw = _wsum + _kw; _cw = (_ktw - _wsum) - _kw; _wsum = _ktw; } else _wsum += _wk;
+      if (_xcMax <= 1e150 && _hwi <= 100000){
+        for (var _mm = _m0; _mm <= _m1; _mm++){
+          var _wk = _kern[_mm + _hwi];
+          var _y = _wk * _xc[_ip + _mm];
+          var _ky = _y - _cs; var _kt = _s + _ky; _cs = (_kt - _s) - _ky; _s = _kt;
+          var _kw = _wk - _cw; var _ktw = _wsum + _kw; _cw = (_ktw - _wsum) - _kw; _wsum = _ktw;
+        }
+      } else {
+        for (var _mm = _m0; _mm <= _m1; _mm++){
+          var _wk = _kern[_mm + _hwi];
+          var _y = _wk * _xc[_ip + _mm];
+          if (isFinite(_s) && isFinite(_y)){ var _ky = _y - _cs; var _kt = _s + _ky; _cs = (_kt - _s) - _ky; _s = _kt; } else _s += _y;
+          if (isFinite(_wsum) && isFinite(_wk)){ var _kw = _wk - _cw; var _ktw = _wsum + _kw; _cw = (_ktw - _wsum) - _kw; _wsum = _ktw; } else _wsum += _wk;
+        }
       }
       out[i] = _wsum !== 0 ? _s / _wsum : 0;
     }
@@ -7467,8 +7477,8 @@ function hrtfResample(x, from, to){
   if (ratio < 1){
     /* (vòng tự động 10:33, hướng C): đường windowed-sinc cho upsample trong hrtfResample — trước đây upsample (ratio<1, vd 44,1k->48k khi nạp HRTF vào engine) dùng Catmull-Rom có đáp ứng tần số suy giảm mạnh gần Nyquist đầu vào (sai số RMS nội bộ ~6e-2 trên tín hiệu đa sin bandlimited đo trong lab lượt này); nay dùng cùng kỹ thuật sinc Blackman như đường downsample nhưng với tần số cắt cố định ở Nyquist đầu vào (0,5 chu kỳ/mẫu đầu vào), nửa-bề-rộng 32 mẫu đầu vào, chuẩn hoá theo tổng trọng số trong cửa sổ (bảo toàn DC tuyệt đối kể cả ở biên) và tổng bù Kahan cho hai bộ tích lũy như đường downsample. Đường downsample (ratio>1) và đường slice/tỉ lệ ~1 giữ nguyên từng ký tự nên kết quả cũ ở các dải đó giống từng bit; đường CR còn lại chỉ còn phục vụ ratio===1 (f===0, trả đúng x[i]). */
     /* (vòng tự động 13:34, hướng C — ÁP DỤNG, vá code): mở rộng nửa-bề-rộng kernel windowed-sinc của đường upsample trong hrtfResample từ 32 lên 64 mẫu đầu vào (đối xứng với vá downsample 04:04) — kernel 32 mẫu có vùng chuyển tiếp ~2/32 chu kỳ/mẫu (~2,8 kHz ở 44,1 kHz) nên thành phần gần Nyquist đầu vào bị suy giảm đáng kể; kernel 64 mẫu hẹp vùng chuyển tiếp còn một nửa. Mọi biểu thức kernel/vòng tích lũy giữ nguyên từng toán hạng, chỉ đổi hằng số _hwU nên đường downsample/slice/không hợp lệ giống từng bit; đường upsample cho kết quả chính xác hơn. Lab Node trên hàm thật trích verbatim (hidden_files/run_20261128_1334_C/lab/, 2 lần chạy độc lập): parity 75/75 GIỐNG TỪNG BIT (downsample 8 tỉ lệ × 7 độ dài, slice/không hợp lệ 9 ca, giá trị đặc biệt); sai số RMS nội bộ so với ground-truth đa sin giải tích (N=4096, bỏ 160 mẫu biên): 44,1k->48k 3,800e-2->3,585e-3 (10,60x), 48k->96k 10,60x, 32k->48k 10,60x, 22,05k->44,1k 10,60x, 48k->192k 10,61x, 44,1k->88,2k 10,60x, 8k->192k 8,24x, 44,1k->192k 10,62x, 48k->64k 10,60x; tín hiệu dừng 1k+5k cải thiện 5,87-7,98x; DC lệch tối đa 4,4e-16; xung đơn vị peak 0,829/sum 1,088/min -0,211 (Gibbs của sinc, chấp nhận). Chi phí ~2x trên đường import/rebuild (không phải đường nóng). Không chạm solver/WASM/FIR/QA logic; aeV3 không đổi theo cấu trúc (không đo lại; gần nhất 468/482 ms ngày 2026-11-11). QA trình duyệt đầy đủ chưa chạy được trên VM (headless Chrome bị chặn Hatch WebGL). Lượt kế: nhóm D. */
-    var _fcU = 0.5, _hwU = 64, _hwiU = Math.ceil(_hwU), _xnU = x.length, _xcU = new Array(_xnU), _aiU;
-    for (_aiU = 0; _aiU < _xnU; _aiU++){ var _xvU = x[_aiU]; _xcU[_aiU] = isFinite(_xvU) ? _xvU : 0; }
+    var _fcU = 0.5, _hwU = 64, _hwiU = Math.ceil(_hwU), _xnU = x.length, _xcU = new Array(_xnU), _aiU, _xcMaxU = 0;
+    for (_aiU = 0; _aiU < _xnU; _aiU++){ var _xvU = x[_aiU]; var _xcsU = isFinite(_xvU) ? _xvU : 0; _xcU[_aiU] = _xcsU; if (typeof _xcsU === 'number'){ var _xcaU = _xcsU < 0 ? -_xcsU : _xcsU; if (_xcaU > _xcMaxU) _xcMaxU = _xcaU; } else _xcMaxU = Infinity; }
     var _kernCacheU = {};
     for (i = 0; i < n; i++){
       p = i * ratio;
@@ -7494,11 +7504,20 @@ function hrtfResample(x, from, to){
       }
       var _m0U = Math.max(-_hwiU, Math.ceil(_fracU - _hwU), -_ipU), _m1U = Math.min(_hwiU, Math.floor(_fracU + _hwU), x.length - 1 - _ipU);
       var _sU = 0, _wsumU = 0, _csU = 0, _cwU = 0;
-      for (var _mmU = _m0U; _mmU <= _m1U; _mmU++){
-        var _wkU = _kernU[_mmU + _hwiU];
-        var _yU = _wkU * _xcU[_ipU + _mmU];
-        if (isFinite(_sU) && isFinite(_yU)){ var _kyU = _yU - _csU; var _ktU = _sU + _kyU; _csU = (_ktU - _sU) - _kyU; _sU = _ktU; } else _sU += _yU;
-        if (isFinite(_wsumU) && isFinite(_wkU)){ var _kwU = _wkU - _cwU; var _ktwU = _wsumU + _kwU; _cwU = (_ktwU - _wsumU) - _kwU; _wsumU = _ktwU; } else _wsumU += _wkU;
+      if (_xcMaxU <= 1e150){
+        for (var _mmU = _m0U; _mmU <= _m1U; _mmU++){
+          var _wkU = _kernU[_mmU + _hwiU];
+          var _yU = _wkU * _xcU[_ipU + _mmU];
+          var _kyU = _yU - _csU; var _ktU = _sU + _kyU; _csU = (_ktU - _sU) - _kyU; _sU = _ktU;
+          var _kwU = _wkU - _cwU; var _ktwU = _wsumU + _kwU; _cwU = (_ktwU - _wsumU) - _kwU; _wsumU = _ktwU;
+        }
+      } else {
+        for (var _mmU = _m0U; _mmU <= _m1U; _mmU++){
+          var _wkU = _kernU[_mmU + _hwiU];
+          var _yU = _wkU * _xcU[_ipU + _mmU];
+          if (isFinite(_sU) && isFinite(_yU)){ var _kyU = _yU - _csU; var _ktU = _sU + _kyU; _csU = (_ktU - _sU) - _kyU; _sU = _ktU; } else _sU += _yU;
+          if (isFinite(_wsumU) && isFinite(_wkU)){ var _kwU = _wkU - _cwU; var _ktwU = _wsumU + _kwU; _cwU = (_ktwU - _wsumU) - _kwU; _wsumU = _ktwU; } else _wsumU += _wkU;
+        }
       }
       out[i] = _wsumU !== 0 ? _sU / _wsumU : 0;
     }
