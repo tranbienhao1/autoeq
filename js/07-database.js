@@ -1,3 +1,4 @@
+/* vong tu dong 18:54 2026-12-18 nhom D (v1093): dbExtReadStore _out tien cap phat + gan chi so thay push (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 15:12 2026-12-18 nhom D (v1087): qrPenalty hop nhat 3 vong hang khi ma vuong size>=65 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:01 2026-12-18 nhom D (v1075): qrDrawQr hoist _mods/_row/_yy khoi vong o (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-18 nhom D (v1064): vong kiem tra sorted dbExtNormalizePoints hoist tan so truoc _pf, bo doc lai pts[_si-1][0] moi vong (js/07-database.js) - chi tiet tai diem va. */
@@ -533,12 +534,29 @@ function dbExtReadStore(){
        1,015/0,982x khong on dinh; dbEncodeV concat->join 0,460x.
        aeV3 khong doi theo cau truc (ngoai duong aeSolve <=10 band).
        QA trinh duyet day du chua chay duoc tren VM. */
-    var _out = [];
-    for (var _ai = 0, _an = a.length; _ai < _an; _ai++){
+    /* (vong tu dong 18:54 2026-12-18 nhom D - AP DUNG v1093): _out=[]+push
+       loc muc ban -> tien cap phat new Array(_an) + gan chi so _out[_on++],
+       cat _out.length=_on cuoi vong; a da qua Array.isArray (tu JSON.parse),
+       snapshot _an, lo thua, dieu kien loc, thu tu/identity phan tu giu nguyen
+       tung toan hang nen mang tra ve giong het. Lab flat single-realm x2
+       process (hidden_files/run_20261218_1854_D/lab/lab2.js): parity
+       3003/3003 0 bad ca hai (fuzz 3000 muc ban/thua/undefined); bench ABBA
+       15 vong segment median n100 1,123/1,102x, n1000 1,242/1,274x, n5000
+       1,252/1,266x, n5000-nua-ban 1,094/1,094x, n5000-1/10-hop-le
+       1,133/1,113x thang 13-15/15. Ung vien bac cung luot: dbExtSaveImported
+       2x forEach->for parity 3013/3013 nhung bench 0,978-1,018x khong on dinh.
+       aeV3 khong doi theo cau truc (dbExtReadStore doc kho pack ngoai duong
+       aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms
+       2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var _an = a.length;
+    var _out = new Array(_an);
+    var _on = 0;
+    for (var _ai = 0; _ai < _an; _ai++){
       var _it = a[_ai];
       if (_it === undefined && !(_ai in a)) continue;
-      if (_it && typeof _it === "object" && !Array.isArray(_it) && typeof _it.v === "string") _out.push(_it);
+      if (_it && typeof _it === "object" && !Array.isArray(_it) && typeof _it.v === "string") _out[_on++] = _it;
     }
+    _out.length = _on;
     return _out;
   } catch (e){ return []; }
 }
