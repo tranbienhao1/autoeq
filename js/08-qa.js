@@ -1,3 +1,4 @@
+/* vong tu dong 23:54 2026-12-18 nhom B - AP DUNG v1102: qaDrawIr bo ir.hI.slice(0,ir.hF.length) copy toi 4096 mau moi lan ve/resize, plot(h,color,lim) dung _len=lim thay h.length o step/_end; chi duong hI Float64Array (qaCascade that) truyen lim=min(hF.length,hI.length) dung do dai slice, con lai giu slice goc. Lab flat single-realm (hidden_files/run_20261218_2354_B/lab/lab2.js): parity 3000/3000 0 bad x2 process (nI0..32768/nF0..32768/W1..1024, mang thuong thua, NaN/Inf/-0/1e308/subnormal, log canvas Object.is tung lenh); bench ABBA 15 vong toan ham canvas no-op median nF32768/W800 1,220/1,151x, nF8192 1,087/1,064x, nF4096 1,097/1,057x, nF1023/W600 1,043/1,014x thang 8-11/15 (tai may cao, canvas that pha loang). aeV3 khong doi theo cau truc (ve IR QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:02 2026-12-18 nhom B - AP DUNG v1074: peel k=0/k=N vong dw qaPhaseGdData (js/08-qa.js, chi tiet tai diem va). Lab flat single-realm: parity 2169/2169 0 bad, bench ABBA segment dw median 1,005-1,142x qua 6 lan do. Ung vien bac cung luot: rbjCoeffs ternary kep (parity 252720/252720 nhung 0,946/0,981x), wasmJsArray ternary Math.max (parity 42822/42822, ~1,00x dao chieu), wasmComputeArray ternary (0,967-0,970x), qaDrawSmall clamp ternary (lech NaN bien/-0, 0,41-0,98x), buildFirTaps hoist actCc.length+bo im[k]=0 (0,885-0,894x on dinh sau warmup), specDraw log10->log segment 1,50x nhung da co ghi chu KHONG do lai nhanh RTA (toan khung 1,00-1,09x) nen khong va. aeV3 khong doi theo cau truc (qaPhaseGdData ngoai duong aeSolve <=10 band, dw bit-identical), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:26 2026-12-18 nhom B - AP DUNG v1060: qaRmsDbfs hoist bien cuoi _e=a<b?(b<x.length?b:x.length):a thay i<b&&i<x.length moi mau (js/08-qa.js, chi tiet tai diem va). Lab flat single-realm x2 process (hidden_files/run_20261218_0419_B/lab/lab.js): parity 59/59 0 bad ca hai (mang thuong/Float64Array/rong, bien a/b NaN/Inf/phan so/chuoi/null, x null a>=b khong nem nhu cu, Object.is ket qua); bench ABBA 15 vong toan ham 15400 mau median 1,146/1,144x thang 14-15/15, acc bang nhau. Ung vien bac cung luot: qaNoise s/1073741824 thay s/2147483648*2 (parity 432/432 nhung 0,995/0,995x), qaCrossfeed hoist _wet=mix*0.85 (lech toi da 2,22e-16, bench dao chieu 0,725/1,069x). aeV3 khong doi theo cau truc (qaRmsDbfs do QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 00:43 2026-12-18 nhom B - AP DUNG v1047: qaDrawSmall dash nguong [4,4]/[] cap phat 2 mang moi lan ve GD co thresh -> _qaDash44/_qaDashEmpty dung chung khai bao 1 lan truoc ham; setLineDash sao chep sequence theo spec canvas khong giu tham chieu, grep toan js khong noi nao ghi vao 2 mang nay nen trang thai dash giong het. Lab flat single-realm x2 process (hidden_files/run_20261218_0040_B/lab/lab.js, ham that trich verbatim): parity 6000/6000 0 bad ca hai (n0/1/2/3/10/241/242, vals NaN/Inf/-0/1e308/subnormal, yMin/yMax/thresh bien, mang thua, W 0/NaN/Inf, log canvas giong tung lenh, 2 mang khong doi); bench ABBA 15 vong segment mock setLineDash sao chep median 1,379/1,450x thang 15/15 ca hai, toan ham 241 diem mock 0,989/1,012x trung tinh (2 cap phat nho so voi ve 241 diem, canvas that pha loang). aeV3 khong doi theo cau truc (ve QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -1488,11 +1489,11 @@ function qaDrawIr(ir){
   g.clearRect(0, 0, W, H);
   var mid = H/2, amp = Math.max(ir.ampI, ir.ampF, 0.2)*1.1;
   g.strokeStyle = "#39434f"; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
-  function plot(h, color){
+  function plot(h, color, lim){
     g.beginPath();
-    var step = Math.max(1, Math.floor(h.length/ W));
+    var _len = lim === undefined ? h.length : lim; var step = Math.max(1, Math.floor(_len/ W));
     for (var x = 0; x < W; x++){
-      var mx = 0, _amx = 0, _end = Math.min(h.length, (x + 1)*step);
+      var mx = 0, _amx = 0, _end = Math.min(_len, (x + 1)*step);
       for (var i = x*step; i < _end; i++){ var _ah = Math.abs(h[i]); if (_ah > _amx){ _amx = _ah; mx = h[i]; } }
       var y = mid - mx/amp*(mid - 4);
       x ? g.lineTo(x, y) : g.moveTo(x, y);
@@ -1500,8 +1501,8 @@ function qaDrawIr(ir){
     g.strokeStyle = color; g.lineWidth = 1.4; g.stroke();
   }
   plot(ir.hF, "#3fd2dc");
-  var hIzoom = ir.hI.slice(0, ir.hF.length);
-  plot(hIzoom, "#ffb224");
+  if (ir.hI instanceof Float64Array) plot(ir.hI, "#ffb224", ir.hF.length < ir.hI.length ? ir.hF.length : ir.hI.length); /* vong tu dong 23:54 nhom B (v1102): bo slice copy hI (toi 4096 mau) moi lan ve/resize IR, plot nhan lim=min(hF.length,hI.length) dung bang do dai slice(0,hF.length) cua Float64Array; hI khong phai Float64Array giu slice goc nguyen ven */
+  else { var hIzoom = ir.hI.slice(0, ir.hF.length); plot(hIzoom, "#ffb224"); }
   g.font = "10.5px 'IBM Plex Mono', monospace"; g.fillStyle = "#97a1af"; g.textAlign = "left";
   g.fillText("IR — FIR (cyan, toàn bộ " + ir.hF.length + " mẫu) · IIR (amber, " + ir.hF.length + " mẫu đầu)", 8, 13);
 }
