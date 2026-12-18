@@ -483,6 +483,23 @@ function qaCascade(xL, xR, coeffs){
     B0 = new Array(nF); B1 = new Array(nF); B2 = new Array(nF); A1 = new Array(nF); A2 = new Array(nF);
     for (var _hi = 0; _hi < nF; _hi++){ var _hc = coeffs[_hi]; B0[_hi] = _hc.b0; B1[_hi] = _hc.b1; B2[_hi] = _hc.b2; A1[_hi] = _hc.a1; A2[_hi] = _hc.a2; }
   }
+  /* vong tu dong 14:07 2026-12-18 nhom B - AP DUNG v1085: qaCascade duong Float64Array (moi caller that) chuyen sample-major sang filter-major: tung filter quet toan bo mau voi state scalar _s1/_s2 + he so scalar, ghi de tai cho yL/yR (filter sau doc yL/yR), bo tra chi so 4 mang state + 5 mang he so moi mau x band x kenh. Cung bieu thuc y=B0*x+s1; s1=B1*x-A1*y+s2; s2=B2*x-A2*y theo dung thu tu mau/filter tung kenh nen GIONG TUNG BIT; hoist he so giu nguyen truoc (getter/thu tu doc/throw nhu cu), nF=0 sao chep thang, N=0 va x khong phai Float64Array giu vong goc nguyen ven. Lab flat single-realm (hidden_files/run_20261218_1354_B/lab/lab.js): parity 3006/3006 0 bad (fuzz nF0..40 N0..1024, NaN/Inf/-0/subnormal/1e308, xL=xR, xR ngan hon, mang thuong/Float32Array, coeff null/chuoi/lo thua); bench ABBA 15 vong toan ham x3 process median nF10/N4096 3,329-3,460x, nF20/N4096 3,303-3,445x, nF31/N4096 3,299-3,513x, nF20/N24000 3,426-3,513x thang 15/15 moi o. aeV3 khong doi theo cau truc (qaCascade QA ngoai duong aeSolve <=10 band), gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  if (N > 0 && xL instanceof Float64Array && xR instanceof Float64Array){
+    var _b, _n, _x, _y, _s1, _s2, _b0, _b1, _b2, _a1, _a2;
+    if (nF > 0){
+      for (_b = 0; _b < nF; _b++){
+        _b0 = B0[_b]; _b1 = B1[_b]; _b2 = B2[_b]; _a1 = A1[_b]; _a2 = A2[_b]; _s1 = 0; _s2 = 0;
+        if (_b === 0){ for (_n = 0; _n < N; _n++){ _x = xL[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yL[_n] = _y; } }
+        else { for (_n = 0; _n < N; _n++){ _x = yL[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yL[_n] = _y; } }
+        _s1 = 0; _s2 = 0;
+        if (_b === 0){ for (_n = 0; _n < N; _n++){ _x = xR[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yR[_n] = _y; } }
+        else { for (_n = 0; _n < N; _n++){ _x = yR[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yR[_n] = _y; } }
+      }
+    } else {
+      for (_n = 0; _n < N; _n++){ yL[_n] = xL[_n]; yR[_n] = xR[_n]; }
+    }
+    return [yL, yR];
+  }
   for (var n = 0; n < N; n++){
     var x = xL[n], y, b;
     for (b = 0; b < nF; b++){ y = B0[b]*x + s1L[b]; s1L[b] = B1[b]*x - A1[b]*y + s2L[b]; s2L[b] = B2[b]*x - A2[b]*y; x = y; }
