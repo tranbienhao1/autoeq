@@ -3266,6 +3266,32 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
     function trueRms(gg){
       var bands = shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gg[i], q:s.q }; });
       var tot = aeTotalCurve(bands, freqs, fs);
+      /* (vong tu dong 02:54 2026-12-19 nhom D - AP DUNG v1108): trueRms
+         cua expQuantGainRefit (goi moi buoc Gauss-Newton, toi ~100 lan/
+         luot refit) bo errDb.map(closure) cap phat mang 481 diem +
+         aeRms quet lai -> vong RMS truc tiep khi errDb/freqs la mang
+         that: cung thu tu cong s theo chi so tang dan nhu aeRms (unroll
+         x4 cua aeRms cong tuan tu), cung dieu kien freqs[ii]<=10000, lo
+         thua errDb doc undefined -> NaN va van dem c nhu aeRms doc lo
+         cua mang map, errDb dai hon tot/freqs thi tot/freqs[ii]
+         undefined -> NaN/khong <=10000 nhu cu; non-array giu duong
+         map+aeRms cu ke ca throw. Lab flat single-realm
+         (hidden_files/run_20261219_0254_D/lab/lab.js, aeRms that trich
+         verbatim): parity 6003/6003 Object.is 0 bad (n 0..1000,
+         NaN/Inf/-0/subnormal/undefined/null/chuoi, lo thua, errDb
+         dai/ngan hon tot/freqs, non-array); bench ABBA 15 vong segment
+         median n481 3,160x thang 13/15, n240 2,182x 15/15, n121
+         3,205x 14/15. aeV3 khong doi theo cau truc (expQuantGainRefit
+         export ngoai duong aeSolve <=10 band), khong do lai tren VM;
+         gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du
+         chua chay duoc tren VM. */
+      if (Array.isArray(errDb) && Array.isArray(freqs)){
+        var _s = 0, _c = 0;
+        for (var _ii = 0; _ii < errDb.length; _ii++){
+          if (freqs[_ii] <= 10000){ var _e = errDb[_ii] - tot[_ii]; _s += _e * _e; _c++; }
+        }
+        return { rms: _c ? Math.sqrt(_s / _c) : 0, tot: tot };
+      }
       var e = errDb.map(function(v, i){ return v - tot[i]; });
       return { rms: aeRms(e, freqs), tot: tot };
     }
