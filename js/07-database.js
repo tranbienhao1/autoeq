@@ -1,3 +1,4 @@
+/* vong tu dong 15:12 2026-12-18 nhom D (v1087): qrPenalty hop nhat 3 vong hang khi ma vuong size>=65 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 09:01 2026-12-18 nhom D (v1075): qrDrawQr hoist _mods/_row/_yy khoi vong o (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 05:07 2026-12-18 nhom D (v1064): vong kiem tra sorted dbExtNormalizePoints hoist tan so truoc _pf, bo doc lai pts[_si-1][0] moi vong (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:07 2026-12-18 nhom D (v1059): dbScore + pha 2 dbRenderResults bo String(name||"") khi name da la chuoi, khoa _dbScoreCache giong tung ky tu (js/07-database.js) - chi tiet tai diem va. */
@@ -5299,25 +5300,6 @@ function qrPenalty(M){
     if (len >= 5) s += 3 + (len - 5);
     return s;
   }
-  for (y = 0; y < size; y++) pen += runScore(M[y]);
-  /* (vong tu dong 09:08 2026-12-17 nhom D - AP DUNG v972): vong khoi 2x2
-     qrPenalty hoist 2 hang _qr0/_qr1 + o _qc ra bien cuc bo thay doc lai
-     M[y]/M[y+1]/M[y][x] moi o (qrEncode cham 8 mat na, size toi 177);
-     thu tu so sanh === va cong pen giu nguyen, M la mang hang thuong do
-     qrEncode dung nen pen giong tung bit, hang null/ragged van nem cung
-     TypeError. Lab flat single-realm x2 process
-     (hidden_files/run_20261217_0901_D/lab/lab.js, ham trich verbatim):
-     parity 5510/5510 0 bad ca hai (fuzz 3000 size0-69 p0-1 + 2000 phan tu
-     la + 500 ragged + bien rong/null/chuoi/checker); bench ABBA 15 vong
-     toan ham median size25 1,122/1,105x, size41 1,127/1,117x, size57
-     1,084/1,086x thang 13-15/15. aeV3 khong doi theo cau truc (qrPenalty
-     chi chay khi tao QR chia se, ngoai duong aeSolve <=10 band), khong do
-     lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day
-     du chua chay duoc tren VM. */
-  for (y = 0; y < size - 1; y++){ var _qr0 = M[y], _qr1 = M[y + 1];
-    for (x = 0; x < size - 1; x++){ var _qc = _qr0[x];
-      if (_qc === _qr0[x + 1] && _qc === _qr1[x] && _qc === _qr1[x + 1]) pen += 3; } }
-  /* (vòng tự động 16:54 nhóm D 2026-12-14 — ÁP DỤNG v362: finderLike trong qrPenalty dùng rolling bits 11-bit thay slice+join mỗi cửa sổ; phần tử không phải 0/1 rơi về đúng vòng cũ. Chi tiết ở đầu file.) */
   function finderLike(arr){
     var s = 0, t, _bits = 0, _v;
     for (t = 0; t < arr.length; t++){
@@ -5334,7 +5316,35 @@ function qrPenalty(M){
     }
     return s;
   }
-  for (y = 0; y < size; y++) pen += finderLike(M[y]);
+  /* (vong tu dong 15:12 nhom D 2026-12-18 - AP DUNG v1087: qrPenalty ma vuong size>=65 hop nhat 3 vong hang (runScore + 2x2 + finderLike) thanh 1 vong/hang, moi o doc 1 lan thay 3 lan + doc lai o ke; size<65 hoac hang khong vuong giu 3 vong goc nguyen ven. pen chi cong so nguyen nen thu tu cong khong doi ket qua; hang chua phan tu ngoai {0,1} van roi ve finderLike goc (slice/join nhu cu). Lab flat single-realm: parity fuzz vuong/ragged/la + bench ABBA/min size65-177 (chi tiet lab run_20261218_1454_D). aeV3 khong doi theo cau truc (qrPenalty chi chay khi tao QR chia se, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM.) */
+  var _sq = size >= 65;
+  if (_sq){ for (y = 0; y < size; y++){ if (!M[y] || M[y].length !== size){ _sq = false; break; } } }
+  if (_sq){
+    for (y = 0; y < size; y++){
+      var _row = M[y], _nxt = y + 1 < size ? M[y + 1] : null;
+      var _fcur = _row[0], _flen = 1, _fbits = 0, _fbad = false, _ffs = 0;
+      for (x = 0; x < size; x++){
+        var _fv = _row[x];
+        if (x > 0){
+          if (_fv === _fcur) _flen++;
+          else { if (_flen >= 5) pen += 3 + (_flen - 5); _fcur = _fv; _flen = 1; }
+        }
+        if (!_fbad){
+          if (_fv !== 0 && _fv !== 1) _fbad = true;
+          else { _fbits = ((_fbits << 1) | _fv) & 2047; if (x >= 10 && (_fbits === 1488 || _fbits === 93)) _ffs += 40; }
+        }
+        if (_nxt !== null && x + 1 < size && _fv === _row[x + 1] && _fv === _nxt[x] && _fv === _nxt[x + 1]) pen += 3;
+      }
+      if (_flen >= 5) pen += 3 + (_flen - 5);
+      pen += _fbad ? finderLike(_row) : _ffs;
+    }
+  } else {
+    for (y = 0; y < size; y++) pen += runScore(M[y]);
+    for (y = 0; y < size - 1; y++){ var _qr0 = M[y], _qr1 = M[y + 1];
+      for (x = 0; x < size - 1; x++){ var _qc = _qr0[x];
+        if (_qc === _qr0[x + 1] && _qc === _qr1[x] && _qc === _qr1[x + 1]) pen += 3; } }
+    for (y = 0; y < size; y++) pen += finderLike(M[y]);
+  }
   for (x = 0; x < size; x++){
     var _cur = M[0][x], _len = 1, _bits = 0, _bad = false, _fs = 0, _v0 = _cur;
     if (_v0 === 1) dark++;
