@@ -1,3 +1,4 @@
+/* Radar EQ-max MBH #8602 mo gate 31 band 18/12/2026 Asia/Saigon: 31 band MBH don doc sau pattern480->LM (bo qua R&R nhu 20b; seq treble xau hon), !Roon, keep-best viol=0; lab phase8 12 tai mean dRMS -0,027146 dB thang 12/12. */
 /* Radar EQ-max Monotonic Basin Hopping #8602 18/12/2026 Asia/Saigon: sau R&R #8603, chi !Roon && 10 band, nhieu 2-4 band peaking (dlog2fc +-0,15 oct, dgain +-1,5 dB, dlog2Q +-0,3, shelf co dinh, fc 31 Hz khoa) + LM trajectory, chi nhan khi MSE giam >=1e-6 dB2 (T=0), dung 40 that bai lien tiep/cap 80 trial, seed co dinh, keep-best viol=0; lab R&R->MBH mean dRMS -0,010666 dB thang 9/10. */
 /* Radar EQ-max Ruin-and-Recreate #8603 18/12/2026 Asia/Saigon: sau LM+lib64, chi !Roon && 10 band, 20 vong pha k=3 band (ngau nhien seed co dinh/|gain| nho/marginal thap, tru shelf+31 Hz) dung lai greedy dinh residual Q=1,5 + LM, threshold tau 0,02->0 dB, keep-best viol=0 thang nghiem ngat; lab 10 tai mean dRMS -0,008678 dB thang 9/10. */
 /* Radar EQ-max pattern31 sau LM 18/12/2026 Asia/Saigon: 31 band pattern min cap480 trial (fc 1/96->1/192 oct, Q x1,05->x1,025, B-lite GN) roi LM lai, keep-best viol=0, tat khi Roon/rangeHi khac 10000; lab 12 tai mean dRMS -0.007493 dB thang 12/12. */
@@ -1387,11 +1388,12 @@
                             /* R&R #8603 sau lib64: chi 10 band (!Roon o
                                cong FinishLm), keep-best viol=0 thang
                                nghiem ngat, loi -> incumbent lib64.
-                               MBH #8602: 10 band sau R&R, 20 band don
-                               doc sau lib64 (bo qua R&R o 20 band —
-                               lab phase7: seq khong hon MBH don doc va
-                               treble xau hon). */
-                            if (nB !== 10 && nB !== 20){ done(bestLibDone); return; }
+                               MBH #8602: 10 band sau R&R, 20/31 band
+                               don doc sau lib64/pattern->LM (bo qua
+                               R&R o 20/31 band — lab phase7/8: seq
+                               khong hon MBH don doc va treble xau
+                               hon). */
+                            if (nB !== 10 && nB !== 20 && nB !== 31){ done(bestLibDone); return; }
                             try {
                               var _incMbh = bestLibDone;
                               if (nB === 10){
@@ -1412,8 +1414,8 @@
                                 bestRr.res.ms = (bestLibDone.res.ms || 0) + (Date.now() - _tRr);
                               _incMbh = bestRr || bestLibDone;
                               }
-                              /* MBH #8602: 10 band sau R&R / 20 band sau
-                                 lib64 (!Roon o cong FinishLm), keep-best
+                              /* MBH #8602: 10 band sau R&R / 20/31 band
+                                 don doc (!Roon o cong FinishLm), keep-best
                                  viol=0 thang nghiem ngat, loi -> incumbent. */
                               try {
                                 _aeMaxProg(99, "Đang thử Monotonic Basin Hopping…");
