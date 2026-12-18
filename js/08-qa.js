@@ -1,3 +1,4 @@
+/* vong tu dong 01:54 2026-12-19 nhom B - AP DUNG v1106: limCoefTableMain cache bang windowed-sinc x16 (16x34, hang so) vao _limCoefCache mot lan thay dung lai 544 sin/cos + 17 mang moi lan qaLimiter goi; caller duy nhat qaLimiter chi doc coef[p][b], khong sua bang. Lab flat single-realm x2 process (hidden_files/run_20261219_0154_B/lab/lab2.js): parity 104/104 0 bad (bang tung bit + qaLimiter Object.is N0..4096, NaN/Inf/-0/1e308, fuzz 60), bench segment limCoefTable median 4601/6772x thang 11/11 (toan ham qaLimiter bench nhieu quanh 1,0x vi bang la phan nho). aeV3 khong doi theo cau truc (qaLimiter ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:54 2026-12-18 nhom B - AP DUNG v1102: qaDrawIr bo ir.hI.slice(0,ir.hF.length) copy toi 4096 mau moi lan ve/resize, plot(h,color,lim) dung _len=lim thay h.length o step/_end; chi duong hI Float64Array (qaCascade that) truyen lim=min(hF.length,hI.length) dung do dai slice, con lai giu slice goc. Lab flat single-realm (hidden_files/run_20261218_2354_B/lab/lab2.js): parity 3000/3000 0 bad x2 process (nI0..32768/nF0..32768/W1..1024, mang thuong thua, NaN/Inf/-0/1e308/subnormal, log canvas Object.is tung lenh); bench ABBA 15 vong toan ham canvas no-op median nF32768/W800 1,220/1,151x, nF8192 1,087/1,064x, nF4096 1,097/1,057x, nF1023/W600 1,043/1,014x thang 8-11/15 (tai may cao, canvas that pha loang). aeV3 khong doi theo cau truc (ve IR QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 08:02 2026-12-18 nhom B - AP DUNG v1074: peel k=0/k=N vong dw qaPhaseGdData (js/08-qa.js, chi tiet tai diem va). Lab flat single-realm: parity 2169/2169 0 bad, bench ABBA segment dw median 1,005-1,142x qua 6 lan do. Ung vien bac cung luot: rbjCoeffs ternary kep (parity 252720/252720 nhung 0,946/0,981x), wasmJsArray ternary Math.max (parity 42822/42822, ~1,00x dao chieu), wasmComputeArray ternary (0,967-0,970x), qaDrawSmall clamp ternary (lech NaN bien/-0, 0,41-0,98x), buildFirTaps hoist actCc.length+bo im[k]=0 (0,885-0,894x on dinh sau warmup), specDraw log10->log segment 1,50x nhung da co ghi chu KHONG do lai nhanh RTA (toan khung 1,00-1,09x) nen khong va. aeV3 khong doi theo cau truc (qaPhaseGdData ngoai duong aeSolve <=10 band, dw bit-identical), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 04:26 2026-12-18 nhom B - AP DUNG v1060: qaRmsDbfs hoist bien cuoi _e=a<b?(b<x.length?b:x.length):a thay i<b&&i<x.length moi mau (js/08-qa.js, chi tiet tai diem va). Lab flat single-realm x2 process (hidden_files/run_20261218_0419_B/lab/lab.js): parity 59/59 0 bad ca hai (mang thuong/Float64Array/rong, bien a/b NaN/Inf/phan so/chuoi/null, x null a>=b khong nem nhu cu, Object.is ket qua); bench ABBA 15 vong toan ham 15400 mau median 1,146/1,144x thang 14-15/15, acc bang nhau. Ung vien bac cung luot: qaNoise s/1073741824 thay s/2147483648*2 (parity 432/432 nhung 0,995/0,995x), qaCrossfeed hoist _wet=mix*0.85 (lech toi da 2,22e-16, bench dao chieu 0,725/1,069x). aeV3 khong doi theo cau truc (qaRmsDbfs do QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -542,7 +543,9 @@ function qaCrossfeed(xL, xR, fs, mix, itdMs){
    thức với limCoefTable() trong worklet (bảng trong worklet không truy cập
    được từ main thread nên nhân bản tại đây; harness đối chiếu worklet với
    bản sao này trên cùng tín hiệu để bắt mọi lệch nhau). */
+var _limCoefCache = null; /* vong tu dong 01:54 nhom B v1106: cache bang limCoefTableMain (hang so 16x34, qaLimiter chi doc) */
 function limCoefTableMain(){
+  if (_limCoefCache) return _limCoefCache;
   var tab = new Array(16), p, b, d, sinc, u, w;
   for (p = 0; p < 16; p++){
     var row = new Array(34);
@@ -555,6 +558,7 @@ function limCoefTableMain(){
     }
     tab[p] = row;
   }
+  _limCoefCache = tab;
   return tab;
 }
 /* Bản sao ngoại tuyến của limiter trong worklet — cùng thuật toán từng bước:
