@@ -1,3 +1,4 @@
+/* Radar EQ-max Monotonic Basin Hopping #8602 18/12/2026 Asia/Saigon: sau R&R #8603, chi !Roon && 10 band, nhieu 2-4 band peaking (dlog2fc +-0,15 oct, dgain +-1,5 dB, dlog2Q +-0,3, shelf co dinh, fc 31 Hz khoa) + LM trajectory, chi nhan khi MSE giam >=1e-6 dB2 (T=0), dung 40 that bai lien tiep/cap 80 trial, seed co dinh, keep-best viol=0; lab R&R->MBH mean dRMS -0,010666 dB thang 9/10. */
 /* Radar EQ-max Ruin-and-Recreate #8603 18/12/2026 Asia/Saigon: sau LM+lib64, chi !Roon && 10 band, 20 vong pha k=3 band (ngau nhien seed co dinh/|gain| nho/marginal thap, tru shelf+31 Hz) dung lai greedy dinh residual Q=1,5 + LM, threshold tau 0,02->0 dB, keep-best viol=0 thang nghiem ngat; lab 10 tai mean dRMS -0,008678 dB thang 9/10. */
 /* Radar EQ-max pattern31 sau LM 18/12/2026 Asia/Saigon: 31 band pattern min cap480 trial (fc 1/96->1/192 oct, Q x1,05->x1,025, B-lite GN) roi LM lai, keep-best viol=0, tat khi Roon/rangeHi khac 10000; lab 12 tai mean dRMS -0.007493 dB thang 12/12. */
 /* Radar EQ-max LM restart 20b 18/12/2026 Asia/Saigon: 20 band chay them 2 luot LM tu bestLm (tong toi da 3), keep-best viol=0 thang nghiem ngat, tat khi Roon; lab 12 tai mean dRMS -0.005054 dB thang 12/12. */
@@ -1042,6 +1043,62 @@
       }
       return best;
     }
+    /* Monotonic Basin Hopping #8602 (lab phase6-mbh-rr): tam = incumbent
+       sau R&R, moi trial nhieu 2-4 band peaking (shelf co dinh; band
+       peaking 31 Hz khong nhieu fc) dlog2fc U+-0,15 oct, dgain U+-1,5 dB,
+       dlog2Q U+-0,3 (mulberry32 seed co dinh theo ten tai), kep
+       _aeMaxLmClampBand, Finish + LM trajectory keep-best viol=0; chi
+       chuyen tam khi MSE giam >=1e-6 dB2 (T=0, khong nhan buoc len doc);
+       dung sau 40 that bai lien tiep, cap 80 trial (determinism, khong
+       ngan sach tuong). LM production tran 50 vong (lab cap30, trajectory
+       keep-best nen chi tot hon/bang moi trial). Loi -> incumbent. */
+    function _aeMaxMbh(freqs, errDb, W, bestIn, fs, rangeLo, rangeHi, seed, finishBands){
+      var nB = bestIn.res.bands.length;
+      var a = seed >>> 0;
+      function rng(){
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      var fcMin = Math.max(AE_FMIN, rangeLo / Math.pow(2, 1 / 24));
+      var fcMax = rangeHi * Math.pow(2, 1 / 24);
+      var center = bestIn, fails = 0, trials = 0;
+      while (fails < 40 && trials < 80){
+        trials++;
+        var cand = _aeMaxCloneBands(center.res.bands);
+        var pool = [];
+        cand.forEach(function(b, i){ if (b.type === "peaking") pool.push(i); });
+        if (pool.length < 2) pool = cand.map(function(_, i){ return i; });
+        var m = 2 + Math.floor(rng() * 3);
+        for (var j = 0; j < m && pool.length; j++){
+          var bi = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+          var b = cand[bi];
+          if (!(b.type === "peaking" && b.freq === 31))
+            b.freq *= Math.pow(2, (rng() * 2 - 1) * 0.15);
+          b.gain += (rng() * 2 - 1) * 1.5;
+          b.q *= Math.pow(2, (rng() * 2 - 1) * 0.3);
+          _aeMaxLmClampBand(b, fcMin, fcMax);
+        }
+        var raw = finishBands(cand);
+        if (!raw || !isFinite(raw.errAfter)){ fails++; continue; }
+        var lmBest = raw;
+        _aeMaxLmPolish(freqs, errDb, W, _aeMaxCloneBands(raw.res.bands),
+          fs, rangeLo, rangeHi, function(candBands){
+            try {
+              var outLm = finishBands(candBands);
+              if (outLm && outLm.viol === 0 && isFinite(outLm.errAfter) &&
+                  outLm.errAfter < lmBest.errAfter) lmBest = outLm;
+            } catch(eMbh1){}
+          });
+        if (lmBest.viol === 0 && _aeMaxLmViol(lmBest.res.bands, nB) === 0 &&
+            lmBest.errAfter * lmBest.errAfter <
+              center.errAfter * center.errAfter - 1e-6){
+          center = lmBest; fails = 0;
+        } else fails++;
+      }
+      return center;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -1347,7 +1404,28 @@
                                   bestRr.viol === 0 && isFinite(bestRr.errAfter) &&
                                   bestRr.errAfter < bestLibDone.errAfter)
                                 bestRr.res.ms = (bestLibDone.res.ms || 0) + (Date.now() - _tRr);
-                              done(bestRr || bestLibDone);
+                              var _incMbh = bestRr || bestLibDone;
+                              /* MBH #8602 sau R&R: chi 10 band (!Roon o
+                                 cong FinishLm), keep-best viol=0 thang
+                                 nghiem ngat, loi -> incumbent R&R. */
+                              try {
+                                _aeMaxProg(99, "Đang thử Monotonic Basin Hopping…");
+                                var _tMbh = Date.now();
+                                var _mbhSeed = (860200000 ^
+                                  _aeMaxLib64NameHash((typeof AE !== "undefined" && AE && AE.name) || "")) >>> 0;
+                                var bestMbh = _aeMaxMbh(AE.freqs, S.err, S.W,
+                                  _incMbh, fsv, _rangeLo, _rangeHi, _mbhSeed,
+                                  function(bandsIn){
+                                    var bsMbh = _aeMaxCloneBands(bandsIn);
+                                    return aeComputeFinish(prep, S,
+                                      { bands: bsMbh, total: aeTotalCurve(bsMbh, AE.freqs, fsv), ms: 0 }, fsv);
+                                  });
+                                if (bestMbh && bestMbh !== _incMbh &&
+                                    bestMbh.viol === 0 && isFinite(bestMbh.errAfter) &&
+                                    bestMbh.errAfter < _incMbh.errAfter)
+                                  bestMbh.res.ms = (_incMbh.res.ms || 0) + (Date.now() - _tMbh);
+                                done(bestMbh || _incMbh);
+                              } catch(eMbh){ done(_incMbh); }
                             } catch(eRr){ done(bestLibDone); }
                           });
                         } catch(eLm){ done(bestIn); }
