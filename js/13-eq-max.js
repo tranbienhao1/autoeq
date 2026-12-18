@@ -1,3 +1,4 @@
+/* Radar EQ-max Ruin-and-Recreate #8603 18/12/2026 Asia/Saigon: sau LM+lib64, chi !Roon && 10 band, 20 vong pha k=3 band (ngau nhien seed co dinh/|gain| nho/marginal thap, tru shelf+31 Hz) dung lai greedy dinh residual Q=1,5 + LM, threshold tau 0,02->0 dB, keep-best viol=0 thang nghiem ngat; lab 10 tai mean dRMS -0,008678 dB thang 9/10. */
 /* Radar EQ-max pattern31 sau LM 18/12/2026 Asia/Saigon: 31 band pattern min cap480 trial (fc 1/96->1/192 oct, Q x1,05->x1,025, B-lite GN) roi LM lai, keep-best viol=0, tat khi Roon/rangeHi khac 10000; lab 12 tai mean dRMS -0.007493 dB thang 12/12. */
 /* Radar EQ-max LM restart 20b 18/12/2026 Asia/Saigon: 20 band chay them 2 luot LM tu bestLm (tong toi da 3), keep-best viol=0 thang nghiem ngat, tat khi Roon; lab 12 tai mean dRMS -0.005054 dB thang 12/12. */
 /* Radar EQ-max LM-Ufc 05:12 18/12/2026 Asia/Saigon v1065: LM joint (log2fc,gain,log2Q) polish sau stage1+D+C, tat khi Roon, keep-best viol=0; lab 14 o mean dRMS -0.027265 dB thang 14/14. */
@@ -962,6 +963,85 @@
       scored.sort(function(a, b){ return a.dist - b.dist || a.ei - b.ei; });
       return scored.slice(0, 3);
     }
+    /* Ruin-and-Recreate #8603 (lab phase6-mbh-rr): 20 vong, k=3 o 10
+       band, pha luan phien ngau nhien (mulberry32 seed co dinh theo ten
+       tai) / |gain| nho nhat / marginal MSE thap nhat (tru shelf + band
+       peaking 31 Hz), dung lai greedy dinh |residual| trong dai sua
+       (<=10 kHz) Q=1,5 gain=residual kep tran, LM trajectory keep-best
+       qua Finish viol=0, tam dich chuyen theo threshold tau 0,02->0 dB,
+       best toan cuc chi nhan thang nghiem ngat. Loi -> incumbent. */
+    function _aeMaxRuinRecreate(freqs, errDb, W, bestIn, fs, rangeLo, rangeHi, seed, finishBands){
+      var nB = bestIn.res.bands.length;
+      var k = Math.max(2, Math.round(0.3 * nB));
+      var a = seed >>> 0;
+      function rng(){
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      function residOf(bands){
+        var tot = aeTotalCurve(_aeMaxCloneBands(bands), freqs, fs);
+        return errDb.map(function(e, i){ return e - tot[i]; });
+      }
+      function errOf(bands){ return aeRms(residOf(bands), freqs); }
+      var center = bestIn, best = bestIn;
+      for (var round = 0; round < 20; round++){
+        var tau = 0.02 * (1 - round / 19);
+        var poolAll = [];
+        center.res.bands.forEach(function(b, i){ if (b.type === "peaking") poolAll.push(i); });
+        if (poolAll.length < 2) poolAll = center.res.bands.map(function(_, i){ return i; });
+        var pool = poolAll.filter(function(i){
+          return !(center.res.bands[i].type === "peaking" && center.res.bands[i].freq === 31);
+        });
+        var mode = round % 3, destroy;
+        if (mode === 0){
+          var pp = pool.slice(); destroy = [];
+          for (var j = 0; j < k && pp.length; j++)
+            destroy.push(pp.splice(Math.floor(rng() * pp.length), 1)[0]);
+        } else if (mode === 1){
+          destroy = pool.slice().sort(function(x, y){
+            return Math.abs(center.res.bands[x].gain) - Math.abs(center.res.bands[y].gain);
+          }).slice(0, k);
+        } else {
+          var baseErr = errOf(center.res.bands);
+          destroy = pool.map(function(i){
+            var bs = _aeMaxCloneBands(center.res.bands); bs[i].gain = 0;
+            return { i: i, marg: errOf(bs) - baseErr };
+          }).sort(function(x, y){ return x.marg - y.marg; })
+            .slice(0, k).map(function(x){ return x.i; });
+        }
+        var cand = _aeMaxCloneBands(center.res.bands);
+        destroy.forEach(function(i){ cand[i].gain = 0; });
+        var fLo = Math.max(20, rangeLo), fHi = Math.min(10000, rangeHi);
+        destroy.forEach(function(i){
+          var resid = residOf(cand), pk = -1, pv = -1;
+          for (var q = 0; q < freqs.length; q++){
+            if (freqs[q] < fLo || freqs[q] > fHi) continue;
+            if (Math.abs(resid[q]) > pv){ pv = Math.abs(resid[q]); pk = q; }
+          }
+          if (pk < 0) return;
+          var cap = freqs[pk] > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax;
+          cand[i] = { type: "peaking", freq: freqs[pk],
+                      gain: Math.max(-cap, Math.min(cap, resid[pk])), q: 1.5 };
+        });
+        var raw = finishBands(cand);
+        if (!raw || !isFinite(raw.errAfter)) continue;
+        var lmBest = raw;
+        _aeMaxLmPolish(freqs, errDb, W, _aeMaxCloneBands(raw.res.bands),
+          fs, rangeLo, rangeHi, function(candBands){
+            try {
+              var outLm = finishBands(candBands);
+              if (outLm && outLm.viol === 0 && isFinite(outLm.errAfter) &&
+                  outLm.errAfter < lmBest.errAfter) lmBest = outLm;
+            } catch(eRr1){}
+          });
+        if (lmBest.viol !== 0 || _aeMaxLmViol(lmBest.res.bands, nB) !== 0) continue;
+        if (lmBest.errAfter < best.errAfter) best = lmBest;
+        if (lmBest.errAfter <= center.errAfter + tau) center = lmBest;
+      }
+      return best;
+    }
     aeComputeAsync = function(prep, targetId, adj, nB, preserve, bestOf, fs, cb){
       if (typeof fs === "function"){ cb = fs; fs = undefined; }
       if (!_armed || _armed.targetId !== targetId || _armed.nB !== nB || bestOf){
@@ -1246,7 +1326,30 @@
                               })();
                             } catch(eLib){ finishLib(); }
                           };
-                          _aeMaxLib64Arm(bestLm, done);
+                          _aeMaxLib64Arm(bestLm, function(bestLibDone){
+                            /* R&R #8603 sau lib64: chi 10 band (!Roon o
+                               cong FinishLm), keep-best viol=0 thang
+                               nghiem ngat, loi -> incumbent lib64. */
+                            if (nB !== 10){ done(bestLibDone); return; }
+                            try {
+                              _aeMaxProg(99, "Đang thử Ruin-and-Recreate…");
+                              var _tRr = Date.now();
+                              var _rrSeed = (860300000 ^
+                                _aeMaxLib64NameHash((typeof AE !== "undefined" && AE && AE.name) || "")) >>> 0;
+                              var bestRr = _aeMaxRuinRecreate(AE.freqs, S.err, S.W,
+                                bestLibDone, fsv, _rangeLo, _rangeHi, _rrSeed,
+                                function(bandsIn){
+                                  var bsRr = _aeMaxCloneBands(bandsIn);
+                                  return aeComputeFinish(prep, S,
+                                    { bands: bsRr, total: aeTotalCurve(bsRr, AE.freqs, fsv), ms: 0 }, fsv);
+                                });
+                              if (bestRr && bestRr !== bestLibDone &&
+                                  bestRr.viol === 0 && isFinite(bestRr.errAfter) &&
+                                  bestRr.errAfter < bestLibDone.errAfter)
+                                bestRr.res.ms = (bestLibDone.res.ms || 0) + (Date.now() - _tRr);
+                              done(bestRr || bestLibDone);
+                            } catch(eRr){ done(bestLibDone); }
+                          });
                         } catch(eLm){ done(bestIn); }
                       };
                       if (!_aeMaxGateDC){
