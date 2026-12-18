@@ -1,3 +1,4 @@
+/* vong tu dong 04:54 2026-12-19 nhom D (v1112): expQuantHwGuard rms0 gop ew.err.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:54 2026-12-19 nhom D (v1104): expQuantSolveLin bo map+concat sao chep ma tran, noi cot bin truc tiep khi Min dung hinh (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:54 2026-12-18 nhom D (v1100): expQuantRefit JSON.stringify so try/flip -> so sanh 4 truong truc tiep (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-18 nhom D (v1096): errOfBands expQuantRefit gop errDb.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3491,7 +3492,33 @@ function expQuantHwGuard(sol, ew, P){
   try {
     if (!sol || !P || !(P.gainStep > 0)) return sol;
     var tot0 = sol.total;
-    var rms0 = aeRms(ew.err.map(function(e, ii){ return e - tot0[ii]; }), AE.freqs);
+    /* (vong tu dong 04:54 2026-12-19 nhom D - AP DUNG v1112): rms0 cua
+       expQuantHwGuard (moc RMS hwSolve de so voi ban luong tu) bo
+       ew.err.map(closure) cap phat mang 481 diem + aeRms quet lai ->
+       vong RMS truc tiep khi ew.err/AE.freqs la mang that: cung thu tu
+       cong s theo chi so tang dan nhu aeRms (unroll x4 cua aeRms cong
+       tuan tu), cung dieu kien AE.freqs[ii]<=10000, lo thua ew.err doc
+       undefined -> NaN va van dem c nhu aeRms doc lo cua mang map,
+       ew.err dai hon tot0/AE.freqs thi tot0[ii] undefined -> NaN /
+       AE.freqs[ii] undefined khong <=10000 nhu cu; non-array giu duong
+       map+aeRms cu ke ca throw. Lab flat single-realm x2 process
+       (hidden_files/run_20261219_0454_D/lab/lab.js, aeRms that trich
+       verbatim): parity 6005/6005 Object.is 0 bad ca hai (fuzz 6000
+       n0..1000, NaN/Inf/-0/subnormal/undefined/null/chuoi/bool/object,
+       lo thua, err dai/ngan hon tot/freqs, non-array/custom map);
+       bench ABBA 15 vong segment median n481 1,756/2,019x thang
+       15+14/15, n240 1,640/2,004x, n121 2,784/1,954x. aeV3 khong doi
+       theo cau truc (expQuantHwGuard export/hwSolve ngoai duong
+       aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms
+       ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+    var rms0;
+    if (Array.isArray(ew.err) && Array.isArray(AE.freqs)){
+      var _s0 = 0, _c0 = 0;
+      for (var _ii0 = 0; _ii0 < ew.err.length; _ii0++){
+        if (AE.freqs[_ii0] <= 10000){ var _e0 = ew.err[_ii0] - tot0[_ii0]; _s0 += _e0 * _e0; _c0++; }
+      }
+      rms0 = _c0 ? Math.sqrt(_s0 / _c0) : 0;
+    } else rms0 = aeRms(ew.err.map(function(e, ii){ return e - tot0[ii]; }), AE.freqs);
     var out = expQuantRefit(sol.bands, ew.err, AE.freqs, ew.W, P.gainStep, {
       fcStep: P.fcStep > 0 ? P.fcStep : 1,
       qStep: P.qStep > 0 ? P.qStep : 0.01,
