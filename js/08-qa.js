@@ -1454,7 +1454,8 @@ function vaultRenderLists(){
         ]);
         var N = 24000, amp = Math.pow(10, -20/20), w = 2*Math.PI*1000/fs, i;
         var buf = ctx.createBuffer(2, N, fs);
-        for (var ch = 0; ch < 2; ch++){ var d = buf.getChannelData(ch); for (i = 0; i < N; i++) d[i] = amp*Math.sin(w*i); }
+        /* vong tu dong 05:54 2026-12-19 nhom B - AP DUNG v1113: hai kenh buffer OfflineAudioContext giong het nhau nen tinh sine 24000 mau mot lan cho kenh 0 roi set() sang kenh 1 (Float32Array.set sao chep dung tung bit) thay vi tinh lai amp*Math.sin(w*i) cho ca hai kenh; mau giong tung bit theo cau truc. Lab flat single-realm (hidden_files/run_20261219_0554_B/lab/lab.js): parity 21.641.652 mau 0 bad x2 process (fs 4k-288k, amp 0/+-0,1/1/1e-30/1e30/NaN/Inf, N 0..24000); bench ABBA 15 vong segment N=24000 median 1,931/2,060x thang 15/15 ca hai. aeV3 khong doi theo cau truc (buffer doi chieu worklet ngoai duong aeSolve <=10 band), gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+        var d = buf.getChannelData(0); for (i = 0; i < N; i++) d[i] = amp*Math.sin(w*i); buf.getChannelData(1).set(d);
         var src = ctx.createBufferSource(); src.buffer = buf;
         var node = new AudioWorkletNode(ctx, "autoeq-dsp", { outputChannelCount: [2] });
         node.port.postMessage({ type: "coeffs", coeffs: qaCoeffsFor(qaFlatBands(), fs, {}) });
