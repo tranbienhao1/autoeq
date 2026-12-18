@@ -1,3 +1,4 @@
+/* vong tu dong 03:24 2026-12-19 nhom A - AP DUNG v1109: cache W co so aeComputeSetup (js/03-solver.js) theo identity AE.freqs + doi chieu noi dung tung diem roi slice copy, thay tinh lai aeWeight 481 diem (240 Math.log) moi lan setup; W tra ve la ban slice rieng nen zeroing null/range/badErr khong lam ban cache, dot bien AE.freqs tai cho bi phat hien va dung lai, lo thua/undefined/NaN giu nguyen throw nhu cu, non-array giu duong cu khong cache. Lab flat single-realm x2 process (hidden_files/run_20261219_0324_A/lab/lab.js, ham that trich verbatim): parity 3428/3428 0 bad ca hai (fuzz 3000 n0..481, lo thua, undefined/NaN/am/0, nulls/range/preserve/options, dot bien+push tai cho, sua W tra ve); bench ABBA 15 vong toan ham median 1,145/1,052x thang 12+11/15 (tai VM cao). Ung vien bac cung luot: inline aeWeight vong W pilot 0,907/1,255x nhieu. aeV3 khong doi theo cau truc (setup truoc solver, ngoai vong lap aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 11:28 2026-12-18 nhom A - AP DUNG v1083: aeSolveObjective (js/03-solver.js) hoist _on=errDb.length khoi vong diem nhanh Array.isArray(errDb) (481/240 diem, truoc doc lai length moi diem) + _obn=bands.length khoi vong reg; bieu thuc/thu tu cong ss/sumW/reg va loi TypeError giu nguyen tung bit tren du lieu phang (errDb/bands mang phang tu solver, khong sua do dai trong vong), nhanh non-array giu vong cu nguyen ven. Lab flat single-realm x2 process (hidden_files/run_20261218_1124_A/lab/run1.js, ham that trich verbatim): parity 5002/5002 0 bad ca hai (fuzz 5000 n1..481 bands0..31 lo thua/undefined/null/bien NaN/Inf/-0/1e308/subnormal, regCoef la, non-array); bench ABBA 21 vong toan ham median n481/b10 1,087/1,106x, n240/b10 1,068/1,083x, n481/b31 1,052/1,017x thang 14-20/21, acc Object.is giong. Ung vien bac cung luot: aeStepScore hoist _qt/_ct/_tn (parity 3000/3000 nhung bench quet 5000 ten 0,966/0,991x). aeV3 khong doi theo cau truc (aeSolveObjective ngoai vong lap NM aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 09:32 2026-12-18 nhom A (v1078): aePreservedTarget raw hoist _x/_sh bo Math.log+aeBassShelfShape trung (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 07:33 2026-12-18 nhom A (v1072): aeSmooth hoist _cnt/_cnt2=b-a+1 (js/03-solver.js) - chi tiet tai diem va. */
@@ -6264,11 +6265,21 @@ function aeCompute(prep, targetId, adj, nB, preserve, bestOf, fs){
   win.res.ms = out.res.ms + out20.res.ms + ms12;
   return win;
 }
+var _aeSetupWCache = null; /* vong tu dong 03:24 nhom A: cache W co so aeComputeSetup theo identity+noi dung AE.freqs (xem comment dau file) */
 function aeComputeSetup(prep, targetId, adj, preserve){
   /* (vòng tự động 03:10 nhóm A): aeComputeSetup bỏ 3–4 .map(closure) trên lưới 240 điểm (W, err0 khi preserve, tgtG, err) — tiền cấp phát new Array(_nf), vòng for ghi chỉ số, gộp tgtG+err vào một vòng (tf gọi đúng thứ tự, err[i]=tgtG[i]-prep.sm[i] cùng toán hạng); lỗ thưa trong AE.freqs vẫn bỏ qua như .map (chỉ kiểm tra `in` khi phần tử undefined, undefined tường minh vẫn ném TypeError từ aeWeight như cũ), độ dài chốt một lần như .map. Lab hàm thật parity 435/435 ×2 (30 target × 7 adj × preserve bật/tắt, NaN/Inf/short/extreme/nulls, target hỏng, adj null, freqs thưa/undefined), nhanh plain 1,19–1,22×, preserve 1,064×, nulls+range 1,22–1,30×, adj-zero 1,25–1,39× (ABBA paired-median 15 vòng ×2 process). */
   var _nf = AE.freqs.length;
-  var W = new Array(_nf);
-  for (var _wi = 0; _wi < _nf; _wi++){ var _wf = AE.freqs[_wi]; if (_wf === undefined && !(_wi in AE.freqs)) continue; W[_wi] = aeWeight(_wf); }
+  var W = null, _wc = _aeSetupWCache;
+  if (_wc && _wc.f === AE.freqs && _wc.n === _nf){
+    var _wOk = true;
+    for (var _wci = 0; _wci < _nf; _wci++){ if (AE.freqs[_wci] !== _wc.fr[_wci]){ _wOk = false; break; } }
+    if (_wOk) W = _wc.W.slice();
+  }
+  if (!W){
+    W = new Array(_nf);
+    for (var _wi = 0; _wi < _nf; _wi++){ var _wf = AE.freqs[_wi]; if (_wf === undefined && !(_wi in AE.freqs)) continue; W[_wi] = aeWeight(_wf); }
+    if (Array.isArray(AE.freqs)) _aeSetupWCache = { f: AE.freqs, n: _nf, fr: AE.freqs.slice(), W: W.slice() };
+  }
   var warnings = [];
   for (var _nli=0;_nli<prep.nulls.length;_nli++){ var nl=prep.nulls[_nli]; if (nl===undefined && !(_nli in prep.nulls)) continue;
     var _fLo=nl.fLo, _fHi=nl.fHi;
