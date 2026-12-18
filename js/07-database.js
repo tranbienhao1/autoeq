@@ -634,7 +634,21 @@ function dbExtAddEntries(entries, targetList, seen, opts){
 
 function dbExtSeenFromPhones(list){
   var seen = {};
-  list.forEach(function(p){ seen[((p.name || "") + "|" + (p.srcKey || "")).toLowerCase()] = 1; });
+  /* (vong tu dong 17:02 2026-12-18 nhom D - AP DUNG v1089): list.forEach(closure)
+     -> vong for snapshot do dai khi mang that (DB_PHONES ~5000 muc moi lan nap
+     cache), lo thua bo qua nhu forEach (chi kiem `in` khi undefined, undefined
+     tuong minh/null van nem nhu cu), thu tu doc name/srcKey va khoa toLowerCase
+     giu nguyen, non-array giu duong forEach cu ke ca throw/custom. Lab flat
+     single-realm x2 process (hidden_files/run_20261218_1654_D/lab/lab.js):
+     parity 3005/3005 0 bad ca hai (fuzz n0..500, thua, undefined/null, name/
+     srcKey thieu, non-array/custom forEach); bench ABBA 15 vong toan ham median
+     n60 1,025/1,032x, n500 1,017/1,011x, n5000 1,022/1,012x thang 11-15/15.
+     aeV3 khong doi theo cau truc (dbExtSeenFromPhones ngoai duong aeSolve
+     <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua
+     chay duoc tren VM. */
+  if (Array.isArray(list)){
+    for (var _i=0, _n=list.length; _i<_n; _i++){ var p=list[_i]; if (p===undefined && !(_i in list)) continue; seen[((p.name || "") + "|" + (p.srcKey || "")).toLowerCase()] = 1; }
+  } else list.forEach(function(p){ seen[((p.name || "") + "|" + (p.srcKey || "")).toLowerCase()] = 1; });
   return seen;
 }
 /* Ly do cu the cho tung diem pack xau (Pha C 2026-11-07): truoc day moi diem
