@@ -1,3 +1,4 @@
+/* vong tu dong 22:54 2026-12-19 nhom D (v1143): trial expStreamMagicFit bands.map(closure) clone -> vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-19 nhom D (v1139): 7 map expQuantRefit (straight/qShape/lo/hi/qLo/qHi/refit) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-19 nhom D (v1136): tries flip expQuantRefit bo 3 forEach+clone([flip[i]])[0]+push thanh literal truc tiep + mang tien cap phat 6 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:54 2026-12-19 nhom D (v1132): 4 map gn() expQuantGainRefit (clamp g/dlo/dhi/g2) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -4094,7 +4095,10 @@ function expStreamMagicFit(errDb, freqs, weights, fs){
     for (j = 0; j < m; j++){
       var bg = bands[j].gain, br = best;
       for (var dg = -1.5; dg <= 1.5001; dg += steps[sw2]){
-        var trial = bands.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
+        /* (vong tu dong 22:54 nhom D 2026-12-19 - AP DUNG v1143): trial expStreamMagicFit bo bands.map(closure) clone 7 band moi trial coordinate descent (~147 trial/fit) -> vong for tien cap phat khi mang that (lo thua bo qua nhu map, chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc type/freq/gain/q giu nguyen, non-array giu duong map cu ke ca throw/custom map). Lab flat single-realm x2 process (hidden_files/run_20261219_2254_D/lab/lab.js): parity 20207/20207 0 bad ca hai (fuzz 20000 n0/1/2/3/5/7/10/20/31/60 thua/undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/object, non-array/custom map/throw, getter order); bench ABBA 15 vong median n7 1,240/1,293x, n10 1,261/1,263x, n3 1,338/1,394x thang 13-15/15. aeV3 khong doi theo cau truc (expStreamMagicFit ngoai duong aeSolve <=10 band; gan nhat 468/482 ms ngay 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
+        var trial;
+        if (Array.isArray(bands)){ trial = new Array(bands.length); for (var _smI = 0, _smN = bands.length; _smI < _smN; _smI++){ var _smX = bands[_smI]; if (_smX === undefined && !(_smI in bands)) continue; trial[_smI] = { type: _smX.type, freq: _smX.freq, gain: _smX.gain, q: _smX.q, on: true }; } }
+        else trial = bands.map(function(x){ return { type: x.type, freq: x.freq, gain: x.gain, q: x.q, on: true }; });
         trial[j].gain = Math.max(-6, Math.min(3, bg + dg));
         var tr = wrms(trial);
         if (tr < br){ br = tr; bands[j].gain = trial[j].gain; }
