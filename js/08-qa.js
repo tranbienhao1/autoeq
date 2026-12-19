@@ -1,4 +1,4 @@
-/* vong tu dong 13:54 2026-12-19 nhom B - AP DUNG v1126: qaThdNFit (js/08-qa.js) duong y typed-array + a0/N nguyen vong LSQ block neo 1024 + vong du hoist sol/chi so tang dan, bit-identical - chi tiet tai diem va. */
+/* vong tu dong 15:54 2026-12-19 nhom B - AP DUNG v1130: qaCascade xL===xR chi tinh 1 kenh + yR.set(yL) (js/08-qa.js), bit-identical - chi tiet tai diem va. */
 /* vong tu dong 11:54 2026-12-19 nhom B - AP DUNG v1123: qaNoise (js/08-qa.js) _sc=amp/2^30, x[i]=s*_sc-amp thay (s/2^31*2-1)*amp o mien amp huu han, ngoai mien giu vong goc - chi tiet tai diem va. */
 /* vong tu dong 09:54 2026-12-19 nhom B - AP DUNG v1119: qaLimiter unroll x8 vong envelope 112 mau (js/08-qa.js), parity 72400/72400 Object.is, bench toan ham ABBA 15 vong median N4096 1,031/1,031x N16384 1,033/1,020x */
 /* vong tu dong 07:54 2026-12-19 nhom B - AP DUNG v1117: vong chap truc tiep doi chieu partitioned-FIR trong qaRunSuite (js/08-qa.js) bo phep tru pos-k3 + nhanh ix3<0 moi tap (4096 mau x 1023 tap/lan QA) -> con tro ix3 giam dan 2 doan pos..0 roi 1022..pos+1, k3 tang dan dung thu tu cong don cu nen acc3 giong tung bit. Lab flat single-realm (hidden_files/run_20261219_0754_B/lab/lab2.js): parity 435200/435200 Object.is 0 bad x4 process (300 trial NB1..32 qua wrap nhieu lan, taps mang thuong/Float64/Float32, NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong toan segment 4096x1023 median 1,082-3,702x qua 6 lan do thang 8-13/15 (tai VM cao load 5-9, bien the tach doan pos-k3 khong on dinh 0,882-1,267x nen khong dung). aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -497,10 +497,11 @@ function qaCascade(xL, xR, coeffs){
         _b0 = B0[_b]; _b1 = B1[_b]; _b2 = B2[_b]; _a1 = A1[_b]; _a2 = A2[_b]; _s1 = 0; _s2 = 0;
         if (_b === 0){ for (_n = 0; _n < N; _n++){ _x = xL[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yL[_n] = _y; } }
         else { for (_n = 0; _n < N; _n++){ _x = yL[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yL[_n] = _y; } }
-        _s1 = 0; _s2 = 0;
+        if (xL !== xR){ _s1 = 0; _s2 = 0;
         if (_b === 0){ for (_n = 0; _n < N; _n++){ _x = xR[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yR[_n] = _y; } }
-        else { for (_n = 0; _n < N; _n++){ _x = yR[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yR[_n] = _y; } }
+        else { for (_n = 0; _n < N; _n++){ _x = yR[_n]; _y = _b0*_x + _s1; _s1 = _b1*_x - _a1*_y + _s2; _s2 = _b2*_x - _a2*_y; yR[_n] = _y; } } }
       }
+      if (xL === xR) yR.set(yL); /* vong tu dong 15:54 2026-12-19 nhom B - AP DUNG v1130: qaCascade xL===xR (hau het caller that: qaCascade(x,x)/qaCascade(y,y)) chi tinh kenh L roi yR.set(yL), bo toan bo vong kenh R trung lap; yL/yR van 2 mang rieng, cung bieu thuc/thu tu mau nen bit-identical, kenh khac nhau giu vong cu (+1 kiem tra tham chieu/filter). Lab flat single-realm x2 process (hidden_files/run_20261219_1554_B/lab/lab_cascade_flat.js): parity 3002/3002 0 bad x2 (fuzz nF0..34 N0..1024, xL=xR/rieng/mang thuong/xR ngan, NaN/Inf/-0/1e308/subnormal/null coeff), bench ABBA 15 vong toan ham same-channel nF10 N16384 median 1,991/2,208x thang 15/15 ca hai. Ung vien bac cung luot: qaThdN goi qaThdNFit (parity 3015/3015 nhung bench ABBA median 0,727/1,298x giua 2 process, GC cap phat _ca/_sa chi phoi) va sine block neo qaThdN (parity 11.333.123/11.333.123, bench 1,088/1,025/0,997x). aeV3 khong doi theo cau truc (qaCascade QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
     } else {
       for (_n = 0; _n < N; _n++){ yL[_n] = xL[_n]; yR[_n] = xR[_n]; }
     }
