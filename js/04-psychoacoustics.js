@@ -444,15 +444,15 @@ var PSY_ID = { b0:1, b1:0, b2:0, a1:0, a2:0 };
 var PSY_CC = { key: "", v: null };
 function psychoCoeffs(fs){
   if (!Array.isArray(PSY.loud.cur)) PSY.loud.cur = [0,0,0,0,0,0];
-  var _pc = PSY.loud.cur, _by = PSY.bypassAll, _on = PSY.loud.on, _c0, _c1, _c2, _c3, _c4, _c5;
+  var _pc = PSY.loud.cur, _by = PSY.bypassAll, _on = PSY.loud.on, _nt = PSY.notch, _non = (!_by && _nt) ? _nt.on : false, _nf = _non ? _nt.freq : 0, _nd = _non ? _nt.depth : 0, _nq = _non ? _nt.q : 0, _c0, _c1, _c2, _c3, _c4, _c5;
   if (_pc.length === 6){ _c0 = _pc[0]; _c1 = _pc[1]; _c2 = _pc[2]; _c3 = _pc[3]; _c4 = _pc[4]; _c5 = _pc[5];
-    if (PSY_CC.v && PSY_CC.key === PSY_CC._skey && PSY_CC._fs === fs && PSY_CC._by === _by && PSY_CC._on === _on && PSY_CC._c0 === _c0 && PSY_CC._c1 === _c1 && PSY_CC._c2 === _c2 && PSY_CC._c3 === _c3 && PSY_CC._c4 === _c4 && PSY_CC._c5 === _c5) return PSY_CC.v;
+    if (PSY_CC.v && PSY_CC.key === PSY_CC._skey && PSY_CC._fs === fs && PSY_CC._by === _by && PSY_CC._on === _on && PSY_CC._c0 === _c0 && PSY_CC._c1 === _c1 && PSY_CC._c2 === _c2 && PSY_CC._c3 === _c3 && PSY_CC._c4 === _c4 && PSY_CC._c5 === _c5 && PSY_CC._non === _non && PSY_CC._nf === _nf && PSY_CC._nd === _nd && PSY_CC._nq === _nq) return PSY_CC.v;
   }
-  var key = fs + "|" + (_by ? 1 : 0) + "|" + (_on ? 1 : 0) + "|";
+  var key = fs + "|" + (_by ? 1 : 0) + "|" + (_on ? 1 : 0) + "|" + (_non ? 1 : 0) + "|" + _nf + "|" + _nd + "|" + _nq + "|";
   if (_pc.length === 6){
     key += (typeof _c0 === "number" ? _c0 : _c0 == null ? "" : (typeof _c0 === "object" || typeof _c0 === "function") ? String(_c0) : _c0) + "," + (typeof _c1 === "number" ? _c1 : _c1 == null ? "" : (typeof _c1 === "object" || typeof _c1 === "function") ? String(_c1) : _c1) + "," + (typeof _c2 === "number" ? _c2 : _c2 == null ? "" : (typeof _c2 === "object" || typeof _c2 === "function") ? String(_c2) : _c2) + "," + (typeof _c3 === "number" ? _c3 : _c3 == null ? "" : (typeof _c3 === "object" || typeof _c3 === "function") ? String(_c3) : _c3) + "," + (typeof _c4 === "number" ? _c4 : _c4 == null ? "" : (typeof _c4 === "object" || typeof _c4 === "function") ? String(_c4) : _c4) + "," + (typeof _c5 === "number" ? _c5 : _c5 == null ? "" : (typeof _c5 === "object" || typeof _c5 === "function") ? String(_c5) : _c5);
   } else key += _pc.join(",");
-  if (PSY_CC.key === key && PSY_CC.v){ if (typeof fs === "number" && _pc.length === 6 && typeof _c0 === "number" && typeof _c1 === "number" && typeof _c2 === "number" && typeof _c3 === "number" && typeof _c4 === "number" && typeof _c5 === "number"){ PSY_CC._fs = fs; PSY_CC._by = _by; PSY_CC._on = _on; PSY_CC._c0 = _c0; PSY_CC._c1 = _c1; PSY_CC._c2 = _c2; PSY_CC._c3 = _c3; PSY_CC._c4 = _c4; PSY_CC._c5 = _c5; PSY_CC._skey = key; } return PSY_CC.v; }
+  if (PSY_CC.key === key && PSY_CC.v){ if (typeof fs === "number" && _pc.length === 6 && typeof _c0 === "number" && typeof _c1 === "number" && typeof _c2 === "number" && typeof _c3 === "number" && typeof _c4 === "number" && typeof _c5 === "number"){ PSY_CC._fs = fs; PSY_CC._by = _by; PSY_CC._on = _on; PSY_CC._c0 = _c0; PSY_CC._c1 = _c1; PSY_CC._c2 = _c2; PSY_CC._c3 = _c3; PSY_CC._c4 = _c4; PSY_CC._c5 = _c5; PSY_CC._non = _non; PSY_CC._nf = _nf; PSY_CC._nd = _nd; PSY_CC._nq = _nq; PSY_CC._skey = key; } return PSY_CC.v; }
   var out;
   if (PSY.bypassAll) out = [PSY_ID, PSY_ID, PSY_ID, PSY_ID, PSY_ID, PSY_ID, PSY_ID];
   else {
@@ -464,7 +464,7 @@ function psychoCoeffs(fs){
     cs[_ln] = notch;
     out = cs;
   }
-  PSY_CC.key = key; PSY_CC.v = out; if (typeof fs === "number" && _pc.length === 6 && typeof _c0 === "number" && typeof _c1 === "number" && typeof _c2 === "number" && typeof _c3 === "number" && typeof _c4 === "number" && typeof _c5 === "number"){ PSY_CC._fs = fs; PSY_CC._by = _by; PSY_CC._on = _on; PSY_CC._c0 = _c0; PSY_CC._c1 = _c1; PSY_CC._c2 = _c2; PSY_CC._c3 = _c3; PSY_CC._c4 = _c4; PSY_CC._c5 = _c5; PSY_CC._skey = key; }
+  PSY_CC.key = key; PSY_CC.v = out; if (typeof fs === "number" && _pc.length === 6 && typeof _c0 === "number" && typeof _c1 === "number" && typeof _c2 === "number" && typeof _c3 === "number" && typeof _c4 === "number" && typeof _c5 === "number"){ PSY_CC._fs = fs; PSY_CC._by = _by; PSY_CC._on = _on; PSY_CC._c0 = _c0; PSY_CC._c1 = _c1; PSY_CC._c2 = _c2; PSY_CC._c3 = _c3; PSY_CC._c4 = _c4; PSY_CC._c5 = _c5; PSY_CC._non = _non; PSY_CC._nf = _nf; PSY_CC._nd = _nd; PSY_CC._nq = _nq; PSY_CC._skey = key; }
   return out;
 }
 function psychoDbAt(f, fs){
