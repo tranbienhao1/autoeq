@@ -1,3 +1,4 @@
+/* vong tu dong 20:54 2026-12-19 nhom D (v1139): 7 map expQuantRefit (straight/qShape/lo/hi/qLo/qHi/refit) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-19 nhom D (v1136): tries flip expQuantRefit bo 3 forEach+clone([flip[i]])[0]+push thanh literal truc tiep + mang tien cap phat 6 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:54 2026-12-19 nhom D (v1132): 4 map gn() expQuantGainRefit (clamp g/dlo/dhi/g2) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-19 nhom D (v1128): clone() expQuantRefit bo bs.map(closure) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3609,15 +3610,52 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
       }
       return aeRms(errDb.map(function(e, ii){ return e - tot[ii]; }), freqs);
     }
-    var straight = bands.map(quantizeBand);
+    /* (vong tu dong 20:54 2026-12-19 nhom D - AP DUNG v1139): 6 map
+       dung straight/qShapeBands/lo/hi/qLo/qHi cua expQuantRefit (moi
+       luot refit export, toi 31 band) bo closure map -> 6 vong for tien
+       cap phat dung thu tu tung map cu: bands da kiem Array.isArray o
+       tren, snapshot do dai nhu map, lo thua giu lo (chi kiem `in` khi
+       undefined, undefined tuong minh van nem cung diem nhu cu), thu tu
+       doc type/freq/gain/q va cap giu nguyen tung vong. Lab flat
+       single-realm (hidden_files/run_20261219_2054_D/lab/): parity toan
+       ham + bench segment trong nhat ky ngay. aeV3 khong doi theo cau
+       truc (expQuantRefit export ngoai duong aeSolve <=10 band), khong
+       do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh
+       duyet day du chua chay duoc tren VM. */
+    var _bn = bands.length, straight = new Array(_bn), _bi, _bb;
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bb = bands[_bi];
+      if (_bb === undefined && !(_bi in bands)) continue;
+      straight[_bi] = quantizeBand(_bb);
+    }
     var straightErr = errOfBands(straight);
-    var qShapeBands = bands.map(function(b, ii){
-      return { type: b.type, freq: straight[ii].freq, gain: b.gain, q: straight[ii].q };
-    });
-    var lo = qShapeBands.map(function(s){ return capGainLoAt(s.freq); });
-    var hi = qShapeBands.map(function(s){ return capGainAt(s.freq); });
-    var qLo = qShapeBands.map(function(){ return capQLoAt(); });
-    var qHi = qShapeBands.map(function(s){ return capQAt(s.freq); });
+    var qShapeBands = new Array(_bn);
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bb = bands[_bi];
+      if (_bb === undefined && !(_bi in bands)) continue;
+      qShapeBands[_bi] = { type: _bb.type, freq: straight[_bi].freq, gain: _bb.gain, q: straight[_bi].q };
+    }
+    var lo = new Array(_bn), hi = new Array(_bn), qLo = new Array(_bn), qHi = new Array(_bn), _bs;
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bs = qShapeBands[_bi];
+      if (_bs === undefined && !(_bi in qShapeBands)) continue;
+      lo[_bi] = capGainLoAt(_bs.freq);
+    }
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bs = qShapeBands[_bi];
+      if (_bs === undefined && !(_bi in qShapeBands)) continue;
+      hi[_bi] = capGainAt(_bs.freq);
+    }
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bs = qShapeBands[_bi];
+      if (_bs === undefined && !(_bi in qShapeBands)) continue;
+      qLo[_bi] = capQLoAt();
+    }
+    for (_bi = 0; _bi < _bn; _bi++){
+      _bs = qShapeBands[_bi];
+      if (_bs === undefined && !(_bi in qShapeBands)) continue;
+      qHi[_bi] = capQAt(_bs.freq);
+    }
     var contCands = expQuantGainRefit(freqs, errDb, W, clone(qShapeBands), fs, lo, hi, qLo, qHi);
     var contBands = null, contErr = Infinity;
     contCands.forEach(function(cb){
@@ -3625,7 +3663,16 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
       if (e < contErr){ contErr = e; contBands = clone(cb); }
     });
     if (!contBands || !isFinite(contErr)) return null;
-    var refit = contBands.map(quantizeBand);
+    var refit;
+    if (Array.isArray(contBands)){
+      var _rn = contBands.length;
+      refit = new Array(_rn);
+      for (var _ri = 0; _ri < _rn; _ri++){
+        var _rb = contBands[_ri];
+        if (_rb === undefined && !(_ri in contBands)) continue;
+        refit[_ri] = quantizeBand(_rb);
+      }
+    } else refit = contBands.map(quantizeBand);
     var refitErr = errOfBands(refit);
     var flipStart = refitErr <= straightErr ? refit : straight;
     var flip = clone(flipStart), flipErr = Math.min(refitErr, straightErr);
