@@ -1,3 +1,4 @@
+/* vong tu dong 23:24 2026-12-19 nhom A - AP DUNG v1144: steps init onePass harmanIe13FitToCurve gop 3 lan gan thanh 1 ternary theo thu tu uu tien cuoi cung (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 21:24 2026-12-19 nhom A - AP DUNG v1140: guard targetPts harmanIe13FitToCurve tach 3 if thay 1 if 6 dieu kien (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 17:24 2026-12-19 nhom A - AP DUNG v1133: onePass harmanIe13FitToCurve trial chi doi 1 khoa, p hop le kiem chung 1 lan/pass thi kiem tra bien 1 khoa thay h13ClampParams quet 13 khoa moi trial (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 13:24 2026-12-19 nhom A - AP DUNG v1125: harmanIe13RegisterTarget bo 25 lan harmanIe13EvalAt, clamp/h13Fs/5 rbjCoeffs/base 1 kHz tinh 1 lan + vong 25 diem cung bieu thuc (js/11-upgrades.js) - chi tiet tai diem va. */
@@ -2301,9 +2302,7 @@ function harmanIe13FitToCurve(targetPts, initP){
     var steps = new Array(H13_KEYS.length), _isHz13 = new Array(H13_KEYS.length); /* vong tu dong 21:24 2026-12-18 nhom A: steps onePass object tra cuu theo chuoi steps[k] moi trial/shrink -> mang can chi so H13_KEYS (H13_KEYS la Object.keys nen khoa duy nhat, gia tri khoi tao/thu tu shrink/trial giu nguyen tung bit; lo thua bo qua nhu cu) */ /* vong tu dong 10:43 2026-12-16 nhom A (v756): tien tinh _isHz13 trong onePass harmanIe13FitToCurve (nhu h13NmPolish) bo k.indexOf("Hz") moi trial/shrink, gia tri/throw o init giu nguyen */
     for (var _h13ki=0;_h13ki<H13_KEYS.length;_h13ki++){ var k=H13_KEYS[_h13ki]; if (k===undefined && !(_h13ki in H13_KEYS)) continue;
       _isHz13[_h13ki] = k.indexOf("Hz") >= 0;
-      steps[_h13ki] = _isHz13[_h13ki] ? 1.18 : (k.indexOf("Q") >= 0 || k.indexOf("q") === 0) ? 0.18 : 0.9;
-      if (k === "g5_airShelfDb" || k.indexOf("Db") >= 0) steps[_h13ki] = 0.9;
-      if (k.indexOf("Q") >= 0) steps[_h13ki] = 0.18;
+      steps[_h13ki] = k.indexOf("Q") >= 0 ? 0.18 : (k === "g5_airShelfDb" || k.indexOf("Db") >= 0) ? 0.9 : _isHz13[_h13ki] ? 1.18 : k.indexOf("q") === 0 ? 0.18 : 0.9; /* vong tu dong 23:24 2026-12-19 nhom A: steps init onePass harmanIe13FitToCurve gop 3 lan gan + toi 5 indexOf/khoa thanh 1 ternary theo dung thu tu uu tien cuoi cung cua ban cu (Q->0.18, g5/Db->0.9, Hz->1.18, q dau->0.18, con lai 0.9), _isHz13 van tinh truoc nhu cu nen khoa khong phai chuoi van nem cung TypeError tai indexOf Hz; lab flat single-realm x2 process parity 20000/20000 0 bad (fuzz khoa chuoi tuy y chua Hz/Db/Q/q/g5, lo thua/undefined/null/so), bench ABBA 15 vong segment median 1.449/1.431x thang 14/15 va 13/15. aeV3 khong doi theo cau truc (steps init 13 khoa 1 lan/onePass harmanIe13FitToCurve, ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
     }
     var best = h13RmsOnPts(p, targetPts).rms;
     for (var sweep = 0; sweep < 60; sweep++){
