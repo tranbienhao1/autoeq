@@ -1,3 +1,4 @@
+/* vong tu dong 00:54 2026-12-20 nhom D (v1147): pha 2 dbRenderResults hoist _bv2=_base[_di2] doc 1 lan thay `in` + 2 lan doc (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:54 2026-12-19 nhom D (v1143): trial expStreamMagicFit bands.map(closure) clone -> vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-19 nhom D (v1139): 7 map expQuantRefit (straight/qShape/lo/hi/qLo/qHi/refit) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 18:54 2026-12-19 nhom D (v1136): tries flip expQuantRefit bo 3 forEach+clone([flip[i]])[0]+push thanh literal truc tiep + mang tien cap phat 6 (js/07-database.js) - chi tiet tai diem va. */
@@ -1343,10 +1344,11 @@ function dbRenderResults(){
     var _qclen2 = _qc2.length;
     var scored = [], _kSmall = _K < 24;
     for (var _di2 = 0; _di2 < _n; _di2++){
-      if (!(_di2 in _base)) continue;
-      if (_base[_di2] + 24 < _thresh) continue;
+      var _bv2 = _base[_di2]; /* vong tu dong 00:54 2026-12-20 nhom D (v1147): pha 2 dbRenderResults hoist _bv2=_base[_di2] doc 1 lan thay kiem tra `in` + doc 2 lan (nguong va _ds2) moi muc trong ~5000; lo thua bo qua nhu cu (chi kiem `in` khi undefined, undefined tuong minh/NaN/null van di tiep dung nhu cu vi undefined+24=NaN khong < _thresh), thu tu loc/nguong/_ds2 giu nguyen. Lab flat single-realm x2 process (hidden_files/run_20261220_0054_D/lab/lab2.js): parity 8000/8000 0 bad ca hai (fuzz n0..1000, lo thua, diem bien NaN/Inf/-0/undefined/null/chuoi/bool, _thresh bien); bench ABBA 15 vong segment cpuUsage median skip-heavy 1,093/1,053x, pass-heavy 1,037/1,027x thang 11/15 moi o ca hai, acc bang nhau. Ung vien bac cung luot: lsGainStep apply/clamp/expSource-hw map forEach/map->for (~0,9-1,03x nhieu), pha 1 `in`->load (segment toan vong 1,010/1,006x). aeV3 khong doi theo cau truc (dbRenderResults tim kiem UI ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      if (_bv2 === undefined && !(_di2 in _base)) continue;
+      if (_bv2 + 24 < _thresh) continue;
       var _dp2 = DB_PHONES[_di2];
-      var _ds2 = _base[_di2];
+      var _ds2 = _bv2;
       if (_Qv2){
         var _nm2 = _dp2.name; var _ce2 = _dbScoreCache.get(typeof _nm2 === "string" ? _nm2 : String(_nm2 || ""));
         var _nc2 = _ce2 ? _ce2.nc : dbNormStr(_dp2.name).replace(/ /g, "");
