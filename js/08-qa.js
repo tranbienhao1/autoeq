@@ -1,3 +1,4 @@
+/* vong tu dong 09:54 2026-12-19 nhom B - AP DUNG v1119: qaLimiter unroll x8 vong envelope 112 mau (js/08-qa.js), parity 72400/72400 Object.is, bench toan ham ABBA 15 vong median N4096 1,031/1,031x N16384 1,033/1,020x */
 /* vong tu dong 07:54 2026-12-19 nhom B - AP DUNG v1117: vong chap truc tiep doi chieu partitioned-FIR trong qaRunSuite (js/08-qa.js) bo phep tru pos-k3 + nhanh ix3<0 moi tap (4096 mau x 1023 tap/lan QA) -> con tro ix3 giam dan 2 doan pos..0 roi 1022..pos+1, k3 tang dan dung thu tu cong don cu nen acc3 giong tung bit. Lab flat single-realm (hidden_files/run_20261219_0754_B/lab/lab2.js): parity 435200/435200 Object.is 0 bad x4 process (300 trial NB1..32 qua wrap nhieu lan, taps mang thuong/Float64/Float32, NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong toan segment 4096x1023 median 1,082-3,702x qua 6 lan do thang 8-13/15 (tai VM cao load 5-9, bien the tach doan pos-k3 khong on dinh 0,882-1,267x nen khong dung). aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:54 2026-12-19 nhom B - AP DUNG v1106: limCoefTableMain cache bang windowed-sinc x16 (16x34, hang so) vao _limCoefCache mot lan thay dung lai 544 sin/cos + 17 mang moi lan qaLimiter goi; caller duy nhat qaLimiter chi doc coef[p][b], khong sua bang. Lab flat single-realm x2 process (hidden_files/run_20261219_0154_B/lab/lab2.js): parity 104/104 0 bad (bang tung bit + qaLimiter Object.is N0..4096, NaN/Inf/-0/1e308, fuzz 60), bench segment limCoefTable median 4601/6772x thang 11/11 (toan ham qaLimiter bench nhieu quanh 1,0x vi bang la phan nho). aeV3 khong doi theo cau truc (qaLimiter ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 23:54 2026-12-18 nhom B - AP DUNG v1102: qaDrawIr bo ir.hI.slice(0,ir.hF.length) copy toi 4096 mau moi lan ve/resize, plot(h,color,lim) dung _len=lim thay h.length o step/_end; chi duong hI Float64Array (qaCascade that) truyen lim=min(hF.length,hI.length) dung do dai slice, con lai giu slice goc. Lab flat single-realm (hidden_files/run_20261218_2354_B/lab/lab2.js): parity 3000/3000 0 bad x2 process (nI0..32768/nF0..32768/W1..1024, mang thuong thua, NaN/Inf/-0/1e308/subnormal, log canvas Object.is tung lenh); bench ABBA 15 vong toan ham canvas no-op median nF32768/W800 1,220/1,151x, nF8192 1,087/1,064x, nF4096 1,097/1,057x, nF1023/W600 1,043/1,014x thang 8-11/15 (tai may cao, canvas that pha loang). aeV3 khong doi theo cau truc (ve IR QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -612,9 +613,17 @@ function qaLimiter(xL, xR){
     var _ci = oIdx & 255;
     var capC = cRing[_ci];
     var aEnv = 1, ek, ecv;
-    for (ek = 0; ek < 112; ek++){
-      ecv = cRing[_ci]*rPow[ek]; _ci = (_ci + 1) & 255;
-      if (ecv < aEnv) aEnv = ecv;
+    /* vong tu dong 09:54 2026-12-19 nhom B: unroll x8 vong envelope qaLimiter (112 chia het 8, cung thu tu min cRing[_ci]*rPow[ek] va day _ci nhu cu nen aEnv giong tung bit) */
+    for (ek = 0; ek < 112; ek += 8){
+      ecv = cRing[_ci]*rPow[ek]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 1) & 255]*rPow[ek + 1]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 2) & 255]*rPow[ek + 2]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 3) & 255]*rPow[ek + 3]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 4) & 255]*rPow[ek + 4]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 5) & 255]*rPow[ek + 5]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 6) & 255]*rPow[ek + 6]; if (ecv < aEnv) aEnv = ecv;
+      ecv = cRing[(_ci + 7) & 255]*rPow[ek + 7]; if (ecv < aEnv) aEnv = ecv;
+      _ci = (_ci + 8) & 255;
     }
     if (aEnv < gr) gr = aEnv; /* hạ: bám đúng aEnv (đã tự giới hạn dốc) */
     else gr += (aEnv - gr)*0.0002; /* lên: release chậm */
