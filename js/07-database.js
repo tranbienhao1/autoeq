@@ -1,3 +1,4 @@
+/* vong tu dong 16:54 2026-12-19 nhom D (v1132): 4 map gn() expQuantGainRefit (clamp g/dlo/dhi/g2) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-19 nhom D (v1128): clone() expQuantRefit bo bs.map(closure) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:54 2026-12-19 nhom D (v1124): shapes/g0/shapesQ expQuantGainRefit bo 3 map(closure) thanh 3 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:54 2026-12-19 nhom D (v1121): W1gate/W1pure expQuantGainRefit hop nhat 2 freqs.map(closure) 481 diem thanh 1 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3333,7 +3334,33 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
     });
   });
   function gn(gStart, Wg, ridgeRel, rounds){
-    var g = gStart.map(function(v, i){ return Math.max(lo[i], Math.min(hi[i], v)); });
+    /* (vong tu dong 16:54 2026-12-19 nhom D - AP DUNG v1132): 4 map
+       con lai cua gn() (clamp g dau gn, dlo/dhi moi vong GN, g2 moi
+       lan thu step; gn chay 8 lan/luot refit, toi ~24 vong/lan)
+       bo map(closure) -> vong for tien cap phat khi mang that: cung
+       toan hang/thu tu chi so tang dan, lo thua giu lo nhu map (chi
+       kiem `in` khi undefined), undefined tuong minh van cho NaN,
+       lo/hi/delta ngan hon cho NaN nhu cu; non-array giu duong map
+       cu ke ca throw/custom. Lab flat single-realm x2 process
+       (hidden_files/run_20261219_1654_D/lab/lab.js): parity
+       6006/6006 Object.is 0 bad ca hai (fuzz 6000 n0..64, lo thua,
+       NaN/Inf/-0/subnormal/undefined/null/chuoi/bool/object, lo/hi/
+       delta dai/ngan hon, non-array/custom map); bench ABBA 15 vong
+       segment 4 map median lan 2 n10 1,318x n20 1,603x n31 1,613x
+       n60 1,199x thang 11-13/15 (lan 1 nhieu tai may 1,255-4,976x).
+       aeV3 khong doi theo cau truc (expQuantGainRefit export ngoai
+       duong aeSolve <=10 band), khong do lai tren VM; gan nhat
+       468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay
+       duoc tren VM. */
+    var g;
+    if (Array.isArray(gStart)){
+      g = new Array(gStart.length);
+      for (var _gk = 0; _gk < gStart.length; _gk++){
+        var _gv0 = gStart[_gk];
+        if (_gv0 === undefined && !(_gk in gStart)) continue;
+        g[_gk] = Math.max(lo[_gk], Math.min(hi[_gk], _gv0));
+      }
+    } else g = gStart.map(function(v, i){ return Math.max(lo[i], Math.min(hi[i], v)); });
     function trueRms(gg){
       var bands = shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gg[i], q:s.q }; });
       var tot = aeTotalCurve(bands, freqs, fs);
@@ -3429,12 +3456,35 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
           resid[_rk] = _rv - cur.tot[_rk];
         }
       } else resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
-      var dlo = g.map(function(v, i){ return lo[i] - v; });
-      var dhi = g.map(function(v, i){ return hi[i] - v; });
+      var dlo, dhi;
+      if (Array.isArray(g)){
+        dlo = new Array(g.length); dhi = new Array(g.length);
+        for (var _dk = 0; _dk < g.length; _dk++){
+          var _gv = g[_dk];
+          if (_gv === undefined && !(_dk in g)) continue;
+          dlo[_dk] = lo[_dk] - _gv;
+        }
+        for (var _ek = 0; _ek < g.length; _ek++){
+          var _gw = g[_ek];
+          if (_gw === undefined && !(_ek in g)) continue;
+          dhi[_ek] = hi[_ek] - _gw;
+        }
+      } else {
+        dlo = g.map(function(v, i){ return lo[i] - v; });
+        dhi = g.map(function(v, i){ return hi[i] - v; });
+      }
       var delta = expQuantBvls(J, resid, Wg, dlo, dhi, ridgeRel);
       var step = 1, improved = false;
       for (var h = 0; h < 5; h++){
-        var g2 = g.map(function(v, i){ return v + step * delta[i]; });
+        var g2;
+        if (Array.isArray(g)){
+          g2 = new Array(g.length);
+          for (var _fk = 0; _fk < g.length; _fk++){
+            var _gx = g[_fk];
+            if (_gx === undefined && !(_fk in g)) continue;
+            g2[_fk] = _gx + step * delta[_fk];
+          }
+        } else g2 = g.map(function(v, i){ return v + step * delta[i]; });
         var t2 = trueRms(g2);
         if (t2.rms < cur.rms - 1e-12){ g = g2; cur = t2; improved = true; break; }
         step /= 2;
