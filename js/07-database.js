@@ -1,3 +1,4 @@
+/* vong tu dong 08:54 2026-12-19 nhom D (v1118): resid gn() expQuantGainRefit vong truc tiep tien cap phat thay errDb.map(closure) 481 diem moi vong GN khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:54 2026-12-19 nhom D (v1115): Jacobian GN expQuantGainRefit tru cp-cm tai cho tren mang cp tuoi tu aeBandCurve thay cp.map(closure) cap phat mang 481 diem moi band moi vong GN, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:54 2026-12-19 nhom D (v1112): expQuantHwGuard rms0 gop ew.err.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:54 2026-12-19 nhom D (v1104): expQuantSolveLin bo map+concat sao chep ma tran, noi cot bin truc tiep khi Min dung hinh (js/07-database.js) - chi tiet tai diem va. */
@@ -3334,7 +3335,32 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
         }
         return cp.map(function(v, k){ return v - cm[k]; });
       });
-      var resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
+      /* (vong tu dong 08:54 2026-12-19 nhom D - AP DUNG v1118): resid
+         cua gn() trong expQuantGainRefit (moi vong Gauss-Newton, toi
+         ~24 vong/luot refit, luoi 481 diem) bo errDb.map(closure) ->
+         vong truc tiep tien cap phat new Array(errDb.length) khi
+         errDb la mang that: cung toan hang/thu tu chi so tang dan, lo
+         thua giu lo nhu map (chi kiem `in` khi undefined), undefined
+         tuong minh van cho NaN, cur.tot ngan hon cho NaN nhu cu;
+         non-array giu duong map cu ke ca throw/custom. Lab flat
+         single-realm (hidden_files/run_20261219_0854_D/lab/lab.js):
+         parity 6002/6002 Object.is 0 bad x2 process (n 0..1000, lo
+         thua, NaN/Inf/-0/subnormal/undefined/null/chuoi/bool/object,
+         tot dai/ngan hon, non-array/custom map); bench ABBA 15 vong
+         segment escape+checksum median n121 2,142/2,183x, n240
+         2,077/2,102x, n481 2,034/1,411x thang 14-15/15. aeV3 khong
+         doi theo cau truc (expQuantGainRefit export ngoai duong
+         aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms
+         ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+      var resid;
+      if (Array.isArray(errDb)){
+        resid = new Array(errDb.length);
+        for (var _rk = 0; _rk < errDb.length; _rk++){
+          var _rv = errDb[_rk];
+          if (_rv === undefined && !(_rk in errDb)) continue;
+          resid[_rk] = _rv - cur.tot[_rk];
+        }
+      } else resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
       var dlo = g.map(function(v, i){ return lo[i] - v; });
       var dhi = g.map(function(v, i){ return hi[i] - v; });
       var delta = expQuantBvls(J, resid, Wg, dlo, dhi, ridgeRel);
