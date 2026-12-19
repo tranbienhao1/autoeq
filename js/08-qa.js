@@ -727,13 +727,13 @@ function qaThdN(levelDb, fs){
      lịch sử đều tốt lên mạnh sau sửa này. */
   var N = 96000, amp = Math.exp(levelDb*0.11512925464970229), w = 2*Math.PI*1000/fs, i;
   var x = new Float64Array(N);
-  if (w > 0 && w <= 1){ var _cwS = Math.cos(w), _swS = Math.sin(w), _cS = 1, _sS = 0; for (i = 0; i < N; i++){ if (i % 1024 === 0){ _sS = Math.sin(w*i); _cS = Math.cos(w*i); } x[i] = amp*_sS; var _nS = _sS*_cwS + _cS*_swS; _cS = _cS*_cwS - _sS*_swS; _sS = _nS; } } else for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i); /* vong tu dong 05:29 nhom B: sine truy hoi neo 1024 mau, guard 0<w<=1 */
+  if (w > 0 && w <= 1){ var _cwS = Math.cos(w), _swS = Math.sin(w), _cS = 1, _sS = 0; for (i = 0; i < N;){ _sS = Math.sin(w*i); _cS = Math.cos(w*i); var _endS = i + 1024; if (_endS > N) _endS = N; for (; i < _endS; i++){ x[i] = amp*_sS; var _nS = _sS*_cwS + _cS*_swS; _cS = _cS*_cwS - _sS*_swS; _sS = _nS; } } } else for (i = 0; i < N; i++) x[i] = amp*Math.sin(w*i); /* vong tu dong 05:29 nhom B: sine truy hoi neo 1024 mau, guard 0<w<=1; vong tu dong 01:54 2026-12-20 nhom B (v1149): 3 vong qaThdN (sine/LSQ/residual) tach block neo 1024 + chi so _j/_i2 tang dan + hoist sol[0..2], bo i%1024/(i-a0)%1024/2 lan i-a0/3 lan doc y[i] moi mau (cung mau qaThdNFit v1126), thu tu cong/truy hoi/neo giu nguyen nen bit-identical, nhanh w ngoai (0,1] giu vong goc */
   var out = qaChain(x, x, fs, { bandList: qaFlatBands(), psycho: false, xf: null, limiter: true, preampDb: 0 });
   var y = out[0], a0 = 32768;
   /* Bình phương tối thiểu: khớp y ≈ A·cos(wn) + B·sin(wn) + C trên cửa sổ đo */
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0;
   var _m = N - a0, _ca = _m > 0 ? new Float64Array(_m) : null, _sa = _m > 0 ? new Float64Array(_m) : null; /* vong tu dong 02:15 nhom B: cache cos/sin vong LSQ 1, dung lai vong du - cung double nen bit-identical */
-  if (w > 0 && w <= 1){ var _cwL = Math.cos(w), _swL = Math.sin(w), _cL = 1, _sL = 0; for (i = a0; i < N; i++){ if ((i - a0) % 1024 === 0){ _cL = Math.cos(w*i); _sL = Math.sin(w*i); } var c = _cL, s = _sL; _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; var _nL = _sL*_cwL + _cL*_swL; _cL = _cL*_cwL - _sL*_swL; _sL = _nL; } } else for (i = a0; i < N; i++){
+  if (w > 0 && w <= 1){ var _cwL = Math.cos(w), _swL = Math.sin(w), _cL = 1, _sL = 0; for (var _j = 0, _i2 = a0; _j < _m;){ _cL = Math.cos(w*_i2); _sL = Math.sin(w*_i2); var _endL = _j + 1024; if (_endL > _m) _endL = _m; for (; _j < _endL; _j++, _i2++){ var c = _cL, s = _sL, _y = y[_i2]; _ca[_j] = c; _sa[_j] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += _y*c; Sys += _y*s; Sy += _y; var _nL = _sL*_cwL + _cL*_swL; _cL = _cL*_cwL - _sL*_swL; _sL = _nL; } } cnt = _m; } else for (i = a0; i < N; i++){
     var c = Math.cos(w*i), s = Math.sin(w*i); _ca[i - a0] = c; _sa[i - a0] = s;
     Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s;
     Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++;
@@ -746,10 +746,10 @@ function qaThdN(levelDb, fs){
   }
   var sol = [0, 0, 0];
   for (k = 2; k >= 0; k--){ var sm = v[k]; for (j = k + 1; j < 3; j++) sm -= M[k][j]*sol[j]; sol[k] = sm/M[k][k]; }
-  var resP = 0;
-  for (i = a0; i < N; i++){
-    var fit = sol[0]*_ca[i - a0] + sol[1]*_sa[i - a0] + sol[2];
-    var r = y[i] - fit; resP += r*r;
+  var resP = 0, _s0 = sol[0], _s1 = sol[1], _s2 = sol[2];
+  for (var _j2 = 0, _i3 = a0; _j2 < _m; _j2++, _i3++){
+    var fit = _s0*_ca[_j2] + _s1*_sa[_j2] + _s2;
+    var r = y[_i3] - fit; resP += r*r;
   }
   resP /= cnt;
   var fundP = (sol[0]*sol[0] + sol[1]*sol[1])/2;
