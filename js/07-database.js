@@ -1,3 +1,4 @@
+/* vong tu dong 10:54 2026-12-19 nhom D (v1121): W1gate/W1pure expQuantGainRefit hop nhat 2 freqs.map(closure) 481 diem thanh 1 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:54 2026-12-19 nhom D (v1118): resid gn() expQuantGainRefit vong truc tiep tien cap phat thay errDb.map(closure) 481 diem moi vong GN khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:54 2026-12-19 nhom D (v1115): Jacobian GN expQuantGainRefit tru cp-cm tai cho tren mang cp tuoi tu aeBandCurve thay cp.map(closure) cap phat mang 481 diem moi band moi vong GN, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:54 2026-12-19 nhom D (v1112): expQuantHwGuard rms0 gop ew.err.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3249,8 +3250,37 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
     return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, qLo[i]), qHi[i]) };
   });
   var Wcur = W;
-  var W1gate = freqs.map(function(f, i){ return (f >= 20 && f <= 10000 && W[i] > 0) ? 1 : 0; });
-  var W1pure = freqs.map(function(f){ return (f <= 10000) ? 1 : 0; });
+  /* (vong tu dong 10:54 2026-12-19 nhom D - AP DUNG v1121): W1gate/W1pure
+     cua expQuantGainRefit (2 mang trong so luoi 481 diem moi luot refit)
+     bo 2 lan freqs.map(closure) -> 1 vong for hop nhat tien cap phat khi
+     freqs la mang that: cung toan hang/dieu kien ngan mach (W[_i] chi doc
+     khi f trong [20,10000]), lo thua giu lo o ca hai mang nhu map (chi
+     kiem `in` khi undefined), undefined tuong minh van cho 0/0 nhu cu,
+     W ngan hon/null nem cung diem nhu cu; non-array giu duong 2 map cu
+     ke ca throw/custom. Lab flat single-realm
+     (hidden_files/run_20261219_1054_D/lab/lab.js): parity 6005/6005
+     Object.is 0 bad x2 process (n 0..1000, lo thua, NaN/Inf/-0/subnormal/
+     undefined/null/chuoi/bool/object, W ngan/null, non-array/custom map);
+     bench ABBA 15 vong segment x2 process median n121 1,813/1,871x,
+     n240 1,750/1,451x, n481 1,543/2,446x thang 13-15/15 (ban 2 vong
+     rieng chi 1,16-1,86x). aeV3 khong doi theo cau truc
+     (expQuantGainRefit export ngoai duong aeSolve <=10 band), khong do
+     lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet
+     day du chua chay duoc tren VM. */
+  var W1gate, W1pure;
+  if (Array.isArray(freqs)){
+    var _wn = freqs.length;
+    W1gate = new Array(_wn); W1pure = new Array(_wn);
+    for (var _wi = 0; _wi < _wn; _wi++){
+      var _wf = freqs[_wi];
+      if (_wf === undefined && !(_wi in freqs)) continue;
+      W1gate[_wi] = (_wf >= 20 && _wf <= 10000 && W[_wi] > 0) ? 1 : 0;
+      W1pure[_wi] = (_wf <= 10000) ? 1 : 0;
+    }
+  } else {
+    W1gate = freqs.map(function(f, i){ return (f >= 20 && f <= 10000 && W[i] > 0) ? 1 : 0; });
+    W1pure = freqs.map(function(f){ return (f <= 10000) ? 1 : 0; });
+  }
   var unitBasis = shapesQ.map(function(s){
     return aeBandCurve({ type:s.type, freq:s.freq, gain:1, q:s.q }, freqs, fs);
   });
