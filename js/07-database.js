@@ -1,3 +1,4 @@
+/* vong tu dong 12:54 2026-12-19 nhom D (v1124): shapes/g0/shapesQ expQuantGainRefit bo 3 map(closure) thanh 3 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:54 2026-12-19 nhom D (v1121): W1gate/W1pure expQuantGainRefit hop nhat 2 freqs.map(closure) 481 diem thanh 1 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:54 2026-12-19 nhom D (v1118): resid gn() expQuantGainRefit vong truc tiep tien cap phat thay errDb.map(closure) 481 diem moi vong GN khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 06:54 2026-12-19 nhom D (v1115): Jacobian GN expQuantGainRefit tru cp-cm tai cho tren mang cp tuoi tu aeBandCurve thay cp.map(closure) cap phat mang 481 diem moi band moi vong GN, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3244,11 +3245,47 @@ function expQuantBvls(A, y, W, lo, hi, ridgeRel){
    8 GN relinearize), dung ban lab/_aeMaxGainRefit; lo/hi/qLo/qHi do noi
    goi truyen theo cap dang dung. */
 function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
-  var shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
-  var g0 = srcBands.map(function(b){ return b.gain; });
-  var shapesQ = shapes.map(function(s, i){
-    return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, qLo[i]), qHi[i]) };
-  });
+  /* (vong tu dong 12:54 2026-12-19 nhom D - AP DUNG v1124): shapes/g0/
+     shapesQ cua expQuantGainRefit bo 3 lan map(closure) -> 3 vong for tien
+     cap phat khi srcBands la mang that, giu nguyen thu tu doc (type/freq/q
+     toan bo truoc, gain sau, kep q theo qLo/qHi cuoi), lo thua giu lo o ca
+     3 mang nhu map (chi kiem `in` khi undefined), undefined/null tuong
+     minh van nem cung diem nhu cu; non-array giu duong 3 map cu ke ca
+     throw/custom. Lab flat single-realm
+     (hidden_files/run_20261219_1254_D/lab/lab.js): parity 8005/8005 0 bad
+     x2 process (n 0..60, lo thua, undefined/null, bien NaN/Inf/-0/
+     subnormal/chuoi/bool/object, qLo/qHi ngan, non-array/custom map);
+     bench ABBA 15 vong segment x2 process median n10 1,365/4,500x, n20
+     1,254/1,169x, n31 2,459/1,247x, n60 1,208/1,253x thang 11-14/15.
+     aeV3 khong doi theo cau truc (expQuantGainRefit export ngoai duong
+     aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay
+     2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var shapes, g0, shapesQ;
+  if (Array.isArray(srcBands)){
+    var _sn = srcBands.length;
+    shapes = new Array(_sn); g0 = new Array(_sn); shapesQ = new Array(_sn);
+    for (var _si = 0; _si < _sn; _si++){
+      var _sb = srcBands[_si];
+      if (_sb === undefined && !(_si in srcBands)) continue;
+      shapes[_si] = { type:_sb.type, freq:_sb.freq, q:_sb.q };
+    }
+    for (var _sj = 0; _sj < _sn; _sj++){
+      var _sc = srcBands[_sj];
+      if (_sc === undefined && !(_sj in srcBands)) continue;
+      g0[_sj] = _sc.gain;
+    }
+    for (var _sk = 0; _sk < _sn; _sk++){
+      var _ss = shapes[_sk];
+      if (_ss === undefined && !(_sk in shapes)) continue;
+      shapesQ[_sk] = { type:_ss.type, freq:_ss.freq, q: Math.min(Math.max(_ss.q, qLo[_sk]), qHi[_sk]) };
+    }
+  } else {
+    shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
+    g0 = srcBands.map(function(b){ return b.gain; });
+    shapesQ = shapes.map(function(s, i){
+      return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, qLo[i]), qHi[i]) };
+    });
+  }
   var Wcur = W;
   /* (vong tu dong 10:54 2026-12-19 nhom D - AP DUNG v1121): W1gate/W1pure
      cua expQuantGainRefit (2 mang trong so luoi 481 diem moi luot refit)
