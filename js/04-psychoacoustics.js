@@ -181,7 +181,7 @@ var LOUD_SECS = [
   { type:"peaking", freq:1500, q:1.0 },
   { type:"peaking", freq:4000, q:1.0 },
   { type:"highshelf", freq:9000, q:0.707 } ];
-var LOUD_FIT_CC = { key:"", v:null };
+var LOUD_FIT_CC = { key:"", v:null, _l:null, _r:null, _fs:null };
 
 var ISO_TRIG = { key: 0, v: null };
 var LOUD_FIT_TRIG = { key: 0, v: null };
@@ -238,8 +238,9 @@ function loudRespPrT(cc, g, cw, sw, cw2, sw2, rat){
 
 function loudGainsFor(listen, ref, fs){
   fs = fs || 48000;
+  if (typeof listen === "number" && typeof ref === "number" && typeof fs === "number" && LOUD_FIT_CC.v && Object.is(LOUD_FIT_CC._l, listen) && Object.is(LOUD_FIT_CC._r, ref) && Object.is(LOUD_FIT_CC._fs, fs)) return LOUD_FIT_CC.v.slice();
   var key = listen + "|" + ref + "|" + fs;
-  if (LOUD_FIT_CC.key === key && LOUD_FIT_CC.v) return LOUD_FIT_CC.v.slice();
+  if (LOUD_FIT_CC.key === key && LOUD_FIT_CC.v){ if (typeof listen === "number" && typeof ref === "number" && typeof fs === "number"){ LOUD_FIT_CC._l = listen; LOUD_FIT_CC._r = ref; LOUD_FIT_CC._fs = fs; } return LOUD_FIT_CC.v.slice(); }
   var n = LOUD_SECS.length, g = new Array(n), i, k;
   for (i=0;i<n;i++) g[i] = 0;
   var grid = ISO_FREQS, _gn = grid.length, target = new Array(_gn);
@@ -339,7 +340,7 @@ function loudGainsFor(listen, ref, fs){
     }
     for (k=0;k<n;k++) if (!isFinite(g[k])) g[k] = 0;
   }
-  LOUD_FIT_CC.key = key; LOUD_FIT_CC.v = g.slice();
+  LOUD_FIT_CC.key = key; LOUD_FIT_CC.v = g.slice(); LOUD_FIT_CC._l = typeof listen === "number" ? listen : null; LOUD_FIT_CC._r = typeof ref === "number" ? ref : null; LOUD_FIT_CC._fs = typeof fs === "number" ? fs : null;
   return g.slice();
 }
 
