@@ -1,3 +1,4 @@
+/* vong tu dong 21:24 2026-12-19 nhom A - AP DUNG v1140: guard targetPts harmanIe13FitToCurve tach 3 if thay 1 if 6 dieu kien (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 17:24 2026-12-19 nhom A - AP DUNG v1133: onePass harmanIe13FitToCurve trial chi doi 1 khoa, p hop le kiem chung 1 lan/pass thi kiem tra bien 1 khoa thay h13ClampParams quet 13 khoa moi trial (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 13:24 2026-12-19 nhom A - AP DUNG v1125: harmanIe13RegisterTarget bo 25 lan harmanIe13EvalAt, clamp/h13Fs/5 rbjCoeffs/base 1 kHz tinh 1 lan + vong 25 diem cung bieu thuc (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 11:24 2026-12-19 nhom A (v1122): toP h13NmPolish canonical 4x Math.pow(10,u) -> Math.exp(u*ln10) (js/11-upgrades.js) - chi tiet tai diem va. */
@@ -2282,7 +2283,9 @@ function harmanIe13FitToCurve(targetPts, initP){
   if (!targetPts || typeof targetPts.length !== "number" || targetPts.length < 2) throw new TypeError("harmanIe13FitToCurve: targetPts must be an array with at least 2 points");
   for (var _h13gi = 0; _h13gi < targetPts.length; _h13gi++){
     var _h13gp = targetPts[_h13gi];
-    if (!_h13gp || typeof _h13gp[0] !== "number" || !isFinite(_h13gp[0]) || _h13gp[0] <= 0 || typeof _h13gp[1] !== "number" || !isFinite(_h13gp[1])) throw new TypeError("harmanIe13FitToCurve: targetPts[" + _h13gi + "] must be [freqHz>0 finite, db finite]");
+    if (!_h13gp) throw new TypeError("harmanIe13FitToCurve: targetPts[" + _h13gi + "] must be [freqHz>0 finite, db finite]");
+    if (typeof _h13gp[0] !== "number" || !isFinite(_h13gp[0]) || _h13gp[0] <= 0) throw new TypeError("harmanIe13FitToCurve: targetPts[" + _h13gi + "] must be [freqHz>0 finite, db finite]");
+    if (typeof _h13gp[1] !== "number" || !isFinite(_h13gp[1])) throw new TypeError("harmanIe13FitToCurve: targetPts[" + _h13gi + "] must be [freqHz>0 finite, db finite]"); /* vong tu dong 21:24 2026-12-19 nhom A (v1140): guard targetPts harmanIe13FitToCurve 1 if 6 dieu kien || -> tach 3 if (null / freq / db), thu tu doc _h13gp[0]/[1], short-circuit va thong diep TypeError giu nguyen tung bit ke ca getter; ung vien de danh tu luot A 19:24. Lab flat single-realm x2 process (hidden_files/run_20261219_2124_A/lab/lab.js): parity 5200/5200 0 bad ca hai (fuzz 5000 n0/1/2/3/25/241 lo thua, NaN/Inf/-0/1e308/subnormal/chuoi/null/bool/object + 200 ca getter thu tu doc); bench ABBA 15 vong segment median n25 1,031/1,040x, n241 1,043/1,047x, n481 1,039/1,036x thang 12-14/15, acc bang nhau. Ung vien bac cung luot: cache local _h13gp[0]/[1] 0,93-0,97x, hoist freq _aePreserveGrid 1,007x thang 9/15, flatten knots _interp aeTargetCurve 0,90-1,01x, cache errArr[i] aeRms ~1,00x. aeV3 khong doi theo cau truc (guard dau harmanIe13FitToCurve ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
   }
   var p0 = h13ClampParams(initP || HARMAN_IE_13_DEFAULTS);
   /* Bộ nhớ đệm fit (2026-10-31): fit là hàm xác định của (target, điểm đầu,
