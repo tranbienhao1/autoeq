@@ -34,7 +34,7 @@ var QA_PHASE_KEY_WM = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
 var QA_PGD_LAST = null;
 
 function qaPhaseGdData(fs){
-  var N = 240, phU = new Array(N + 1), i, k;
+  var N = 240, phU, i, k;
 
   var grid = QA_GD_GRID[fs];
   if (!grid){
@@ -58,6 +58,7 @@ function qaPhaseGdData(fs){
   var freqs = grid.freqs;
   if (mode === "fir"){
     if (QA_PGD_LAST && QA_PGD_LAST.fir && QA_PGD_LAST.fs === fs && QA_PGD_LAST.firLen === firLen) return QA_PGD_LAST.result;
+    phU = new Array(N + 1);
     var D = (firLen - 1)/2;
 
     var gdValF = D/fs*1000;
@@ -137,6 +138,7 @@ function qaPhaseGdData(fs){
   if (!_rawInit) for (k = 0; k <= N; k++) raw[k] = 0;
   var gd = new Array(N + 1);
   var off = 0;
+  phU = new Array(N + 1);
   phU[0] = raw[0];
   if (N === 0){
     gd[0] = -(phU[0] - phU[0])/grid.dw[0]/fs*1000;
