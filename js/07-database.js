@@ -1066,7 +1066,12 @@ function dbIdbSig(phones){
   if (!phones || !phones.length) return null;
   var first = phones[0] && phones[0].name, last = phones[phones.length - 1] && phones[phones.length - 1].name;
   if (typeof first !== "string" || typeof last !== "string" || !first || !last) return null;
-  return { count: phones.length, first: first, last: last };
+  var _h = 2166136261;
+  for (var _i = 0; _i < phones.length; _i++){
+    var _p = phones[_i], _s = ((_p && _p.name) || "") + "|" + ((_p && _p.srcKey) || "") + "\n";
+    for (var _j = 0; _j < _s.length; _j++){ _h ^= _s.charCodeAt(_j); _h = Math.imul(_h, 16777619); }
+  }
+  return { count: phones.length, first: first, last: last, hash: _h >>> 0 };
 }
 
 function dbIdbChunkPhones(phones, size){
@@ -1143,6 +1148,7 @@ function dbIdbVerifyCache(meta, phones){
   if (!sig) return { ok: false, why: "kho hiện tại rỗng" };
   if (meta.count !== sig.count) return { ok: false, why: "số lượng lệch (cache " + meta.count + " ≠ kho " + sig.count + ")" };
   if (meta.first !== sig.first || meta.last !== sig.last) return { ok: false, why: "tên đầu/cuối lệch" };
+  if (meta.hash !== undefined && meta.hash !== sig.hash) return { ok: false, why: "danh sách tai nghe lệch (hash cache ≠ kho)" };
   if (!meta.chunks || meta.chunks < 1) return { ok: false, why: "cache không có chunk" };
   return { ok: true, why: "khớp " + sig.count + " tai nghe" };
 }
@@ -1190,7 +1196,7 @@ function dbIdbSave(phones, cb, eb){
     var tx;
     try { tx = db.transaction(["meta", "chunks"], "readwrite"); }
     catch (e){ eb(e); return; }
-    tx.objectStore("meta").put({ id: DB_IDB_META_ID, count: sig.count, first: sig.first, last: sig.last,
+    tx.objectStore("meta").put({ id: DB_IDB_META_ID, count: sig.count, first: sig.first, last: sig.last, hash: sig.hash,
       chunks: chunks.length, savedAt: new Date().toISOString() });
     var cs = tx.objectStore("chunks");
     cs.clear();
