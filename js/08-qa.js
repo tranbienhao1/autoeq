@@ -1,3 +1,4 @@
+/* vong tu dong 13:54 2026-12-19 nhom B - AP DUNG v1126: qaThdNFit (js/08-qa.js) duong y typed-array + a0/N nguyen vong LSQ block neo 1024 + vong du hoist sol/chi so tang dan, bit-identical - chi tiet tai diem va. */
 /* vong tu dong 11:54 2026-12-19 nhom B - AP DUNG v1123: qaNoise (js/08-qa.js) _sc=amp/2^30, x[i]=s*_sc-amp thay (s/2^31*2-1)*amp o mien amp huu han, ngoai mien giu vong goc - chi tiet tai diem va. */
 /* vong tu dong 09:54 2026-12-19 nhom B - AP DUNG v1119: qaLimiter unroll x8 vong envelope 112 mau (js/08-qa.js), parity 72400/72400 Object.is, bench toan ham ABBA 15 vong median N4096 1,031/1,031x N16384 1,033/1,020x */
 /* vong tu dong 07:54 2026-12-19 nhom B - AP DUNG v1117: vong chap truc tiep doi chieu partitioned-FIR trong qaRunSuite (js/08-qa.js) bo phep tru pos-k3 + nhanh ix3<0 moi tap (4096 mau x 1023 tap/lan QA) -> con tro ix3 giam dan 2 doan pos..0 roi 1022..pos+1, k3 tang dan dung thu tu cong don cu nen acc3 giong tung bit. Lab flat single-realm (hidden_files/run_20261219_0754_B/lab/lab2.js): parity 435200/435200 Object.is 0 bad x4 process (300 trial NB1..32 qua wrap nhieu lan, taps mang thuong/Float64/Float32, NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong toan segment 4096x1023 median 1,082-3,702x qua 6 lan do thang 8-13/15 (tai VM cao load 5-9, bien the tach doan pos-k3 khong on dinh 0,882-1,267x nen khong dung). aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -853,7 +854,23 @@ function qaQ32(v){ return Math.fround(v); } /* vong tu dong 06:49 2026-12-16 nho
 function qaThdNFit(y, w, a0, N){
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0, i;
   var _m = N - a0, _ca = _m > 0 ? new Float64Array(_m) : null, _sa = _m > 0 ? new Float64Array(_m) : null; /* vong tu dong 02:15 nhom B: cache cos/sin vong LSQ 1, dung lai vong du - cung double nen bit-identical */
-  if (w > 0 && w <= 1){ var _cwL = Math.cos(w), _swL = Math.sin(w), _cL = 1, _sL = 0; for (i = a0; i < N; i++){ if ((i - a0) % 1024 === 0){ _cL = Math.cos(w*i); _sL = Math.sin(w*i); } var c = _cL, s = _sL; _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; var _nL = _sL*_cwL + _cL*_swL; _cL = _cL*_cwL - _sL*_swL; _sL = _nL; } } else for (i = a0; i < N; i++){ var c = Math.cos(w*i), s = Math.sin(w*i); _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; } /* vong tu dong 05:43 nhom B: LSQ cos/sin quay truy hoi neo 1024 mau, guard 0<w<=1 */
+  /* vong tu dong 13:54 2026-12-19 nhom B - AP DUNG v1126: qaThdNFit duong that (y Float64/Float32Array, a0/N nguyen, _m>0) vong LSQ tach block neo 1024 mau (bo (i-a0)%1024 + 2 lan i-a0 + 2 lan doc y[i] thua moi mau, chi so _j/_i2 tang dan, cnt=_m) + vong du hoist sol[0..2] va chi so _j2/_i3; thu tu cong 7 tong + truy hoi + neo cos/sin(w*i) giu nguyen tung toan hang nen bit-identical, ngoai duong that giu vong goc nguyen ven. Lab flat single-realm (hidden_files/run_20261219_1354_B/lab/lab.js+bench.js): parity 3008/3008 Object.is 0 bad x2 process (fuzz n0..24000 f32/f64/plain, w bien, a0/N phan so, NaN/Inf/-0/1e308/subnormal, null), bench sach toan ham ABBA 15 vong median f64 1,165/1,231x f32 1,245/1,283x thang 9-13/15. aeV3 khong doi theo cau truc (qaThdNFit QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  var _fast = (y instanceof Float64Array || y instanceof Float32Array) && Number.isInteger(a0) && Number.isInteger(N) && _m > 0;
+  if (w > 0 && w <= 1){ var _cwL = Math.cos(w), _swL = Math.sin(w), _cL = 1, _sL = 0;
+    if (_fast){
+      for (var _j = 0, _i2 = a0; _j < _m; ){
+        _cL = Math.cos(w*_i2); _sL = Math.sin(w*_i2);
+        var _end = _j + 1024; if (_end > _m) _end = _m;
+        for (; _j < _end; _j++, _i2++){
+          var c = _cL, s = _sL, _y = y[_i2];
+          _ca[_j] = c; _sa[_j] = s;
+          Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += _y*c; Sys += _y*s; Sy += _y;
+          var _nL = _sL*_cwL + _cL*_swL; _cL = _cL*_cwL - _sL*_swL; _sL = _nL;
+        }
+      }
+      cnt = _m;
+    } else for (i = a0; i < N; i++){ if ((i - a0) % 1024 === 0){ _cL = Math.cos(w*i); _sL = Math.sin(w*i); } var c = _cL, s = _sL; _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; var _nL = _sL*_cwL + _cL*_swL; _cL = _cL*_cwL - _sL*_swL; _sL = _nL; }
+  } else for (i = a0; i < N; i++){ var c = Math.cos(w*i), s = Math.sin(w*i); _ca[i - a0] = c; _sa[i - a0] = s; Scc += c*c; Sss += s*s; Scs += c*s; Sc += c; Ss += s; Syc += y[i]*c; Sys += y[i]*s; Sy += y[i]; cnt++; } /* vong tu dong 05:43 nhom B: LSQ cos/sin quay truy hoi neo 1024 mau, guard 0<w<=1 */
   var M = [[Scc, Scs, Sc], [Scs, Sss, Ss], [Sc, Ss, cnt]], v = [Syc, Sys, Sy], k, j, p;
   for (k = 0; k < 3; k++){
     p = k; for (j = k + 1; j < 3; j++) if (Math.abs(M[j][k]) > Math.abs(M[p][k])) p = j;
@@ -863,7 +880,9 @@ function qaThdNFit(y, w, a0, N){
   var sol = [0, 0, 0];
   for (k = 2; k >= 0; k--){ var sm = v[k]; for (j = k + 1; j < 3; j++) sm -= M[k][j]*sol[j]; sol[k] = sm/M[k][k]; }
   var resP = 0;
-  for (i = a0; i < N; i++){ var fit = sol[0]*_ca[i - a0] + sol[1]*_sa[i - a0] + sol[2]; var r = y[i] - fit; resP += r*r; }
+  if (_fast){ var _s0 = sol[0], _s1 = sol[1], _s2 = sol[2];
+    for (var _j2 = 0, _i3 = a0; _j2 < _m; _j2++, _i3++){ var fit = _s0*_ca[_j2] + _s1*_sa[_j2] + _s2; var r = y[_i3] - fit; resP += r*r; }
+  } else for (i = a0; i < N; i++){ var fit = sol[0]*_ca[i - a0] + sol[1]*_sa[i - a0] + sol[2]; var r = y[i] - fit; resP += r*r; }
   resP /= cnt;
   var fundP = (sol[0]*sol[0] + sol[1]*sol[1])/2;
   return { thdnDb: 4.342944819032518*Math.log(Math.max(resP, 1e-300)/fundP), residDbfs: 4.342944819032518*Math.log(Math.max(resP, 1e-300)) };
