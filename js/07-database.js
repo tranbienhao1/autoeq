@@ -1,3 +1,4 @@
+/* vong tu dong 14:54 2026-12-19 nhom D (v1128): clone() expQuantRefit bo bs.map(closure) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:54 2026-12-19 nhom D (v1124): shapes/g0/shapesQ expQuantGainRefit bo 3 map(closure) thanh 3 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 10:54 2026-12-19 nhom D (v1121): W1gate/W1pure expQuantGainRefit hop nhat 2 freqs.map(closure) 481 diem thanh 1 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 08:54 2026-12-19 nhom D (v1118): resid gn() expQuantGainRefit vong truc tiep tien cap phat thay errDb.map(closure) 481 diem moi vong GN khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3493,7 +3494,34 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
     function capQLoAt(){
       return isFinite(opts.qLo) ? Math.max(opts.qLo, AE_LIMITS.qMin) : AE_LIMITS.qMin;
     }
+    /* (vong tu dong 14:54 2026-12-19 nhom D - AP DUNG v1128): clone()
+       cua expQuantRefit (goi moi errOfBands ~500 lan/luot refit, moi
+       flip/trial/contBands) bo bs.map(closure) -> vong for tien cap
+       phat new Array(bs.length) khi bs la mang that: cung thu tu doc
+       type/freq/gain/q, lo thua giu lo nhu map (chi kiem `in` khi
+       undefined), undefined/null tuong minh van nem cung diem nhu
+       cu; non-array giu duong map cu ke ca throw/custom. Ung vien
+       bac cung luot: M/rhs free.map+2 free.forEach expQuantBvls
+       (toan ham 0,91-1,02x) va AtA k-ngoai (0,90-0,92x). Lab flat
+       single-realm (hidden_files/run_20261219_1454_D/lab/lab3.js):
+       parity 6006/6006 0 bad x2 process (fuzz 6000 n0..60, lo thua,
+       bien NaN/Inf/-0/subnormal/undefined/null/chuoi/bool, non-array/
+       array-like); bench ABBA 15 vong segment clone x2 process
+       median n10 1,568/1,617x, n20 1,497/1,525x, n31 1,466/1,513x
+       thang 14-15/15. aeV3 khong doi theo cau truc (expQuantRefit
+       export ngoai duong aeSolve <=10 band), khong do lai tren VM;
+       gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du
+       chua chay duoc tren VM. */
     function clone(bs){
+      if (Array.isArray(bs)){
+        var _cn = bs.length, _out = new Array(_cn);
+        for (var _ci = 0; _ci < _cn; _ci++){
+          var _cb = bs[_ci];
+          if (_cb === undefined && !(_ci in bs)) continue;
+          _out[_ci] = { type:_cb.type, freq:_cb.freq, gain:_cb.gain, q:_cb.q };
+        }
+        return _out;
+      }
       return bs.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
     }
     function quantizeBand(b){
