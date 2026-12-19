@@ -1,3 +1,4 @@
+/* vong tu dong 21:54 2026-12-19 nhom B - AP DUNG v1141: qaChain xL===xR Float64Array dung chung aR=aL de qaCascade vao duong nhanh 1 kenh v1130 (js/08-qa.js), bit-identical - chi tiet tai diem va. */
 /* vong tu dong 17:54 2026-12-19 nhom B - AP DUNG v1134: qaActiveCoeffs bo qua nhanh identity singleton BAND_ID/PSY_ID (js/08-qa.js) - chi tiet tai diem va. */
 /* vong tu dong 15:54 2026-12-19 nhom B - AP DUNG v1130: qaCascade xL===xR chi tinh 1 kenh + yR.set(yL) (js/08-qa.js), bit-identical - chi tiet tai diem va. */
 /* vong tu dong 11:54 2026-12-19 nhom B - AP DUNG v1123: qaNoise (js/08-qa.js) _sc=amp/2^30, x[i]=s*_sc-amp thay (s/2^31*2-1)*amp o mien amp huu han, ngoai mien giu vong goc - chi tiet tai diem va. */
@@ -639,8 +640,9 @@ function qaLimiter(xL, xR){
 /* Chuỗi đầy đủ: pre-amp → cascade EQ(+psycho) → crossfeed → limiter (đúng thứ tự worklet) */
 function qaChain(xL, xR, fs, o){
   var pre = Math.exp((o.preampDb || 0)*0.11512925464970229), N = xL.length, i;
-  var aL = new Float64Array(N), aR = new Float64Array(N);
-  for (i = 0; i < N; i++){ aL[i] = xL[i]*pre; aR[i] = xR[i]*pre; }
+  var aL = new Float64Array(N), _sameCh = xL === xR && xL instanceof Float64Array, aR = _sameCh ? aL : new Float64Array(N); /* vong tu dong 21:54 2026-12-19 nhom B - AP DUNG v1141: qaChain(x,x) (3/5 caller that, qaThdN 96000 mau) truoc day tao aL/aR rieng nen qaCascade khong vao duoc duong nhanh xL===xR v1130; nay cung mot Float64Array thi aR=aL, chi nhan pre-amp 1 kenh, bo 1 cap phat N mau + nua cascade, qaCascade tra yR.set(yL) nen bit-identical; kenh khac nhau/mang thuong/array-like getter giu vong cu nguyen ven (doc xR tung mau nhu cu). Lab flat single-realm (hidden_files/run_20261219_2154_B/lab/lab.js, lab2.js): parity 3051/3051 0 bad (fuzz 3000 same/distinct/mang thuong/copy N0..1024, NaN/Inf/-0/1e308/subnormal, preamp/xf/limiter, getter dem lan doc, throw coeffs; Object.is tung mau, out 2 mang rieng); bench ABBA 15 vong toan ham same N16384 nF10 khong limiter median 2,246/1,985x thang 15/15, co limiter 1,005-1,016x (limiter chiem phan lon, nhieu VM), distinct 0,996x trung tinh. aeV3 khong doi theo cau truc (qaChain QA ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+  if (_sameCh) for (i = 0; i < N; i++) aL[i] = xL[i]*pre;
+  else for (i = 0; i < N; i++){ aL[i] = xL[i]*pre; aR[i] = xR[i]*pre; }
   var out = qaCascade(aL, aR, qaCoeffsFor(o.bandList, fs, o));
   if (o.xf) out = qaCrossfeed(out[0], out[1], fs, o.xf.mix, o.xf.itdMs);
   if (o.limiter) out = qaLimiter(out[0], out[1]);
