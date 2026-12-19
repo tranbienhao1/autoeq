@@ -2625,14 +2625,16 @@ function specPowLut(){
   _specPowLut=lut; return lut;
 }
 
-var _specBinBands = {};
+var _specBinBands = {}, _specBinBandsLast = null;
 function specBinBands(fftSize, sampleRate, nbins){
   if (!isFinite(fftSize) || fftSize<=0) fftSize=2048;
   if (!isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
   if (!isFinite(nbins) || nbins<=0) nbins=1024;
+  var _last = _specBinBandsLast;
+  if (_last && _last.fftSize === fftSize && _last.sampleRate === sampleRate && _last.nbins === nbins) return _last.m;
   var k = fftSize + "|" + sampleRate + "|" + nbins;
   var m = _specBinBands[k];
-  if (m) return m;
+  if (m){ _specBinBandsLast = { fftSize: fftSize, sampleRate: sampleRate, nbins: nbins, m: m }; return m; }
   var ranges = specBandRanges(fftSize, sampleRate);
   var lists = new Array(nbins);
   for (var j=0;j<nbins;j++) lists[j]=[];
@@ -2654,6 +2656,7 @@ function specBinBands(fftSize, sampleRate, nbins){
   var _hi=nbins; while (_hi>_lo && _starts[_hi-1]===_starts[_hi]) _hi--;
   m = { lists:lists, flat:_flat, starts:_starts, lo:_lo, hi:_hi, nb:nbins, sums:new Float64Array(ranges.length), cnts:new Uint16Array(ranges.length) };
   _specBinBands[k]=m;
+  _specBinBandsLast = { fftSize: fftSize, sampleRate: sampleRate, nbins: nbins, m: m };
   return m;
 }
 function specDraw(){
