@@ -1,3 +1,4 @@
+/* vong tu dong 06:54 2026-12-19 nhom D (v1115): Jacobian GN expQuantGainRefit tru cp-cm tai cho tren mang cp tuoi tu aeBandCurve thay cp.map(closure) cap phat mang 481 diem moi band moi vong GN, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 04:54 2026-12-19 nhom D (v1112): expQuantHwGuard rms0 gop ew.err.map+aeRms thanh vong RMS truc tiep khi mang that, non-array giu duong cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:54 2026-12-19 nhom D (v1104): expQuantSolveLin bo map+concat sao chep ma tran, noi cot bin truc tiep khi Min dung hinh (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:54 2026-12-18 nhom D (v1100): expQuantRefit JSON.stringify so try/flip -> so sanh 4 truong truc tiep (js/07-database.js) - chi tiet tai diem va. */
@@ -3302,6 +3303,35 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
         var bp = { type:s.type, freq:s.freq, gain:g[i] + 0.5, q:s.q };
         var bm = { type:s.type, freq:s.freq, gain:g[i] - 0.5, q:s.q };
         var cp = aeBandCurve(bp, freqs, fs), cm = aeBandCurve(bm, freqs, fs);
+        /* (vong tu dong 06:54 2026-12-19 nhom D - AP DUNG v1115): hang
+           Jacobian J cua gn() trong expQuantGainRefit (moi band x moi
+           vong Gauss-Newton, toi ~24 vong x 31 band, luoi 481 diem) bo
+           cp.map(closure) cap phat mang moi -> tru tai cho cp[k]=v-cm[k]
+           khi cp la mang that: cp la mang tuoi do aeBandCurve vua dung
+           (new Array(n) dac) va chi song qua gia tri tra ve nay, cm chet
+           ngay sau do, nen tai dung cp khong doi bat ky quan sat nao;
+           cung toan hang/thu tu chi so tang dan, lo thua cp giu lo nhu
+           map (chi kiem `in` khi undefined), undefined tuong minh van
+           cho NaN nhu cu, cm ngan hon cho NaN nhu cu; non-array giu
+           duong map cu ke ca throw/custom. Lab flat single-realm
+           (hidden_files/run_20261219_0654_D/lab/lab.js+lab3.js): parity
+           6005/6005 Object.is 0 bad x2 process (n 0..1000, lo thua,
+           NaN/Inf/-0/subnormal/undefined/null/chuoi/bool/object, cm
+           dai/ngan hon, non-array/custom map); bench ABBA 15 vong
+           segment escape+checksum median n121 7,695/2,518x, n240
+           5,818/7,632x, n481 3,003/3,015x thang 11-15/15 (tai VM cao,
+           cp slice nong ca hai phia). aeV3 khong doi theo cau truc
+           (expQuantGainRefit export ngoai duong aeSolve <=10 band),
+           khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11.
+           QA trinh duyet day du chua chay duoc tren VM. */
+        if (Array.isArray(cp)){
+          for (var _jk = 0; _jk < cp.length; _jk++){
+            var _jv = cp[_jk];
+            if (_jv === undefined && !(_jk in cp)) continue;
+            cp[_jk] = _jv - cm[_jk];
+          }
+          return cp;
+        }
         return cp.map(function(v, k){ return v - cm[k]; });
       });
       var resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
