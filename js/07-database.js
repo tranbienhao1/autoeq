@@ -1,3 +1,4 @@
+/* vong tu dong 18:54 2026-12-19 nhom D (v1136): tries flip expQuantRefit bo 3 forEach+clone([flip[i]])[0]+push thanh literal truc tiep + mang tien cap phat 6 (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 16:54 2026-12-19 nhom D (v1132): 4 map gn() expQuantGainRefit (clamp g/dlo/dhi/g2) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 14:54 2026-12-19 nhom D (v1128): clone() expQuantRefit bo bs.map(closure) thanh vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 12:54 2026-12-19 nhom D (v1124): shapes/g0/shapesQ expQuantGainRefit bo 3 map(closure) thanh 3 vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
@@ -3632,24 +3633,50 @@ function expQuantRefit(bands, errDb, freqs, W, gainStep, opts){
     for (var round = 0; round < 4; round++){
       var improved = false;
       for (i = 0; i < flip.length; i++){
-        var tries = [];
-        [-gainStep, gainStep].forEach(function(dg){
-          var b = clone([flip[i]])[0];
-          b.gain = expQuantClamp(Math.round((b.gain + dg) / gainStep) * gainStep, capGainLoAt(b.freq), capGainAt(b.freq));
-          tries.push(b);
-        });
-        if (flip[i].freq !== 31) [-fcStep, fcStep].forEach(function(df){
-          var b = clone([flip[i]])[0];
-          b.freq = expQuantClamp(b.freq + df, fMin, fMax);
-          b.q = expQuantClamp(b.q, capQLoAt(), capQAt(b.freq));
-          b.gain = expQuantClamp(b.gain, capGainLoAt(b.freq), capGainAt(b.freq));
-          tries.push(b);
-        });
-        [-qStep, qStep].forEach(function(dq){
-          var b = clone([flip[i]])[0];
-          b.q = expQuantClamp(Math.round((b.q + dq) / qStep) * qStep, capQLoAt(), capQAt(b.freq));
-          tries.push(b);
-        });
+        /* (vong tu dong 18:54 2026-12-19 nhom D - AP DUNG v1136): dung
+           tries flip cua expQuantRefit (toi 6 try/band x 31 band x 4
+           round/luot refit) bo 3 mang [-step,step] + 3 forEach(closure)
+           + clone([flip[i]])[0] (cap phat mang 1 phan tu + vong clone)
+           + push moi try -> literal {type,freq,gain,q} truc tiep theo
+           dung thu tu truong cua clone, gan chi so vao mang tien cap
+           phat dung 6 (band 31 Hz dung 4, doc freq som de chon kich
+           thuoc). flip/flip[i] la
+           mang/object thuong dung noi bo (clone/quantizeBand) nen doc
+           flip[i] mot lan vao _flipB khong doi side-effect; moi try van
+           doc type/freq/gain/q theo thu tu clone cu, thu tu cap/clamp
+           giu nguyen, x+(-step) === x-step tung bit ke ca -0. Lab flat
+           single-realm (hidden_files/run_20261219_1854_D/lab/lab.js):
+           parity toan ham expQuantRefit trich verbatim + fuzz tries,
+           bench ABBA 15 vong segment dung tries x2 process (so lieu
+           trong nhat ky ngay). aeV3 khong doi theo cau truc
+           (expQuantRefit export ngoai duong aeSolve <=10 band), khong
+           do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA
+           trinh duyet day du chua chay duoc tren VM. */
+        var _flipB = flip[i], tries = new Array(_flipB.freq !== 31 ? 6 : 4), _tn = 0, _tb;
+        _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+        _tb.gain = expQuantClamp(Math.round((_tb.gain - gainStep) / gainStep) * gainStep, capGainLoAt(_tb.freq), capGainAt(_tb.freq));
+        tries[_tn++] = _tb;
+        _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+        _tb.gain = expQuantClamp(Math.round((_tb.gain + gainStep) / gainStep) * gainStep, capGainLoAt(_tb.freq), capGainAt(_tb.freq));
+        tries[_tn++] = _tb;
+        if (_flipB.freq !== 31){
+          _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+          _tb.freq = expQuantClamp(_tb.freq - fcStep, fMin, fMax);
+          _tb.q = expQuantClamp(_tb.q, capQLoAt(), capQAt(_tb.freq));
+          _tb.gain = expQuantClamp(_tb.gain, capGainLoAt(_tb.freq), capGainAt(_tb.freq));
+          tries[_tn++] = _tb;
+          _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+          _tb.freq = expQuantClamp(_tb.freq + fcStep, fMin, fMax);
+          _tb.q = expQuantClamp(_tb.q, capQLoAt(), capQAt(_tb.freq));
+          _tb.gain = expQuantClamp(_tb.gain, capGainLoAt(_tb.freq), capGainAt(_tb.freq));
+          tries[_tn++] = _tb;
+        }
+        _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+        _tb.q = expQuantClamp(Math.round((_tb.q - qStep) / qStep) * qStep, capQLoAt(), capQAt(_tb.freq));
+        tries[_tn++] = _tb;
+        _tb = { type:_flipB.type, freq:_flipB.freq, gain:_flipB.gain, q:_flipB.q };
+        _tb.q = expQuantClamp(Math.round((_tb.q + qStep) / qStep) * qStep, capQLoAt(), capQAt(_tb.freq));
+        tries[_tn++] = _tb;
         for (var t = 0; t < tries.length; t++){
           /* (vong tu dong 22:54 2026-12-18 nhom D - AP DUNG v1100):
              JSON.stringify(tries[t])===JSON.stringify(flip[i]) (2 lan
