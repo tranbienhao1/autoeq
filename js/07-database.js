@@ -2618,7 +2618,16 @@ function expQuantGainRefit(freqs, errDb, W, srcBands, fs, lo, hi, qLo, qHi){
   });
   var out = [];
   function push(gains){
-    out.push(shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gains[i], q:s.q }; }));
+    var _pb;
+    if (Array.isArray(shapesQ)){
+      _pb = new Array(shapesQ.length);
+      for (var _pi = 0, _pn = shapesQ.length; _pi < _pn; _pi++){
+        var _ps = shapesQ[_pi];
+        if (_ps === undefined && !(_pi in shapesQ)) continue;
+        _pb[_pi] = { type:_ps.type, freq:_ps.freq, gain:gains[_pi], q:_ps.q };
+      }
+    } else _pb = shapesQ.map(function(s, i){ return { type:s.type, freq:s.freq, gain:gains[i], q:s.q }; });
+    out.push(_pb);
   }
   var ridges = [0, 1e-5, 1e-4, 1e-3, 1e-2];
   [Wcur, W1gate, W1pure].forEach(function(Wv){
