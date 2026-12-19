@@ -1,3 +1,4 @@
+/* vong tu dong 01:24 2026-12-20 nhom A (v1148): 3 vong null-mask hoist fLo/fHi + doc freqs 1 lan (js/03-solver.js) - chi tiet tai diem va. */
 /* vong tu dong 19:24 2026-12-19 nhom A (v1137): hoist _errN=err.length khoi vong ve sinh err trong aeComputeSetup (js/03-solver.js, 481 diem moi lan compute; err la mang dac noi bo new Array(_nf) o ca 2 nhanh preserve/khong, vong khong callback/getter nen snapshot length cho ket qua giong tung bit ke ca NaN/Inf/lo thua, thu tu ghi err/W/nBadErr giu nguyen). Lab flat single-realm x2 process (hidden_files/run_20261219_1924_A/lab/lab.js+pilot5.js): parity segment 3000/3000 0 bad ca hai (n0/1/2/10/240/481, NaN/Inf/-0/1e308/subnormal/undefined/null/chuoi, lo thua, Object.is tung phan tu err/W + in-check); bench ABBA 15 vong dang inline-local nhu code that median n481 2,490/2,520x, n240 2,331/1,987x thang 11-15/15, acc bang nhau (qua ham seg rieng chi 1,01x do da hinh mang parity - khong dung). Ung vien bac cung luot: unroll x4 vong aeSolveObjective 0,73/0,91x, bo vi-in-pts h13RmsOnPts 0,88/0,91x, reg-loop in-check 0,94-0,99x, guard harmanIe13FitToCurve ban && 0,16-0,46x. aeV3 khong doi theo cau truc (ve sinh err truoc solver, ngoai vong NM aeSolve <=10 band; chi nhanh hon), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 15:24 2026-12-19 nhom A (v1129): hop nhat 2 vong err/W aeWorkerParityCheck+aeV7 va finP/wP aeV4 (khi sm/freqs cung do dai, khac do dai giu 2 vong cu) thanh 1 vong duyet luoi 481 diem (js/03-solver.js), lo thua giu lo ca hai mang, undefined tuong minh van nem cung TypeError tu aeWeight, tf/aeWeight thuan nen xen ke khong doi gia tri. Lab flat single-realm x2 process (hidden_files/run_20261219_1524_A/lab/lab.js, aeInterp/aeTargetCurve/aeWeight that trich verbatim): parity 3227/3227 0 bad ca hai (fuzz 3000 n0..481, lo thua, NaN/Inf sm/total, sm khac do dai, bien NaN/+-Inf/undefined/null/chuoi/bool/object/0/am/1e308/subnormal); bench ABBA 15 vong segment 3 khoi median n481 1,005/1,064x, n240 1,007/1,023x, n121 1,010/1,160x thang 63/90 (tai VM cao load~3). Ung vien bac cung luot: setupBad aeComputeSetup gop quet err hong vao vong tgtG 0,809-0,855x; spread/cen h13NmPolish da bac 15/12 khong lap. aeV3 khong doi theo cau truc (parity-check/QA aeV4/aeV7 ngoai vong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 07:24 2026-12-19 nhom A - AP DUNG v1116: gop so sanh _bandsSame vao vong cap nhat gain RLS aeSolveSingle+B2, bo _preBands snapshot tung band (js/03-solver.js) - chi tiet tai diem va. */
@@ -5899,7 +5900,8 @@ function aeWorkerParityCheck(){
     for (var _iW=0;_iW<_nfW;_iW++){ var _fW=AE.freqs[_iW]; if (_fW===undefined && !(_iW in AE.freqs)) continue; err[_iW]=tf(_fW)-prep.sm[_iW]; W[_iW]=aeWeight(_fW); } /* vong tu dong 15:24 2026-12-19 nhom A: hop nhat 2 vong err/W (aeWorkerParityCheck + aeV7) va finP/wP khi cung do dai (aeV4) thanh 1 vong, lo thua giu lo ca hai mang, tf/aeWeight thuan nen xen ke khong doi gia tri/throw */
     if (Array.isArray(prep.nulls)){
       for (var _niW=0;_niW<prep.nulls.length;_niW++){ var _nlW=prep.nulls[_niW]; if (_nlW===undefined && !(_niW in prep.nulls)) continue;
-        for (var i=0;i<_nfW;i++) if (AE.freqs[i]>=_nlW.fLo && AE.freqs[i]<=_nlW.fHi) W[i]=0; }
+        var _loW,_hiW; if (_nfW){ _loW=_nlW.fLo; _hiW=_nlW.fHi; } /* vong tu dong 01:24 2026-12-20 nhom A (v1148): 3 vong null-mask (aeWorkerParityCheck/aeV4/aeV7) hoist fLo/fHi + doc AE.freqs[i] 1 lan thay doc _nl.fLo/fHi + freqs 2 lan moi diem luoi 481; chi doc fLo/fHi khi _nf>0 nen null undefined/null nem TypeError dung nhu cu ke ca luoi rong, lo thua/NaN/Inf/-0/chuoi giu nguyen; lab segment flat single-realm x2 parity 8000/8000 0 bad, bench ABBA 15 vong median 1null 1,622/1,578x, 3null 1,668/1,671x thang 15/15. aeV3 khong doi theo cau truc (QA parity/verify ngoai duong aeSolve <=10 band; aeComputeSetup da hoist tu truoc), khong do lai tren VM, gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
+        for (var i=0;i<_nfW;i++){ var _fqW=AE.freqs[i]; if (_fqW>=_loW && _fqW<=_hiW) W[i]=0; } }
     } else prep.nulls.forEach(function(nl){ for (var i = 0; i < AE.freqs.length; i++) if (AE.freqs[i] >= nl.fLo && AE.freqs[i] <= nl.fHi) W[i] = 0; });
   } else {
     err = AE.freqs.map(function(f, i){ return tf(f) - prep.sm[i]; });
@@ -7407,7 +7409,8 @@ _btnAeVerifyEl.addEventListener("click", function(){
       for (var _iP2=0;_iP2<_nfP;_iP2++){ var _fP2=AE.freqs[_iP2]; if (_fP2===undefined && !(_iP2 in AE.freqs)) continue; wP[_iP2]=aeWeight(_fP2); } }
     if (Array.isArray(prepP.nulls)){
       for (var _niP=0;_niP<prepP.nulls.length;_niP++){ var _nlP=prepP.nulls[_niP]; if (_nlP===undefined && !(_niP in prepP.nulls)) continue;
-        for (var i2=0;i2<_nfP;i2++) if (AE.freqs[i2]>=_nlP.fLo && AE.freqs[i2]<=_nlP.fHi) wP[i2]=0; }
+        var _loP,_hiP; if (_nfP){ _loP=_nlP.fLo; _hiP=_nlP.fHi; } /* vong tu dong 01:24 nhom A (v1148): nhu diem aeWorkerParityCheck */
+        for (var i2=0;i2<_nfP;i2++){ var _fqP=AE.freqs[i2]; if (_fqP>=_loP && _fqP<=_hiP) wP[i2]=0; } }
     } else prepP.nulls.forEach(function(nl){ for (var i2=0;i2<AE.freqs.length;i2++) if (AE.freqs[i2]>=nl.fLo && AE.freqs[i2]<=nl.fHi) wP[i2]=0; });
   } else {
     finP = prepP.sm.map(function(v,i){ return v + outP.res.total[i]; });
@@ -7451,7 +7454,8 @@ _btnAeVerifyEl.addEventListener("click", function(){
       for (var _i7=0;_i7<_nf7;_i7++){ var _f7=AE.freqs[_i7]; if (_f7===undefined && !(_i7 in AE.freqs)) continue; err7[_i7]=tf7(_f7)-prep7.sm[_i7]; w7[_i7]=aeWeight(_f7); }
       if (Array.isArray(prep7.nulls)){
         for (var _ni7=0;_ni7<prep7.nulls.length;_ni7++){ var _nl7=prep7.nulls[_ni7]; if (_nl7===undefined && !(_ni7 in prep7.nulls)) continue;
-          for (var i7=0;i7<_nf7;i7++) if (AE.freqs[i7]>=_nl7.fLo && AE.freqs[i7]<=_nl7.fHi) w7[i7]=0; }
+          var _lo7,_hi7; if (_nf7){ _lo7=_nl7.fLo; _hi7=_nl7.fHi; } /* vong tu dong 01:24 nhom A (v1148): nhu diem aeWorkerParityCheck */
+          for (var i7=0;i7<_nf7;i7++){ var _fq7=AE.freqs[i7]; if (_fq7>=_lo7 && _fq7<=_hi7) w7[i7]=0; } }
       } else prep7.nulls.forEach(function(nl){ for (var i7=0;i7<AE.freqs.length;i7++) if (AE.freqs[i7]>=nl.fLo && AE.freqs[i7]<=nl.fHi) w7[i7]=0; });
     } else {
       err7 = AE.freqs.map(function(f, i){ return tf7(f) - prep7.sm[i]; });
