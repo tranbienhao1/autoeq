@@ -1,3 +1,4 @@
+/* vong tu dong 11:54 2026-12-19 nhom B - AP DUNG v1123: qaNoise (js/08-qa.js) _sc=amp/2^30, x[i]=s*_sc-amp thay (s/2^31*2-1)*amp o mien amp huu han, ngoai mien giu vong goc - chi tiet tai diem va. */
 /* vong tu dong 09:54 2026-12-19 nhom B - AP DUNG v1119: qaLimiter unroll x8 vong envelope 112 mau (js/08-qa.js), parity 72400/72400 Object.is, bench toan ham ABBA 15 vong median N4096 1,031/1,031x N16384 1,033/1,020x */
 /* vong tu dong 07:54 2026-12-19 nhom B - AP DUNG v1117: vong chap truc tiep doi chieu partitioned-FIR trong qaRunSuite (js/08-qa.js) bo phep tru pos-k3 + nhanh ix3<0 moi tap (4096 mau x 1023 tap/lan QA) -> con tro ix3 giam dan 2 doan pos..0 roi 1022..pos+1, k3 tang dan dung thu tu cong don cu nen acc3 giong tung bit. Lab flat single-realm (hidden_files/run_20261219_0754_B/lab/lab2.js): parity 435200/435200 Object.is 0 bad x4 process (300 trial NB1..32 qua wrap nhieu lan, taps mang thuong/Float64/Float32, NaN/Inf/-0/1e308/subnormal); bench ABBA 15 vong toan segment 4096x1023 median 1,082-3,702x qua 6 lan do thang 8-13/15 (tai VM cao load 5-9, bien the tach doan pos-k3 khong on dinh 0,882-1,267x nen khong dung). aeV3 khong doi theo cau truc (QA suite ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
 /* vong tu dong 01:54 2026-12-19 nhom B - AP DUNG v1106: limCoefTableMain cache bang windowed-sinc x16 (16x34, hang so) vao _limCoefCache mot lan thay dung lai 544 sin/cos + 17 mang moi lan qaLimiter goi; caller duy nhat qaLimiter chi doc coef[p][b], khong sua bang. Lab flat single-realm x2 process (hidden_files/run_20261219_0154_B/lab/lab2.js): parity 104/104 0 bad (bang tung bit + qaLimiter Object.is N0..4096, NaN/Inf/-0/1e308, fuzz 60), bench segment limCoefTable median 4601/6772x thang 11/11 (toan ham qaLimiter bench nhieu quanh 1,0x vi bang la phan nho). aeV3 khong doi theo cau truc (qaLimiter ngoai duong aeSolve <=10 band), khong do lai tren VM; gan nhat 468/482 ms ngay 2026-11-11. QA trinh duyet day du chua chay duoc tren VM. */
@@ -645,7 +646,15 @@ function qaChain(xL, xR, fs, o){
 function qaNoise(N, amp, seed){
   var x = new Float64Array(N), s = seed || 987654321;
   /* vong tu dong 17:11 2026-12-17 nhom B (v1018): seed nguyen trong [0,2^31) (moi seed that: mac dinh/246813579/135792468) thi s luon trong [0,2^31) nen (s*1103515245+12345) & 2147483647 bang dung % 2147483648 tung bit (ToInt32 mod 2^32 roi mask 2^31, tich da lam tron van nguyen) - bo phep % float dat; seed am/thap phan/>=2^31/NaN/Inf/chuoi giu vong % goc nguyen ven. Lab flat single-realm x2 process: parity 1450/1450 0 bad ca hai (seed bien + N0..16384 + amp NaN/Inf/chuoi/null, Object.is tung mau); bench ABBA 15 vong toan ham median N8192 4,696/4,778x, N16384 4,754/4,751x, N16384 seed246813579 4,803/4,794x, N65536 5,012/5,013x thang 15/15. */
-  if (s >= 0 && s < 2147483648 && s === Math.floor(s)){
+  /* vong tu dong 11:54 2026-12-19 nhom B (v1123): duong amp huu han 1e-290<=|amp|<=1e290 dung _sc=amp/2^30 tinh 1 lan, x[i]=s*_sc-amp thay (s/2^31*2-1)*amp (bo 1 phep chia + 2 phep nhan moi mau); amp ngoai mien/phi so giu vong goc nguyen ven. Lab flat single-realm x2 process: parity 1008 ca/4.154.220 mau 0 bad, lech chuan hoa toi da 3,46e-16; bench ABBA 15 vong median N16384 amp0,5 1,201/1,208x, N96000 1,134/1,142x, amp0,1 1,163/1,143x thang 13-15/15. */
+  var _sc = (typeof amp === "number" && isFinite(amp) && ((amp >= 1e-290 && amp <= 1e290) || (amp <= -1e-290 && amp >= -1e290))) ? amp/1073741824 : null;
+  if (_sc !== null){
+    if (s >= 0 && s < 2147483648 && s === Math.floor(s)){
+      for (var i = 0; i < N; i++){ s = (s*1103515245 + 12345) & 2147483647; x[i] = s*_sc - amp; }
+    } else {
+      for (var i = 0; i < N; i++){ s = (s*1103515245 + 12345) % 2147483648; x[i] = s*_sc - amp; }
+    }
+  } else if (s >= 0 && s < 2147483648 && s === Math.floor(s)){
     for (var i = 0; i < N; i++){ s = (s*1103515245 + 12345) & 2147483647; x[i] = (s/2147483648*2 - 1)*amp; }
   } else {
     for (var i = 0; i < N; i++){ s = (s*1103515245 + 12345) % 2147483648; x[i] = (s/2147483648*2 - 1)*amp; }
