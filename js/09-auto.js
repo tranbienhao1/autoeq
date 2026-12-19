@@ -1,33 +1,8 @@
-/* Web AutoEQ split module: 09-auto.js (nguon: khoi script L21975 cua ban 1 file) */
-/* (vòng tự động 19:15, 31band Phase 2 P2.3 — autoSave/load 31 band: autoSaveState ghi them bands31; autoApplySnapshot nhan mang 31 dung do dai + bandCount===31; snapshot cu khong co bands31 giu nguyen hanh vi.) */
 
-/* ================================================================
-   Chế độ Tự Động Toàn Diện (chỉ đạo người dùng 2026-10-26 13:10):
-   mặc định BẬT; tự động hoá mọi tuỳ chỉnh tính được từ dữ liệu sẵn
-   có, chỉnh tay luôn ghi đè cho mục đó, tắt được bất cứ lúc nào.
-   7 tự động hoá: (1) chọn số band engine 10/20 theo độ phức tạp của
-   đường correction; (2) chạy solver + áp kết quả khi đổi tai nghe
-   hoặc target; (3) pre-amp tự động (luật Giai đoạn 1); (4) bù
-   loudness theo mức âm lượng hiện tại (ước lượng, không phải SPL
-   thật); (5) cấu hình Dynamic EQ; (6) true-peak limiter ở trần
-   −1.0 dBTP; (7) lưu/khôi phục trạng thái qua localStorage.
-   Không tự động: chọn target, tilt/bass theo gu nghe, đáp án test mù.
-   Solver 20 band (v2, 2026-10-26): aeSolve sinh đủ số band đã chọn (tới 20)
-   bằng multi-start có phạt gain; autoMaybeSolve đồng bộ số band solver theo
-   engine mỗi khi nó tự đổi số band engine (xem aeV5).
-   An toàn: không chạy trong lúc toàn bộ QA đang chạy (btnQaAll bị
-   khoá) để không phá trạng thái QA đang khôi phục; không chạy khi
-   đang khôi phục trạng thái đã lưu; mọi chỉnh tay đều có cờ riêng.
-   ================================================================ */
 var AUTO = { on: true, solving: false, restoring: false,
   manual: { band: false, pre: false, limiter: false, loud: false, listen: false },
   manualDynOff: {}, manualDynEdit: {}, last: "", bestOfPending: false };
 
-/* --- Hàm thuần: chọn số band engine theo độ phức tạp đường correction.
-   err: mảng correction (target − đáp tuyến đã làm mượt), theo lưới tần
-   của solver. 20 band khi có từ 6 lần đổi chiều (bỏ qua bước nhảy nhỏ
-   hơn 0.3 dB) VÀ biên độ đỉnh–đỉnh từ 8 dB trở lên; còn lại 10 band.
-   Dốc mượt (tilt) có biên lớn nhưng không đổi chiều -> vẫn 10 band. --- */
 function autoPickBandCount(err){
   if (!err || !err.length) return 10;
   var mn = Infinity, mx = -Infinity, i;
@@ -48,32 +23,24 @@ function autoPickBandCount(err){
   }
   return (wiggles >= 6 && pp >= 8) ? 20 : 10;
 }
-/* --- Hàm thuần: mức nghe (phon) ước lượng từ thanh âm lượng.
-   vol: 0–100; ref: mức tham chiếu (phon). 100% -> ref, mỗi −10% ~ −3
-   phon, kẹp [20, 90]. Đây là ước lượng từ vị trí thanh trượt, KHÔNG
-   phải đo SPL thật (SPL thật phụ thuộc tai nghe + mức nguồn). --- */
+
 function autoVolToListen(vol, ref){
   if (!isFinite(vol)) vol = 85;
   if (!isFinite(ref)) ref = 80;
   vol = Math.max(0, Math.min(100, vol));
   return Math.max(20, Math.min(90, Math.round(ref - (100 - vol) * 0.3)));
 }
-/* --- Hàm thuần: cấu hình Dynamic EQ tự động từ gain của band.
-   Ngưỡng cố định −20 dBFS; ratio tăng theo |gain| (2–8); range cắt
-   tối đa bằng |gain| (kẹp 2–8 dB); detector RMS (hợp nhạc hơn Peak).
-   Attack/release/sidechain giữ nguyên theo cài đặt hiện tại. --- */
+
 function autoDynConfig(gain){
   var a = Math.abs(gain);
   if (!isFinite(a)) a = 0;
   return { thr: -20, ratio: Math.min(8, Math.max(2, 1 + a / 2)),
            range: -Math.min(8, Math.max(2, a)), det: "rms" };
 }
-/* --- Hàm thuần: khử giá trị không an toàn khi lưu/khôi phục band. --- */
+
 function autoSanitizeBand(b){
   b = b || {};
-  /* Pha C 2026-11-05: parseFloat truoc isFinite — isFinite(null)===true keo
-     null ve bien kep (freq null -> 20 Hz, q null -> 0,1 thay vi mac dinh
-     1000 Hz / 1); chuoi rac da ve mac dinh dung tu truoc. */
+
   var ff = parseFloat(b.freq), gf = parseFloat(b.gain), qf = parseFloat(b.q);
   var f = isFinite(ff) ? Math.max(20, Math.min(20000, ff)) : 1000;
   var t = (b.type === "lowshelf" || b.type === "highshelf") ? b.type : "peaking";
@@ -81,7 +48,7 @@ function autoSanitizeBand(b){
   var q = isFinite(qf) ? Math.max(0.1, Math.min(10, qf)) : 1;
   return { freq: f, type: t, gain: g, q: q, on: b.on !== false };
 }
-/* --- Tự kiểm mô-đun Auto (chạy trong app + dùng cho hàng QA). --- */
+
 function autoSelfCheck(){
   var checks = [], ok = true, i, j;
   function ck(name, cond, detail){
@@ -103,7 +70,6 @@ function autoSelfCheck(){
   return { ok: ok, detail: checks.join(" · ") };
 }
 
-/* --- Đồng bộ UI panel Auto --- */
 function autoManualSummary(){
   var parts = [];
   if (AUTO.manual.band) parts.push("số band");
@@ -130,7 +96,6 @@ function autoSyncUI(){
   if (mi) mi.textContent = autoManualSummary();
 }
 
-/* --- (4) Bù loudness theo mức âm lượng hiện tại --- */
 function autoApplyLoudnessFromVol(){
   if (!AUTO.on || AUTO.manual.listen) return;
   if (!PSY.loud.on) return;
@@ -143,7 +108,6 @@ function autoApplyLoudnessFromVol(){
   }
 }
 
-/* --- (5) Cấu hình Dynamic EQ tự động (chỉ chế độ IIR) --- */
 function autoApplyDyn(){
   var changed = false;
   for (var i = 0; i < bands.length; i++){
@@ -153,8 +117,7 @@ function autoApplyDyn(){
     var d = dynCfgFor(i);
     var cfg = autoDynConfig(b.gain);
     if (!d.on && b.gain >= 6){
-      /* Band boost lớn (>= +6 dB): tự bật Dynamic EQ để kìm đỉnh khi
-         tín hiệu lớn — band boost là nơi Dynamic EQ có ích nhất. */
+
       d.on = true; d.thr = cfg.thr; d.ratio = cfg.ratio; d.range = cfg.range; d.det = cfg.det;
       changed = true;
     } else if (d.on && !AUTO.manualDynEdit[i] && Math.abs(b.gain) >= 2){
@@ -165,19 +128,16 @@ function autoApplyDyn(){
   if (changed){ refreshDynPanel(); pushConfig(); }
 }
 
-/* --- Chu trình tự động chính: chạy khi đổi tai nghe/target --- */
 function autoMaybeSolve(reason){
   if (!AUTO.on || AUTO.solving || AUTO.restoring) return;
   var qaBtn = $("btnQaAll");
-  if (qaBtn && qaBtn.disabled) return; /* toàn bộ QA đang chạy: không chạm trạng thái QA đang khôi phục */
+  if (qaBtn && qaBtn.disabled) return;
   if (typeof AE === "undefined" || !AE.points) return;
   var btn = $("btnAutoEq");
   if (!btn || btn.disabled) return;
   AUTO.solving = true;
   try {
-    /* Chặng 4 Smart Auto-Pilot v2 (8)(10): khi đổi tai nghe hoặc bật lại chế độ,
-       chọn target + crossfeed theo tai nghe mới — KHÔNG chạy khi lý do là đổi
-       target tay (người dùng vừa tự chọn target) hay đổi phong cách. */
+
     if (reason === "tai nghe" || reason === "bật lại chế độ tự động"){
       try {
         var _aeP = (typeof AE_PHONES !== "undefined" && AE.phoneId) ? AE_PHONES[AE.phoneId] : null;
@@ -195,13 +155,13 @@ function autoMaybeSolve(reason){
         }
       } catch (e) {}
     }
-    /* (3) pre-amp tự động */
+
     if (!AUTO.manual.pre && preMode !== "auto") $("preAuto").click();
-    /* (6) true-peak limiter ở trần −1.0 dBTP */
+
     if (!AUTO.manual.limiter && !limiterOn) $("btnLimiter").click();
-    /* (4) bật bù loudness nếu chưa bật (mức nghe theo âm lượng ở cuối) */
+
     if (!AUTO.manual.loud && !PSY.loud.on) $("psLoudToggle").click();
-    /* (1) chọn số band engine theo độ phức tạp đường correction */
+
     var err = null;
     if (AE.tgtG && AE.sm && AE.tgtG.length === AE.sm.length){
       err = [];
@@ -211,27 +171,20 @@ function autoMaybeSolve(reason){
     var bandTxt;
     if (!AUTO.manual.band && pick !== bandCount){
       setBandCount(pick);
-      /* Solver 20 band (v2): engine vừa tự đổi thì đồng bộ luôn số band tối ưu
-         theo engine — nếu không, solver vẫn chạy ở số band cũ và engine 20 band
-         lại chỉ nhận 10 band rải đều. Chỉ đồng bộ khi engine vừa đổi: người dùng
-         đã chọn tay số band solver khác vẫn được giữ ở những lần đổi sau. */
+
       if ($("aeBands")) $("aeBands").value = String(pick);
       bandTxt = "tự chọn " + pick + " band · solver " + pick + " band";
     }
     else bandTxt = AUTO.manual.band ? ("giữ " + bandCount + " band theo chọn tay") : ("giữ " + bandCount + " band");
-    /* (2) chạy solver đúng nút Bước 3 (tái dùng handler, không sao chép logic) */
-    /* Best-of B: chỉ khi số band solver hiện tại là 10 và không do chọn tay
-       giữ (AUTO.manual.band) — tức 10 band đến từ đường tự động. Khi engine
-       vừa tự đổi sang 20 thì aeBands đã đồng bộ 20 nên cờ không đặt. */
+
     if (!AUTO.manual.band && parseInt($("aeBands").value, 10) === 10) AUTO.bestOfPending = true;
     btn.click();
     if (AE.last && AE.last.bestOf) bandTxt += " · best-of → " + AE.last.bestOf.picked + " band";
-    /* (5) Dynamic EQ (chế độ FIR không chạy tầng này) */
+
     if (mode === "iir") autoApplyDyn();
-    /* (4) mức nghe theo âm lượng hiện tại */
+
     autoApplyLoudnessFromVol();
-    /* Chặng 4 Smart Auto-Pilot v2 (9): guard group-delay thấp sau solve — chỉ
-       giảm Q các band <= 120 Hz khi gdMaxLow > 5,0 ms; refresh cuối hàm đẩy lại engine. */
+
     if (mode === "iir"){
       try { autoGuardLowGroupDelay(displayFs || 48000); } catch (e) {}
     }
@@ -246,7 +199,6 @@ function autoMaybeSolve(reason){
   } finally { AUTO.solving = false; }
 }
 
-/* --- (7) Lưu trạng thái (localStorage, chỉ trên trình duyệt này) --- */
 function autoSaveState(){
   try {
     var snap = { v: 1, savedAt: new Date().toISOString(), autoMode: AUTO.on,
@@ -265,11 +217,7 @@ function autoSaveState(){
       notch: { on: PSY.notch.on, freq: PSY.notch.freq, depth: PSY.notch.depth, q: PSY.notch.q },
       cross: { on: PSY.cross.on, mix: PSY.cross.mix, itdMs: PSY.cross.itdMs, preset: PSY.cross.preset },
       dyn: JSON.parse(JSON.stringify(PSY.dyn || {})), earRes: (typeof earRes !== "undefined") ? { sweep: earRes.sweep, noise: earRes.noise } : null };
-    /* v214 00:12 07/12/2026: luu them tom tat ket qua toi uu (res) — chi khi da
-       chay AutoEQ trong phien (aeRmsB la so huu han, khong phai "—"); doc thang
-       tu DOM nen dung cho ca duong bam tay va tu dong, ke ca khi save chay
-       truoc khi AE.last duoc gan (worker bat dong bo). Chi them field khi co
-       du lieu — snapshot cu khong co res van load dung nhu truoc. */
+
     var _rB = $("aeRmsB") ? $("aeRmsB").textContent : "—";
     var _rA = $("aeRmsA") ? $("aeRmsA").textContent : "—";
     if (isFinite(parseFloat(_rB)) && isFinite(parseFloat(_rA))){
@@ -293,7 +241,6 @@ function autoSaveState(){
   } catch (e) {}
 }
 
-/* --- (7) Khôi phục trạng thái khi mở app (không tự chạy solver đè lên) --- */
 function autoApplySnapshot(s){
   var info = $("autoSavedInfo");
   if (!s || s.v !== 1){ if (info) info.textContent = "bản lưu không hợp lệ, bỏ qua"; return false; }
@@ -303,38 +250,24 @@ function autoApplySnapshot(s){
     var phoneOk = false;
     if (s.phoneId && typeof AE_PHONES !== "undefined" && AE_PHONES[s.phoneId]){ aeSelectPhone(s.phoneId); phoneOk = true; }
     if (s.target && AE_TARGETS[s.target]) $("aeTarget").value = s.target;
-    /* Pha C 2026-11-05: ve sinh nhu applyPresetV2 — isFinite(null)===true
-       keo null vao input (tilt null -> value "null", aeAdj NaN) va vao bien
-       (manualPreDb null -> .toFixed crash, khoi phuc loi; vol null -> gain
-       ve 0, cam tieng; loud/notch/cross null nhiem PSY). parseFloat + kep
-       theo khoang slider, giu cu khi xau. */
+
     var stv = parseFloat(s.tilt); if (isFinite(stv)){ $("aeTilt").value = clampN(stv, -1, 1); $("aeTiltOut").textContent = parseFloat($("aeTilt").value).toFixed(2) + " dB/oct"; }
     var sbv = parseFloat(s.bass); if (isFinite(sbv)){ $("aeBass").value = clampN(sbv, -6, 6); $("aeBassOut").textContent = parseFloat($("aeBass").value).toFixed(1) + " dB"; }
     var sev = parseFloat(s.ear); if (isFinite(sev)){ $("aeEar").value = clampN(sev, -4, 4); $("aeEarOut").textContent = parseFloat($("aeEar").value).toFixed(1) + " dB"; }
     if (typeof s.preserveChar === "boolean"){ $("aePreserveChar").checked = s.preserveChar; }
     var sabv = parseInt(s.aeBands, 10); if (isFinite(sabv) && sabv >= 5 && sabv <= 31) $("aeBands").value = String(sabv <= 10 ? 10 : sabv <= 20 ? 20 : 31);
     aeUpdateTarget();
-    /* Pha C 2026-11-05: chi nhan mang band DUNG DO DAI (10/20/31) — truoc day chi
-       kiem Array.isArray: ban luu localStorage ban (bands10 3 muc hoac rong)
-       lot thang vao BAND_STORE, roi applyPresetV2 dat selBand=5 cung lam
-       updateCoeffPanel/refreshDynPanel doc bands[5] undefined -> TypeError,
-       preset ap dung that bai, moi updateAll sau do deu nem (lab 1555:
-       3 muc -> 2 panel nem TypeError; rong -> selBand=-1 -> nem). Mang
-       sai do dai bi bo qua, giu bo band hien tai (nhu moi truong so xau
-       khac trong ham nay); link ?waeq= da bat dung do dai tu shareParseBands. */
+
     if (Array.isArray(s.bands10) && s.bands10.length === 10) BAND_STORE[10] = s.bands10.map(autoSanitizeBand);
     if (Array.isArray(s.bands20) && s.bands20.length === 20) BAND_STORE[20] = s.bands20.map(autoSanitizeBand);
-    /* P2.3 v206: nhan them mang 31 dung do dai; mang sai do dai bi bo qua
-       nhu 10/20 (giu bo band hien tai). Snapshot cu khong co bands31 -> giu
-       nguyen hanh vi cu. */
+
     if (Array.isArray(s.bands31) && s.bands31.length === 31) BAND_STORE[31] = s.bands31.map(autoSanitizeBand);
     var bc = (s.bandCount === 31) ? 31 : ((s.bandCount === 20) ? 20 : 10);
     bandCount = bc; bands = BAND_STORE[bc];
     if (selBand >= bands.length) selBand = bands.length - 1;
     buildBandStrips(); syncBandCountUI();
     if (s.mode === "fir" || s.mode === "iir") setMode(s.mode);
-    /* v223 (Roon mode Q1): khôi phục chế độ Roon đã lưu; snapshot cũ không có
-       roonMode thì giữ Tắt mặc định. */
+
     if (typeof s.roonMode === "boolean" && typeof setRoonMode === "function") setRoonMode(s.roonMode);
     preMode = (s.preMode === "manual") ? "manual" : "auto";
     var smpv = parseFloat(s.manualPreDb); if (isFinite(smpv)) manualPreDb = clampN(smpv, -30, 6);
@@ -368,15 +301,7 @@ function autoApplySnapshot(s){
       var snqv = parseFloat(s.notch.q); if (isFinite(snqv)) PSY.notch.q = clampN(snqv, 1, 8);
     }
     if (s.earRes && typeof earRes !== "undefined"){
-      /* Pha C 2026-11-05: kẹp như mọi trường số khác trong autoApplySnapshot —
-         trước đây chỉ parseFloat + isFinite: bản lưu bẩn (sweep/noise 1e9
-         hoặc 5 Hz) lọt thẳng vào earRes, rồi nút "Áp dụng notch đã suy
-         luận" đặt PSY.notch.freq = trung bình hình học hai đánh dấu
-         (1e9 Hz / 5 Hz, ngoài khoảng slider notch [20, 20000]) và lưu bẩn
-         ngược lại qua autoSaveState; đường trong app không tạo được giá
-         trị này (sweep tone 5500-9500 Hz, notch dò 5500-9500 Hz) nên kẹp
-         về đúng dải dò [EAR_FLO, EAR_FHI]; đường âm thanh đã an toàn nhờ
-         rbjCoeffs kẹp tần số nên đây là lỗi UX/lưu trữ, lab 1529. */
+
       var sersv = parseFloat(s.earRes.sweep); if (isFinite(sersv)) earRes.sweep = clampN(Math.round(sersv), EAR_FLO, EAR_FHI);
       var sernv = parseFloat(s.earRes.noise); if (isFinite(sernv)) earRes.noise = clampN(Math.round(sernv), EAR_FLO, EAR_FHI);
       if (typeof earResRefresh === "function") earResRefresh();
@@ -389,18 +314,12 @@ function autoApplySnapshot(s){
     }
     if (s.dyn && typeof s.dyn === "object"){
       PSY.dyn = s.dyn;
-      /* Pha C 2026-11-07: gan lai gia tri tra ve (xem applyPresetV2). */
+
       Object.keys(PSY.dyn).forEach(function(k){ PSY.dyn[k] = normalizeDynEntry(PSY.dyn[k]); });
     }
     PSY.loud.cur = [0, 0, 0, 0, 0, 0]; PSY.loud.tgt = [0, 0, 0, 0, 0, 0];
     syncPsyUI(); applyPsycho(); refreshDerived(); updateAll(true); drawGraph();
-    /* v214 00:12 07/12/2026: khoi phuc tom tat ket qua toi uu da luu (s.res) —
-       gan lai dung cac chuoi/bang da hien thi luc save, SAU updateAll/drawGraph
-       de khong bi ghi de. Chi khoi phuc khi tai nghe + target da luu van khop
-       (khong thi ket qua cu thuoc ve cau hinh khac); snapshot cu khong co res
-       thi giu "chua chay" nhu cu; res thieu/xau thi bo qua toan bo. Gioi han:
-       chi khoi phuc HIEN THI — AE.last/AE.lastIdx van trong cho den khi chay
-       lai AutoEQ (chay lai se ghi de dung ket qua moi). */
+
     if (s.res && typeof s.res === "object" && (phoneOk || !s.phoneId) && (!s.target || (typeof AE_TARGETS !== "undefined" && AE_TARGETS[s.target]))){
       var _rr = s.res;
       var _rb = parseFloat(_rr.rmsB), _ra = parseFloat(_rr.rmsA);
@@ -425,10 +344,6 @@ function autoApplySnapshot(s){
   } finally { AUTO.restoring = false; }
 }
 
-/* --- Khôi phục từ localStorage: chỉ là parse + gọi autoApplySnapshot
-   (cùng hàm mà link chia sẻ ?waeq= dùng, để hai đường khôi phục không
-   lệch nhau; thứ tự ưu tiên do khối khởi tạo quyết định: ?waeq= trước,
-   localStorage sau). --- */
 function autoRestore(){
   var info = $("autoSavedInfo"), raw = null;
   try { raw = window.localStorage.getItem("webAutoEq.state.v1"); } catch (e) { raw = null; }
@@ -438,7 +353,6 @@ function autoRestore(){
   return autoApplySnapshot(s);
 }
 
-/* --- Điểm móc: bọc aeSetMeasurement (tai nghe/file/rig/DB) + target --- */
 var _autoOrigAeSetMeasurement = aeSetMeasurement;
 aeSetMeasurement = function(pts, name, rig, source){
   var r = _autoOrigAeSetMeasurement(pts, name, rig, source);
@@ -448,7 +362,6 @@ aeSetMeasurement = function(pts, name, rig, source){
 $("aeTarget").addEventListener("change", function(){ try { autoMaybeSolve("target"); } catch (e) {} });
 $("vol").addEventListener("input", function(){ try { autoApplyLoudnessFromVol(); } catch (e) {} });
 
-/* --- Cờ chỉnh tay: listener chạy SAU handler gốc (đăng ký sau) --- */
 if ($("bc10")) $("bc10").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
 if ($("bc20")) $("bc20").addEventListener("click", function(){ AUTO.manual.band = true; autoSyncUI(); });
 $("preManual").addEventListener("click", function(){ AUTO.manual.pre = true; autoSyncUI(); });
@@ -467,7 +380,6 @@ $("psDynToggle").addEventListener("click", function(){
 });
 $("psDetSeg").addEventListener("click", function(){ AUTO.manualDynEdit[selBand] = true; autoSyncUI(); });
 
-/* --- Nút bật/tắt chế độ: bật lại = cờ tay mới, chạy tự động ngay --- */
 $("autoToggle").addEventListener("click", function(){
   AUTO.on = !AUTO.on;
   if (AUTO.on){
@@ -479,7 +391,6 @@ $("autoToggle").addEventListener("click", function(){
   if (AUTO.on){ try { autoMaybeSolve("bật lại chế độ tự động"); } catch (e) {} }
 });
 
-/* --- Khởi tạo: khôi phục trạng thái, đồng bộ UI, tự kiểm, lưu khi rời trang --- */
 var _waeqDone = false;
 try { _waeqDone = waeqApplyFromUrl(); } catch (e) { _waeqDone = false; }
 if (!_waeqDone){ try { autoRestore(); } catch (e) {} }
@@ -491,17 +402,6 @@ try {
 window.addEventListener("beforeunload", function(){ try { autoSaveState(); } catch (e) {} });
 document.addEventListener("visibilitychange", function(){ if (document.hidden){ try { autoSaveState(); } catch (e) {} } });
 
-/* ================================================================
-   Liều nghe trong tuần (Weekly Listening Dose) — hạng mục Idea do
-   người dùng duyệt 2026-10-28, sửa trực tiếp ngoài vòng lặp giờ
-   (tiền lệ: sửa thanh list bar 2026-10-26 17:24).
-   Mô hình: liều % = Σ giờ(L) × 2^((L−80)/3) ÷ 40 giờ × 100 — mốc
-   tuần 80 dB / 40 giờ, hệ số trao đổi 3 dB. Mức L CHỈ lấy từ ước
-   lượng mức nghe theo thanh âm lượng (autoVolToListen — cùng tín
-   hiệu mức phát mà Chế độ Tự Động dùng cho loudness), KHÔNG phải
-   SPL đo thật; app KHÔNG ghi lại nội dung âm thanh, chỉ cộng mức
-   ước lượng × thời gian đang phát thật (isPlaying).
-   ================================================================ */
 function doseWeekKey(d){
   if (!(d instanceof Date) || !isFinite(d.getTime())) d = new Date();
   var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -518,8 +418,7 @@ function doseRatePerHour(levelDb){
   return Math.pow(2, (levelDb - 80) / 3) / 40 * 100;
 }
 function doseAdd(pct, levelDb, hours){
-  /* Pha C 2026-11-05: parseFloat truoc isFinite nhu doseResolveWeek —
-     chuoi "50" qua isFinite roi noi chuoi o phep + (thanh "502.5"). */
+
   pct = parseFloat(pct);
   if (!isFinite(pct) || pct < 0) pct = 0;
   if (!isFinite(hours) || hours <= 0) return pct;
@@ -536,11 +435,7 @@ function doseEaseState(pct, override){
 }
 function doseResolveWeek(storedKey, storedPct, nowKey){
   if (storedKey !== nowKey) return { key: nowKey, pct: 0, reset: true };
-  /* Pha C 2026-11-05: parseFloat truoc isFinite — isFinite("50")===true va
-     isFinite(true)===true de chuoi/boolean lot qua, DOSE.pct thanh chuoi
-     roi doseSyncUI() nem TypeError o .toFixed(1) (goi tran cuoi script,
-     setInterval doseTick o dong sau khong bao gio duoc cai, dong ho lieu
-     chet ca phien); doseAdd() cung noi chuoi thay vi cong so. */
+
   var p = parseFloat(storedPct);
   return { key: nowKey, pct: (isFinite(p) && p > 0) ? p : 0, reset: false };
 }

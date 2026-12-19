@@ -1,26 +1,4 @@
-/* Radar EQ-max MBH #8602 mo gate 31 band 18/12/2026 Asia/Saigon: 31 band MBH don doc sau pattern480->LM (bo qua R&R nhu 20b; seq treble xau hon), !Roon, keep-best viol=0; lab phase8 12 tai mean dRMS -0,027146 dB thang 12/12. */
-/* Radar EQ-max Monotonic Basin Hopping #8602 18/12/2026 Asia/Saigon: sau R&R #8603, chi !Roon && 10 band, nhieu 2-4 band peaking (dlog2fc +-0,15 oct, dgain +-1,5 dB, dlog2Q +-0,3, shelf co dinh, fc 31 Hz khoa) + LM trajectory, chi nhan khi MSE giam >=1e-6 dB2 (T=0), dung 40 that bai lien tiep/cap 80 trial, seed co dinh, keep-best viol=0; lab R&R->MBH mean dRMS -0,010666 dB thang 9/10. */
-/* Radar EQ-max Ruin-and-Recreate #8603 18/12/2026 Asia/Saigon: sau LM+lib64, chi !Roon && 10 band, 20 vong pha k=3 band (ngau nhien seed co dinh/|gain| nho/marginal thap, tru shelf+31 Hz) dung lai greedy dinh residual Q=1,5 + LM, threshold tau 0,02->0 dB, keep-best viol=0 thang nghiem ngat; lab 10 tai mean dRMS -0,008678 dB thang 9/10. */
-/* Radar EQ-max pattern31 sau LM 18/12/2026 Asia/Saigon: 31 band pattern min cap480 trial (fc 1/96->1/192 oct, Q x1,05->x1,025, B-lite GN) roi LM lai, keep-best viol=0, tat khi Roon/rangeHi khac 10000; lab 12 tai mean dRMS -0.007493 dB thang 12/12. */
-/* Radar EQ-max LM restart 20b 18/12/2026 Asia/Saigon: 20 band chay them 2 luot LM tu bestLm (tong toi da 3), keep-best viol=0 thang nghiem ngat, tat khi Roon; lab 12 tai mean dRMS -0.005054 dB thang 12/12. */
-/* Radar EQ-max LM-Ufc 05:12 18/12/2026 Asia/Saigon v1065: LM joint (log2fc,gain,log2Q) polish sau stage1+D+C, tat khi Roon, keep-best viol=0; lab 14 o mean dRMS -0.027265 dB thang 14/14. */
-/* Radar EQ-max stage1 A+B 03:44 18/12/2026 Asia/Saigon: raw VarPro keep-best + gain refit BVLS/GN, tat khi Roon; lab 10b HD600 ΔRMS -0.005061 dB, IE300 -0.000854 dB. */
-/* Web AutoEQ split module: 13-eq-max.js (nguon: khoi script L25316, L25390, L25423 cua ban 1 file) */
 
-/* ---------- EQ chuan xac toi da - 1 lan bam (yeu cau nguoi dung 02/11/2026;
-   cap nhat preset 07/11/2026 theo lab 6 o chuan; nang cap 26/11/2026: polish
-   seeded cung so band) ----------
-   Preset cau hinh + chay: dat moi o dieu khien solve-side ve cau hinh thuan
-   nhat da kiem chung (target goc - tat tu dong Khối 6, lam muot psychoacoustic
-   mac dinh, tat moi hau ky; BAT gioi han dai tan sua 20-10000 Hz va BAT trong
-   so ERB cua tuy chon solver Khối 3) bang dung su kien change cua tung o
-   (trang thai duoc luu nhu khi nguoi dung tu chinh), roi bam nut Buoc 3 goc.
-   Sau khi giai xong, chay them 1 luot polish seeded tu dung band ket qua
-   (cung so band, cung target — khong doi lua chon cua nguoi dung) va giu ban
-   co RMS-after thap nhat. Lab 2026-11-07 tren ham that, tham chieu co dinh
-   (target goc, duong psycho): RMS sau trung binh 6 o 0,12515 -> 0,10734 dB,
-   6/6 o khong te hon (rieng range: 0,11159; rieng erbWeight: 0,12179).
-   Khong them tang xu ly nao: solver, Worker va safety giu nguyen tuyet doi. */
 (function(){
   var btn = document.getElementById("btnAeMaxAcc");
   if (!btn) return;
@@ -35,18 +13,11 @@
     if (!!el.checked !== !!v){ el.checked = !!v; el.dispatchEvent(new Event("change", { bubbles:true })); }
   }
   btn.addEventListener("click", function(){
-    /* ERB smoothing (Nang cap 1) ghi de muc lam muot cua solver: tat truoc,
-       va neu no dang bat thi nap lai duong do ngay sau khi dat muc lam muot
-       de AE.sm ve dung ban psychoacoustic (tat ERB khong tu nap lai). */
+
     var erbWasOn = false;
     var erbT = document.getElementById("upErbToggle");
     if (erbT && erbT.checked){ erbWasOn = true; erbT.checked = false; erbT.dispatchEvent(new Event("change", { bubbles:true })); }
-    /* Tuy chon solver Khối 3: BAT trong so ERB (lab 2026-11-07: cung gioi han
-       dai 20-10000 Hz cho RMS trung binh 6 o 0,12515 -> 0,10734 dB, 6/6 o khong
-       te hon; rieng erbWeight: 0,12179, rieng range: 0,11159). Cap gain/Q giu
-       mac dinh 12/10 (khong siet them). Ap dung qua nut Ap dung cua panel do
-       neu trang thai chua dung — ke ca khi o tick da bat san nhung nguoi dung
-       chua bam Ap dung (UP.solverOpts con cu). */
+
     var ew = document.getElementById("upErbWeightToggle"), gc = document.getElementById("upGainCap"), qc = document.getElementById("upQCap"), ap = document.getElementById("upSolverOptsApply");
     if (ew && gc && qc && ap){
       var needApply3 = !ew.checked || parseFloat(gc.value) !== 12 || parseFloat(qc.value) !== 10 ||
@@ -58,12 +29,9 @@
     if (erbWasOn && typeof AE !== "undefined" && AE && AE.points && typeof aeSetMeasurement === "function"){
       try { aeSetMeasurement(AE.points, AE.name, AE.rig, AE.source); } catch (e) {}
     }
-    /* So band: GIU NGUYEN lua chon cua nguoi dung (sua theo yeu cau 02/11/2026) - khong cham o aeBands. */
+
     setChk("aePreserveChar", false);
-    /* Gioi han dai tan sua: BAT 20-10000 Hz (dung dai do RMS cua app) de solver
-       tap trung toan bo band vao dai dang do — lab 2026-11-07 (xem ghi chu Khối 3
-       o tren). Dat ro lo/hi ve mac dinh 20/10000 vi nguoi dung co the da doi
-       chung truoc do. */
+
     setChk("aeRangeOn", true);
     setVal("aeRangeLo", "20");
     setVal("aeRangeHi", "10000");
@@ -75,8 +43,7 @@
     var info = document.getElementById("aeMaxAccInfo");
     var solve = document.getElementById("btnAutoEq");
     if (solve && !solve.disabled){
-      /* Tôn trọng lựa chọn của người dùng: tắt best-of (tránh đổi số band áp dụng),
-         vũ trang polish seeded cùng số band/target cho lần giải này. */
+
       if (typeof AUTO !== "undefined") AUTO.bestOfPending = false;
       var _tgtEl = document.getElementById("aeTarget"), _nbEl = document.getElementById("aeBands");
       if (typeof window.__aeMaxArmPolish === "function" && _tgtEl && _nbEl)
@@ -88,31 +55,13 @@
   });
 })();
 
-/* --- EQ-max: polish seeded cung so band (2026-11-26) + ung vien band-locked #466 (2026-12-03) ---
-   Sau khi giai chinh xong, chay them 1 luot polish seeded tu dung band ket qua
-   (aeSolveSeeded qua Worker) va giu ban co RMS-after thap nhat. Cung so band,
-   cung target, cung setup — khong doi lua chon cua nguoi dung. Chi kich hoat
-   khi nut EQ-max vua bam (vu trang qua __aeMaxArmPolish kem targetId + so
-   band mong doi); moi loi goi khac di thang qua ham goc. Loi polish khong bao
-   gio lam hong duong chay goc: bat ky exception nao deu tra ket qua giai chinh.
-   Them 2026-12-03: sau polish, chay ung vien band-locked (seed khoa fc theo dai con
-   1/3-octave -> seeded solve -> polish tu ket qua) voi cung quy tac keep-best —
-   RMS khong bao gio te hon duong cu, chi ton them thoi gian tren nut EQ-max.
-   Lab 2026-12-03 (EQ-max config, 10 band): HD600xharmanOE 0,147417 -> 0,089581 dB,
-   IE300xharmanIE 0,215095 -> 0,104055 dB; determinism IDENTICAL; chi ap dung 3<=nB<=31
-   (mo tu 10 len 31 o v215 07/12/2026, Phase 4: locked seed + VarPro deu tong quat
-   theo nB — seed chia nB-3 dai con, VarPro xuong toa do moi band; quy tac keep-best
-   giu nguyen nen khong bao gio te hon duong cu). */
 (function(){
   try {
     if (typeof aeComputeAsync !== "function") return;
     var _origAeComputeAsync = aeComputeAsync;
     var _armed = null;
     window.__aeMaxArmPolish = function(targetId, nB){ _armed = { targetId: targetId, nB: nB }; };
-    /* Tien trinh % solve ngay duoi nut EQ-max (yeu cau nguoi dung 05/12/2026):
-       cap nhat theo tung giai doan cua luong armed (ban chinh -> polish ->
-       ung vien band-locked -> polish -> Variable Projection). Chi la UI,
-       khong doi ket qua solver. */
+
     function _aeMaxProgEl(){ return document.getElementById("aeMaxProgress"); }
     function _aeMaxProg(pct, label){
       try {
@@ -133,12 +82,7 @@
         setTimeout(function(){ var w = _aeMaxProgEl(); if (w) w.style.display = "none"; }, 1200);
       } catch (e) {}
     }
-    /* Seed band-locked (#466, viet lai thuan JS tu co che BiasNet/Deep Optimization):
-       band peaking dau tien neo tai 31 Hz (yeu cau nguoi dung 05/12/2026: band 31 luon co
-       trong ket qua EQ-max; freq dung 31 de neo NM giu nguyen), chia dai 200-8000 Hz thanh
-       nB-3 dai con log-deu, moi band peaking dat o tam hinh hoc cua dai con (khoa fc),
-       gain = errDb tai diem luoi gan nhat (kep +-gainMax), Q=1.1;
-       kem 2 band neo lowshelf@105 / highshelf@10000 gain 0. Xac dinh, khong RNG. */
+
     function _aeMaxLockedSeed(freqs, errDb, nB){
       var nP = nB - 3, bands = [], i, j;
       var bi31 = 0, bd31 = 1e9, j31;
@@ -159,11 +103,7 @@
       seed.push({ type:"highshelf", freq:10000, gain:0, q:0.707 });
       return seed;
     }
-    /* Ung vien Variable Projection (#503, 2026-12-05): loai bien gain bang LS tuyen tinh
-       (basis = dap ung unit-gain cua tung band), toi uu chi (fc, Q) bang xuong toa do;
-       sau do polish seeded tu ket qua va giu ban RMS-after thap nhat. Xac dinh, khong RNG.
-       Lab 2026-12-05 (EQ-max config, 10 band, 10 fixture): thang 10/10, delta -0.0019..-0.0348 dB;
-       HD600xharmanOE 0,089581 -> 0,079864 dB, IE300xharmanIE 0,104055 -> 0,092901 dB. */
+
     function _aeMaxClampBand(b){
       var cap = AE_ROON_ON ? 24 : (b.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
       if (b.gain > cap) b.gain = cap; else if (b.gain < -cap) b.gain = -cap;
@@ -227,7 +167,7 @@
       for (var r = 0; r < (rounds || 6); ++r){
         var improved = false;
         for (var bi = 0; bi < shapes.length; ++bi){
-          for (var fi = 0; shapes[bi].freq !== 31 && fi < fcSteps.length; ++fi){ /* Band 31 Hz: giu nguyen fc, chi toi uu Q */
+          for (var fi = 0; shapes[bi].freq !== 31 && fi < fcSteps.length; ++fi){
             var sh2 = shapes.map(function(s2){ return { type:s2.type, freq:s2.freq, q:s2.q }; });
             sh2[bi].freq = shapes[bi].freq * fcSteps[fi];
             if (sh2[bi].freq < 20) sh2[bi].freq = 20; if (sh2[bi].freq > 20000) sh2[bi].freq = 20000;
@@ -248,15 +188,7 @@
       }
       return bands;
     }
-    /* Giai doan 1 A+B cum VarPro (lab varpro-cluster 2026-12-18, patch-proposal):
-       A = raw VarPro qua aeComputeFinish vao keep-best (viol=0); B = gain-only
-       refit tren shape bestFinal + vpBands (BVLS active-set quet ridge/trong so
-       + Gauss-Newton relinearize 3 vong), moi ung vien qua Finish, keep-best,
-       khong polish sau B. Chi chay khi !S.roon (lab chua do Roon). Toan BVLS/GN
-       dung ban lab driver.js (bvls/gainRefitCandidates), chi doi ten noi bo
-       _aeMaxBvls/_aeMaxSolveLin/_aeMaxGainRefit va FS_HZ lab -> tham so fs,
-       S.W lab -> tham so W. Lab 14 o: B mean delta -0,0052 dB, thang 9/14
-       (gom ca 2 o 31 band); A cuu HD600 20 band -0,0198 dB; them median ~0,1 s. */
+
     function _aeMaxCloneBands(bs){
       return bs.map(function(b){ return { type:b.type, freq:b.freq, gain:b.gain, q:b.q }; });
     }
@@ -280,9 +212,7 @@
       }
       return x;
     }
-    /* min ||sqrt(W)(A x - y)||^2 + ridgeRel*meanDiag*||x||^2, lo<=x<=hi.
-       A = mang cot. Active-set: co dinh bien vi pham bound nang nhat, giai
-       lai; KKT release bien co dinh sai dau. Xac dinh, khong RNG. */
+
     function _aeMaxBvls(A, y, W, lo, hi, ridgeRel){
       var n = A.length, K = y.length, i, j, k;
       var AtA = [], Atb = new Array(n).fill(0);
@@ -302,7 +232,7 @@
       meanDiag /= Math.max(1, n);
       var lam = (ridgeRel || 0) * meanDiag;
       for (i = 0; i < n; i++) AtA[i][i] += lam;
-      var fixed = {}; /* idx -> gia tri bound */
+      var fixed = {};
       var x = new Array(n).fill(0);
       for (var iter = 0; iter < 6 * n + 20; iter++){
         var free = [];
@@ -320,19 +250,19 @@
           free.forEach(function(fi, t){ x[fi] = xf[t]; });
         }
         for (var fk in fixed) x[fk] = fixed[fk];
-        /* vi pham bound nang nhat trong bien tu do */
+
         var worst = -1, worstV = 1e-12, worstBound = 0;
         free.forEach(function(fi){
           if (x[fi] > hi[fi] + 1e-12 && x[fi] - hi[fi] > worstV){ worst = fi; worstV = x[fi] - hi[fi]; worstBound = hi[fi]; }
           if (x[fi] < lo[fi] - 1e-12 && lo[fi] - x[fi] > worstV){ worst = fi; worstV = lo[fi] - x[fi]; worstBound = lo[fi]; }
         });
         if (worst >= 0){ fixed[worst] = worstBound; x[worst] = worstBound; continue; }
-        /* KKT release */
+
         var rel = -1, relV = 1e-10;
         for (var gi in fixed){
           var g = -Atb[gi];
           for (j = 0; j < n; j++) g += AtA[gi][j] * x[j];
-          var bad = (fixed[gi] === lo[gi]) ? -g : g; /* >0 nghia la release co loi */
+          var bad = (fixed[gi] === lo[gi]) ? -g : g;
           if (bad > relV){ relV = bad; rel = +gi; }
         }
         if (rel >= 0){ delete fixed[rel]; continue; }
@@ -341,16 +271,13 @@
       for (i = 0; i < n; i++) x[i] = Math.max(lo[i], Math.min(hi[i], x[i]));
       return x;
     }
-    /* B: danh sach ung vien band gain-refit tren shape co dinh (type/freq giu
-       nguyen — band 31 Hz giu fc; Q kep ve [qMin, treble?trebleQMax:qMax],
-       gain trong cap +-(treble?trebleGainMax:gainMax)). 23 ung vien/shape:
-       15 BVLS (ridge x trong so) + 8 GN. Chon theo errAfter sau Finish o noi goi. */
+
     function _aeMaxGainRefit(freqs, errDb, W, srcBands, fs){
       var shapes = srcBands.map(function(b){ return { type:b.type, freq:b.freq, q:b.q }; });
       var g0 = srcBands.map(function(b){ return b.gain; });
       var lo = shapes.map(function(s){ return -(AE_ROON_ON ? 24 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax)); });
       var hi = shapes.map(function(s){ return (AE_ROON_ON ? 24 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax)); });
-      /* sua kep Q treble: _aeMaxClampBand kep Q<=qMax bat ke treble */
+
       var shapesQ = shapes.map(function(s){
         return { type:s.type, freq:s.freq, q: Math.min(Math.max(s.q, AE_LIMITS.qMin), AE_ROON_ON ? 10 : (s.freq > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax)) };
       });
@@ -370,8 +297,7 @@
           push(_aeMaxBvls(unitBasis, errDb, Wv, lo, hi, r));
         });
       });
-      /* Gauss-Newton relinearize: Jacobian dcurve/dgain tai gain hien tai,
-         buoc BVLS co bound, chi nhan khi RMS that (f<=10 kHz) giam. */
+
       function gn(gStart, Wg, ridgeRel, rounds){
         var g = gStart.map(function(v, i){ return Math.max(lo[i], Math.min(hi[i], v)); });
         function trueRms(gg){
@@ -386,7 +312,7 @@
             var bp = { type:s.type, freq:s.freq, gain:g[i] + 0.5, q:s.q };
             var bm = { type:s.type, freq:s.freq, gain:g[i] - 0.5, q:s.q };
             var cp = aeBandCurve(bp, freqs, fs), cm = aeBandCurve(bm, freqs, fs);
-            return cp.map(function(v, k){ return v - cm[k]; }); /* /(2*0.5)=/1 */
+            return cp.map(function(v, k){ return v - cm[k]; });
           });
           var resid = errDb.map(function(v, i){ return v - cur.tot[i]; });
           var dlo = g.map(function(v, i){ return lo[i] - v; });
@@ -413,21 +339,7 @@
       });
       return out;
     }
-    /* D relocate weakest (lab phase2/relocate-splice-stage1 2026-12-18,
-       patch-proposal): dời band peaking |gain| nhỏ nhất của incumbent (không
-       band 31 Hz, không shelf) tới đỉnh |residual| 50-10000 Hz (W>0, cách
-       peaking khác >= 1/12 octave), gain = residual kẹp cap (treble 8/12),
-       Q theo lobe -3 dB kẹp [1,5; 4] đúng công thức lab (lab luôn chạm 4,0 —
-       giữ nguyên hành vi đã đo). Sàng lọc raw vs gain-LS refit
-       (_aeMaxGainOnlyLS + _aeMaxClampBand), bản RMS thô (20 Hz-10 kHz) thấp
-       hơn là seed polish ở nơi gọi; keep-best cả bản sàng lọc (qua
-       aeComputeFinish, viol=0) lẫn sau polish. Đúng bản lab driver.js mechD
-       (FS_HZ lab -> tham số fs, S.err/S.W lab -> errDb/W); chỉ thêm gác shape
-       suy biến (không band yếu/đỉnh residual/band phi hữu hạn -> null, nơi
-       gọi giữ incumbent) — fixture lab không chạm các gác này. Lab thứ tự DC:
-       D incremental mean -0,004866 dB/12 ô (10 band -0,005759, 4/10 thắng
-       >= 0,005), viol=0; cổng nơi gọi !S.roon && nB<=10 (nB>=20 polish
-       10-18 s cho mean -0,0004/ô nên tắt hẳn). */
+
     function _aeMaxRelocateWeakest(freqs, errDb, W, bands, fs){
       if (!freqs || !errDb || !W || !bands || !bands.length) return null;
       var winBands = _aeMaxCloneBands(bands), i;
@@ -479,35 +391,14 @@
         gain: Math.max(-capMoved, Math.min(capMoved, resid[bi])), q:qMoved };
       var rawBands = _aeMaxCloneBands(winBands);
       rawBands[weakIdx] = _aeMaxCloneBands([moved])[0];
-      /* Gác shape suy biến: incumbent thật viol=0 nên clamp là identity;
-         incumbent gain/Q vượt cap (fuzz) bị kẹp về cap thay vì lọt seed. */
+
       rawBands.forEach(function(b){ _aeMaxClampBand(b); });
       var refitBands = lsRefit(rawBands);
       var rawErr = errOfBands(rawBands), refitErr = errOfBands(refitBands);
       if (!isFinite(rawErr)) return isFinite(refitErr) ? refitBands : null;
       return (isFinite(refitErr) && refitErr <= rawErr) ? refitBands : rawBands;
     }
-    /* C archive splice (lab phase2/relocate-splice-stage1 2026-12-18,
-       patch-proposal): archive = bands từng chặng stage1 (main, polish,
-       lockedSeeded, lockedPolish, vpBands, A-raw, B-best, varproPolish) +
-       D-screened + D-polish, dedupe theo bands nguyên văn (giữ thứ tự
-       chặng); splice theo slot peaking sắp fc — mọi cặp parent có thứ tự x
-       điểm cắt 1..slotCount-1, không componentwise; shelf + band 31 Hz của
-       incumbent; parent thừa slot bỏ peaking gần 31 Hz nhất (ca ATH-M50x);
-       dedupe con theo (type,freq,q). Gain-LS refit (_aeMaxGainOnlyLS +
-       _aeMaxClampBand) sàng lọc mọi con theo RMS thô 20 Hz-10 kHz, con tốt
-       nhất là seed polish ở nơi gọi; keep-best cả bản sàng lọc (qua
-       aeComputeFinish, viol=0) lẫn sau polish, không ngưỡng cắt polish theo
-       screenDelta (tránh overfit 10 ô). Đúng bản lab driver.js mechC
-       (FS_HZ lab -> tham số fs, S.err/S.W lab -> errDb/W, archive lab
-       {name,bands} -> mảng bands, incumbent lab {err,bands,stage} -> bands;
-       xếp hạng con bằng quét strict < giữ con đầu tiên khi hòa = sort ổn
-       định của lab); chỉ thêm gác shape suy biến (archive <2 parent khác
-       nhau/không con/band phi hữu hạn -> null, nơi gọi giữ incumbent) —
-       fixture lab không chạm các gác này. Lab sau D: C incremental mean
-       -0,001379 dB/12 ô (10 band -0,001655, thắng bất kỳ 5/10), tổng DC
-       -0,006245/12 ô, viol=0; cổng nơi gọi !S.roon && nB<=10 (nB>10 screen
-       0/8 lượt thắng tốn 0,5-4,4 s nên tắt hẳn, không screen). */
+
     function _aeMaxArchiveSplice(freqs, errDb, W, incumbent, archive, fs){
       if (!freqs || !errDb || !W || !incumbent || !incumbent.length ||
           !archive || !archive.length) return null;
@@ -597,26 +488,7 @@
       });
       return bestChild;
     }
-    /* LM joint polish LM-Ufc (lab phase3/gradient-lm 2026-12-18, Radar
-       #23/#597/#1034/#3391): bien joint (log2fc, gain, log2Q) moi band, fc
-       peaking dung 31 Hz khoa; residual KHONG trong so tren diem f<=rangeHi
-       (dung tap errAfter khi range 20-10000), Jacobian so trung tam qua
-       aeBandCurve (h_fc=0,005 oct, h_gain=0,05 dB, h_log2Q=0,01, band nhieu
-       khong kep), Nielsen LM lambda0=1e-3, A=JtJ+lambda*diag(JtJ) san
-       1e-10*maxDiag, Cholesky he rut gon, active-set dong bang bien cham
-       bound bi gradient day ra ngoai. Bounds clamp-reproject moi trial:
-       fc [max(AE_FMIN, rangeLo/2^(1/24)), rangeHi*2^(1/24)] (mep
-       aeComputeFinish, tranh zero hoa gain), gain cap AE_LIMITS theo freq
-       moi (12; 8 khi >6 kHz), Q [0,5; 10] (6 khi >6 kHz). Nhan buoc chi khi
-       errAfter giam that + viol=0; tran 50 vong Jacobian, 30 retry/vong,
-       dung relRed<1e-13 / lambda>1e13. Trajectory keep-best o noi goi: moi
-       iterate duoc nhan qua onAccept -> aeComputeFinish, giu snapshot
-       viol=0 tot nhat, keep-best thang nghiem ngat voi incumbent; khong
-       seeded polish sau LM (lab: keo nguoc moi o 10b). Lab tren incumbent
-       stage1: mean -0,030093/14 o, thang 14/14; cong noi goi !S.roon
-       (chua do Roon/range khac/target khac), W giu trong chu ky cho ban
-       LM-W sau (hien khong dung: residual khong trong so thang LM-W).
-       Loi bat ky -> noi goi giu incumbent. */
+
     function _aeMaxLmGainCap(f){ return f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax; }
     function _aeMaxLmQCap(f){ return f > AE_LIMITS.trebleHz ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax; }
     function _aeMaxLmClampBand(b, fcMin, fcMax){
@@ -786,10 +658,7 @@
       }
       return { bands: cur, errAfter: ev.errAfter, accepted: acceptedCount };
     }
-    /* B-lite gain refit (lab lm-20-31-after-lm driver.js gainRefitBLite,
-       nguyen van toan: GN cua _aeMaxGainRefit, W1pure f<=10000, ridge 1e-4,
-       3 vong, buoc halving chi nhan khi RMS tho giam >1e-12; FS_HZ lab ->
-       tham so fs, S.err lab -> errDb). Tra {bands, err} RMS tho 20-10000. */
+
     function _aeMaxGainRefitLite(freqs, errDb, srcBands, fs){
       var shapesQ = srcBands.map(function(b){
         return { type: b.type, freq: b.freq,
@@ -830,15 +699,7 @@
       return { bands: shapesQ.map(function(sh, i){ return { type: sh.type, freq: sh.freq, gain: g[i], q: sh.q }; }),
                err: cur.rms };
     }
-    /* Pattern polish min sau LM (lab lm-20-31-after-lm driver.js runPattern,
-       nguyen van co che: 2 muc fc 1/96 -> 1/192 oct, Q x1,05 -> x1,025,
-       band peaking 31 Hz khoa fc, moi trial gain-refit B-lite, chi nhan khi
-       RMS tho 20-10000 Hz giam >1e-12, tran cap trial chia nua ngan sach
-       moi muc, toi da 12 vong/muc, dung muc khi 1 vong khong accept).
-       Tra {bands, err, trials, accepts} — noi goi admit qua aeComputeFinish
-       viol=0 thang nghiem ngat roi LM lai; loi -> noi goi giu incumbent.
-       Lab 12 tai 31b cap480 -> LM lai: mean -0,007493 dB thang 12/12,
-       +3159 ms median VM (dong bo); pattern don doc/20b da bi bac. */
+
     function _aeMaxPatternPolish(freqs, errDb, startBands, fs, cap){
       var levels = [{ fcOct: 1 / 96, qMul: 1.05 }, { fcOct: 1 / 192, qMul: 1.025 }];
       var curBands = _aeMaxCloneBands(startBands);
@@ -892,19 +753,7 @@
       });
       return { bands: curBands, err: curErr, trials: trials, accepts: accepts };
     }
-    /* Thu vien tham so 64 entry (#8366, lab phase5 2026-12-18): entry =
-       incumbent bands 10b/20b cua 64 tai DB that + khoa err-curve z
-       decimate x4 int8 scale16; dong goi nhi phan 274 B/entry (hash ten
-       FNV-1a 4 B + khoa 60 B + bands luong tu freq Hz/gain 0,01 dB/
-       Q 0,001: 10b 70 B + 20b 140 B) = 17536 B base64. Arm sau
-       incumbent LM, chi khi !Roon, 10/20 band, target harmanIE/harmanOE,
-       rangeHi=10000 va errAfter incumbent >0,10 dB (10b) / >0,08 dB
-       (20b); 31b tat. NN top-3 theo khoa compact, loai entry trung hash
-       ten tai nghe dang chon (LOO nhu lab). 10b union: seeded polish
-       -> LM + cheap LM-direct tu seed; 20b cheap LM-direct (3 luot LM
-       nhu restart). Keep-best viol=0 thang nghiem ngat, loi bat ky ->
-       giu incumbent. Lab-verify dung cau hinh compact/lib64: xem
-       hidden_files/radar-eqmax-sweep/phase5-library128/patches/. */
+
     var _aeMaxLib64B64 = "dUWrXCckIR4bGBUSEA4NCwkHBAIA//79/Pz7+/r6+fj39vX08/Px7+3r6+zs7Ovq6+719fD0AQUIGxUOCQ0FBgEXAD0DbgQAHwBvA+ECAEYAVgGsAgAyAagA9AEAmxbF/sUUAAoGN/9qBQBBDFz+awUA7ROo/mMSAMweIAMdAgL/IZ4AcQ8BFgC9A1kDAB8AVAP0AQCEATwAUQUATQCwAOUDAMwGfABRCgDRAJoA5QIAyQDr/+YOACYCNwABBQAJBIAAMwUANg1d/h8GAKEFvQH3BADkBa39XgQAlAbP/fECAPkKkQL0AQBHCpj/5wsAihUd/lIFAN4gIAO0CwCWEB4BNwwAYRpTAn0KAtQi6wB7EpThYADr6+vr7O3u7/Dx8vP09ff4+fv8/f8AAQIDAwQFBgcHBwcFAwICAgUKDhUbISUlHxQHCALs+ezjCAnn/Q8BWyAJ/kcMAB8A7f9jBwBaAHAA9AEAHwFhAfQBAM0CWAEtAwDyHQ39dgIASgt0Am8DAEgP4AMBBABOGCAD8Q0CsSKP/nQQATUoX/4LDQAfAJv/9AEAPgCIAK4DAEIArP98BQC6Ao0B9AEAqgCAAPQBABcCAAP0AQA7Aoz9IAIAKRQP/0oOAK4BSwAUCADoB639wAIAJgMbACESAKgBc/9fBgDNB7YBCwQALAsrAtsDADYOjwJ+BADlGToBxgIAPhjgAHAXAPkbqf2XDwLYJNr+sg9D7Tue8PHz9fj7/gEEBggKDA0PDxAQEA8ODQwLCQcFBAIB//z59fDt6ufm6e7z/woNFiARBgX89On2A/rb3PkpAVgNIgFYCgAfAPL89AEAJgA/AlkCAIIA1AD0AQAzBiH+LQMAwgjH/zkcANcOFALzDwBaEDACnwwAsx/g/LsGAhASpQLyAwF/ALn/EwYAHwAPAO0HADIA0wDXAwBQAJwAWwQA6gBKATcCAMsGiv1UAwBtAL0AMgUAVwENAMAUAGoCigBiBADECMv+Og0ARAMvABkMAMQLvAAYFQA4BZsAQwUA9wjOAtcFAJwQ5wAQDQAkD6sB1w0AvRawBBgIACIfgP9wFwCsFmP8TAgCEiRqAGkMFCbS9yQhHhsZFxUTEhMTDgsJBwUDAf/9+/r49/b29vX09fb19PT2+Pf39fL08uzs7u/1/xP18Afk4AADBBwLDwEYAF0D1wIAHwAiAfQBAEEAWgFzAgA1KCADAQMAuQpw/4kQAO8EPQDvEAD2E6cDIA4AIBjg/F4WACwVMf3ZAwIAHpf+QxEBFAAPBOECAB8AwgFPAgA9AHkAlw8ANAO0/44EAFUA9gD0AQAHArQADgUA/wFj/0QKAF8I1gBoDwBEAaj/SwMAMQZ1AD8HAHUEQQDSDgBVGwoBcBcAgQdV/zEJAAwMagGoCgDKC9H9AwcAFhhT/bMSACYU9gKgEAAsIoX+lxUAVBsKAXAXAgQdyf9wF/w8aJElIR8cGBQRDwwLCgYDAf/+/fz7+vj29fT1+Pv9/v/+/fv5+Pf29vXz8fHx8/X2+wD+//Xw6Ofs8gEcIi4BGABoA7QEAB8AsAQ9AgAiAcr+HQUAJQJLAYwDAOMDpv8PBgB/CWH+pwQA/w4E/AAJAKwPsASMBgCEIl79dAoCyRjK/3AXARYAsAS+AwAfAD4E9AEA3gBz/2MHAHcA8/4/AgBAAHoA0wwAKgHx/lQGABgCPgCWCQCEASsAgw8A3QFQAHUKAJMCxAB/BgC3ACgBNgIA1AU5AOsHACwJPP/hBQANCHT/AQIA3Q5C/xsTAPsQcQFVCgBbHM8A0g4AZyEZ/mkPAPYmLf+ADALjGJL/ExTLOs4OEA0JBQL+/Pr5+fj5+/3//Pr6+vn49/b19fX19PLy8vLy9Pj8+/n29fT09PTz9PUAFSwvJBYFDA0aHB8mARoAJQMhBQAfAJIBsQQAQyPg/EoQAB0D0vzwAgBlACYBgQgAQwVOBJUCAFIKdv7WBACMBov9GAYAcBewBCYFAgcUjQIdDgEdABMDcwQAHwCzAPQBANQCo/70AQBjABMBcwwAngBrABMHAJ8BfQCIDABwF7AE0AIAXgIxAKsPAD8FrwAoDgBbBIEBGAsAHxGr/usMAP0QiP7rCwDjCJ//WwYAFxDrAvQBAHENuf30AQDyDXH92AUAcBfAA1UMADMWBv70AQC8GSADJQQCrB95/1sRdw9ogQwKCQcGBQQDAwIAAAD/AAEA/v7+/P3+AgQEAfz39vPv7Oro6Ojp6u3w8/X08fYGCgf7/QIUDR8kNSsh/wE7AIkDKgIAHwBk/38DAIUAXQHJAgBgAfUB1gUAUQJuAF8TAG0KZQE1CABSEq0BCQwAWSDHAlQNADUo3QJwFwI2DnwAhQwBqgD3AOcDAB8AHgEKAgAUAPsAMQcAZgFsBPoBAAoBx/72AQBeAREBSQcA6AjM/B8CAIIBX/5wAwD4B6oEtgMAzgho/QkCAC8FzwDTBQCmB4r+9AEA0wyAAfQBAIkKsQF3CAAFEMABMA8A9RVDAfQBAPMS+gEbDgADIEgCuA0AbCcgA3AXAnAk1/9wF4Bp/q709PT09PX19vf39/j5+vv8/v8BAgIDAwIB//79/Pv6+fn5+Pj4+Pr9/v8BBAsPCwL/BQYEDgb58fQLSUcBQgCq//QBAB8A9P9xCwDhANwAxwIAEwad/0YEAEAOmAHtBwAoEyf/jwwAXgd/ABQHAIsbwP7zEQDWHLgB5AQCKySY/1ALAT0ABwDfCQAfAGf/zQIAMwYD/9kIACAAQQABBQDLAMcA/QIAMQAXAFAPAKAK1/8JEwAUASkAGQgAXgEXAAIKABcCTgBDBQBiAy0AhAsAZwavAK8KAFIEcP/0AQCWBscApAMAZA7EAdkGAJIbxf1sCgDeEkn/+gwAKhmdAakJAJweKAL2CQKgJOb/cBfHZrUhKSUgGxcSDQoHBQYIBgMFBAQEBQUFBQP99vDt7e3u7u7v7+7t6+vu7+/x8/Lx8/j8BRUTDRMU/RAOC/b3ARoAlQSSBAAfALAE9AEA5wCwA/QBAIcBsv2oBgBlAhz/9AEAxAnYADYKAHAX8QNcFQAQIiADoQ0ApSer/moRAgcRvQLKAwEbALAEUAQAHwBfBPQBAGgAkQGaAgDHABoCcwQAxQKC/F0CAAUBoAG7CACpArcB4AcAGAJWAb8IAEwDHwEnDADfAyQBcggAjAR+AEUOAIQGvwBWDgDrCcsApwoAkRxo/vEJADcN9v6pBQBqFi3/Qx0AcBeUBE4XACgdYwL0AQBYIyAD+AMCmSRd/4EV992L7RcVExISEhEQDw4LCQcGBAIA/v7+/wEFBgYFBAUEAwH89/Pw7eno6unk4+jy/fv6/Pr7+e7q4PoNCv0pKwFaAOIDEwIAHwC6/z8GACQBeAFMBQAaAlwBEwUAEgny/vcMAMUMUQH8EADhEwYC2QMAqiLX/aQUAGcneQFwFwKyAxr/TgQBcACwBGsDAB8Axf5tAgCgAfH+DwMASwBT/vQDANIAdQGFAwAIAWkAQA4ARAFYAXkGANIBmwFyBQCiBkUA9BAAawIqAbYGAG4bI/9wFwB2BRf/1QcABAh5/wsPAFUJ2/6vCgBnDY8Ach4AagwIARQRAH8R+QB6CwA4GAIB2g8AriLg/LgSAjUo0gJvAgcc5/35+Pf29fT09PT09PT29vX08vDx8e/v8PHz9vv7+Pf08vHz9/r/AwgLDQ0KBhISDQ8aIRkbEvsFGygdHBUBSQDGAfQBAB8AaP70AQC9Ab0CPQQAzAGN/fUBAG4HPwIDBABxDaMBMxQAtBX5AjoJAFMfIANfEgA1KE4BcBcCKR5//6USAUkeoQH0AQAfAHr+9AEAQQBp/zEEAIwArv4JBQCbAagAfAsASgHf/u8EAOsAOv+9BwDDALf/GxYAhgOe/ncCAA0DX/9sBwA2C07/vBQATQaOAIoHAKoIFAE8BgAzDZgBdRAAkw4Z/wYDAN4ULwEEDwBsFtAAKBYANSgOAvYBAA0lWv9wFwJUIGj/ZhGMHW2k9fTy8fDw8PDw8PHx8vT19/n6/P7/AAAAAP79/fz8/Pv6+Pb19PT3+v3/AAIIERYXFBEZJykU/vv2GzAhAZUZvv9lDwAfADIC9AEAIwCD/RQCAO8AGQHFAgD2AswAWQMA2QkJ/TkCAFoIOQLABAAEEP0DLwQApSUgA84EAkgjd/5qCwE1KJIATQoAHwBA/zMDAGYAwADYBACRAIkBwgQAugBLAfAFAOYABQGmBgAnASUBAAYAXwni/PQBAC8CbQH0AQCCAS4AzAgAwhlvAHAXALoAB/z1AQDiBlcAagwAHQ5tAcsHAPIQJAILBwB7FLYAGgoA9whOAgQFAEIfyAKoCgDkGyEBhxACESTW/w4Uyf9rS+3t7u/w8/X3+vv9/wEDBQcICQsMCwkJCAcFAv77+Pbz8vDu7/Dx9fr+AwkPFhwcDwP49/Tz/wD/AwACLwE5AEoAQAUAHwAy//QBAFcAUAH0AQAHAZ4B9AEAxwU8/ksCAL0IMwJvAgAnD9MCBQYANRr3AH0SAC4fFP6qDAKdHN0A4QoBywAMACsTAB8AqP/0AQAuAF4AMwUAXAChAPMCAHoAZwD0AQD6AH0A9AEAgwdZ/gICANcAoQC+AgD4Dm7+9AEAVQEzAHwFAEQK1/+IDQBVAYUA9AEA6AYgAK8UACgIvQAlAwDqClsBuQIAVAwvAdACAJUPQALyBgDoDGEB+gIA+RrQAFsQAr0gwwBSCRHzEJju7u3t7e3t7e7v8fT4/Pz/AwQHCAcGBQMB/vz59vb18vHw8PDx8vT3+v8EBgkLEBMQCxcdKCUhGhUbFAUBSgCT/3EHAB8A8f+9CgDJAPUCmwIAawUE/58CAJ8JZQAzFgCFE9oDgQcA8AyTAq4CAPQb4PyuEQDLIqsCRgMCtRj0AYgQAUgAr/8hCQAfANz/fQYAEgEDARAGALMAQgHLBAACBlb/wQkApAEiAesFAFIEY/9mBgCWAFwBHQMAUQIMAbwJAB4Ckf4wBQBiCwACRAIANSicAcADAEoI3f4YCQA3CvcBNAYA0xBFAZkEAOQVhv1+EACxCif/mg4ApyLCAQIJAO4e+gBwFwJFEUUCvwW4SnySDw0KCAUDAf/9+/n49vX08/Lx8O/v7u3t7u7w8fDz9vj7/f8BAP79+/r7/wcOEhMQDQkFBgcFAAIRHTk7ATMAsASjAgAfABH9+QEAeAGj+/QBAKwBiwK2AgA8BBoBXQUA4ghj/jMGAKIOGwN4BACFFVYAmhoADwJ8/yMSAlsbOgDvCwE1An8DeAQAHwAV/wcDAEkAP/30AQC3AKX9KQIAIwGi/jAFAIIBtv5HCAAND1r/GwMALQFL/vQBAAECuv5sCwBwAzgBlQYAsATbAMIJANIIaf+DDQBCE9wAdwsApgfU/8gbAKALbwAfFAC7De0BEAgABxClAVsJALUVwADmEgCaHlIAcBcC3Rh6ABUHh/ZbUyAaFA4KCAkKDA0ODQ0MDAsKCQgGBQMCAQD//vz6+ff18vDt6+fg3dzb4er09vf8Afjy/xQTHgcODg0J/AGQAGACNgMAWRa9/S8OAAYB+QH0AQC8Jnj9cBcAAR93AnAXAFcHKf31BAAVAEcCxAoAdxkgA/QBAGcdNgJwFwIiIuIAcBcBAQmwBDICAB8A7P4zCwBTAAQBeQcAWQBh/YkEAPcAVv70AQApALj+PwcAgQbDAA8QAGYAAQHmBQDjDhT/fgsAxgPG/PQBACkGUf4ICgA1KC7+QQIACAhb/dsFAHoLgAAnFQAWFHoEIwQAdhQO/rEOAO0WAv4zDwD4HSADcBQALCAgAyIIAhoiqwBwF0LpID4tKiUhHBgTDwsIBAH//f39/f3+/v7+/v39/f38+/v7+vn4+Pf08e/s5OTn6uvx/AH49/z7/uv+EBoRFw8BGwCwBBgEAB8AQwR5AgDhAIUAMwYA9wGSAH0CAAUHlwDUGAAmCFH9ngcA6w6z/QoEAPcQswNqDACfGcIAcBcCSCGN/3AXARYAsAQHBAAfAPcChgIAVABE/3UEAMcQQAIKBADtANwAaAIAFADsAvQBAKABWgBuCgD1BhIBnw4A7gXS/fQBAJgDHwELBABtAnUARgsAFwgi/sQIAO0PFv70AQDvBDYBXwUApRRP/WYNALUNv/32CAD5EcIDhgUAdyV4/XAXALMmvQIwEwI4IZX/cBd72Y159fb4+fv9AAIFBggJCgwNDQ0NDQsKCAYDAP36+PXz8fDt6ubj4eDi5unt8vsFDhENBgUYHxMnGfz+/hYQAUUAbQBNBAAfAEAA9AEAbQAjAvQBAB8B+AD0AQAJB939JgQAKAfoALIJAHAXNwP0AQDYGi4C4xQA+SQgA3cMAmQSA/9JCAHTAMMAQAQAHwAcAAYGADMAjQCdBABfAPUABQMA7wDcAPQBAJAPfQH0AQBAAV8A9AEADAGIAMgEAHcDJgAoCgDkGMX9lAUApArH/isHAK8Frf7tBQA1KMj/cBcA/wOQ/7QHACoIyv4uBgD6D1gBkgUA+gmTAdECALMaIAPbDADpHBID8wcCNiEuAU4Ofw/e3wUDAP79/f3+////AAEDBAUGBwcICAgIBwcGBAQDAgD++/bw7Ofk4+Tl6e/3/P35+gMQGhT19P/x+iksIgHrAM0AIAQAHwDc/4wNADYB6ADeAwAXA18CfAIAdxF5//cJAL0Ep/36AQD9DB4BxQYA2RcCAYsHACIm1QK0CgLNHuf+kwwBKQv9AfgBAB8AY//FAgAgAIH/uwIARQCy/2IEAHgAff/0AQDCAXj/HwMAWAObANsLAE4Dzv8SEwC2CaL+SQQA8wSI/8IKAL4DrP5pBQDjBVD/SAsAegcw//gGACsNFQHtBABRE83/sxUA+RCy/lMIAOEaIQHdCQAWGwQBvQIALCGm/XwOAlkQnQCEA4aAFGwbGxoaGRkYFxcVExIPDQsIBQL++/j29fX19/j7/gABAgIB/vv38/Dr5N7i7PDq7/oCExcJ8vb19Pf6DPkBaQCUAiICAB8A7/8jDQAFAc7+HwMA+ALSAEUEALoJUPsFBQC5CxwESQUARRBQ+ysFAPgQ4gG7EgDdFm0D0wYCzByJ/1MSAXAflwK7CQAfAPD//A4A1wAI/gwCAM0A1QATAwAjAUX9fQIALQGNAO0EAJQK0wD0AQCtAsz/0AgA2wa1AAsJACQEkv+wBwA9JAL+AAsA2gXP/hUFAHYJj/3sBwCsB2D9agQABg3p/vQBAOoOL/2NCwA/E5P+AREAdhUXABAnAAEcgwBMDQIKIREBnhHN96Kc/vz69/Xz8fDv7u3t7e7v8fP1+PwAAwYGBQP++vj4+Pb19fb4+fr8/f7//v35/wsREAYIFQ4jMSQaJx4bAcsLY/4gBQAfAPAAmgMAFADOAX8GAA8BMQMaAwAACgQD9AEAEA1v/VAKAHsbdgKvEwCOJiADjwsAlSYgA4ULArIVYP86DQFZGuQC5AIAHwBk/vQBAGUB0QH0AQBPADL99AEAmwDE/k0DAJ0BBP8LBADlAY7+tgUAEQNw//oEAMkF5f9XIABUA3H+MQMAXAU5/2UCACwOjf+uEgDpBkn/NAIAzAys/roOADoLN/+8BADEE4oBXAUA7Rdr/UUNAI0bkgJ2DQA1KLcCQAMCCSOVAeEMShLuewMBAP/9/fz8+/r6+fn5+fn4+Pj4+fn5+fn5+fr6+vr7+/r5+Pf29vf4+wEIDg8KAPT2/vvzFiciBBYXPAE8AN0CZgIAHwD2/fQBAKUFIf+tBQAgCU39fgQAOQ2wBLwCAIUUq/x0BwB1Gr8ACw4Afx/g/JUPAM8jWAIdDQBzJyADwREBSRFBArMHAB8Ao/5pAgBNAL/+BgMAyQJ9AbQDAIsAov8ABwD/ABb+ZwIAGgGOAPYDAMMC0f70AQC0BZP/BAoAqANt/jMCAJwe4PxTCQChAqb/NwcAPgjY/uAFAJoLMACNFwCVDdkBoQcA+BAJAtEIAFsWc/yBBADEH+f8Kg8A7CTRAnwEAhsU2gPyB0cQPnMfIyEdHRsZGBYVExIQDw4MCwkIBwYEAwEA/v37+vj29fPx7+7t7O3u7u3s7vL19vXz8vPz8vT5+fgA+AgBsgCwBPQBAB8ACgT0AQCKAPkA9AEAUAGiAfQBAHEaZgASFwAWBeL+pwQAYgoH/3UNAJYPaAH+BgA1KJsBwQkAFgCFApcLAZQAsAT0AQAfABwE9AEAFgB9As0LAHoAm//+BACAAGYCpwIAsQBb/W0CAM4A3AKSAgBVAfQAugIAEgJuAOIDANkWvf0NCAARBKf/vAkABAn2/xAnAOUFqv7fBQBhCpL+CwkANweaAJsEANwPygHZBABrGQACyAcA2BWxAGENAPohUAFxEQKfJeMAAwy3It7mAwEA//8AAQMEBAIAAQMDAQD//v79/Pz69/Xz8/Pz9fb29/f29PHv7evr6en0/AIE/g8V/h79Mw0cKxY2AREBzgAAAwBHGKoCMhYA5R+nAkwUALYbZf1wFwACBJkCLwMAqwo7/9wMAIcEYP30AQD1D0sB3wgAkR4gA6gIAmYlLgFwFwELEfsAbwgAHwCh/6gHAK4Avf/vBAArBDMAIQkA7AGXAc4FAMQBEP6+BAAVAiX/8QYAHAPj//oTAEoB6f+mCQBUGCADww8AbRuR/XAXAPkHVP8BAgBxCqH/EhEArQoM/mwCAGILlP9CGwC4ESEBtREANSjYAPQBADUoNAL0AQBtHyADwRUCUyY6AXAXWDOe5iQjIR4dGxkXFBIQDg0LCggHBQQCAQD//v38/Pz8+/jz8O7u8PT29/n49e/q6vH39Orp8/37CRbx4fUFAgEUAAkEnAMAHwCwBPQBAH8AgwH0AQDFAlECbgIAhwMZ/R4EAGEQsAT0AQD4C+n7PAYAXhUq/L0HAIgebQKQDgKQIxUBcBcBFwB5AswEAB8AsARQAgAHBCH+RwIAMQDD/9EHADAAmgBuBABkAEoBcQIA/AAnAV4CABECJAHTBABYAlgAYQ0AEQtx/t8IACMFsgDiCwBFA4cAMwMAcQeTAYoEACciggJwAgD2DKf+RgoArBDuAXkEAOcMpgD0AQBGFVz8iQcAAR5rAckTArYj2gBwF3Oi8ZQ0MCsnIRwXEg4LBgL//Pr5+Pj4+Pj5+vv8/f3+/v7+/v39/fz7+ff08fHy9vb8Cvbg5O/1+wj++fMA/gsBFwCgBJYEAB8ArARrAgBxAMP+AgIAlAItAaMCAKUCNP+nAwBhCJz+0QUAUBBUBB0RAAEUk/t2CAAJJAUCDxMCRADj//MHARoA7ANTBAAfACIE9AEAGQCp/zMKAGsEowCGBQAaCEv/9AEAVgD5/rQDAJcAIv8eAwD6AOH/oQYAXQRl/2oDAKAD3QD0AQCKBwX/9AEAEQdYAWcDAEAJ/P0KBAAuDaH+yQ8AVhCwBDsOAI0MQQLUBgDPE1D7JwgANShh/WIHAK0iIANaBwKYInMAihLHWJ3p+/v6+Pf18/Hx7+/v8PH09vn8/wIDAwL//Pn39/j5+vv8+/j39fT2+PwBCBAXHB0bFxIK//n/8AIiLRgeAeMA4/8BDAAfAKgB9AEAMgDi/fQBAMMAygEvBAA9A1UDPwMAnwOt/PQBAJgNewKpBAAeE/IBkgMAxx7p/WkLAg0n8f5nCwHjAOb/JAsAHwCfAfQBAHwAGgDvCwB0DzIBSAkAnwGN/6YHAMIAhgGgBACnAigAEggAMgDq/fQBAE0DUQDxCgDyBTf/4gQAoQXs/2wSADYL3wAZCQDYDBH/ZQgA6gtxAOkTAHcNAAGcDwBKEJ8BZwMAWRTxAE4GAFYeaf4+DQCpIF7/Ow0Cvidm/nQKwpBaM/Hx7+7t7Ovq6uvu8PL09vn7/gECAwIBAQEAAAEBAQEAAP78+vj29fTz9Pj/CxAaGRIRDwr9BAwTHicjMAGOAMP+RwMAHwCA/wEFADIAov7VBACrACAB0AMAywLzAG8DAE0LUPsJAwCYDH8ENwYAvhCwBNsIACIZIANXBwKUI48AyxIBOQCz/wgIAB8AwP4gAgC1ABcB/QQAPwBg/jgDAIsBV/84BQBZEcIB9A4AkAH8ANADAFMDqgBdAwDuA93/3hEASgWs/3MIAPMLHwEbFACCCBH/GA0Afgbr/gIEAJAL+/6CCwAYDXYBXw8A8g+NAgsNAKMVPAEHCgDBGiADOQcA6yAl/ckNArIgdQFoB0QtVAAaGRcWFBQTEhEQDg0MCwoIBwYEAwIA//38+vn4+Pf29fPx7uvo5+bn5+vw9fj59vX5/gP/9QYS/ewFCRsBQQCwBBcCAB8Ax/99CQCPAKwB9AEAlid2AXAXANoHNPz0AQAWBXX++AMAOAWWA/QBAGAMTQJ4BQAdGiAD5wYCUiKuANUQAVMA8QLNAgAfAKUA9AEAFAD+AI8GABID5v0UAgBDIGf+hg8AZgCYALoEAJIArQCtAwDmADoB9AEAtQGPABsCAGcCTgHZAwD/C/D+1wIASQPeAKgGADAEVADWCQCAC74AXwwAqA2uAeAHAAEbNAKvCADGCWsAFQ4ALRcyAaEGAPknTQFXBAI8InkBqwjC78GmIBwXEQ0JBQH9+fb09PPy8vHw7+/v7+7u7vDy9/r8/Pz59fT29/f4+/8ECA8XERERCP8QCvbqDxIHFEAZASUArgQBAwAfAFH/MgcAVAIz/fQBAFoChAOfAwCBIoL9cBcANSj/AiIVAFoMfAFDDQDtDs8B9AEAiBogAx8QAj0UYP/KDAEYANwBBQUAHwB5A/QBAIICnP3hAgC0FbD89wsASgBF/Y8CAHkBJgBrDwDgAQUBKQkAQAJYAQIIAFcASAHRAwDkAhACGwcA+gzoApYIAL0EkwDPCQDECNAAmgYAvA62/p4PALkUpAG/EAAxEcwCsgcA+RXnAOAXABEaIAM/EgDpHsQC4QgCaCd1AnAXacocqhQTEhEQDw8ODgwLCgkIBwYFAwIBAP/+/Pv6+fj39/b19PLv7Onm5ubm5+nu8/f39/n/BgsLAwwaFfsELwEwALAEnwIAHwBi/2cEAFIAPAIIAgDlAPYA9AEArgPMAIkCAHwFfP6cBACyCX/+5wQA+w3vAf0EAMwVKQIACQK0GJABEAoBKgCwBBcCAB8AjAD0AQBNBIT99AEA2QJd//QBADUAdwBvBQBcAHwBtwIAFwHtAfQBACUBnP9/AwCyAqUBDwMAygNqAXUEAAgQcf70AQARCWz/1wYACQ6jAH4HAP0HoACUBQBNDe8AawYAnxO3/40LADUoIAP0AQA1KLEA9AEANSgGAfQBAlUgVv+9DAot+D/n5+jo6evs7vHy9Pb6/QADBggJCAcEAf77+Pb29fb39/n6+fj4+v8EBgYDBxQbFRESGx4GDgsNAPLwJzQBPADj/vQBAB8A8P9VCQClADUB8QIAiwPv/PQBAHYD6QKwAgClByIBLAcA9A3JAUAKADQVCgG0BgAHGasB+w0C1B5HAF4TATUoLf+FCAAfALv/9AEAMQA5AOEEAGcAbQAKBAC5AK0A9AEAngCtAHYEAOMATgA1BQCOAfb/9xIAWANgAAMJAHUCPAD1BQCEBGIAjwYAyAhVAQUIAPwG4gB2CAAZExEBsAUAsQ2fAgUIAIkK2v6xAwD8FToA2BkAcBkgA4cJAMoLGwAQJwKmHpMAJxCM2MQWDgwKCAYEBAMDAP39/Pv5+Pb19PPz8/Pz9PT09ff5+/3///779/T19vf4+Pv/BAUB/QAFAPMBICodEAQ9AS0ASgHcAgAfAGv/BgUArwCL/2QDANMC/gG8AwD1A7kAygcACwO9/UQCADoP+ACoCABhGpgBGQgARyHg/AYJAqwgIAPTBAEuAE0B4AIAHwBo//MEAIoEFf4HAgCuAJT/ngMA7wFs/RUCANwBoAEHAgDGA4kB9AEAbAJ+AE0FAGkDgQBWCABQBTgA9AEARQRIAHIOAGsK2v/bFwC+Bc//oxQA3RuiANoLAB0QeQBUCwDzDWwAawsArRnHAMAKABghjP8OFQCmE+n/nCECDSWVAQMJ8D8NmBMSEA8NDAsLCwoJCQkJCAcFBAMDAQD//v37+vf28/Hv7Orp6uvs7ezo5eHq+P4FDAz98v4EMhwAGR31HAEsABcECAMAHwCq/lgDAE4AmQIGAgAoAUoB9AEAEwxPA+UDADsKZ/xVBwC9A1//ywUAOxPqAhoKALMjIANwFwKgH9wCCAYBigAhAtMDAB8AvgAcAgAUAP4AXwYAqADcAAsGAMwArQBbBABPClD7rwIA+gCnAJgGAGMBqwBqBQBdCPAAjA0AJgLwABwDAMoGPAIrBwA8CVUAmBYARRCqAqIIAA4TVgLrDQD9BKoAlAgAfgy5A5EHAEMVSgHXEwAjIyAD/QoA1B0gA1sNApoh5gBwF0qtiBH+/Pr49vTz8fDv7ezs7Ozt7vH09/sABgsPEREQDw0LCgkHBAMA////////AgUFA/33+P//9AkTBgkKBiwB6gDB//YHAB8Arf8UBgC/AcUCRwMAWwCu/fQBAO0Bvv5QBQDUBi7/QAIAnQ2sANgKADAVLv5MCQDkH+D8zA4CJx0gA3ICAbEMMgBoCQAfAHb/wgMAZABk/PQBAGQA8ACCAwA/AUUBlAQAFxq8AiECAMcB8AA2AwDCA54ABggAfAaKACELAGAJgf+1CQBRBnD/DAoAywOj//UPABcGz/7NAgDkB/b/ECcAzQp7/zwPAJoNHwAQJwA2Fxz/Tw0AKBRZ/agHAMwf4PwHDAKxIkIAPg6ushWCJiMfGxcTEA0LCQcGBAMB//37+vn4+Pf39/f29fT08/Py8/Lx7uvq6ejo6vHy8vwEAgABAQcTHxoPFBMVARcAPAPJAwAfAO0CTQIAWACeAJwDAF0MIgP0AQA4AUgAQwMARA7+/ocOAOYIYfwbAwCMEawAzw8AdyKxAncJAookyQCzEAEWAMABywMAHwB3AfQBABQERP5VAgArAqH/bQMAFAAKARoCAFQAWgD+BAAUACwBVwIAcABJAGMCACMCmwATAgCkAowA/AEAtgJIAH8EAHwMBf6jBAC0AOj/TQgAHwT1AKUFAMQLigEKDACYESgCdwgA+xmGALAMAJYmIAMaDwDaJdwA9AECDR4RAHAXLHc46wgHBQQDAgEBAP/+/fz7+vn5+Pj49/f4+Pj5+fv7/Pz9/Pv59/Tx7+7s6/L5/PwEFBgSDP/p/A8XCSEzOAEXAOMA/wMAHwDqACICALYArf9TAgAMA58AxgMAggkt/S4DAEkLugBkDwAfD2D+RQ0ArhKwBKUDAGUg4PzHEAJQJdgB1gUBtxY1AvkCAB8AJf+eAgBgABAAsAoAVQDV/nkCAK0AGf+oAgB0AQf/DAIApAFq//QBAO0E9P8XGgCcDyH+WAgAbAQU/9YDAOUFRf8HCQBJCLj+nQcAfgkd/jkHAJcGBv9YBAA4DlD+pwcAchIKAiMIAHwP7QGTAgDCGz8BrggAbiDg/EsNAtoiPAGmCI58n5j8+vn39vb29vb19fX29vf3+Pn5+vv7/Pz8/f39/v7+///9+/r5+Pn6/QIJEBQTCwEAChAA5u36BBUqSjEBfyFZ/9cRAB8ASwC+AgDhAIkAsAMAIQOkADEHAOQBlAARBADFI+D8SgoA+Ao9ARAJANMNfgLLBwDgGSADTQsCqhQmAAgWARQA9gAcAwAfAI7/bwIAsQGLAf0BAEkAyP8YBQCjAI7/9AEAUQPJ/v4GAJQB7/4xAwD0AmIArhEAZQPVANkKANkHzf80DgC+BWb/1AcAgBNi/zkRAKgLfQDqEgBBCo0AHQ0AvhYdAaYLAAscfAG+EwCNDQQCGQkAixnpAaIOAMUe4PymCQKrEPH/HBLf0gJXGBEIAPr3+Pr+//7+//79+/j08e/u7/L2+Pr7+/v8/f8AAgQEAv736drd6vgDCg8aGhgPEvnkDR0cGSAgARkA7gFBBQAfADv/vQUAwwAl/qQEALADlv70AQDDBBICOwMAXghQ+4wHANcUBQMkBAAGIeD8PREA2yPg/MgVApEbeACDEAEZAO0BQgUAHwA8/8AFAE8KV/1NAgDEABv+kgQAygMPAmoCANgDf/yZAgCdAsf9xAIAKAPk/+sQAMoDDgJpAgDGAwkCYgIAyAQkAKQKAE4Hm//cGQDxB7r+xRAA1QgP/rMKAEkSYQJ8CwAdDRQCvwYAyxa/AcwMAOUc0AFwFwCtIuD89RMC9BX8/xAnb4JsnhcTEQ0JBgQB//z6+Pb09PTz8vHx8vPz9PX29/n5/P79/v37+vn6AQH9+/j3/AD+8+rwAQX8BSUmHRw0LAEuALgDswIAHwBE/poCALcAP/87AgCHAzACBQMA6gVQ+24CALgG7gOlBADsDo0BpQgA5BSI/aEIAFcb0QKUBgJMJOoA9xIBGQBWA2ACAB8AIAD0AQBYAG//BwQAIAJwAc4GAKYAi/+/BQCRAmX/RgIADAI1/ycMAPQAtv9SAwAQA2j/dQIAogVI/yQNALgKTf/BCwBGA/EA4wUAng9jABAVAEAGKgE6CgDbDUAAfRoA6BZc/3EUAFcUp/y5CACsGiADWAMA9CUb/nQWAhIk/ABwF5MpKbr29PLx8PHy9Pb3+fv+AQMFBwkKCQoJBwYDAP369/Tx8fHw7u7u7/L3+v3+ChkcFAoHDh8T/hwZ/QLv8i0B8QA1ARgEAB8A6v70AQAyAQcBDwUAuwE7ALkIADUG9QF1BADsBfb96AQAXwqF/5UUAI8NSgLYBgBmGhcDbgoCnyHXACcOAWMChACHBAAfAIb/hgMAFAAqAAIIAGYAWQA1BQBqBBcAJRQAmQCCAPgFAM0ALQA5CwDiBbL/0Q4AFQGiAG4EAE4D2AD3BQDVCEkAwQ4AegVO/vQBAEMGlwEsBAAzC4D+yQsAZg0BAwoGALkhrgCNEADYGaYCLAsAeAsRARcQAPgbfABwFwI1IswAQg4w5c66CAUC//78+/v7+vr59/b3+v8DBwoMCwcC//z6+fj4+Pj49fLw8PDy9ff8AQYMDwwE9e/17ecVMjww+AsQAUAAnAS9AgAfAH/89AEAwgBIAtUDAOUCiwAnBwAJEVD79AEADgx9A34DACAQhgQQBQD/HuD80hEAcyYgA50QAq0YegIZBQEYADcBQgUAHwD5AKcFADcAjACBBgCFAGcAYg8AigklAC8UAKYAwwDaCgBTAycAvw0A0wA1AUcIABYDjwAGBADlBdr/WBQAHwtu/s0CAEsEVf/WBAAPAacAkQUASwhR/3ECAEwNLwL0AQCVDVoBewUAfBwgA24CAPoe4PxPDQCdFeD8PwgCGiNwAQkLIEcvLxITExQUFBMQEA8LCgkIBwUDAQD++/n49fPy8fLz8fHv8fX29vj8+/39/PTw7vLy8Obd8woGJSwi7/wdIAHBAI0BYAIAHwAwAY8CABwCY//0AQCHBUMAECcAlQqWAlsDAHwLMf1HBgB5FoL9uQ0Acx/g/HAXAAwiIAOeBwJgGkYBGwgBWwBpAfQBAB8AZQH0AQB4AIMApAMAAwdeACsUAKMBwP9GEgBeAZb/SAcAQQLB/7cTAOQCcv8TDgDnBN/+uBAAhx3BAXAXAA0lmf1wFwAgBVIBTwsAcAjBALkSAIEbSgFVEABGF1f+ZBIASQw7/zsJAMYNMQD4IQBAFWf+EREANSggAw8EAgQh6QBwF8VEUuzu7u3t7e7u7/Dw8fLz9PX3+Pn6+/3+/wABAgQEBQcICAgHBQQDAQD++/n4+gAEAvfx/hIfIBcE/wcQMz8BrgBR/fQBAB8AeP9BAgDVApoA6QQAmwk3/lYEAMYKXv+oDADiD5gCmwUAYROU+6sIADkeIAOFBgCFJyv+cBcCBRidAP0KAWIAf/3yAgAfAFL/SwIAMwBTAKcEAJUA4P7mAgBVCqj7EAYAewI7/hIDAGEC7QCnCgChCYgD9AEA3g8eABAnALoBwgCtBgAQA/wAvQcAbwXB/50JALkHtv3NAwB1DyUBTwYA+gn2AIIKAIUTUPujCAC1GAf+zQcAlRmOAhcMALUdbQJuCwI1KPH9+QpSIMVUBwUB/vv59/b29fX3+f0ABAYKDA0NDAgB/Pr4+fn5+fn7/Pz6+Pn8AQQHCgsLCwoJ/+7v5dkEGB4Z9uwMAV4Ax/6SAwAfAKwApAMA9ACWBM8CACoBD/wDAwAWG50CJxAAFAC4ARcHANoKsQI6BAAJErAELwUAkxVQ+/QBAtkhjQHnEAFXAFj/6wQAHwA9AOwGABQAiAHbBgDzAI/9dwMApwspADsPAPIACQK5BgCyADYCUQQAFwNGAVoEANUETP8lCQDgAqj+mwUA+wWb/+gNACoieQBwFwAFEPgA9AEAvQk/AEoMAPck5QIJAwDrEmEAxQ0AHiDg/DcNAO8WG/1WCwBeHuD8UA4CtiRIAKoHwDZP1vj39vX19fX29/b29vb3+Pj5+vz+AAECAwIB//79/Pv59/Tw7+7t7/L1+wQPFxcM///9DBcRCwYPBxlELwHkADkArwYAHwAUAPQBABoB8QDeBAAaAqAAaQMAKQNDAI8HAC8FaP9wAgC2DF8CmwYAgA5sAHgSAGcbxQJjDgJgHnoAuQ0BNhQ5AcsFAB8A///6HwB4AhX+egIAFgB9/xsDAEsAqP9nBwA9AMX/IgwAbgAz/hYCAJMB2//FCAA9BBv/BgYA9AIUARICAEQEZP+hAgC8BTb/BAgAJwh//mYFAMYLSgD/FQCPDZQANg8Atxfn/p0TAPIRev7FCgCeGgwC9goAgiGfALIUAjUALwHKA1dW24wNDQ0ODg0NDQ4KCAgHBgUEAv/9+/n49/X08/Lw7u7r6Ojr8fb28vD09fbz9PP9Cgn+/QAVHCAsDhAtEOwBrAAGAhsCAB8AigD0AQBUIUj9jBEAJQioAEMLAP8DKv5OBABzBDwC+wcAtRCnAt4LAI0XHQPwCQDFJv4B3woCkBvpAZMPAccCqwF6BQAfAOAA9AEATgIP/MECALgJgf44CgDLAHj/qwQAzAF1/vgBAFkCsAT0AQCsAtz99AEADQaE/tkHAHcInwA0AwD/BKUBugIAZgmvANMPAJQE7gDzBgAfDeD+OhAAuhBOAogHAFgn3QJwFwDnE3H/+xMAwSTMAXAXAJQcIANNEAJiHVsAcBfkHXl28vLx8PDv7+/v7u7u7u7u7+/w8PHy8/T19/j6/P3/AQMGBwkMDAcFBAMDAwUICAgJDhQYFA4bIRcHIRUjAWgAJ/3iAgAfAHP/9QIAmgBA/TYCAGwBv/6HAgArBbAEggYAhAXp+6MGAFEJA//rBwA1ERb/nwwAXhogAxAFAnYi5gAyEQGhAKr9+QMAHwDz/gQCADwArP/0AQC1AAH/9gQA8ADz/sUDAAgB7v42BACGASL/VQUAmQePAfQBAM8EAgHxDQBCAjv/GgUA/AV+/zsOAJ4FHP/XAwDxCbv+sAcASACb/4oEAN4HE/+3BgDcEAD/YwgAhhvBAbEMANkXzQHaBwA1KG8A9AECLCJBAesNEp6nO/z8/P39/f7+//////769vXy7+/t6uno5+jp6+3v9Pn9AQYJBgL69/n8AQoOBAQXHx0QEhUQDhMfIiEjAgHRCY7/bQoAHwCD/0UEABkBzfx4AgASAQcBsgQAAgQwAfYFADYG6v69BwB7Ddn8zwsAew1TAfEFAJ4bbwKuBQICFRf//QoBoQAq/1cFAB8AkgP0AQAZABP9agIAKQDg/qADAMUAu/85EwD6AG392wIA/gF3/3MMAPwEKQIZCADeAzAB0gkAfQFy/6sFAFQF2fyuBADOB8T/OA4A3At0Ax0HAA4Jqv/EEwAeDen7JwgAnBInAsYHAN8PoQDoEgD+Fin/9hEAkxudAOgOAvAj4v9wF1qdJNwiIB0bGBcVFRUVExEREA8ODAoIBgMB//38+/j39fX19PX09vr8/QAIBwP98+vr7u/59e31+tvz7t7sCAMBtgDQAhUCAB8A1P9JBQDiFFIBThQAtgKr/xwEABQALAEDBQBBCtsBPAsA6gf8Aq0FAKQK5vz6BACUJOD8zBQCyhtYALkSAbUATAKlAgAfAFUAfwIAFABXAQgGAGUDKP7sBQA4AD4AABUAawIpAG4cAMsBGAFJAgDABr395gUAcgJ3/rcCACQDGQFZCQApB68B8QwAIwUDAr4CALIJLQIMBACZETL/eBAAnQwo/XwGAK0k3/3yCAA1KCADlQcAHh/uAW4PAPEk5/xmEgK3Fp3/rRHZ332wFhUTEQ4NDAsLCgoKCQgGBQMCAQD9+/j29vX19/j5+vv8+fXz8vHx8vT2+fv9AAEA/fXo5N3s+wsSEA8+AbsAewJyAgAfAB0A9AEAFABbAdMFAAwDmwQTAwBqAwH89AEAPApOABYIAHQROQKEAwC2GST+aAwAsSPg/NoMAiIiwgALFAEYAGgCmgMAHwBQAvQBABgKTP70AQDeAGD+JwMAUwBdAeECAD4JGADbDwDCAPgB3wMAFgJMAFUJACUDQAEIBwDxA8D/LA8A4SXD/q0OAOEF4P+EGwBiIB0BLwYAaRIdAbAIABQLvAECBAAaDyEBegYAKxVeACgSADggrf0WDQAJGpH+Xw4CdyPBAMENjr8Fsg0LCQYEAwIBAP/+/fz7+/r6+fn5+fr7+/v6+vr6+vr6+vn29vX08/Lw9PwDBQYFA/706vEUJRQGB/8aSQEXAEABvgMAHwAIAfQBAIYDFAHHAgAiAT0AbAcAtQoKAtUCAGoIQv7vBgDHBIf+zQIAOxk+Aj4FAJkYof2gCQLwHjEBMA8BFwBKAbIDAB8ABgH3AQAjB+D+DgMAvwH1/0YOAB0EDQG2AwAeAS8A4gkAuAJgADgCALUDwP4vBQBjA3kA/AgA5AZ7AF8JAHsVNACaEgDWBe//ECcA8AdH/2AIAFMhIAP0CQCbCxQBnQYAeBOVAaoDAGElIAOpBwAYHLv9gwkA9hcn/jMHAn4fU/46A2psNuQAAP///v7+/v39/Pv6+fn49/b19fT08/Pz8/P19vf4+Pf08fHx8/f8/f7/BAoLBQULGSYc//UBEBkyLDABXgCIAfQBAB8A6P9tDAD4AmgDeAMAbAP5/KYCAJwHSAFjBgAyDSoCDgkAYhikAj8JAKoaPgLpCQA1KHsBcBcCph6O/2YPAUkAqwF8AgAfALr/pQMAYQRZ/fQBAGIAIgBnBwC0CXj/9AEAhAA0AIsDAKMBYgD0AQBXAsUAoQQAHgPTACsHAMICggD1BACABGMAPwcAzQXJAIkCAFwFSwBeAgBDDWkCkwcAhwfFAbkFALQQov/DEgDJGJYCewsANSggAxEDAMskPP99FQJZHgb/Gg9LrL0/8fHw8PHx8vLz9PPz8vHw7+/w8/b5/P7///78+ff2+fr5/gQKDg4JBgH/AAEFCgwQBwEICggRDAkSJik1Ac8Abv5WBAAfALz/9QcAHwKg/k8EAEEDZf/zEAA6BX8BmgcAgQkn/0gGAGATsASaBgCaFJX8NQgAUh5H/kESAmQZ1gBXCgFnFbX+cAkAHwBg//QBAH8AN/9lBAD1AIgA7gUANwBYAH0EAGECFf1bBAATA+/9PwkA1gL8AzcFAHEBFQE2BAAoB7AEoAYAxgQ2AWMIAH4FqwAAEABPBxr8zwYAmA0KAeofAJIPtAEBBQBWEtMClQoAixdA/ZQIAJcNXf8QJwBzGlcBKA4C3CBLAMESD5wie/r59/b19fX2+Pj29fTy8fLx8PLy8fP19/oACA8WGxIHAPr4+Pn6+/0HDAb89PwIBf7y+A0aKiEJJCsl9wFiDqf/Bw8AHwBOAPQBAJQA1v/LAwCqAbYAHQkAPQL8AakIAEQHjP+0EACvCLIBQwcA1hck/mELADEhngLtBAKTIjUAXBIBXh5eAGITAB8Amf9QBAAuAVD79AEAcQHi/oUIADUAKABeEwBCAvgBFwkAggH6A10EAOcAGwKvAgAHA0sAZhYAQgUdAKgPAEQECwBsEwD+CZoAxwwAfgjYAHwTAJkSXgC8CQC9DCX/NAwANSg2AC0HANAPtwAwEQBqF+3+xA8AQR/2Ar0PAgMhAQGXDuLFVNPz8vHv7u7u7u/u7+/w8fLy8/X2+Pv9/f8BAwQGCAkKCQkGAv/9+vn6+wIMFx8dEfjzCRoR6xEfBA8PACABvwD8/x4TAB8AEv8TAgBmAEP/EwIAxALSAEMDADYJ5fyTAgDuDLAEcQMAFhPo/GAKAEobyAKtBwADIFn9cw4CmSK1AEUOAVMXfv9sDgAfAJH/jAMAdQC8/vYBAHwA4QBrAwB6ANH/PQsA2wA1ANsMAHoBqQC7AgCLArMAzQQAUwNpAAwKAPQH6P5lBgDcBaz/Tw8A7hUbAW8RAJMDif+SAwBMDFAB9AEAvQ+ZAQoHALkSof0FCgAvIG79Rw0ALBzGAW8LAGgM/ACeCQJFIsoAHA5lp8GRDQsKCAYFBAIBAP/+/fz7+/v5+Pj38vDz9vr7/P0BAf/7+PPv6+vt8PT18uvm7PwBCg4ICxAEJiIpJSwhAT8AjwT0AQAfAEf+9AEA/gAn/zUPAJkCqQHWAwBOBVr+TgQAbgitALUIAP0MMP1ECQBpFRQDnQMAyB8gAzgPAmklSgGBEAEHAUcDkQYAHwCjAPQBAOgAUPv2AQApAEv+9AEAGQG8AEoRAEoBBgIwCgCPAfcC/gYAYgIWAk8GAAUDtQE0AwCxAq3/0gkA9ho3/zoIAEEFV/69BABkCGcA6woAFw2G/q8UAKkLtP5dDABaDkH/kSEAthUmAXERAAciIAP0AQC6HmkB6xQCSSaoAP4WotllIfLy8fHx8vLz9PPz8/P09PX19vf4+vz9/wACAwUHCAgICAYB/vr18vLx8/kCBgDz9ggWGwr4HRwJKSQnIwHhACT/YgIAHwDs/+cHAPACnABHAwAeBgv/vwQA9QhD/70HALkM0wBeCADXEOv9EQkAmhv7AkEEAKweO/0HDgIIIlAAQBEB/gAi/7ICAB8A7v9dCABAAUkA9AEAaAZL/PQBABsCjP/kAgAcBXQA9AEA6QE7ANgJAFkCcgCKAgBZA9YACQYAaAI+AOEJAHIFXgH5AQD3BIIASggAOQyKAVoHAA0HbwAUCgC1DSYAECcA2RDI/tsKAKEVrwD4CwBwJv0CvwwAzyLwARARAtoc+f68DVRE2mkB/vv49vb19fb19fX29/n5+/z9//8BAQEAAAABAgMFCQsLCAkIBgUD/fv/CxUYDPjq5+vm9RoY4ukPDTwBUAD9/50QAB8Awf/vBQBGAG7/9gEArwHH/6wDACMDLgBRDQDsCQH+0AQAeQ3hAmMDAMYTx/3vBABjHZ//cBcCeCFfAGcNAYYDOAC5CAAfAHH/ZgMA7wXb/8oSAF8ASQA4BQBWAB7/rQIAwAFbBC4CAKsBUPtHAgC/AnX+dQQAvgJMAHkIAMQDtQF6AgDABQf/JAIAegZLABkIANAJP//ZBADFDYUB7AUApgscABAnAIcdQ/85DwC8E9z+WQcAahfB/5YXAIokdgCzDgKYIUIAhwu8FC5B+/n39vj7/Pj6/Pv39PHv7ern5ubn7PP7BQ4XHBwZFxoPBQgLB/v8/vz48u7q8v39/vwIFRMTExgGCRsiAbECN/9pCgAfAFb/NgYAuQCa/PkCAMQB7wK0BAAGA2kD7QIAeAO2+8MIANgF9f0xDAD8CQL+FAYAtwwn/vUNApIZsgAvDQElAUP/uQYAHwA9/64EAGYAQ/8TBwCvAIf9NgQA/gF/AfQHAKoBDQGOCQDoAuEBowwAfgza/ogGAHADm/4uDAC2BVv+lQ0AxAQmAbYJAMsIIgCOGgAoEPAARhAA5AnN/hoHANEQCf+CCQArF+39MQ0AwQzn/mcOANUdrgFPCwATGV8B5gYC3yJUAGIPZhR6mgkGAwD+/Pv6+vj39fX19fX2+fv/AwcKDAwKCAYEAf/9+/j08ezp7PH3AAcPFBYQBwL/+O/gET04FgX68gE8AOkCiwIAHwDl/fQBACkBMgFaAwDjBfX93wMAMQY4AfQBAAMOtgATCQB9DOQAQAQAoh+x/fQPADUoIAPvCAK5JfAACAUBGAC2ACkEAB8AhgD0AQB1AP7+nQMAZAA1AEEJAH8AXwCLBQAaAXUAOQQAOQHnAPQBANUERP9KBABfBDoAnAoASwZA/1oIAEsDLQCyCwCmBr4AvwkABgcx/70FAMgMbwHEAgAQDnEADAkAYxLAAqgFAKUf4PzADgBLEj39/AYANSjsAkIMAukcoQBhCBtZqK4IBwQDAQAAAAD//////wAAAAABAQEBAQD//vz7+PTw8O7r6Ofn5ujq6/D5AwoNCQMAAgoWEgMYNTwSBwQBpgGBAeMDAB8ASQALAwDnAcYAkwYA6gM7/0ACAIUInP9GDQCFDZECDAUADAPtANIEAIMc4AIaCAAfH54B1RECxiQdAWcMAXwCZAHvBAAfACEA9AEAFACnANAGAFkBJgBXAwD/Afb+PAMAmR6C/gwDAIUAFgAGBAB8AWUA9AEAcwNAAKYPAGwGif6vBADwAo0AKw0AugayAOgJABsF3AC5AwChFgIB3QUA/w4xAZ8GAJAMnAEpBgAfJyADEhAA7B6oAZAUAAQcowIwCgJOCQoAShE7suvP9vr/AgQFBgcICAkKCwwODg8ODgwLCAUC//v49fPw7+3s6+np6Ofo6enq6/H4/Pv8/v8CCQgfKRkmAAgaAT4AHwB7BwAfABABgAQAWQALAvQBAM4AfQFvAgCFB7P/9AEAnw0tAekJAHwUAQIABgCaHwH+VREANShoAvwEAv4axwEABwHNAAIA4RQAHwA/AQAEAD4AlwGeAgByAKIBNAMAkwA+/vQBALoLFP95AgCkAI8BBAMA9wAVAVgDAAMBpgD0AQDEBigA6BQAyQaw/5oDAJYb7/5eBQB7Cl//JwwA6w2WAK4OAIQNSf/EBAB/Cz0BkQYAKhZPAlQCAFIcngH1DgA1KJwB9AECniEjAbALTTJSpPr5+Pj39/b39/f39/j6/Pr4+vr7/f4AAQIBAP/+/fz8/Pv5+Pf29vf4/wgC/gIHBP/5+fryCSxIM/4KJAHIDXn/EwsAHwBUAPQBAGMAewAPEgA9ATcBKgMAPQN3ALgFAE4JTf22BQDsCaAEGwcArRdu/SYJAFwZIAOhBQIjJKwB5Q4BqwpFATQDAB8Alf70AQBDAIH/XgYANAKwAEADAJoACP/jAwBmDIj/HhEAyQGf/54HAHcCLf91BQBGA3X/9AEAKgST/w0IAOUFBP+8BgAPCCj/0wgA+wkxAasOADUoFwGcAgAHEOEA3goA8CC7AOwCAGAg4PyzCwBsF/z+jgwA/ScgA3AXAjUoaP+2Eg==";
     var _aeMaxLib64Cache = null;
     function _aeMaxLib64NameHash(name){
@@ -965,13 +814,7 @@
       scored.sort(function(a, b){ return a.dist - b.dist || a.ei - b.ei; });
       return scored.slice(0, 3);
     }
-    /* Ruin-and-Recreate #8603 (lab phase6-mbh-rr): 20 vong, k=3 o 10
-       band, pha luan phien ngau nhien (mulberry32 seed co dinh theo ten
-       tai) / |gain| nho nhat / marginal MSE thap nhat (tru shelf + band
-       peaking 31 Hz), dung lai greedy dinh |residual| trong dai sua
-       (<=10 kHz) Q=1,5 gain=residual kep tran, LM trajectory keep-best
-       qua Finish viol=0, tam dich chuyen theo threshold tau 0,02->0 dB,
-       best toan cuc chi nhan thang nghiem ngat. Loi -> incumbent. */
+
     function _aeMaxRuinRecreate(freqs, errDb, W, bestIn, fs, rangeLo, rangeHi, seed, finishBands){
       var nB = bestIn.res.bands.length;
       var k = Math.max(2, Math.round(0.3 * nB));
@@ -1044,15 +887,7 @@
       }
       return best;
     }
-    /* Monotonic Basin Hopping #8602 (lab phase6-mbh-rr): tam = incumbent
-       sau R&R, moi trial nhieu 2-4 band peaking (shelf co dinh; band
-       peaking 31 Hz khong nhieu fc) dlog2fc U+-0,15 oct, dgain U+-1,5 dB,
-       dlog2Q U+-0,3 (mulberry32 seed co dinh theo ten tai), kep
-       _aeMaxLmClampBand, Finish + LM trajectory keep-best viol=0; chi
-       chuyen tam khi MSE giam >=1e-6 dB2 (T=0, khong nhan buoc len doc);
-       dung sau 40 that bai lien tiep, cap 80 trial (determinism, khong
-       ngan sach tuong). LM production tran 50 vong (lab cap30, trajectory
-       keep-best nen chi tot hon/bang moi trial). Loi -> incumbent. */
+
     function _aeMaxMbh(freqs, errDb, W, bestIn, fs, rangeLo, rangeHi, seed, finishBands){
       var nB = bestIn.res.bands.length;
       var a = seed >>> 0;
@@ -1111,18 +946,13 @@
         try {
           var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
           var S = aeComputeSetup(prep, targetId, adj, preserve);
-          /* Cổng D relocate (+ C splice ở version sau): chỉ !Roon && nB<=10
-             (lab: nB>=20 D polish 10-18 s/mean -0,0004, C screen 0/8 thắng).
-             Lưu bands từng chặng (clone sâu ngay khi chặng xong, vì
-             aeComputeFinish đột biến band) phục vụ archive C; version D lưu
-             sẵn cả D-screened/D-polish, chưa dùng. Cổng tắt: không lưu,
-             không progress 96/98, đường chạy như stage1. */
+
           var _aeMaxGateDC = !S.roon && nB <= 10;
           var _aeMaxArchiveBands = [];
           if (_aeMaxGateDC && out.res.bands && out.res.bands.length === nB)
             _aeMaxArchiveBands.push(_aeMaxCloneBands(out.res.bands));
           _aeMaxProg(35, "Bản chính xong — đang polish theo band đã chọn…");
-          /* V-CF1c (05:53 08/12/2026): truyen S.roon -> Worker chay CF2 khi Roon BAT. */
+
           aeSolveInWorker(AE.freqs, S.err, S.W, nB, fsv, function(res2){
             var out2 = null;
             try { out2 = aeComputeFinish(prep, S, res2, fsv); } catch(e2){}
@@ -1133,10 +963,7 @@
               out2.res.ms = (out.res.ms||0) + (out2.res.ms||0);
               best = out2;
             }
-            /* Ung vien them #466 (band-locked seed, 2026-12-03): seed khoa fc trong dai con
-               1/3-octave -> giai seeded -> polish tu ket qua; giu ban RMS-after thap nhat
-               (khong bao gio te hon duong hien tai). Chi chay khi 3<=nB<=31 (mo tu 10 len 31
-               o v215 07/12/2026, Phase 4); moi loi deu roi ve ket qua hien tai. */
+
             _aeMaxProg(55, "Đang thử ứng viên band-locked…");
             try {
               if (!(nB >= 3 && nB <= 31)) throw new Error("locked-candidate skipped");
@@ -1164,11 +991,7 @@
                     outL2.res.ms = (bestL.res.ms||0) + (outL2.res.ms||0);
                     bestFinal = outL2;
                   }
-                  /* Ung vien them Variable Projection (#503, 2026-12-05): xuat phat tu band
-                     tot nhat hien tai, toi uu (fc, Q) voi gain giai bang LS, roi polish seeded;
-                     giu ban RMS-after thap nhat (khong bao gio te hon duong hien tai).
-                     Chi chay khi 3<=nB<=31 (mo tu 10 len 31 o v215 07/12/2026, Phase 4);
-                     moi loi deu roi ve ket qua hien tai. */
+
                   _aeMaxProg(90, "Đang chạy Variable Projection…");
                   try {
                     if (!(nB >= 3 && nB <= 31)) throw new Error("varpro-candidate skipped");
@@ -1176,12 +999,7 @@
                     var vpBands; try { vpBands = _aeMaxVarPro(AE.freqs, S.err, S.W, bestFinal.res.bands, fsv, 6); } finally { AE_ROON_ON = _prevRoonV; }
                     if (_aeMaxGateDC && vpBands && vpBands.length === nB)
                       _aeMaxArchiveBands.push(_aeMaxCloneBands(vpBands));
-                    /* Giai doan 1 A+B (lab varpro-cluster 2026-12-18): A raw VarPro +
-                       B gain refit (shape bestFinal + vpBands) cham qua aeComputeFinish
-                       tren clone sau (Finish dot bien band; vpBands giu nguyen lam seed
-                       polish), chi nhan viol=0 va errAfter huu han, keep-best
-                       min(bestFinal, outRaw, bestB, outV). Chi khi !S.roon. Loi A/B
-                       rieng -> bo qua A/B, van polish VarPro nhu duong cu. */
+
                     var bestAB = bestFinal;
                     if (!S.roon){
                       _aeMaxProg(93, "Đang thử raw VarPro + gain refit (BVLS/GN)…");
@@ -1225,11 +1043,7 @@
                         outV.res.ms = (bestAB.res.ms||0) + (outV.res.ms||0);
                         bestStage1 = outV;
                       }
-                      /* LM joint polish cuoi chuoi (lab phase3/gradient-lm):
-                         tren incumbent hien tai (stage1+D+C o 10b, stage1 o
-                         20/31b), trajectory keep-best qua aeComputeFinish
-                         viol=0 thang nghiem ngat; cong !S.roon (chua do
-                         Roon), loi rieng -> giu incumbent. */
+
                       var _aeMaxFinishLm = function(bestIn, done){
                         if (S.roon || !(nB >= 3 && nB <= 31) || !bestIn || !bestIn.res ||
                             !bestIn.res.bands || bestIn.res.bands.length !== nB){ done(bestIn); return; }
@@ -1239,14 +1053,7 @@
                           var bestLm = bestIn;
                           var _rangeLo = (S.range && S.range.lo) || 20;
                           var _rangeHi = (S.range && S.range.hi) || 10000;
-                          /* LM restart (lab lm-20-31-after-lm 2026-12-18):
-                             20 band chay tong toi da 3 luot LM, luot sau
-                             xuat phat tu bestLm hien tai (trajectory
-                             keep-best viol=0 thang nghiem ngat nhu luot
-                             dau); band khac 1 luot nhu cu. Lab 12 tai 20b:
-                             restart x2 mean -0,005054 dB thang 12/12,
-                             +175 ms median VM; nang tran vong LM kem hon
-                             cung ngan sach nen khong doi tran 50. */
+
                           var _lmRounds = (nB === 20) ? 3 : 1;
                           for (var _lmRound = 0; _lmRound < _lmRounds; _lmRound++){
                             _aeMaxLmPolish(AE.freqs, S.err, S.W, _aeMaxCloneBands(bestLm.res.bands),
@@ -1263,12 +1070,7 @@
                                 } catch(eLm1){}
                               });
                           }
-                          /* Pattern cap480 -> LM lai o 31 band (lab
-                             lm-20-31-after-lm): chi rangeHi mac dinh
-                             10000 (lab do dung dai nay), loi rieng ->
-                             giu incumbent LM dau. Pattern admit raw qua
-                             Finish viol=0 thang >1e-12; khong thang thi
-                             LM lai tu incumbent nhu lab. */
+
                           if (nB === 31 && _rangeHi === 10000){
                             try {
                               _aeMaxProg(99, "Đang pattern polish 31 band + LM lại…");
@@ -1302,12 +1104,7 @@
                                 });
                             } catch(ePat){}
                           }
-                          /* Arm thu vien 64 entry (#8366): sau LM, truoc
-                             done. Cong: 10/20 band, target harmanIE/OE,
-                             rangeHi=10000, errAfter incumbent qua nguong
-                             0,10/0,08 dB (!Roon da o cong FinishLm).
-                             Keep-best viol=0 thang nghiem ngat; loi ->
-                             done(incumbent). done goi dung 1 lan. */
+
                           var _aeMaxLib64Arm = function(bestIn2, done2){
                             var gate = (nB === 10) ? 0.10 : (nB === 20) ? 0.08 : null;
                             if (gate === null || _rangeHi !== 10000 ||
@@ -1355,7 +1152,7 @@
                               return cur;
                             }
                             try {
-                              /* Cheap LM-direct tu seed (10b x1, 20b x3 luot LM). */
+
                               top3.forEach(function(t){
                                 try {
                                   var seed = (nB === 20) ? t.entry.bands20 : t.entry.bands10;
@@ -1365,7 +1162,7 @@
                                 } catch(eLib2){}
                               });
                               if (nB !== 10){ finishLib(); return; }
-                              /* 10b union: seeded polish -> LM, tuan tu qua Worker. */
+
                               var si = 0;
                               (function nextSeeded(){
                                 if (si >= top3.length){ finishLib(); return; }
@@ -1385,14 +1182,7 @@
                             } catch(eLib){ finishLib(); }
                           };
                           _aeMaxLib64Arm(bestLm, function(bestLibDone){
-                            /* R&R #8603 sau lib64: chi 10 band (!Roon o
-                               cong FinishLm), keep-best viol=0 thang
-                               nghiem ngat, loi -> incumbent lib64.
-                               MBH #8602: 10 band sau R&R, 20/31 band
-                               don doc sau lib64/pattern->LM (bo qua
-                               R&R o 20/31 band — lab phase7/8: seq
-                               khong hon MBH don doc va treble xau
-                               hon). */
+
                             if (nB !== 10 && nB !== 20 && nB !== 31){ done(bestLibDone); return; }
                             try {
                               var _incMbh = bestLibDone;
@@ -1414,9 +1204,7 @@
                                 bestRr.res.ms = (bestLibDone.res.ms || 0) + (Date.now() - _tRr);
                               _incMbh = bestRr || bestLibDone;
                               }
-                              /* MBH #8602: 10 band sau R&R / 20/31 band
-                                 don doc (!Roon o cong FinishLm), keep-best
-                                 viol=0 thang nghiem ngat, loi -> incumbent. */
+
                               try {
                                 _aeMaxProg(99, "Đang thử Monotonic Basin Hopping…");
                                 var _tMbh = Date.now();
@@ -1443,22 +1231,7 @@
                         _aeMaxFinishLm(bestStage1, function(bestLmDone){ _aeMaxProgDone(); cb(bestLmDone); });
                         return;
                       }
-                      /* D relocate weakest trên incumbent stage1 (lab
-                         relocate-splice-stage1, thứ tự DC): sàng lọc qua
-                         Finish (viol=0, thắng nghiêm ngặt <) + polish seeded
-                         qua aeSolveInWorker như varproPolish, keep-best cả
-                         hai; lỗi riêng -> giữ incumbent stage1. res.ms cộng
-                         dồn: screened thắng +ms sàng lọc, polish thắng
-                         +ms sàng lọc +ms polish. Archive lưu D-screened
-                         (trước Finish) + D-polish cho C ở version sau. */
-                      /* C archive splice trên incumbent sau D (lab thứ tự
-                         DC): archive gồm cả D-screened/D-polish đã lưu;
-                         sàng lọc qua Finish (viol=0, thắng nghiêm ngặt <) +
-                         polish seeded qua aeSolveInWorker như varproPolish,
-                         keep-best cả hai; lỗi riêng -> giữ incumbent sau D
-                         (kể cả khi D lỗi/bỏ qua, C vẫn chạy trên archive
-                         stage1). res.ms cộng dồn như D. Progress 98 chỉ
-                         khi cổng bật (hàm này chỉ gọi khi cổng bật). */
+
                       var _aeMaxRunSplice = function(bestD){
                         _aeMaxProg(98, "Đang thử archive splice…");
                         try {
@@ -1534,19 +1307,6 @@
   } catch(e){}
 })();
 
-
-/* ---------- AEOPT v1 — Trinh toi uu Web AutoEQ (2026-11-05) ----------
-   Muc dich: het lag/do khi chay AutoEQ ma KHONG doi ket qua solver.
-   - Gop solve: neu mot solve dang chay ma nut AutoEQ bi bam lai (vi du
-     handler cu tu bam lai khi sig doi giua chung), request trung signature
-     se doi chung ket qua, request khac signature xep hang FIFO,
-     va chay lan luot sau khi solve hien tai xong — khong con chuoi solve
-     noi nhau vo han, khong solve song song tren cung Worker.
-   - Panel bat/tat: nut noi o goc duoi-phai, khong dung id DOM moi nen
-     khong doi so luong id; tat di thi moi wrapper tro ve hanh vi goc.
-   - scheduleAeTarget (o tren) + bo drawGraph trung lap + cache spec la
-     cac phan con lai cua v1. Tat ca deu co try/catch: loi toi uu khong
-     bao gio lam hong duong chay goc. --- */
 (function(){
   try {
     var OPT = { enabled: true, coalesced: 0, targetSkipped: 0 };

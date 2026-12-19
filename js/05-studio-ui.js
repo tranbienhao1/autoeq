@@ -1,23 +1,10 @@
-/* Web AutoEQ split module: 05-studio-ui.js (nguon: khoi script L16137 cua ban 1 file) */
 
 "use strict";
-/* ================================================================
-   Web AutoEQ — Giai đoạn 4: Studio UI 60fps & Blind A/B/X
-   - Bố cục studio: preset/target trái · đồ thị giữa · band + điều
-     khiển chính xác phải · transport + A/B/X ở thanh dưới.
-   - Đồ thị Canvas 2D tương tác: kéo node (Fc/Gain), wheel = Q,
-     Shift/Alt khóa trục, nhấp đúp bật/tắt + tạo band, Solo Band,
-     undo/redo, bàn phím đầy đủ, các lớp hiển thị bật/tắt riêng.
-   - Mọi thao tác đi qua API Giai đoạn 1 (pushCoeffs/pushConfig);
-     worklet nội suy mượt hệ số + pre-amp nên không click.
-   - Blind A/B/X: cân loudness tích hợp LUFS theo ITU-R BS.1770
-     (K-weighting) trên phổ đo từ analyser hoặc mô hình pink noise.
-   ================================================================ */
+
 var LYR = { filter:true, fft:true };
 var SOLO = { on:false };
 function clampN(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 
-/* ---------------- Bố cục Studio (di chuyển panel có sẵn, giữ nguyên ID & listener) ---------------- */
 function buildStudioLayout(){
   var wrap = document.querySelector(".wrap"), grid = document.querySelector(".grid");
   if (!wrap || !grid) return;
@@ -26,22 +13,18 @@ function buildStudioLayout(){
   var center = document.createElement("div"); center.className = "st-col st-center";
   var right = document.createElement("div"); right.className = "st-col st-right";
   var bottom = document.createElement("div"); bottom.className = "st-bottom";
-  left.appendChild(document.querySelector(".preset").closest(".panel"));   /* Preset nhanh */
+  left.appendChild(document.querySelector(".preset").closest(".panel"));
   var aeColsEl = $("btnAutoEq").closest(".cols");
   aeColsEl.style.marginTop = "0";
   aeColsEl.id = "aePanel";
-  /* AutoEQ + Target KHÔNG nằm trong cột trái hẹp của studio nữa: trước đây nó bị
-     chôn ở cột 292px dưới panel Preset (trên mobile còn nằm dưới cả đồ thị) nên
-     người dùng mở trang không nhìn thấy ô chọn tai nghe/target. Nay panel AutoEQ
-     nằm toàn chiều rộng ngay dưới thanh trạng thái, trên cùng của trang — mở
-     trang là thấy ngay Bước 1 (tai nghe) và Bước 2 (target), ở mọi kích thước. */
-  center.appendChild($("graph").closest(".panel"));                          /* Đồ thị */
-  right.appendChild($("precPanel"));                                         /* Điều khiển chính xác */
-  right.appendChild($("bands"));                                             /* Danh sách band */
-  right.appendChild($("mPeakOut").closest(".panel"));                        /* Meters */
-  right.appendChild($("extraHead").closest(".panel"));                       /* Pre-amp */
-  bottom.appendChild($("btnPlay").closest(".panel"));                        /* Transport */
-  bottom.appendChild($("abxPanel"));                                         /* Blind A/B/X */
+
+  center.appendChild($("graph").closest(".panel"));
+  right.appendChild($("precPanel"));
+  right.appendChild($("bands"));
+  right.appendChild($("mPeakOut").closest(".panel"));
+  right.appendChild($("extraHead").closest(".panel"));
+  bottom.appendChild($("btnPlay").closest(".panel"));
+  bottom.appendChild($("abxPanel"));
   studio.appendChild(left); studio.appendChild(center); studio.appendChild(right);
   wrap.insertBefore(aeColsEl, grid);
   wrap.insertBefore(studio, grid);
@@ -50,7 +33,6 @@ function buildStudioLayout(){
   drawGraph();
 }
 
-/* ---------------- Lớp hiển thị ---------------- */
 function syncLayerChips(){
   $("chipFilter").classList.toggle("on", LYR.filter);
   $("chipFft").classList.toggle("on", LYR.fft);
@@ -59,7 +41,6 @@ function syncLayerChips(){
 $("chipFilter").addEventListener("click", function(){ LYR.filter = !LYR.filter; syncLayerChips(); drawGraph(); });
 $("chipFft").addEventListener("click", function(){ LYR.fft = !LYR.fft; syncLayerChips(); drawGraph(); });
 
-/* ---------------- Node EQ trên đồ thị ---------------- */
 function drawEqNodes(g, X, Y){
   g.save();
   for (var i=0;i<bands.length;i++){
@@ -99,7 +80,6 @@ function hitNode(x, y){
   return best;
 }
 
-/* ---------------- Lịch sử undo/redo cho thao tác đồ thị ---------------- */
 var undoStack = [], redoStack = [];
 function snapBandsOnly(){ return bands.map(function(b){ return { freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:b.on }; }); }
 function snapState(){ return { bands: snapBandsOnly(), sel: selBand }; }
@@ -132,7 +112,6 @@ document.addEventListener("keydown", function(e){
   else if ((k === "z" && e.shiftKey) || k === "y"){ e.preventDefault(); doRedo(); }
 });
 
-/* ---------------- Kéo node / wheel Q / nhấp đúp ---------------- */
 var drag = null, dragPre = null, dragStats = { last:0, max:0 };
 graph.addEventListener("pointerdown", function(e){
   try { graph.focus({ preventScroll:true }); } catch(err) { graph.focus(); }
@@ -149,13 +128,7 @@ graph.addEventListener("pointerdown", function(e){
 var dragEvt = null, dragRaf = 0;
 graph.addEventListener("pointermove", function(e){
   if (drag){
-    /* Gộp cập nhật theo khung hình: pointermove có thể bắn dày hơn nhịp
-       khung hình rất nhiều lần. Chỉ giữ vị trí MỚI NHẤT và áp tối đa một
-       lần updateAll mỗi khung hình — hệ số + đồ thị luôn khớp vị trí con
-       trỏ cuối cùng, nhưng không còn tính lại toàn bộ đáp tuyến cho những
-       vị trí trung gian không bao giờ được hiển thị. pointerup xả nốt vị
-       trí đang chờ ngay lập tức (đồng bộ, xem endDrag) trước khi ghi lịch
-       sử, nên trạng thái cuối và undo/redo không thay đổi. */
+
     dragEvt = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, altKey: e.altKey };
     if (!dragRaf) dragRaf = requestAnimationFrame(flushDrag);
   }
@@ -176,8 +149,8 @@ function applyDragPos(e){
   var t = clampN((p.x - d.padL)/d.gw, 0, 1);
   var f = d.fMin * Math.pow(d.fMax/d.fMin, t);
   var db = d.dbMax - (p.y - d.padT)/d.gh * (d.dbMax - d.dbMin);
-  if (!e.shiftKey) b.freq = Math.round(clampN(f, 20, 20000)*10)/10;   /* Shift+kéo: khóa Fc */
-  if (!e.altKey)  b.gain = Math.round(clampN(db, -12, 12)*100)/100;   /* Alt+kéo: khóa Gain */
+  if (!e.shiftKey) b.freq = Math.round(clampN(f, 20, 20000)*10)/10;
+  if (!e.altKey)  b.gain = Math.round(clampN(db, -12, 12)*100)/100;
   var t0 = performance.now();
   updateAll(true);
   var dt = performance.now() - t0;
@@ -187,7 +160,7 @@ function applyDragPos(e){
 function endDrag(){
   if (!drag) return;
   if (dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; }
-  if (dragEvt){ var ev = dragEvt; dragEvt = null; applyDragPos(ev); } /* xả vị trí cuối trước khi chốt lịch sử */
+  if (dragEvt){ var ev = dragEvt; dragEvt = null; applyDragPos(ev); }
   drag = null; graph.style.cursor = "crosshair";
   if (dragPre) histRecord(dragPre);
   dragPre = null;
@@ -232,7 +205,6 @@ graph.addEventListener("dblclick", function(e){
   histRecord(pre);
 });
 
-/* ---------------- Bàn phím trên đồ thị ---------------- */
 var kbPre = null, kbT = null, kbDirty = false;
 graph.addEventListener("keydown", function(e){
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -262,7 +234,6 @@ graph.addEventListener("keydown", function(e){
   } else if (!kbDirty) kbPre = null;
 });
 
-/* ---------------- Solo Band ---------------- */
 function soloCoeffs(fs){
   if (!SOLO.on) return null;
   var out = [];
@@ -283,7 +254,6 @@ function toggleSolo(){ SOLO.on = !SOLO.on; syncSoloUI(); pushCoeffs(); pushConfi
 $("btnSolo").addEventListener("click", toggleSolo);
 $("precSolo").addEventListener("click", toggleSolo);
 
-/* ---------------- Panel điều khiển chính xác ---------------- */
 function syncPrecise(){
   var b = bands[selBand]; if (!b) return;
   $("precTitle").textContent = "Band " + (selBand+1) + " · " + fmtFreq(b.freq);
@@ -315,9 +285,6 @@ $("precToggle").addEventListener("click", function(){
   histRecord(pre);
 });
 
-/* ================================================================
-   BLIND A/B/X — cân loudness LUFS theo ITU-R BS.1770 (K-weighting)
-   ================================================================ */
 var ABX = { A:null, B:null, active:"cur", hidden:null,
             trims:{ off:0, A:0, B:0 }, lufs:{ off:null, A:null, B:null },
             spec:null, score:{ n:0, ok:0 } };
@@ -353,7 +320,7 @@ function applySlot(name){
   updateAll(true);
   syncAbxUI();
 }
-/* K-weighting BS.1770: pre-filter (shelf) + RLB high-pass, hệ số chuẩn tại 48 kHz */
+
 var KW_PRE = { b0:1.53512485958697, b1:-2.69169618940638, b2:1.19839281085285, a1:-1.69065929318241, a2:0.73248077421585 };
 var KW_RLB = { b0:1, b1:-2, b2:1, a1:-1.99004745483398, a2:0.99007225036621 };
 function kwDb(f){ return biquadMagDb(KW_PRE, f, 48000) + biquadMagDb(KW_RLB, f, 48000); }
@@ -367,7 +334,7 @@ function hFor(arr, f){
 }
 function preFor(arr){
   var grid = aeGridFreqs(), mx = 0;
-  /* (vòng tự động 02:26, hướng B — H2): hoist rbjCoeffs ra khỏi vòng lưới 240 điểm — hệ số chỉ phụ thuộc (type,freq,gain,q,fs=48000) nên tính MỘT lần/band rồi dùng lại biquadMagDb cho mọi điểm lưới, thay vì tính lại 240 lần/band qua hFor; điều kiện bỏ qua là đúng biểu thức của hFor (b.on && b.gain !== 0); thứ tự cộng i=0..n-1 không đổi nên pre-amp giống từng bit. Lab 2 lần chạy: 12/12 ca giống từng bit (kể cả band tắt/gain 0/NaN/thiếu khóa on, mảng rỗng, null ném đúng TypeError cũ); lufsFor 10 band 28,2 ms -> 8,9 ms (3,17x-3,22x), preFor riêng 13,5 ms -> 3,8 ms (3,51x-3,59x). */
+
   var cc = [], i, j;
   for (i = 0; i < arr.length; i++){ var b = arr[i]; cc.push((b.on && b.gain !== 0) ? rbjCoeffs(b.type, b.freq, b.gain, b.q, 48000) : null); }
   for (i = 0; i < grid.length; i++){
@@ -385,11 +352,11 @@ function specPowAt(f){
     var p = ABX.spec.pow[idx] || 0;
     return Math.max(1e-9, p) * (f * Math.LN2 / 24) / binHz;
   }
-  return 1; /* pink noise: công suất bằng nhau trên mỗi khoảng log bằng nhau */
+  return 1;
 }
 function lufsFor(arr){
   var grid = aeGridFreqs(), pre = arr ? preFor(arr) : 0, sum = 0;
-  /* (vòng tự động 02:26, hướng B — H2, cùng vá với preFor): hoist rbjCoeffs cho vòng lưới chính — dùng chung một mảng cc tính MỘT lần/band (cùng điều kiện bỏ qua của hFor, cùng thứ tự cộng) thay vì hFor tính lại 240 lần/band; pre vẫn qua preFor đã hoist nên tổng số lần gọi rbjCoeffs mỗi lufsFor giảm 2×240×band -> 2×band. */
+
   var cc = null, i, j;
   if (arr){
     cc = [];
@@ -440,15 +407,7 @@ $("abxMatch").addEventListener("click", function(){
     (ABX.lufs.A != null ? ABX.lufs.A.toFixed(2) + " LUFS (trim " + fmtDb(ABX.trims.A) + " dB)" : "chưa lưu") + " · B " +
     (ABX.lufs.B != null ? ABX.lufs.B.toFixed(2) + " LUFS (trim " + fmtDb(ABX.trims.B) + " dB)" : "chưa lưu") + ".");
 });
-/* Pha B (2026-11-07): pho do dung de can LUFS phai la pho NGUON (truoc EQ).
-   Analyser noi SAU worklet (workletNode.connect(analyser)) nen do truc tiep
-   se do pho da qua EQ dang nghe; lufsFor lai cong H(slot) len tren -> EQ bi
-   dem 2 lan, trim lech toi 1,42 dB (lab lab_abxspec_2026-11-07: do luc nghe
-   B lech trim B -1,21 dB, do luc nghe C lech trim C -1,42 dB; do luc Bypass
-   khoi phuc dung trim trong 0,12 dB). Vi vay khi do, tam chuyen sang Bypass
-   trong 1 giay do roi khoi phuc dung slot truoc do (ke ca X giu nguyen dap
-   an da giau; neu giua chung nguoi dung tu doi slot thi giu lua chon moi).
-   ABX.spec khong tu xoa: nut reset tra ve pho pink mo hinh. */
+
 var abxSpecBusy = false;
 function abxRestoreSlot(prev){
   if (!prev) return;
@@ -462,7 +421,7 @@ function abxRestoreSlot(prev){
     syncAbxUI();
     return;
   }
-  /* "cur": EQ truc tiep — dai band khong doi khi chuyen bypass, chi tra lai co bypass + active */
+
   ABX.active = "cur"; ABX.hidden = null;
   setBypassSlot(!!prev.bypass);
   syncAbxUI();
@@ -475,7 +434,7 @@ $("abxSpec").addEventListener("click", function(){
   if (abxSpecBusy){ abxMsg("Đang đo phổ — chờ xong lần đo này rồi bấm lại."); return; }
   if (typeof blind !== "undefined" && blind && blind.started){ abxMsg("Đang chấm mù — hãy dừng / khôi phục chấm mù rồi đo phổ."); return; }
   var prevSlot = { active: ABX.active, hidden: ABX.hidden, bypass: bypass };
-  if (ABX.active !== "off") applySlot("off"); /* tam Bypass de do dung pho nguon */
+  if (ABX.active !== "off") applySlot("off");
   abxSpecBusy = true;
   var n = analyser.frequencyBinCount, acc = new Float32Array(n), tmp = new Float32Array(n), cnt = 0;
   abxMsg("Đang đo phổ từ analyser trong 1 giây (tạm nghe Bypass để đo đúng phổ nguồn)…");
@@ -492,7 +451,7 @@ $("abxSpec").addEventListener("click", function(){
         ABX.spec = { pow: pow, fs: displayFs, fft: analyser.fftSize };
         var nm = "phổ đo từ tín hiệu đang phát (analyser, trung bình 1 s · " + new Date().toLocaleTimeString("vi-VN") + ")";
         $("abxSpecName").textContent = nm;
-        if (ABX.active === "off") abxRestoreSlot(prevSlot); /* nguoi dung doi slot giua chung -> giu lua chon moi */
+        if (ABX.active === "off") abxRestoreSlot(prevSlot);
         matchLoudness(); syncAbxUI();
         abxMsg("Đã đo xong phổ thật từ tín hiệu đang phát (đo lúc Bypass) và cân lại loudness theo phổ này; đã khôi phục đúng slot bạn đang nghe.");
       }
@@ -535,13 +494,6 @@ function guessX(g){
 $("abxGuessA").addEventListener("click", function(){ guessX("A"); });
 $("abxGuessB").addEventListener("click", function(){ guessX("B"); });
 
-/* ---------------- Đồng hồ FPS trong app ----------------
-   Điều kiện lấy mẫu hợp lệ: tab đang hiển thị và được focus. Khi tab ẩn,
-   trình duyệt DỪNG requestAnimationFrame; khi tab không focus / chạy
-   headless, rAF bị bóp xuống (đã từng đo 16–41 fps trong ảnh chụp kiểm tra
-   dù chi phí vẽ mỗi khung chưa tới 1 ms) — những mẫu đó phản ánh lịch trình
-   của môi trường, không phải khả năng vẽ của app, nên đồng hồ ghi rõ trạng
-   thái "chưa đủ điều kiện" thay vì trưng một con số gây hiểu nhầm là lỗi. */
 var FPSM = { frames:0, lastT: performance.now(), cur:0, min:0 };
 function fpsTick(t){
   FPSM.frames++;
@@ -577,7 +529,7 @@ function measureFps(done){
   function step(t){
     if (finished) return;
     if (document.hidden) hiddenSeen = true;
-    if (t0 === null){ t0 = t; last = t; requestAnimationFrame(step); return; } /* đồng hồ bắt đầu từ khung rAF đầu tiên thực sự chạy */
+    if (t0 === null){ t0 = t; last = t; requestAnimationFrame(step); return; }
     frames++;
     var gap = t - last; last = t; if (gap > worst) worst = gap;
     var d0 = performance.now(); drawGraph(); drawMs += performance.now() - d0;
@@ -585,25 +537,9 @@ function measureFps(done){
     else finish();
   }
   requestAnimationFrame(step);
-  setTimeout(finish, 5000); /* tab ẩn: rAF không chạy — vẫn phải ra phán quyết "chưa đủ điều kiện" thay vì treo mãi ở "đang đo…" */
+  setTimeout(finish, 5000);
 }
 
-/* ---------------- Cổng tiền điều kiện của test FPS (V2) ----------------
-   Test này có định nghĩa tự thân là "≥ 55 fps KHI ĐANG PHÁT + hiển thị
-   FFT", nên một phép đo chỉ có ý nghĩa khi đủ cả ba tiền điều kiện:
-   (1) engine đang chạy VÀ đang phát thật — AudioContext đã khởi tạo,
-       ở trạng thái "running" và nguồn đang phát; engine chưa chạy thì
-       không có tín hiệu, lớp FFT không có gì để hiển thị và con số fps
-       đo được không nói lên điều gì về điều kiện "đang phát";
-   (2) document đang hiển thị VÀ được focus — tab ẩn bị trình duyệt dừng
-       hẳn rAF, tab không focus / headless bị bóp khung;
-   (3) rAF không bị môi trường bóp — kiểm chứng bằng probe rAF trần
-       (không vẽ gì): nếu nhịp rAF trần đã dưới 55 fps thì môi trường
-       không giao đủ khung, lỗi không nằm ở chi phí vẽ của app.
-   Thiếu bất kỳ tiền điều kiện nào -> test báo "CHƯA ĐỦ ĐIỀU KIỆN ĐO"
-   (không PASS, không FAIL thật) và KHÔNG khóa xuất file vì lý do này.
-   Chỉ khi đủ điều kiện mới chạy phép đo 1.5 giây như cũ và phán quyết
-   theo đúng ngưỡng 55 fps không đổi. */
 function fpsPrecheckSync(){
   var reasons = [], playing = false;
   try { playing = isPlaying(); } catch (e) {}
@@ -626,8 +562,7 @@ function fpsMarkConditional(detail){
   $("p4V2Ok").innerHTML = '<span class="skip">CHƯA ĐỦ ĐIỀU KIỆN ĐO</span>';
 }
 function probeRafCadence(done){
-  /* Probe nhịp rAF trần trong 600 ms: callback không vẽ, không tính gì —
-     đo thuần nhịp khung mà môi trường giao cho trang. */
+
   var frames = 0, t0 = null, last = 0, worst = 0, hiddenSeen = !!document.hidden, wall0 = performance.now(), finished = false;
   function finish(){
     if (finished) return; finished = true;
@@ -644,15 +579,11 @@ function probeRafCadence(done){
     else finish();
   }
   requestAnimationFrame(step);
-  setTimeout(finish, 3000); /* rAF bị dừng hẳn (tab ẩn): vẫn phải kết luận thay vì treo */
+  setTimeout(finish, 3000);
 }
 
-/* ---------------- Kiểm chứng nghiệm thu Prompt 4 ---------------- */
 $("btnP4Verify").addEventListener("click", function(){
-  /* V1 — độ trễ kéo node: đi qua đúng hàm cập nhật của thao tác kéo thật.
-     1 lần chạy làm ấm (warm-up) trước khi bấm giờ để loại chi phí biên dịch
-     JIT của lần gọi đầu tiên — thao tác kéo thật không bao giờ là lần gọi đầu
-     tiên của phiên; ngưỡng ≤ 16 ms trên 5 lần đo ổn định giữ nguyên. */
+
   var saved = snapState(), times = [], r;
   bands[5].freq = 880; bands[5].gain = 1.2; bands[5].on = true;
   updateAll(true);
@@ -668,11 +599,11 @@ $("btnP4Verify").addEventListener("click", function(){
   $("p4V1").textContent = "TB " + avg.toFixed(2) + " ms · max " + mx.toFixed(2) + " ms (5 lần kéo mô phỏng qua updateAll sau 1 lần làm ấm JIT: tính pre-amp + vẽ lại + đẩy hệ số worklet)" +
     (dragStats.last ? " · lần kéo chuột thật gần nhất: " + dragStats.last.toFixed(2) + " ms" : " · chưa có lần kéo chuột thật nào");
   $("p4V1Ok").innerHTML = mx <= 16 ? '<span class="pass">ĐẠT ≤ 16 ms</span>' : '<span class="fail">VƯỢT 16 ms</span>';
-  /* Chuẩn bị slot demo nếu người dùng chưa lưu */
+
   if (!ABX.A) ABX.A = snapBandsOnly();
   if (!ABX.B) ABX.B = FREQS.map(function(f, i){ return { freq:f, type:TYPES[i], gain:PRESETS.bass[i], q:DEFQ[i], on:true }; });
   matchLoudness(); syncAbxUI();
-  /* V3 — chuyển slot: đo thời gian áp dụng + khẳng định cơ chế crossfade trong worklet */
+
   var prevActive = ABX.active, prevBypass = bypass, prevHidden = ABX.hidden;
   var t1 = performance.now();
   applySlot("A"); applySlot("B"); applySlot("off");
@@ -683,23 +614,14 @@ $("btnP4Verify").addEventListener("click", function(){
   syncAbxUI();
   $("p4V3").textContent = "áp 1 slot TB " + perSwitch.toFixed(2) + " ms (đổi toàn bộ " + bands.length + " band + pre-amp + trim, không reload/không ngắt AudioContext) · không click nhờ worklet nội suy hệ số biquad 0.35/block 128 mẫu + ramp pre-amp 0.30/block (~8 ms)";
   $("p4V3Ok").innerHTML = perSwitch < 50 ? '<span class="pass">ĐẠT</span>' : '<span class="fail">CHẬM</span>';
-  /* V4 — chênh loudness sau cân giữa các slot đã lưu */
+
   var matched = [ABX.lufs.off + ABX.trims.off];
   if (ABX.lufs.A != null) matched.push(ABX.lufs.A + ABX.trims.A);
   if (ABX.lufs.B != null) matched.push(ABX.lufs.B + ABX.trims.B);
   var resid = Math.max.apply(null, matched) - Math.min.apply(null, matched);
   $("p4V4").textContent = "LUFS sau cân — Bypass " + (ABX.lufs.off + ABX.trims.off).toFixed(2) + " (gốc " + ABX.lufs.off.toFixed(2) + " + trim " + fmtDb(ABX.trims.off) + ", áp qua tầng slot-gain riêng trong worklet nên bypass cũng được cân) · A " + (ABX.lufs.A + ABX.trims.A).toFixed(2) + " (gốc " + ABX.lufs.A.toFixed(2) + " + trim " + fmtDb(ABX.trims.A) + ") · B " + (ABX.lufs.B + ABX.trims.B).toFixed(2) + " (gốc " + ABX.lufs.B.toFixed(2) + " + trim " + fmtDb(ABX.trims.B) + ") → chênh tối đa " + resid.toFixed(3) + " LU trên phổ: " + $("abxSpecName").textContent;
   $("p4V4Ok").innerHTML = resid <= 0.3 ? '<span class="pass">ĐẠT ≤ 0.3 LU</span>' : '<span class="fail">VƯỢT 0.3 LU</span>';
-  /* V2 — FPS khi đang phát + vẽ lại đồ thị mỗi khung với lớp FFT bật.
-     Chặn ở tầng gốc bằng CỔNG TIỀN ĐIỀU KIỆN trước khi đo (xem
-     fpsPrecheckSync / probeRafCadence ở trên): engine đang chạy và đang
-     phát + document visible/focused + rAF không bị bóp. Thiếu bất kỳ
-     tiền điều kiện nào -> "CHƯA ĐỦ ĐIỀU KIỆN ĐO" ngay, không chạy phép
-     đo, không PASS, không FAIL thật, không khóa xuất file. Đủ điều
-     kiện mới đo 1.5 giây bằng đúng phép đo cũ và phán quyết theo đúng
-     ngưỡng 55 fps KHÔNG đổi:
-     - ĐẠT ≥ 55 fps: PASS.   - Dưới 55 fps trong điều kiện hợp lệ: FAIL
-       thật (lỗi hiệu năng của app, khóa xuất file như mọi FAIL thật). */
+
   $("p4V2").textContent = "đang kiểm tra tiền điều kiện đo…";
   $("p4V2Ok").textContent = "…";
   var pre = fpsPrecheckSync();
@@ -740,7 +662,6 @@ $("btnP4Verify").addEventListener("click", function(){
   });
 });
 
-/* ---------------- Khởi tạo Giai đoạn 4 ---------------- */
 buildStudioLayout();
 ABX.A = snapBandsOnly();
 matchLoudness();
