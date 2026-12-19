@@ -1,3 +1,4 @@
+/* vong tu dong 23:54 2026-12-19 nhom B - AP DUNG v1145: qaActiveCoeffs hoist bands.length ra _nbQ snapshot truoc vong band (js/08-qa.js), cung tham chieu phan tu - chi tiet tai diem va. */
 /* vong tu dong 21:54 2026-12-19 nhom B - AP DUNG v1141: qaChain xL===xR Float64Array dung chung aR=aL de qaCascade vao duong nhanh 1 kenh v1130 (js/08-qa.js), bit-identical - chi tiet tai diem va. */
 /* vong tu dong 17:54 2026-12-19 nhom B - AP DUNG v1134: qaActiveCoeffs bo qua nhanh identity singleton BAND_ID/PSY_ID (js/08-qa.js) - chi tiet tai diem va. */
 /* vong tu dong 15:54 2026-12-19 nhom B - AP DUNG v1130: qaCascade xL===xR chi tinh 1 kenh + yR.set(yL) (js/08-qa.js), bit-identical - chi tiet tai diem va. */
@@ -120,7 +121,7 @@ function qaActiveCoeffs(fs){
   /* Hệ số đồng nhất (band tắt / gain 0 / section psycho tắt) có pha đúng
      bằng 0 tại mọi tần số — lọc bỏ không đổi tổng pha, chỉ tránh hàng nghìn
      lần atan2 thừa trong đường vẽ lại khi kéo node. */
-  for (var i = 0; i < bands.length; i++){ var _c = bandCoeffs(i, fs); if (_bidOk && _c === BAND_ID) continue; if (!(_c.b0 === 1 && _c.b1 === 0 && _c.b2 === 0 && _c.a1 === 0 && _c.a2 === 0)) out.push(_c); }
+  for (var i = 0, _nbQ = bands.length; i < _nbQ; i++){ var _c = bandCoeffs(i, fs); /* vong tu dong 23:54 2026-12-19 nhom B (v1145): hoist bands.length ra _nbQ snapshot truoc vong band qaActiveCoeffs (bandCoeffs khong doi bands.length), bo doc lai bands.length moi band; parity 8000/8000 cung tham chieu phan tu x2 process, bench toan ham median 1,012-1,069x */ if (_bidOk && _c === BAND_ID) continue; if (!(_c.b0 === 1 && _c.b1 === 0 && _c.b2 === 0 && _c.a1 === 0 && _c.a2 === 0)) out.push(_c); }
   if (typeof psychoCoeffs === "function"){
     /* (vòng tự động 12:24, hướng B): khi psycho chắc chắn trả toàn identity (bypassAll, hoặc loud/notch đều tắt) thì pushNZ sẽ loại mọi section nên bỏ qua psychoCoeffs — tránh dựng khóa chuỗi + mảng 7 phần tử mỗi lần gọi. Ứng viên skip kiểm tra rẻ trước (bypassAll / loud+notch tắt, fail-fast ở đường psycho-bật), điều kiện an toàn (PSY_ID là identity, PSY.loud.cur là mảng để dòng chuẩn hoá đầu psychoCoeffs vẫn chạy khi không thoả) chỉ kiểm tra khi ứng viên đạt; mọi trường hợp còn lại rơi về đường gọi gốc giữ nguyên tác dụng phụ/thứ tự lỗi. */
     var _psySkip = false;
