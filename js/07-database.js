@@ -1,3 +1,4 @@
+/* vong tu dong 02:54 2026-12-20 nhom D (v1150): expRender soundsource B.forEach(closure)+push -> vong for tien cap phat khi mang that, non-array giu duong forEach cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 00:54 2026-12-20 nhom D (v1147): pha 2 dbRenderResults hoist _bv2=_base[_di2] doc 1 lan thay `in` + 2 lan doc (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 22:54 2026-12-19 nhom D (v1143): trial expStreamMagicFit bands.map(closure) clone -> vong for tien cap phat khi mang that, non-array giu duong map cu (js/07-database.js) - chi tiet tai diem va. */
 /* vong tu dong 20:54 2026-12-19 nhom D (v1139): 7 map expQuantRefit (straight/qShape/lo/hi/qLo/qHi/refit) -> vong for tien cap phat (js/07-database.js) - chi tiet tai diem va. */
@@ -4554,13 +4555,28 @@ function expRender(kind, src, meta){
        RBJ va truong hop chi co band OFF deu cho file byte-identical
        voi ban cu. */
     function ssClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    /* (vong tu dong 02:54 2026-12-20 nhom D - AP DUNG v1150): expRender soundsource bo B.forEach(closure)+push -> vong for snapshot do dai + mang tien cap phat gan chi so khi B la mang that (lo thua bo qua nhu forEach, chi kiem `in` khi undefined, undefined/null tuong minh van nem cung TypeError, thu tu doc freq/gain/q -> type/on va ssClamp/r2 giu nguyen, ssFilters.length cat ve so hop le nen JSON giong tung byte), non-array giu duong forEach cu ke ca throw/custom. Lab flat single-realm x2 process (hidden_files/run_20261220_0254_D/lab/lab.js): parity 6007/6007 0 bad ca hai (fuzz 6000 n0/1/2/3/5/7/10/20/31/60 thua/undefined/null, bien NaN/Inf/-0/1e308/subnormal/chuoi/bool/object, non-array/custom forEach, frozen); bench ABBA 15 vong segment median n7 1,027/1,053x, n10 1,066/1,024x, n20 1,068/1,059x, n31 1,057/1,111x thang 10-14/15, acc bang nhau. aeV3 khong doi theo cau truc (export SoundSource ngoai duong aeSolve <=10 band; gan nhat 468/482 ms 2026-11-11). QA trinh duyet day du chua chay duoc tren VM. */
     var ssInvalid = 0;
-    var ssFilters = [];
-    B.forEach(function(b){
-      var f = ssClamp(b.freq, 10, 22000), g = ssClamp(b.gain, -30, 30), q = ssClamp(b.q, 0.1, 30);
-      if (f === null || g === null || q === null){ ssInvalid++; return; }
-      ssFilters.push({ type: b.type, frequency: Math.round(f * 10) / 10, gainDb: r2(g), q: r2(q), enabled: b.on !== false });
-    });
+    var ssFilters;
+    if (Array.isArray(B)){
+      ssFilters = new Array(B.length);
+      var _ssN = 0;
+      for (var _ssBi = 0, _ssBn = B.length; _ssBi < _ssBn; _ssBi++){
+        var b = B[_ssBi];
+        if (b === undefined && !(_ssBi in B)) continue;
+        var f = ssClamp(b.freq, 10, 22000), g = ssClamp(b.gain, -30, 30), q = ssClamp(b.q, 0.1, 30);
+        if (f === null || g === null || q === null){ ssInvalid++; continue; }
+        ssFilters[_ssN++] = { type: b.type, frequency: Math.round(f * 10) / 10, gainDb: r2(g), q: r2(q), enabled: b.on !== false };
+      }
+      ssFilters.length = _ssN;
+    } else {
+      ssFilters = [];
+      B.forEach(function(b){
+        var f = ssClamp(b.freq, 10, 22000), g = ssClamp(b.gain, -30, 30), q = ssClamp(b.q, 0.1, 30);
+        if (f === null || g === null || q === null){ ssInvalid++; return; }
+        ssFilters.push({ type: b.type, frequency: Math.round(f * 10) / 10, gainDb: r2(g), q: r2(q), enabled: b.on !== false });
+      });
+    }
     var ssMeta = { headphone: meta.headphone, rig: meta.rig, rigLabel: AE_RIGLBL[meta.rig] || meta.rig, target: meta.targetName, profile: meta.profile, date: meta.dateISO, app: meta.app };
     if (ssInvalid > 0) ssMeta.skippedInvalidBands = ssInvalid;
     return JSON.stringify({
