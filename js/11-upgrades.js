@@ -1,3 +1,4 @@
+/* vong tu dong 13:24 2026-12-19 nhom A - AP DUNG v1125: harmanIe13RegisterTarget bo 25 lan harmanIe13EvalAt, clamp/h13Fs/5 rbjCoeffs/base 1 kHz tinh 1 lan + vong 25 diem cung bieu thuc (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 11:24 2026-12-19 nhom A (v1122): toP h13NmPolish canonical 4x Math.pow(10,u) -> Math.exp(u*ln10) (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 01:24 2026-12-19 nhom A (v1105): fast-path h13ClampParams unroll doc truc tiep 13 truong canonical thay p[H13_KEYS[_ci]] (js/11-upgrades.js) - chi tiet tai diem va. */
 /* vong tu dong 23:24 2026-12-18 nhom A (v1101): vong cuoi h13RmsOnPts chuyen biet duong _secOk (js/11-upgrades.js) - chi tiet tai diem va. */
@@ -2416,15 +2417,34 @@ function h13NmPolish(p0, targetPts){
   var bestP = toP(simplex[0]);
   return (h13RmsOnPts(bestP, targetPts).rms <= h13RmsOnPts(p0, targetPts).rms) ? bestP : h13ClampParams(p0);
 }
-function harmanIe13RegisterTarget(p, srcName){
-  var knots = [];
+function harmanIe13RegisterTarget(p, srcName){ /* vong tu dong 13:24 2026-12-19 nhom A (v1125): 25 lan harmanIe13EvalAt (moi lan clamp + 5 rbjCoeffs + luong giac/log base 1 kHz) -> clamp/h13Fs/5 rbjCoeffs/base tinh 1 lan, vong 25 diem bieu thuc nr/ni/dr/di + thu tu cong section giu nguyen tung toan hang nhu EvalAt, knots tien cap phat 25 ghi chi so thay push; lab parity 3006 ca 0 bad, bench 2,705-5,915x */
+  var _q13r = h13ClampParams(p), _fs13r = h13Fs();
+  var _cc13r = [rbjCoeffs("lowshelf", _q13r.f1_bassHz, _q13r.g1_bassDb, _q13r.q1_bassQ, _fs13r),
+    rbjCoeffs("peaking", _q13r.f2_lowMidHz, _q13r.g2_lowMidDb, _q13r.q2_lowMidQ, _fs13r),
+    rbjCoeffs("peaking", _q13r.f3_earGainHz, _q13r.g3_earGainDb, _q13r.q3_earGainQ, _fs13r),
+    rbjCoeffs("peaking", _q13r.f4_couplerHz, _q13r.g4_couplerDb, _q13r.q4_couplerQ, _fs13r),
+    rbjCoeffs("highshelf", 11000.0, _q13r.g5_airShelfDb, 0.707, _fs13r)];
+  var _wB13r = 2*Math.PI*1000/_fs13r, _cwB13r = Math.cos(_wB13r), _swB13r = Math.sin(_wB13r);
+  var _cw2B13r = 2*_cwB13r*_cwB13r - 1, _sw2B13r = 2*_swB13r*_cwB13r, _b13r = 0;
+  for (var _j13r = 0; _j13r < 5; _j13r++){ var _ccB13r = _cc13r[_j13r];
+    var _nrB13r = _ccB13r.b0 + _ccB13r.b1*_cwB13r + _ccB13r.b2*_cw2B13r, _niB13r = -(_ccB13r.b1*_swB13r + _ccB13r.b2*_sw2B13r);
+    var _drB13r = 1 + _ccB13r.a1*_cwB13r + _ccB13r.a2*_cw2B13r, _diB13r = -(_ccB13r.a1*_swB13r + _ccB13r.a2*_sw2B13r);
+    _b13r += Math.log(Math.max(1e-18,(_nrB13r*_nrB13r+_niB13r*_niB13r)/Math.max(1e-24,(_drB13r*_drB13r+_diB13r*_diB13r))))*4.342944819032518; }
+  var knots = new Array(25);
   for (var i = 0; i <= 24; i++){
     var f = 20 * Math.exp(i * 0.28782313662425568);
-    knots.push([Math.round(f * 10) / 10, Math.round(harmanIe13EvalAt(p, f, h13Fs()) * 100) / 100]);
+    var _w13r = 2*Math.PI*f/_fs13r, _cw13r = Math.cos(_w13r), _sw13r = Math.sin(_w13r);
+    var _cw213r = 2*_cw13r*_cw13r - 1, _sw213r = 2*_sw13r*_cw13r, _s13r = 0;
+    for (var _k13r = 0; _k13r < 5; _k13r++){ var _cc13 = _cc13r[_k13r];
+      var _nr13r = _cc13.b0 + _cc13.b1*_cw13r + _cc13.b2*_cw213r, _ni13r = -(_cc13.b1*_sw13r + _cc13.b2*_sw213r);
+      var _dr13r = 1 + _cc13.a1*_cw13r + _cc13.a2*_cw213r, _di13r = -(_cc13.a1*_sw13r + _cc13.a2*_sw213r);
+      _s13r += Math.log(Math.max(1e-18,(_nr13r*_nr13r+_ni13r*_ni13r)/Math.max(1e-24,(_dr13r*_dr13r+_di13r*_di13r))))*4.342944819032518; }
+    knots[i] = [Math.round(f * 10) / 10, Math.round((_s13r - _b13r) * 100) / 100];
   }
   AE_TARGETS.harmanIE13 = { name: srcName ? ("Mô hình 13 tham số khớp " + srcName + " (Khối 6)") : "Harman In-Ear 2019 v2 — mô hình 13 tham số (Khối 6)", note: "Target sinh từ mô hình tham số hoá 13 tham số của Nâng cấp Khối 6" + (srcName ? (" khớp đường cong đích: " + srcName) : "") + ", chuẩn hoá 0 dB tại 1 kHz", knots: knots };
   return knots;
 }
+
 function harmanIe13SolveAutoEq(measPts, params13, opts){
   /* (vong tu dong 00:24, huong A): gac dau vao harmanIe13SolveAutoEq - fault-injection lan dau tren cua vao SolveAutoEq (cac luot A truoc da profile cua vao day du o 22:24 nhung chua tung bom loi) cho thay: measPts 1 diem/NaN db/NaN freq/thieu db/freq<=0/Infinity deu tra ve ket qua rac im lang (aePrepare noi suy hang so/NaN), measPts null/42/[]/chuoi/mang thua nem TypeError sau kho hieu tu aeInterp/aePrepare, opts=42 va opts.nBands=0/NaN im lang roi ve 13 band (chay solver nang vai giay), opts.nBands=Infinity gay OOM khi cap phat band. Nay kiem tra ngay dau ham (truoc RegisterTarget/aePrepare) measPts la mang >=2 diem [freqHz>0 huu han, db huu han], opts neu co phai object va opts.nBands neu co phai so huu han >=2 - nem TypeError ro rang. params13 giu nguyen ngu nghia cu (null/rac clamp ve mac dinh qua h13ClampParams, dung thiet ke upSelfCheck6). Duong vao hop le giu nguyen tung bit (guard chi doc, khong doi thu tu tinh). Lab Node tren ham that trich verbatim (funcs.js tai dung lab 2224_A da xac minh v150, bench phang single-realm run_flat.js, 2 lan chay doc lap): anchor solve2 checksum 311.9423567464446 GIONG TUNG BIT truoc/sau; 16 ca rac measPts + opts=42/nBands=0/NaN/1/-5/Infinity chuyen sang TypeError ro rang (truoc: 9 OK rac im lang, 5 nem sau kho hieu, 1 OOM). Khong cham solver/WASM/FIR/QA logic; aeV3 khong doi theo cau truc (guard O(n) tren measPts o dau ham, solver khong cham; gan nhat 468/482 ms ngay 2026-11-11). Luot ke: nhom B. */
   if (!measPts || typeof measPts.length !== "number" || measPts.length < 2) throw new TypeError("harmanIe13SolveAutoEq: measPts must be an array with at least 2 points");
