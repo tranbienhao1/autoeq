@@ -1129,7 +1129,7 @@ function dbIdbRestorePhones(chunks, meta){
           var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
           if (ok) for (var k = 0; k < it.knots.length; k++){
             var kp = it.knots[k];
-            if (!kp || kp.length !== 2 || !isFinite(kp[0]) || !isFinite(kp[1])){ ok = false; break; }
+            if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
           }
           if (ok) phones.push(it); else rejected++;
         }
@@ -1137,7 +1137,7 @@ function dbIdbRestorePhones(chunks, meta){
         var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
         if (ok) for (var k = 0; k < it.knots.length; k++){
           var kp = it.knots[k];
-          if (!kp || kp.length !== 2 || !isFinite(kp[0]) || !isFinite(kp[1])){ ok = false; break; }
+          if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
         }
         if (ok) phones.push(it); else rejected++;
       });
@@ -1147,7 +1147,7 @@ function dbIdbRestorePhones(chunks, meta){
       var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
       if (ok) for (var k = 0; k < it.knots.length; k++){
         var kp = it.knots[k];
-        if (!kp || kp.length !== 2 || !isFinite(kp[0]) || !isFinite(kp[1])){ ok = false; break; }
+        if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
       }
       if (ok) phones.push(it); else rejected++;
     });
