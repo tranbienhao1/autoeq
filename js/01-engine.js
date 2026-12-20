@@ -168,6 +168,7 @@ function psyCoeffsFast(fs){
 }
 
 function totalDbAt(freq, fs){
+  if(typeof freq!=="number" || typeof fs!=="number") return NaN;
 
   var s=0, cw, sw, _td=false;
   for(var i=0,_nB=bands.length;i<_nB;i++){ var _bd=bands[i]; if(_bd.on && !(_bd.gain===0 && (_bd.type==="peaking" || _bd.type==="lowshelf" || _bd.type==="highshelf"))){ if(!_td){ var w = 2*Math.PI*freq/fs; cw = Math.cos(w); sw = Math.sin(w); _td=true; } var _cc = BAND_CC[i]; var c = (_cc && _cc.fs===fs && _cc.type===_bd.type && _cc.freq===_bd.freq && _cc.gain===_bd.gain && _cc.q===_bd.q) ? _cc.v : bandCoeffs(i,fs); var _tb = c.b1 + 2*c.b2*cw, _ta = c.a1 + 2*c.a2*cw; var nr = (c.b0 - c.b2) + cw*_tb, ni = -(sw*_tb); var dr = (1 - c.a2) + cw*_ta, di = -(sw*_ta); s += 4.342944819032518*Math.log(Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)))); } }
