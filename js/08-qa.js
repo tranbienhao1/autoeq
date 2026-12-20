@@ -3,7 +3,7 @@
 
 var QA6 = { unwrapped:false, gdMaxLow:null, gdAt1k:null, phase1k:null, results:[], ack:false, ranAt:null, report:null, mutationInfo:null, ir:null };
 
-function qaWrapDeg(d){ if (typeof d === "number" && d >= -180 && d < 180) return d + 0; d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
+function qaWrapDeg(d){ if (typeof d !== "number") return NaN; if (d >= -180 && d < 180) return d + 0; d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
 function qaBiquadPhaseRad(c, f, fs){
   var w = 2*Math.PI*f/fs, cw = Math.cos(w), sw = Math.sin(w), cw2 = 2*cw*cw - 1, sw2 = 2*sw*cw;
   var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2);
