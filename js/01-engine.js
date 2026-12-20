@@ -366,6 +366,7 @@ function wasmTrig(N, fs){
     if (k < N) f *= _step;
   }
   t = { cos: cos, sin: sin, padded: padded };
+  if (Object.keys(WASM.trig).length > 16) WASM.trig = {};
   WASM.trig[key] = t;
   return t;
 }
@@ -406,6 +407,7 @@ function wasmTrigF64(N, fs){
     f *= _step;
   }
   t = { cos: cos, sin: sin };
+  if (Object.keys(WASM_TRIG_F64).length > 16) WASM_TRIG_F64 = {};
   WASM_TRIG_F64[key] = t;
   return t;
 }
