@@ -5,6 +5,7 @@ var QA6 = { unwrapped:false, gdMaxLow:null, gdAt1k:null, phase1k:null, results:[
 
 function qaWrapDeg(d){ if (typeof d !== "number") return NaN; if (d >= -180 && d < 180) return d + 0; d = ((d + 180) % 360 + 360) % 360 - 180; return d; }
 function qaBiquadPhaseRad(c, f, fs){
+  if (!c || typeof f !== "number" || typeof fs !== "number" || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number") return NaN;
   var w = 2*Math.PI*f/fs, cw = Math.cos(w), sw = Math.sin(w), cw2 = 2*cw*cw - 1, sw2 = 2*sw*cw;
   var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2);
   var dr = 1 + c.a1*cw + c.a2*cw2, di = -(c.a1*sw + c.a2*sw2);
