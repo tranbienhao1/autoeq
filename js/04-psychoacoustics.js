@@ -1578,51 +1578,37 @@ var HRTF_EL_TRIG = new WeakMap();
 var HRTF_SEL_CACHE = new WeakMap();
 function hrtfSelectDirection(dirs, az, el){
   if (!dirs || !dirs.length) return null;
-  var best = 0, bd = 1e9, i, d;
   var r = Math.PI / 180;
   var s1 = Math.sin(el * r), c1 = Math.cos(el * r);
-  var bestC = -Infinity;
+  var _azr = az * r, ux = c1 * Math.cos(_azr), uy = c1 * Math.sin(_azr), uz = s1;
   var _useCache = ((typeof dirs === "object" && dirs !== null) || typeof dirs === "function") && typeof dirs.length === "number" && isFinite(dirs.length) && dirs.length >= 0 && Math.floor(dirs.length) === dirs.length;
-  var _entries = null;
+  var _ck = null;
   if (_useCache){
-    var _ck = HRTF_SEL_CACHE.get(dirs);
-    if (_ck && _ck.len === dirs.length) _entries = _ck.entries;
-    else { _entries = new Array(dirs.length); HRTF_SEL_CACHE.set(dirs, { len: dirs.length, entries: _entries }); }
+    _ck = HRTF_SEL_CACHE.get(dirs);
+    if (!_ck || _ck.len !== dirs.length){ _ck = { len: dirs.length, ref: new Array(dirs.length), az: new Float64Array(dirs.length), el: new Float64Array(dirs.length), x: new Float64Array(dirs.length), y: new Float64Array(dirs.length), z: new Float64Array(dirs.length), s: new Float64Array(dirs.length), c: new Float64Array(dirs.length) }; HRTF_SEL_CACHE.set(dirs, _ck); }
   }
-  var _dn = dirs.length;
+  var best = 0, bestC = -Infinity, _dn = dirs.length, i;
   for (i = 0; i < _dn; i++){
-    var _dir = dirs[i];
-    var _se, _coe;
-    if (_entries){
-      var _e = _entries[i];
-      if (_e && _e.dir === _dir && _e.el === _dir.elevation){ _se = _e.s; _coe = _e.c; }
-      else {
-        _se = Math.sin(_dir.elevation * r); _coe = Math.cos(_dir.elevation * r);
-        if (_dir && (typeof _dir === "object" || typeof _dir === "function")) _entries[i] = { dir: _dir, el: _dir.elevation, s: _se, c: _coe };
-      }
+    var _dir = dirs[i], _dot;
+    if (_ck && _ck.ref[i] === _dir && _ck.az[i] === _dir.azimuth && _ck.el[i] === _dir.elevation){
+      _dot = ux * _ck.x[i] + uy * _ck.y[i] + uz * _ck.z[i];
     } else {
-      var _ce = HRTF_EL_TRIG.get(_dir);
-      if (_ce && _ce.el === _dir.elevation){ _se = _ce.s; _coe = _ce.c; }
-      else {
-        _se = Math.sin(_dir.elevation * r); _coe = Math.cos(_dir.elevation * r);
-        if (_dir && (typeof _dir === "object" || typeof _dir === "function")) HRTF_EL_TRIG.set(_dir, { el: _dir.elevation, s: _se, c: _coe });
-      }
+      var _se = Math.sin(_dir.elevation * r), _coe = Math.cos(_dir.elevation * r), _dar = _dir.azimuth * r;
+      var _x = _coe * Math.cos(_dar), _y = _coe * Math.sin(_dar);
+      _dot = ux * _x + uy * _y + uz * _se;
+      if (_ck && _dir && (typeof _dir === "object" || typeof _dir === "function")){ _ck.ref[i] = _dir; _ck.az[i] = _dir.azimuth; _ck.el[i] = _dir.elevation; _ck.x[i] = _x; _ck.y[i] = _y; _ck.z[i] = _se; _ck.s[i] = _se; _ck.c[i] = _coe; }
     }
-
-    var _ss = s1 * _se, _cc = c1 * _coe;
-    if (_ss + (_cc < 0 ? -_cc : _cc) <= bestC) continue;
-    var _da = (az - _dir.azimuth) * r;
-    var _cosD = Math.cos(_da);
-    var c = _ss + _cc * _cosD;
-    if (c > 1) c = 1; if (c < -1) c = -1;
-    if (c > bestC){
-      var _sinD = Math.sin(_da);
-      var _y1 = _coe * _sinD, _y2 = c1 * _se - s1 * _coe * _cosD;
-      d = Math.atan2(Math.sqrt(_y1 * _y1 + _y2 * _y2), c) / r;
-      if (d < bd){ bd = d; best = i; bestC = c; }
-    }
+    if (_dot > bestC){ bestC = _dot; best = i; }
   }
-  return { index: best, dir: dirs[best], dist: bd };
+  var _bd = dirs[best], _seB, _coeB;
+  if (_ck && _ck.ref[best] === _bd && _ck.az[best] === _bd.azimuth && _ck.el[best] === _bd.elevation){ _seB = _ck.s[best]; _coeB = _ck.c[best]; }
+  else { _seB = Math.sin(_bd.elevation * r); _coeB = Math.cos(_bd.elevation * r); }
+  var _da = (az - _bd.azimuth) * r, _cosD = Math.cos(_da), _sinD = Math.sin(_da);
+  var c = s1 * _seB + c1 * _coeB * _cosD;
+  if (c > 1) c = 1; if (c < -1) c = -1;
+  var _y1 = _coeB * _sinD, _y2 = c1 * _seB - s1 * _coeB * _cosD;
+  var bd = Math.atan2(Math.sqrt(_y1 * _y1 + _y2 * _y2), c) / r;
+  return { index: best, dir: _bd, dist: bd };
 }
 function hrtfSanitizeDir(d){
   if (!d || typeof d !== "object") return null;
