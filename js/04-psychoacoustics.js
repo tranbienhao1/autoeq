@@ -68,7 +68,7 @@ function isoSpl(phon, f){
 }
 
 function isoPhonFromSpl(splDb, f){
-  if (!isFinite(splDb)) splDb = 60; if (!isFinite(f)) f = 1000;
+  if (typeof splDb !== "number" || !isFinite(splDb)) splDb = 60; if (typeof f !== "number" || !isFinite(f)) f = 1000;
   var _isoN = ISO_FREQS.length; f = Math.max(ISO_FREQS[0], Math.min(ISO_FREQS[_isoN-1], f));
   var fi = 0;
   { var _lo = 0, _hi = _isoN - 1;
