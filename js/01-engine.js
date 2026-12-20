@@ -566,6 +566,7 @@ function gridTotalDb(N, fs){
   }
   var i, k, b, key;
   var _fbCw = null, _fbSw = null, _fbCw2 = null, _fbSw2 = null;
+  if (c.nb !== bands.length){ c.nb = bands.length; c.dirty = true; }
 
   if (!c.fp) c.fp = [];
   for (i = 0; i < bands.length; i++){
