@@ -3447,10 +3447,15 @@ function aeBassShelfShape(f){ return 0.5*(1 - Math.tanh(Math.log(f/180)*1.602994
 var _aePreserveGridCache = null;
 function _aePreserveGrid(freqs){
   if (typeof AE === "undefined" || !AE || freqs !== AE.freqs) return null;
-  if (_aePreserveGridCache && _aePreserveGridCache.freqs === freqs) return _aePreserveGridCache;
+  var _pgc = _aePreserveGridCache;
+  if (_pgc && _pgc.freqs === freqs && _pgc.fr && _pgc.fr.length === freqs.length){
+    var _pgOk = true;
+    for (var _pgi = 0; _pgi < freqs.length; _pgi++){ if (freqs[_pgi] !== _pgc.fr[_pgi]){ _pgOk = false; break; } }
+    if (_pgOk) return _pgc;
+  }
   var _xs = new Array(freqs.length), _shs = new Array(freqs.length);
   for (var _pi = 0; _pi < freqs.length; _pi++){ _xs[_pi] = Math.log(freqs[_pi]/1000)*1.4426950408889634; _shs[_pi] = aeBassShelfShape(freqs[_pi]); }
-  _aePreserveGridCache = { freqs:freqs, xs:_xs, shs:_shs };
+  _aePreserveGridCache = { freqs:freqs, fr:freqs.slice(), xs:_xs, shs:_shs };
   return _aePreserveGridCache;
 }
 
