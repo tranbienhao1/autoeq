@@ -472,6 +472,7 @@ function wasmSelfCheck(){
   }
 }
 function wasmBandMagDbArray(cc, N, fs){
+  if (!cc || typeof cc.b0 !== "number" || typeof cc.b1 !== "number" || typeof cc.b2 !== "number" || typeof cc.a1 !== "number" || typeof cc.a2 !== "number" || typeof N !== "number" || typeof fs !== "number") return null;
   if (typeof WebAssembly !== "undefined"){
     try {
       var chk = wasmSelfCheck();
