@@ -559,7 +559,7 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       if (!contBands[_cb] || typeof contBands[_cb] !== "object")
         throw new TypeError("aeSolveSingle: contBands[" + _cb + "] khong phai object band");
   }
-  if (!contBands && (!isFinite(nBands) || !(nBands >= 2)))
+  if (!contBands && (typeof nBands!=="number" || !isFinite(nBands) || !(nBands >= 2)))
     throw new TypeError("aeSolveSingle: nBands phai la so huu han >= 2 khi khong co contBands");
   var n=freqs.length, bands=[], i, k;
   if (contBands){
@@ -1112,7 +1112,7 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       if (!contBands[_cb] || typeof contBands[_cb] !== "object")
         throw new TypeError("aeSolveSingle: contBands[" + _cb + "] khong phai object band");
   }
-  if (!contBands && (!isFinite(nBands) || !(nBands >= 2)))
+  if (!contBands && (typeof nBands!=="number" || !isFinite(nBands) || !(nBands >= 2)))
     throw new TypeError("aeSolveSingle: nBands phai la so huu han >= 2 khi khong co contBands");
   var n=freqs.length, bands=[], i, k;
   if (contBands){
@@ -1771,7 +1771,7 @@ function aeSolveObjective(bands, total, errDb, weights, regCoef){
 
 function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
 
-  if (!seedBands && (!isFinite(nBands) || !(nBands >= 2)))
+  if (!seedBands && (typeof nBands!=="number" || !isFinite(nBands) || !(nBands >= 2)))
     throw new TypeError("aeSolve: nBands phai la so huu han >= 2 khi khong co seedBands");
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
 
@@ -2440,7 +2440,7 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
     finally { AE_ROON_ON = false; }
   }
 
-  if (!seedBands && (!isFinite(nBands) || !(nBands >= 2)))
+  if (!seedBands && (typeof nBands!=="number" || !isFinite(nBands) || !(nBands >= 2)))
     throw new TypeError("aeSolve: nBands phai la so huu han >= 2 khi khong co seedBands");
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
 
