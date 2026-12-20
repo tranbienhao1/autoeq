@@ -148,7 +148,7 @@ function aeGridFreqs(){
 }
 
 function aeSmooth(vals, freqs, octAt, perOct){
-  var po = perOct || AE_PER_OCT;
+  var po = (typeof perOct === "number" && perOct) ? perOct : AE_PER_OCT;
   var n=vals.length, out=new Array(n), i, j;
   if (n < 512){
     var _wEst = 0;
