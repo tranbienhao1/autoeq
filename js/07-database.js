@@ -814,6 +814,7 @@ function dbLevCap8(a, b){
 
 function dbLevCapN(a, b, cap){
   var m = a.length, n = b.length;
+  if (typeof cap !== "number") return (m > n ? m : n) + 1;
   if (m < n){ var _ta = a; a = b; b = _ta; var _tm = m; m = n; n = _tm; }
   if (!m) return n > cap ? cap + 1 : n;
   if (!n) return m > cap ? cap + 1 : m;
