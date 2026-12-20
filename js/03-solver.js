@@ -1844,8 +1844,8 @@ function aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands){
   var contRes4 = aeTryCont(pick, pickObj);
   pick = contRes4.pick; pickObj = contRes4.obj;
 
-  var _rmsIdx = null, _rmsIdxFreqs = null, _rmsIdxLen = -1;
-  function aeRmsLocal(total){ if (_rmsIdx === null || _rmsIdxFreqs !== freqs || _rmsIdxLen !== freqs.length){ var _rmsFl=freqs.length, _rmsK=0; _rmsIdx = new Array(_rmsFl); for (var _ri=0; _ri<_rmsFl; _ri++) if (freqs[_ri]<=10000) _rmsIdx[_rmsK++]=_ri; _rmsIdx.length=_rmsK; _rmsIdxFreqs = freqs; _rmsIdxLen = _rmsFl; }  var s=0, c=_rmsIdx.length; for (var _rk=0; _rk<c; _rk++){ var _ri2=_rmsIdx[_rk]; var e=errDb[_ri2]-total[_ri2]; s+=e*e; }  return c? Math.sqrt(s/c) : 0; }
+  var _rmsIdx = null, _rmsIdxFreqs = null, _rmsIdxLen = -1, _rmsIdxCls = null;
+  function aeRmsLocal(total){ var _rmsNeed = (_rmsIdx === null || _rmsIdxFreqs !== freqs || _rmsIdxLen !== freqs.length); if (!_rmsNeed){ for (var _rvi = 0; _rvi < freqs.length; _rvi++){ if ((freqs[_rvi] <= 10000) !== _rmsIdxCls[_rvi]){ _rmsNeed = true; break; } } } if (_rmsNeed){ var _rmsFl=freqs.length, _rmsK=0; _rmsIdx = new Array(_rmsFl); _rmsIdxCls = new Array(_rmsFl); for (var _ri=0; _ri<_rmsFl; _ri++){ var _rmsIn = (freqs[_ri]<=10000); _rmsIdxCls[_ri] = _rmsIn; if (_rmsIn) _rmsIdx[_rmsK++]=_ri; } _rmsIdx.length=_rmsK; _rmsIdxFreqs = freqs; _rmsIdxLen = _rmsFl; }  var s=0, c=_rmsIdx.length; for (var _rk=0; _rk<c; _rk++){ var _ri2=_rmsIdx[_rk]; var e=errDb[_ri2]-total[_ri2]; s+=e*e; }  return c? Math.sqrt(s/c) : 0; }
 
   var _pickRmsCache = null, _pickRmsFor = {};
   function pickRms(){ if (_pickRmsFor === pick.total) return _pickRmsCache; _pickRmsCache = aeRmsLocal(pick.total); _pickRmsFor = pick.total; return _pickRmsCache; }
@@ -2513,8 +2513,8 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
   var contRes4 = aeTryCont(pick, pickObj);
   pick = contRes4.pick; pickObj = contRes4.obj;
 
-  var _rmsIdx = null, _rmsIdxFreqs = null, _rmsIdxLen = -1;
-  function aeRmsLocal(total){ if (_rmsIdx === null || _rmsIdxFreqs !== freqs || _rmsIdxLen !== freqs.length){ var _rmsFl=freqs.length, _rmsK=0; _rmsIdx = new Array(_rmsFl); for (var _ri=0; _ri<_rmsFl; _ri++) if (freqs[_ri]<=10000) _rmsIdx[_rmsK++]=_ri; _rmsIdx.length=_rmsK; _rmsIdxFreqs = freqs; _rmsIdxLen = _rmsFl; }  var s=0, c=_rmsIdx.length; for (var _rk=0; _rk<c; _rk++){ var _ri2=_rmsIdx[_rk]; var e=errDb[_ri2]-total[_ri2]; s+=e*e; }  return c? Math.sqrt(s/c) : 0; }
+  var _rmsIdx = null, _rmsIdxFreqs = null, _rmsIdxLen = -1, _rmsIdxCls = null;
+  function aeRmsLocal(total){ var _rmsNeed = (_rmsIdx === null || _rmsIdxFreqs !== freqs || _rmsIdxLen !== freqs.length); if (!_rmsNeed){ for (var _rvi = 0; _rvi < freqs.length; _rvi++){ if ((freqs[_rvi] <= 10000) !== _rmsIdxCls[_rvi]){ _rmsNeed = true; break; } } } if (_rmsNeed){ var _rmsFl=freqs.length, _rmsK=0; _rmsIdx = new Array(_rmsFl); _rmsIdxCls = new Array(_rmsFl); for (var _ri=0; _ri<_rmsFl; _ri++){ var _rmsIn = (freqs[_ri]<=10000); _rmsIdxCls[_ri] = _rmsIn; if (_rmsIn) _rmsIdx[_rmsK++]=_ri; } _rmsIdx.length=_rmsK; _rmsIdxFreqs = freqs; _rmsIdxLen = _rmsFl; }  var s=0, c=_rmsIdx.length; for (var _rk=0; _rk<c; _rk++){ var _ri2=_rmsIdx[_rk]; var e=errDb[_ri2]-total[_ri2]; s+=e*e; }  return c? Math.sqrt(s/c) : 0; }
 
   var _pickRmsCache = null, _pickRmsFor = {};
   function pickRms(){ if (_pickRmsFor === pick.total) return _pickRmsCache; _pickRmsCache = aeRmsLocal(pick.total); _pickRmsFor = pick.total; return _pickRmsCache; }
