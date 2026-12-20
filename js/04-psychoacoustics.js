@@ -125,7 +125,7 @@ function isoPhonFromSpl(splDb, f){
 }
 
 function isoValidityCheck(phon, f){
-  if (!isFinite(phon)) phon = 80; if (!isFinite(f)) f = 1000;
+  if (typeof phon !== "number" || !isFinite(phon)) phon = 80; if (typeof f !== "number" || !isFinite(f)) f = 1000;
   if (phon < 20) return "Dưới 20 phon: vùng nội suy giữa ngưỡng nghe (2.4 phon tại 1 kHz) và contour 20 phon — độ tin cậy thấp hơn.";
   if (f >= 5000 && phon > 80) return "Trên 80 phon ở dải 5-12,5 kHz nằm ngoài miền định nghĩa của ISO 226:2023.";
   if (phon > 90) return "Trên 90 phon nằm ngoài miền định nghĩa của ISO 226:2023.";
