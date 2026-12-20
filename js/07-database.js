@@ -854,6 +854,7 @@ function dbScoreBase(q, name){
       var _Q0 = dbNormStr(q);
       _qe = { Q: _Q0, qc: _Q0.replace(/ /g, ""), qtoks: _Q0.split(" ") };
       _dbScoreQCache.set(q, _qe);
+      if (_dbScoreQCache.size > 1024) _dbScoreQCache.delete(_dbScoreQCache.keys().next().value);
     }
   } else {
     var _Qn = dbNormStr(q);
@@ -866,6 +867,7 @@ function dbScoreBase(q, name){
     var _N0 = dbNormStr(name);
     _ce = { N: _N0, nc: _N0.replace(/ /g, ""), toks: _N0.split(" ") };
     _dbScoreCache.set(_nk, _ce);
+    if (_dbScoreCache.size > 8192) _dbScoreCache.delete(_dbScoreCache.keys().next().value);
   }
   var N = _ce.N, nc = _ce.nc;
   if (!Q) return 1;
