@@ -802,7 +802,7 @@ function fft(re, im, invert){
 var FIR_TAPS_LAST = null;
 
 function buildFirTaps(fs, L){
-  var _fcRefs = null, _fcPsy = null, _fcOk = false;
+  var _fcRefs = null, _fcPsy = null, _fcOk = false, _fcFp = null, _fcPsyRefs = null, _fcPsyFp = null;
   try {
     var _nB = bands.length;
     var _refs = new Array(_nB);
@@ -813,9 +813,14 @@ function buildFirTaps(fs, L){
 
     var _psyRef = (typeof PSY !== "undefined" && PSY && !PSY.bypassAll && typeof psychoDbAt === "function") ? psyCoeffsFast(fs) : null;
     _fcRefs = _refs; _fcPsy = _psyRef; _fcOk = true;
-    if (FIR_TAPS_LAST && FIR_TAPS_LAST.fs === fs && FIR_TAPS_LAST.L === L && FIR_TAPS_LAST.psyRef === _psyRef && FIR_TAPS_LAST.refs.length === _refs.length){
-      var _same = true;
-      for (var _cj = 0; _cj < _refs.length; _cj++) if (FIR_TAPS_LAST.refs[_cj] !== _refs[_cj]){ _same = false; break; }
+    if (FIR_TAPS_LAST && FIR_TAPS_LAST.fs === fs && FIR_TAPS_LAST.L === L && FIR_TAPS_LAST.psyRef === _psyRef && FIR_TAPS_LAST.refs.length === _refs.length && FIR_TAPS_LAST.fp && FIR_TAPS_LAST.fp.length === _refs.length*5){
+      var _same = true, _lfp = FIR_TAPS_LAST.fp;
+      for (var _cj = 0; _cj < _refs.length; _cj++){ var _lr = _refs[_cj]; if (FIR_TAPS_LAST.refs[_cj] !== _lr || (_lr && (_lfp[_cj*5] !== _lr.b0 || _lfp[_cj*5+1] !== _lr.b1 || _lfp[_cj*5+2] !== _lr.b2 || _lfp[_cj*5+3] !== _lr.a1 || _lfp[_cj*5+4] !== _lr.a2))){ _same = false; break; } }
+      if (_same && _psyRef){
+        var _lpr = FIR_TAPS_LAST.psyRefs, _lpf = FIR_TAPS_LAST.psyFp;
+        if (!_lpr || !_lpf || _lpr.length !== _psyRef.length || _lpf.length !== _psyRef.length*5) _same = false;
+        else for (var _ck = 0; _ck < _psyRef.length; _ck++){ var _lpe = _psyRef[_ck]; if (_lpr[_ck] !== _lpe || (_lpe && (_lpf[_ck*5] !== _lpe.b0 || _lpf[_ck*5+1] !== _lpe.b1 || _lpf[_ck*5+2] !== _lpe.b2 || _lpf[_ck*5+3] !== _lpe.a1 || _lpf[_ck*5+4] !== _lpe.a2))){ _same = false; break; } }
+      }
       if (_same) return FIR_TAPS_LAST.taps;
     }
   } catch (e) {}
@@ -909,7 +914,12 @@ function buildFirTaps(fs, L){
     taps[i2]=_samp*win;
     var _nwc=_wcw*_cwd-_wsw*_swd; _wsw=_wsw*_cwd+_wcw*_swd; _wcw=_nwc;
   }
-  if (_fcOk) FIR_TAPS_LAST = { fs: fs, L: L, refs: _fcRefs, psyRef: _fcPsy, taps: taps };
+  if (_fcOk){
+    _fcFp = new Array(_fcRefs.length*5);
+    for (var _cf = 0; _cf < _fcRefs.length; _cf++){ var _cr = _fcRefs[_cf]; if (_cr){ _fcFp[_cf*5] = _cr.b0; _fcFp[_cf*5+1] = _cr.b1; _fcFp[_cf*5+2] = _cr.b2; _fcFp[_cf*5+3] = _cr.a1; _fcFp[_cf*5+4] = _cr.a2; } }
+    if (_fcPsy){ _fcPsyRefs = _fcPsy.slice(); _fcPsyFp = new Array(_fcPsy.length*5); for (var _cp = 0; _cp < _fcPsy.length; _cp++){ var _cpr = _fcPsy[_cp]; if (_cpr){ _fcPsyFp[_cp*5] = _cpr.b0; _fcPsyFp[_cp*5+1] = _cpr.b1; _fcPsyFp[_cp*5+2] = _cpr.b2; _fcPsyFp[_cp*5+3] = _cpr.a1; _fcPsyFp[_cp*5+4] = _cpr.a2; } } }
+    FIR_TAPS_LAST = { fs: fs, L: L, refs: _fcRefs, psyRef: _fcPsy, fp: _fcFp, psyRefs: _fcPsyRefs, psyFp: _fcPsyFp, taps: taps };
+  }
   return taps;
 }
 
