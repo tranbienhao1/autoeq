@@ -72,30 +72,32 @@ function syncAeBandTable(){
   if (!t || !AE.lastIdx) return;
   var n = bands.length;
   var vals = AE_BAND_SIG;
-  var same = vals && vals.length === 1 + n*4;
+  var idx0 = AE.lastIdx, sameLen0 = (n === idx0.length);
+  var same = vals && vals.length === 1 + n*5;
   if (same){
     for (var k=0;k<n;k++){
       var b = bands[k];
-      var o = 1 + k*4;
+      var o = 1 + k*5;
       var v;
       v = vals[o]; if (v !== b.type && !(v !== v && b.type !== b.type)){ same = false; break; }
       v = vals[o+1]; if (v !== b.freq && !(v !== v && b.freq !== b.freq)){ same = false; break; }
       v = vals[o+2]; if (v !== b.gain && !(v !== v && b.gain !== b.gain)){ same = false; break; }
       v = vals[o+3]; if (v !== b.q && !(v !== v && b.q !== b.q)){ same = false; break; }
+      v = vals[o+4]; var ek0 = sameLen0 ? idx0[k] : k; if (v !== ek0 && !(v !== v && ek0 !== ek0)){ same = false; break; }
     }
   }
   if (same) return;
   var idx = AE.lastIdx, sameLen = (bands.length === idx.length);
   var rows = '<tr><th>Band → Engine</th><th>Loại</th><th>Fc</th><th>Gain</th><th>Q</th></tr>';
-  var newVals = new Array(1 + n*4);
+  var newVals = new Array(1 + n*5);
   newVals[0] = n;
   for (var k2=0;k2<bands.length;k2++){
     var b2 = bands[k2];
     var ek = sameLen ? idx[k2] : k2;
 
     rows += "<tr><td>Band "+(k2+1)+" → #"+(ek+1)+"</td><td>"+AE_TYPLBL[b2.type]+"</td><td>"+fmtFreqFull(b2.freq)+"</td><td>"+fmtDb(b2.gain)+" dB</td><td>"+b2.q.toFixed(2)+"</td></tr>";
-    var o2 = 1 + k2*4;
-    newVals[o2] = b2.type; newVals[o2+1] = b2.freq; newVals[o2+2] = b2.gain; newVals[o2+3] = b2.q;
+    var o2 = 1 + k2*5;
+    newVals[o2] = b2.type; newVals[o2+1] = b2.freq; newVals[o2+2] = b2.gain; newVals[o2+3] = b2.q; newVals[o2+4] = ek;
   }
   AE_BAND_SIG = newVals;
   t.innerHTML = rows;
