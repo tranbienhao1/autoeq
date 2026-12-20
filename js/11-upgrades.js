@@ -1966,21 +1966,12 @@ function h13RmsOnPts(p, pts){
 }
 var h13FitCache = {}; var h13FitCacheKeys = [];
 function h13FitCacheKey(targetPts, p){
-  var id = null;
-  if (typeof AE_TARGETS !== "undefined"){ var _ks = Object.keys(AE_TARGETS); for (var _ki = 0; _ki < _ks.length; _ki++){ var _k = _ks[_ki]; if (AE_TARGETS[_k].knots === targetPts) id = _k; } }
-
-  var base = id;
-  if (!base){
-    var h = 2166136261;
-    for (var ci = 0; ci < targetPts.length; ci++){
-      var fs10 = Math.round(targetPts[ci][0] * 10), db100 = Math.round(targetPts[ci][1] * 100);
-      h = ((h ^ (fs10 + 0x9e3779b9)) * 16777619) >>> 0;
-      h = ((h ^ (db100 + 0x9e3779b9)) * 16777619) >>> 0;
-    }
-    base = "pts" + targetPts.length + ":h" + h.toString(36);
+  var base = "pts" + targetPts.length + ":";
+  for (var ci = 0; ci < targetPts.length; ci++){
+    var _f = targetPts[ci][0], _d = targetPts[ci][1];
+    base += (Object.is(_f, -0) ? "-0" : _f) + "," + (Object.is(_d, -0) ? "-0" : _d) + ";";
   }
-
-  var ik = ""; for (var _ii = 0; _ii < H13_KEYS.length; _ii++){ var _v = p[H13_KEYS[_ii]]; if (_ii) ik += ","; if (_v !== null && _v !== undefined) ik += _v; }
+  var ik = ""; for (var _ii = 0; _ii < H13_KEYS.length; _ii++){ var _v = p[H13_KEYS[_ii]]; if (_ii) ik += ","; if (_v !== null && _v !== undefined) ik += Object.is(_v, -0) ? "-0" : _v; }
   return base + "|" + ik + "|" + h13Fs();
 }
 function h13FitResultCopy(r){
