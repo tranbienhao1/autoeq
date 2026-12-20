@@ -82,9 +82,9 @@ function qaGdMaxLowOnly(){
     }
     var coeffs = qaActiveCoeffs(fs);
 
-    if (QA_GD_MAX_LAST && !QA_GD_MAX_LAST.fir && QA_GD_MAX_LAST.fs === fs && QA_GD_MAX_LAST.coeffs.length === coeffs.length){
-      var _gsame = true;
-      for (var _gi = 0; _gi < coeffs.length; _gi++) if (QA_GD_MAX_LAST.coeffs[_gi] !== coeffs[_gi]){ _gsame = false; break; }
+    if (QA_GD_MAX_LAST && !QA_GD_MAX_LAST.fir && QA_GD_MAX_LAST.fs === fs && QA_GD_MAX_LAST.coeffs.length === coeffs.length && QA_GD_MAX_LAST.fp){
+      var _gsame = true, _gfp = QA_GD_MAX_LAST.fp;
+      for (var _gi = 0; _gi < coeffs.length; _gi++){ var _gc2 = coeffs[_gi]; if (QA_GD_MAX_LAST.coeffs[_gi] !== _gc2 || _gfp[_gi*5] !== _gc2.b0 || _gfp[_gi*5+1] !== _gc2.b1 || _gfp[_gi*5+2] !== _gc2.b2 || _gfp[_gi*5+3] !== _gc2.a1 || _gfp[_gi*5+4] !== _gc2.a2){ _gsame = false; break; } }
       if (_gsame){ QA6.gdMaxLow = QA_GD_MAX_LAST.value; return; }
     }
     var K1 = kMax + 1, k, i;
@@ -94,8 +94,8 @@ function qaGdMaxLowOnly(){
       var pKey;
       if (typeof QA_PHASE_KEY_WM !== "undefined" && QA_PHASE_KEY_WM && cc && typeof cc === "object"){
         var _ke2 = QA_PHASE_KEY_WM.get(cc);
-        if (_ke2 && _ke2.fs === fs) pKey = _ke2.key;
-        else { pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2; QA_PHASE_KEY_WM.set(cc, { fs: fs, key: pKey }); }
+        if (_ke2 && _ke2.fs === fs && _ke2.b0 === cc.b0 && _ke2.b1 === cc.b1 && _ke2.b2 === cc.b2 && _ke2.a1 === cc.a1 && _ke2.a2 === cc.a2) pKey = _ke2.key;
+        else { pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2; QA_PHASE_KEY_WM.set(cc, { fs: fs, key: pKey, b0: cc.b0, b1: cc.b1, b2: cc.b2, a1: cc.a1, a2: cc.a2 }); }
       } else {
         pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2;
       }
@@ -197,7 +197,9 @@ function qaGdMaxLowOnly(){
       if (freqs[_gj] <= 100 && (QA6.gdMaxLow === null || gdVal > QA6.gdMaxLow)) QA6.gdMaxLow = gdVal;
       _phPrev2 = _phPrev; _phPrev = _phK; _prevRaw = _rk;
     }
-    QA_GD_MAX_LAST = { fir: false, fs: fs, coeffs: coeffs, value: QA6.gdMaxLow };
+    var _gfp2 = new Array(coeffs.length*5);
+    for (i = 0; i < coeffs.length; i++){ var _gc3 = coeffs[i]; _gfp2[i*5] = _gc3.b0; _gfp2[i*5+1] = _gc3.b1; _gfp2[i*5+2] = _gc3.b2; _gfp2[i*5+3] = _gc3.a1; _gfp2[i*5+4] = _gc3.a2; }
+    QA_GD_MAX_LAST = { fir: false, fs: fs, coeffs: coeffs, fp: _gfp2, value: QA6.gdMaxLow };
   } catch (e) {}
 }
 
