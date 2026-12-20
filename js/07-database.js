@@ -2472,7 +2472,7 @@ function expProfilePreamp(pid, bands){
   var maxPos = -Infinity;
   for (var i = 0; i < bands.length; i++){
     if (bands[i].on === false) continue;
-    if (isFinite(bands[i].gain) && bands[i].gain > maxPos) maxPos = bands[i].gain;
+    var _g = bands[i].gain; if (typeof _g === "number" && isFinite(_g) && _g > maxPos) maxPos = _g;
   }
   if (!isFinite(maxPos)) maxPos = 0;
   var pre = -(maxPos + 0.5);
