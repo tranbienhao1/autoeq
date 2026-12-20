@@ -3452,7 +3452,7 @@ function aePrepare(pts, smoothMode){
   return { ptsN:ptsN, rawG:rawG, sm:sm, nulls:nulls };
 }
 
-function aeBassShelfShape(f){ return 0.5*(1 - Math.tanh(Math.log(f/180)*1.6029944898766262)); }
+function aeBassShelfShape(f){ if (typeof f !== "number") return NaN; return 0.5*(1 - Math.tanh(Math.log(f/180)*1.6029944898766262)); }
 
 var _aePreserveGridCache = null;
 function _aePreserveGrid(freqs){
