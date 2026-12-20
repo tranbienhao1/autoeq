@@ -1622,6 +1622,7 @@ function h13RawAt(p, f, fs){
 }
 function harmanIe13EvalAt(p, f, fs){
   fs = fs || 48000;
+  if (typeof f !== "number" || typeof fs !== "number") return NaN;
 
   var _q = h13ClampParams(p), s = 0, b = 0;
   var _w = 2*Math.PI*f/fs, _cw = Math.cos(_w), _sw = Math.sin(_w);
