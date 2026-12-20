@@ -240,7 +240,7 @@ function dbValidateVals(vals){
   var mn = vals[0], mx = vals[0];
   for (var i = 0; i < vals.length; i++){
     var _v = vals[i];
-    if (!isFinite(_v)) return "chứa NaN/Infinity tại điểm " + i;
+    if (typeof _v !== "number" || !isFinite(_v)) return "chứa NaN/Infinity tại điểm " + i;
     if (_v < mn) mn = _v;
     if (_v > mx) mx = _v;
   }
