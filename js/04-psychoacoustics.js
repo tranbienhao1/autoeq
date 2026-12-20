@@ -41,7 +41,7 @@ function isoSplIdxX(i, X){
 }
 
 function isoSpl(phon, f){
-  if (!isFinite(phon)) phon = 80; if (!isFinite(f)) f = 1000;
+  if (typeof phon !== "number" || !isFinite(phon)) phon = 80; if (typeof f !== "number" || !isFinite(f)) f = 1000;
   phon = Math.max(0, Math.min(90, phon));
   f = Math.max(ISO_FREQS[0], Math.min(ISO_FREQS[ISO_FREQS.length-1], f));
   var fi = 0;
