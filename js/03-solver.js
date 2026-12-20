@@ -1763,7 +1763,7 @@ function aeSolveObjective(bands, total, errDb, weights, regCoef){
   if (Array.isArray(errDb)){ var _on=errDb.length; for (i=0;i<_on;i++){ var e=errDb[i]-total[i]; var _w=weights[i]; ss+=_w*e*e; sumW+=_w; } }
   else for (i=0;i<errDb.length;i++){ var e=errDb[i]-total[i]; ss+=weights[i]*e*e; sumW+=weights[i]; }
   var reg=0;
-  var _obn=bands.length; for (i=0;i<_obn;i++){ if(!(i in bands)) continue; var b=bands[i]; var _bg=b&&b.gain, _bq=b&&b.q; if(!b || !isFinite(_bg) || !isFinite(_bq)) throw new TypeError("aeSolveObjective: invalid band at index "+i); var _g12=_bg/12; reg+=_g12*_g12; var qp=Math.max(0,_bq-4); reg+=0.15*qp*qp; }
+  var _obn=bands.length; for (i=0;i<_obn;i++){ if(!(i in bands)) continue; var b=bands[i]; var _bg=b&&b.gain, _bq=b&&b.q; if(!b || typeof _bg!=="number" || !isFinite(_bg) || typeof _bq!=="number" || !isFinite(_bq)) throw new TypeError("aeSolveObjective: invalid band at index "+i); var _g12=_bg/12; reg+=_g12*_g12; var qp=Math.max(0,_bq-4); reg+=0.15*qp*qp; }
   var out = ss/Math.max(1e-9,sumW) + (regCoef===null||regCoef===undefined?0.06:regCoef)*reg;
   if(!isFinite(out)) throw new TypeError("aeSolveObjective: non-finite result");
   return out;
