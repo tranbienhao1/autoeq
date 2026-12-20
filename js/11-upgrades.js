@@ -1255,7 +1255,7 @@ function upAnalogPeakingMagDb(f0, gainDb, Q, f){
 }
 function upDecrampedPeakingCoeffs(freq, gainDb, Q, fs){
   var ID = { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
-  if (!isFinite(freq) || !isFinite(gainDb) || !isFinite(Q) || !isFinite(fs) || fs <= 0) return ID;
+  if (typeof freq !== "number" || typeof gainDb !== "number" || typeof Q !== "number" || typeof fs !== "number" || !isFinite(freq) || !isFinite(gainDb) || !isFinite(Q) || !isFinite(fs) || fs <= 0) return ID;
   if (Math.abs(gainDb) < 1e-9) return ID;
   freq = Math.max(10, Math.min(freq, 0.495 * fs));
   Q = Math.max(0.1, Math.min(Q, 40));
