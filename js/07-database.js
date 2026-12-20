@@ -1066,10 +1066,20 @@ function dbIdbSig(phones){
   if (!phones || !phones.length) return null;
   var first = phones[0] && phones[0].name, last = phones[phones.length - 1] && phones[phones.length - 1].name;
   if (typeof first !== "string" || typeof last !== "string" || !first || !last) return null;
-  var _h = 2166136261;
+  var _h = 2166136261, _fv = new Float64Array(1), _uv = new Uint32Array(_fv.buffer);
   for (var _i = 0; _i < phones.length; _i++){
-    var _p = phones[_i], _s = ((_p && _p.name) || "") + "|" + ((_p && _p.srcKey) || "") + "\n";
+    var _p = phones[_i], _s = ((_p && _p.name) || "") + "|" + ((_p && _p.srcKey) || "") + "|" + ((_p && _p.brand) || "") + "|" + ((_p && _p.type) || "") + "|" + ((_p && _p.rig) || "") + "|" + ((_p && _p.rigLabel) || "") + "|" + ((_p && _p.source) || "") + "|" + ((_p && _p.attribution) || "") + "\n";
     for (var _j = 0; _j < _s.length; _j++){ _h ^= _s.charCodeAt(_j); _h = Math.imul(_h, 16777619); }
+    var _ks = _p && _p.knots;
+    if (_ks && _ks.length){
+      _h ^= _ks.length; _h = Math.imul(_h, 16777619);
+      for (var _k = 0; _k < _ks.length; _k++){
+        var _kp = _ks[_k];
+        if (!_kp){ _h ^= 2654435769; _h = Math.imul(_h, 16777619); continue; }
+        _fv[0] = _kp[0]; _h ^= _uv[0]; _h = Math.imul(_h, 16777619); _h ^= _uv[1]; _h = Math.imul(_h, 16777619);
+        _fv[0] = _kp[1]; _h ^= _uv[0]; _h = Math.imul(_h, 16777619); _h ^= _uv[1]; _h = Math.imul(_h, 16777619);
+      }
+    } else { _h ^= 2246822519; _h = Math.imul(_h, 16777619); }
   }
   return { count: phones.length, first: first, last: last, hash: _h >>> 0 };
 }
