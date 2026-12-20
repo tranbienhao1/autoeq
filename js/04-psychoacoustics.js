@@ -133,6 +133,7 @@ function isoValidityCheck(phon, f){
 }
 
 function isoCompDb(listen, ref, f){
+  if (typeof listen !== "number") listen = 80; if (typeof ref !== "number") ref = 80; if (typeof f !== "number") f = 1000;
   if (listen === ref) return 0;
   listen = Math.max(0, Math.min(90, listen));
   ref = Math.max(0, Math.min(90, ref));
