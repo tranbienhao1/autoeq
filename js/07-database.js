@@ -1945,22 +1945,22 @@ function hwValidate(bandList, P){
       var b = bandList[i];
       if (b === undefined && !(i in bandList)) continue;
       if (P.types.indexOf(b.type) < 0) v.push("Band " + (i + 1) + ": loại filter “" + b.type + "” không được profile cho phép.");
-      if (b.freq < P.fcMin - 1e-9 || b.freq > P.fcMax + 1e-9) v.push("Band " + (i + 1) + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
+      if (!(b.freq >= P.fcMin - 1e-9 && b.freq <= P.fcMax + 1e-9)) v.push("Band " + (i + 1) + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
       if (P.fcStep && Math.abs(b.freq / P.fcStep - Math.round(b.freq / P.fcStep)) > 1e-6) v.push("Band " + (i + 1) + ": Fc lệch bước " + P.fcStep + " Hz.");
-      if (b.gain < P.gainMin - 1e-9 || b.gain > P.gainMax + 1e-9) v.push("Band " + (i + 1) + ": gain " + b.gain.toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
+      if (!(b.gain >= P.gainMin - 1e-9 && b.gain <= P.gainMax + 1e-9)) v.push("Band " + (i + 1) + ": gain " + (typeof b.gain === "number" ? b.gain : NaN).toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
       if (P.gainStep && Math.abs(b.gain / P.gainStep - Math.round(b.gain / P.gainStep)) > 1e-6) v.push("Band " + (i + 1) + ": gain lệch bước " + P.gainStep + " dB.");
-      if (b.q < P.qMin - 1e-9 || b.q > P.qMax + 1e-9) v.push("Band " + (i + 1) + ": Q " + b.q.toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
+      if (!(b.q >= P.qMin - 1e-9 && b.q <= P.qMax + 1e-9)) v.push("Band " + (i + 1) + ": Q " + (typeof b.q === "number" ? b.q : NaN).toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
       if (P.qStep && Math.abs(b.q / P.qStep - Math.round(b.q / P.qStep)) > 1e-6) v.push("Band " + (i + 1) + ": Q lệch bước " + P.qStep + ".");
     }
   } else {
     bandList.forEach(function(b, i){
       var tag = "Band " + (i + 1);
       if (P.types.indexOf(b.type) < 0) v.push(tag + ": loại filter “" + b.type + "” không được profile cho phép.");
-      if (b.freq < P.fcMin - 1e-9 || b.freq > P.fcMax + 1e-9) v.push(tag + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
+      if (!(b.freq >= P.fcMin - 1e-9 && b.freq <= P.fcMax + 1e-9)) v.push(tag + ": Fc " + Math.round(b.freq) + " Hz ngoài khoảng [" + P.fcMin + ", " + P.fcMax + "].");
       if (P.fcStep && Math.abs(b.freq / P.fcStep - Math.round(b.freq / P.fcStep)) > 1e-6) v.push(tag + ": Fc lệch bước " + P.fcStep + " Hz.");
-      if (b.gain < P.gainMin - 1e-9 || b.gain > P.gainMax + 1e-9) v.push(tag + ": gain " + b.gain.toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
+      if (!(b.gain >= P.gainMin - 1e-9 && b.gain <= P.gainMax + 1e-9)) v.push(tag + ": gain " + (typeof b.gain === "number" ? b.gain : NaN).toFixed(2) + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "].");
       if (P.gainStep && Math.abs(b.gain / P.gainStep - Math.round(b.gain / P.gainStep)) > 1e-6) v.push(tag + ": gain lệch bước " + P.gainStep + " dB.");
-      if (b.q < P.qMin - 1e-9 || b.q > P.qMax + 1e-9) v.push(tag + ": Q " + b.q.toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
+      if (!(b.q >= P.qMin - 1e-9 && b.q <= P.qMax + 1e-9)) v.push(tag + ": Q " + (typeof b.q === "number" ? b.q : NaN).toFixed(2) + " ngoài [" + P.qMin + ", " + P.qMax + "].");
       if (P.qStep && Math.abs(b.q / P.qStep - Math.round(b.q / P.qStep)) > 1e-6) v.push(tag + ": Q lệch bước " + P.qStep + ".");
     });
   }
