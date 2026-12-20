@@ -2193,7 +2193,7 @@ function geqWeightsSparse(freqs, freq){
 function geqInterp(freqs, gains, freq){
   if (gains.length > freqs.length) return NaN;
   var n = geqWeightsSparse(freqs, freq), s = 0, k;
-  for (k = 0; k < n; k++) if (GEQ_WS[2*k] < gains.length) s += GEQ_WS[2*k+1] * gains[GEQ_WS[2*k]];
+  for (k = 0; k < n; k++) if (GEQ_WS[2*k] < gains.length){ if (typeof gains[GEQ_WS[2*k]] !== "number") return NaN; s += GEQ_WS[2*k+1] * gains[GEQ_WS[2*k]]; }
   return s;
 }
 
