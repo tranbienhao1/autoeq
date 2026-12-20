@@ -4183,7 +4183,7 @@ function aeStepScore(q, name){
     if (!_qe){
       var _Q0 = aeNormQ(q);
       _qe = { Q: _Q0, qc: _Q0.replace(/ /g, ""), qtoks: _Q0.split(" ") };
-      _aeStepQCache.set(q, _qe);
+      _aeStepQCache.set(q, _qe); if (_aeStepQCache.size > 1024) _aeStepQCache.delete(_aeStepQCache.keys().next().value);
     }
   } else {
     var _Qn = aeNormQ(q);
@@ -4195,7 +4195,7 @@ function aeStepScore(q, name){
   if (!_ce){
     var _N0 = aeNormQ(name);
     _ce = { N: _N0, nc: _N0.replace(/ /g, ""), toks: _N0.split(" ") };
-    _aeStepCache.set(_nk, _ce);
+    _aeStepCache.set(_nk, _ce); if (_aeStepCache.size > 8192) _aeStepCache.delete(_aeStepCache.keys().next().value);
   }
   var N = _ce.N, nc = _ce.nc;
   if (!Q) return 1;
