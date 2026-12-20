@@ -130,7 +130,7 @@ function allCoeffs(fs){
 }
 
 function biquadMagDb(c, freq, fs){
-
+  if(typeof freq!=="number" || typeof fs!=="number" || typeof c.b0!=="number" || typeof c.b1!=="number" || typeof c.b2!=="number" || typeof c.a1!=="number" || typeof c.a2!=="number") return NaN;
   var w = 2*Math.PI*freq/fs, cw = Math.cos(w), sw = Math.sin(w);
   var _tb = c.b1 + 2*c.b2*cw, _ta = c.a1 + 2*c.a2*cw;
   var nr = (c.b0 - c.b2) + cw*_tb, ni = -(sw*_tb);
