@@ -2438,11 +2438,11 @@ function expProfileValidate(pid, bands, preamp){
     var b = bands[i], n = "Band " + (i + 1);
     if (!b || typeof b !== "object"){ errs.push(n + ": không phải band"); continue; }
     if (P.types.indexOf(b.type) < 0) errs.push(n + ": loại " + b.type + " không hỗ trợ (" + P.types.join("/") + ")");
-    if (!isFinite(b.freq) || b.freq < P.fMin || b.freq > P.fMax) errs.push(n + ": Fc " + b.freq + " Hz ngoài [" + P.fMin + ", " + P.fMax + "] Hz");
-    if (!isFinite(b.gain) || b.gain < P.gainMin || b.gain > P.gainMax) errs.push(n + ": gain " + b.gain + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "] dB");
-    if (!isFinite(b.q) || b.q < P.qMin || b.q > P.qMax) errs.push(n + ": Q " + b.q + " ngoài [" + P.qMin + ", " + P.qMax + "]");
+    if (typeof b.freq !== "number" || !isFinite(b.freq) || b.freq < P.fMin || b.freq > P.fMax) errs.push(n + ": Fc " + b.freq + " Hz ngoài [" + P.fMin + ", " + P.fMax + "] Hz");
+    if (typeof b.gain !== "number" || !isFinite(b.gain) || b.gain < P.gainMin || b.gain > P.gainMax) errs.push(n + ": gain " + b.gain + " dB ngoài [" + P.gainMin + ", " + P.gainMax + "] dB");
+    if (typeof b.q !== "number" || !isFinite(b.q) || b.q < P.qMin || b.q > P.qMax) errs.push(n + ": Q " + b.q + " ngoài [" + P.qMin + ", " + P.qMax + "]");
   }
-  if (!isFinite(preamp)) errs.push("Preamp không hữu hạn");
+  if (typeof preamp !== "number" || !isFinite(preamp)) errs.push("Preamp không hữu hạn");
   else {
     if (P.preMin !== null && P.preMin !== undefined && preamp < P.preMin) errs.push("Preamp " + preamp + " dB dưới mức tối thiểu " + P.preMin + " dB");
     if (P.preMax !== null && P.preMax !== undefined && preamp > P.preMax) errs.push("Preamp " + preamp + " dB trên mức tối đa " + P.preMax + " dB");
