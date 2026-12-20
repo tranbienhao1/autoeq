@@ -3336,11 +3336,23 @@ for (var _sf = 0; _sf <= 480; _sf++){ var _ff = 20*Math.exp(_sf*0.01444056626166
 
 var _aeSampCache = [];
 function aeSamplePoints(sample){
+  function _sampStore(pts){
+    if (!_cacheable) return pts;
+    var _k2 = sample.knots, _sn = [];
+    if (Array.isArray(_k2)){ _sn = new Array(_k2.length * 2); for (var _i3 = 0; _i3 < _k2.length; _i3++){ var _p2 = _k2[_i3]; _sn[_i3 * 2] = _p2 && _p2[0]; _sn[_i3 * 2 + 1] = _p2 && _p2[1]; } }
+    _aeSampCache.push({ s: sample, knots: sample.knots, pts: pts, snap: _sn }); if (_aeSampCache.length > 16) _aeSampCache.shift();
+    var _out = new Array(pts.length); for (var _i4 = 0; _i4 < pts.length; _i4++) _out[_i4] = [pts[_i4][0], pts[_i4][1]];
+    return _out;
+  }
   var _cacheable = (sample !== null && (typeof sample === "object" || typeof sample === "function"));
   if (_cacheable){
     for (var _ci = 0; _ci < _aeSampCache.length; _ci++){
       var _ce = _aeSampCache[_ci];
-      if (_ce.s === sample && _ce.knots === sample.knots && _ce.pts) return _ce.pts.slice();
+      if (_ce.s === sample && _ce.knots === sample.knots && _ce.pts){
+        var _sk = sample.knots, _snap = _ce.snap, _sOk = Array.isArray(_sk) && !!_snap && _snap.length === _sk.length * 2;
+        if (_sOk){ for (var _si = 0; _si < _sk.length; _si++){ var _sp = _sk[_si]; if (!_sp || !Object.is(_snap[_si * 2], _sp[0]) || !Object.is(_snap[_si * 2 + 1], _sp[1])){ _sOk = false; break; } } }
+        if (_sOk){ var _cp = new Array(_ce.pts.length); for (var _pi2 = 0; _pi2 < _ce.pts.length; _pi2++) _cp[_pi2] = [_ce.pts[_pi2][0], _ce.pts[_pi2][1]]; return _cp; }
+      }
     }
   }
   var knots = sample && sample.knots;
@@ -3357,8 +3369,7 @@ function aeSamplePoints(sample){
     var pts0 = new Array(481), _pn0 = 0;
     for (var k0 = 0; k0 <= 480; k0++){ var f0 = _aeSampFreqs[k0]; if (f0 > 20000) break; pts0[_pn0++] = [f0, aeInterp(sample.knots, f0)]; }
     pts0.length = _pn0;
-    if (_cacheable){ _aeSampCache.push({ s: sample, knots: sample.knots, pts: pts0 }); if (_aeSampCache.length > 16) _aeSampCache.shift(); }
-    return pts0;
+    return _sampStore(pts0);
   }
   var n = knots.length;
   var logK = new Array(n);
@@ -3380,8 +3391,7 @@ function aeSamplePoints(sample){
     pts[_pn++] = [f, v];
   }
   pts.length = _pn;
-  if (_cacheable){ _aeSampCache.push({ s: sample, knots: sample.knots, pts: pts }); if (_aeSampCache.length > 16) _aeSampCache.shift(); }
-  return pts;
+  return _sampStore(pts);
 }
 
 var AE_SMOOTH_MODES = {
