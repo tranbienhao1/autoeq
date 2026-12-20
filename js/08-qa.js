@@ -69,9 +69,9 @@ function qaPhaseGdData(fs){
     return _resF;
   }
   var coeffs = qaActiveCoeffs(fs);
-  if (QA_PGD_LAST && !QA_PGD_LAST.fir && QA_PGD_LAST.fs === fs && QA_PGD_LAST.coeffs.length === coeffs.length){
-    var _same = true;
-    for (i = 0; i < coeffs.length; i++) if (QA_PGD_LAST.coeffs[i] !== coeffs[i]){ _same = false; break; }
+  if (QA_PGD_LAST && !QA_PGD_LAST.fir && QA_PGD_LAST.fs === fs && QA_PGD_LAST.coeffs.length === coeffs.length && QA_PGD_LAST.fp){
+    var _same = true, _lfp = QA_PGD_LAST.fp;
+    for (i = 0; i < coeffs.length; i++){ var _lc = coeffs[i]; if (QA_PGD_LAST.coeffs[i] !== _lc || _lfp[i*5] !== _lc.b0 || _lfp[i*5+1] !== _lc.b1 || _lfp[i*5+2] !== _lc.b2 || _lfp[i*5+3] !== _lc.a1 || _lfp[i*5+4] !== _lc.a2){ _same = false; break; } }
     if (_same) return QA_PGD_LAST.result;
   }
 
@@ -81,8 +81,8 @@ function qaPhaseGdData(fs){
     var pKey;
     if (typeof QA_PHASE_KEY_WM !== "undefined" && QA_PHASE_KEY_WM && cc && typeof cc === "object"){
       var _ke = QA_PHASE_KEY_WM.get(cc);
-      if (_ke && _ke.fs === fs) pKey = _ke.key;
-      else { pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2; QA_PHASE_KEY_WM.set(cc, { fs: fs, key: pKey }); }
+      if (_ke && _ke.fs === fs && _ke.b0 === cc.b0 && _ke.b1 === cc.b1 && _ke.b2 === cc.b2 && _ke.a1 === cc.a1 && _ke.a2 === cc.a2) pKey = _ke.key;
+      else { pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2; QA_PHASE_KEY_WM.set(cc, { fs: fs, key: pKey, b0: cc.b0, b1: cc.b1, b2: cc.b2, a1: cc.a1, a2: cc.a2 }); }
     } else {
       pKey = fs + "|" + cc.b0 + "|" + cc.b1 + "|" + cc.b2 + "|" + cc.a1 + "|" + cc.a2;
     }
@@ -175,7 +175,9 @@ function qaPhaseGdData(fs){
     gd[N] = -(phU[N] - phU[N-1])/grid.dw[N]/fs*1000;
   }
   var _res = { freqs: freqs, phU: phU, gdMs: gd, fir: false };
-  QA_PGD_LAST = { fir: false, fs: fs, coeffs: coeffs, result: _res };
+  var _fp = new Array(coeffs.length*5);
+  for (i = 0; i < coeffs.length; i++){ var _fc = coeffs[i]; _fp[i*5] = _fc.b0; _fp[i*5+1] = _fc.b1; _fp[i*5+2] = _fc.b2; _fp[i*5+3] = _fc.a1; _fp[i*5+4] = _fc.a2; }
+  QA_PGD_LAST = { fir: false, fs: fs, coeffs: coeffs, fp: _fp, result: _res };
   return _res;
 }
 
