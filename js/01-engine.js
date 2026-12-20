@@ -182,7 +182,7 @@ function totalDbAt(freq, fs){
   return s;
 }
 
-function bandDbAt(i, freq, fs){ return (bands[i].on && !(bands[i].gain===0 && (bands[i].type==="peaking" || bands[i].type==="lowshelf" || bands[i].type==="highshelf"))) ? biquadMagDb(bandCoeffs(i,fs), freq, fs) : 0; }
+function bandDbAt(i, freq, fs){ if(typeof i!=="number" || !bands[i]) return NaN; return (bands[i].on && !(bands[i].gain===0 && (bands[i].type==="peaking" || bands[i].type==="lowshelf" || bands[i].type==="highshelf"))) ? biquadMagDb(bandCoeffs(i,fs), freq, fs) : 0; }
 
 var GRID_TOT = {};
 var GRID_FREQ_CACHE = {};
