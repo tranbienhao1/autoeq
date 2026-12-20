@@ -502,16 +502,18 @@ function upBandProfileGain(bands){
     for (var _bgi = 0; _bgi < _bgn; _bgi++){
       var b = bands[_bgi];
       if (b === undefined && !(_bgi in bands)) continue;
-      if (!b || b.on === false || !isFinite(b.gain)) continue;
-      if (b.freq <= 250 || b.type === "lowshelf"){ sB += b.gain; nB++; }
-      if (b.freq >= 2000 && b.freq <= 4000){ sE += b.gain; nE++; }
-      if (b.freq >= 6000 || b.type === "highshelf"){ sT += b.gain; nT++; }
+      var _bg = b && b.gain;
+      if (!b || b.on === false || typeof _bg !== "number" || !isFinite(_bg)) continue;
+      if (b.freq <= 250 || b.type === "lowshelf"){ sB += _bg; nB++; }
+      if (b.freq >= 2000 && b.freq <= 4000){ sE += _bg; nE++; }
+      if (b.freq >= 6000 || b.type === "highshelf"){ sT += _bg; nT++; }
     }
   } else (bands || []).forEach(function(b){
-    if (!b || b.on === false || !isFinite(b.gain)) return;
-    if (b.freq <= 250 || b.type === "lowshelf"){ sB += b.gain; nB++; }
-    if (b.freq >= 2000 && b.freq <= 4000){ sE += b.gain; nE++; }
-    if (b.freq >= 6000 || b.type === "highshelf"){ sT += b.gain; nT++; }
+    var _bg = b && b.gain;
+    if (!b || b.on === false || typeof _bg !== "number" || !isFinite(_bg)) return;
+    if (b.freq <= 250 || b.type === "lowshelf"){ sB += _bg; nB++; }
+    if (b.freq >= 2000 && b.freq <= 4000){ sE += _bg; nE++; }
+    if (b.freq >= 6000 || b.type === "highshelf"){ sT += _bg; nT++; }
   });
   return { bass: nB ? sB / nB : 0, treble: nT ? sT / nT : 0, ear: nE ? sE / nE : 0, counts: { bass: nB, ear: nE, treble: nT } };
 }
