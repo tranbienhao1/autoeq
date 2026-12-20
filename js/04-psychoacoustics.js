@@ -2184,15 +2184,19 @@ function sofaExtractHrtf(u8){
       sofaFail("Data.Delay phải có dạng [" + M + ", 2], nhận được [" + dl.dims.join(", ") + "]");
     delay = dl.values;
   }
+  var _irVals = ir.values, _irTotal = Math.min(_irVals.length, M * 2 * N);
+  for (si = 0; si < _irTotal; si++){ var _irV = _irVals[si]; if (typeof _irV !== "number" || _irV !== _irV || _irV === Infinity || _irV === -Infinity) sofaFail("Data.IR mẫu số " + si + " không hữu hạn (" + _irV + ")"); }
   var dirs = (M >= 0 && M <= 16777216) ? new Array(M) : [], m, r;
   for (m = 0; m < M; m++){
     var azRaw = sp.values[m * 3], elRaw = sp.values[m * 3 + 1];
+    if (typeof azRaw !== "number" || typeof elRaw !== "number" || !isFinite(azRaw) || !isFinite(elRaw)) sofaFail("SourcePosition hàng " + m + " có azimuth/elevation không hữu hạn (" + azRaw + "/" + elRaw + ")");
     if (Math.abs(azRaw) > 360) sofaFail("SourcePosition hàng " + m + " có azimuth vượt ±360° (" + azRaw + ") — file này có thể không dùng hệ spherical (azimuth/elevation độ)");
     if (elRaw < -90 || elRaw > 90) sofaFail("SourcePosition hàng " + m + " có elevation ngoài ±90° (" + elRaw + ") — file này có thể không dùng hệ spherical (azimuth/elevation độ)");
     var base = (m * 2) * N;
     var dL = 0, dR = 0;
     if (delay){
       dL = Math.round(delay[m * 2]); dR = Math.round(delay[m * 2 + 1]);
+      if (!isFinite(dL) || !isFinite(dR)) sofaFail("Data.Delay hàng " + m + " có giá trị không hữu hạn");
       if (dL < 0 || dR < 0) sofaFail("Data.Delay hàng " + m + " có giá trị âm");
       if (N + dL > 65536 || N + dR > 65536) sofaFail("HRIR sau khi cộng delay vượt 65536 mẫu ở hướng " + m);
       if (dL > delayMax) delayMax = dL;
