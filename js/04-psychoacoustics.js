@@ -758,7 +758,7 @@ function earProbeFreqAt(ph){
   return EAR_FLO * Math.exp(ph * 0.54654370636806993);
 }
 function earResCompare(fSweep, fNoise){
-  if (!isFinite(fSweep) || !isFinite(fNoise) || fSweep <= 0 || fNoise <= 0) return null;
+  if (typeof fSweep !== "number" || typeof fNoise !== "number" || !isFinite(fSweep) || !isFinite(fNoise) || fSweep <= 0 || fNoise <= 0) return null;
   var ratio = fNoise/fSweep;
   var semi = Math.log(ratio)*17.312340490667562;
   return { ratio: ratio, semitones: semi, agree: Math.abs(semi) <= EAR_AGREE_SEMI + 1e-9, suggested: Math.sqrt(fSweep*fNoise) };
