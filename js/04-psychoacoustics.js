@@ -487,7 +487,7 @@ function dynOffsetDb(levelDb, cfg){
 }
 
 function bandpassCoeffs(freq, q, fs){
-  if(!isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
+  if(typeof freq!=="number" || typeof q!=="number" || typeof fs!=="number" || !isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
     return { b0:1, b1:0, b2:0, a1:0, a2:0 };
   freq = Math.min(Math.min(22000, 0.495*fs), Math.max(10, freq));
   q = Math.max(0.1, Math.min(30, q));
@@ -498,7 +498,7 @@ function bandpassCoeffs(freq, q, fs){
   return oc;
 }
 function lowpassCoeffs(freq, q, fs){
-  if(!isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
+  if(typeof freq!=="number" || typeof q!=="number" || typeof fs!=="number" || !isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
     return { b0:1, b1:0, b2:0, a1:0, a2:0 };
   freq = Math.min(Math.min(22000, 0.495*fs), Math.max(10, freq));
   q = Math.max(0.1, Math.min(30, q));
@@ -509,7 +509,7 @@ function lowpassCoeffs(freq, q, fs){
   return oc;
 }
 function highpassCoeffs(freq, q, fs){
-  if(!isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
+  if(typeof freq!=="number" || typeof q!=="number" || typeof fs!=="number" || !isFinite(freq) || !isFinite(q) || !isFinite(fs) || fs<=0)
     return { b0:1, b1:0, b2:0, a1:0, a2:0 };
   freq = Math.min(Math.min(22000, 0.495*fs), Math.max(10, freq));
   q = Math.max(0.1, Math.min(30, q));
