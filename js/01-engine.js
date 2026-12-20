@@ -43,7 +43,7 @@ var RBJ_ID = { b0:1, b1:0, b2:0, a1:0, a2:0 };
 function rbjCoeffs(type, freq, gainDb, Q, fs, slopeS){
   if(!bands.length) {}
 
-  if(!isFinite(freq) || !isFinite(gainDb) || !isFinite(Q) || !isFinite(fs) || fs<=0)
+  if(typeof freq!=="number" || typeof gainDb!=="number" || typeof Q!=="number" || typeof fs!=="number" || !isFinite(freq) || !isFinite(gainDb) || !isFinite(Q) || !isFinite(fs) || fs<=0)
     return RBJ_ID;
   freq = Math.min(Math.min(22000, 0.495*fs), Math.max(10, freq));
   gainDb = Math.max(-30, Math.min(30, gainDb));
