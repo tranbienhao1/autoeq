@@ -1087,7 +1087,7 @@ function dbIdbSig(phones){
 }
 
 function dbIdbChunkPhones(phones, size){
-  var sz = Math.floor(size);
+  var sz = typeof size === "number" ? Math.floor(size) : NaN;
   if (!isFinite(sz) || sz < 1) sz = DB_IDB_CHUNK;
   if (sz > 1000) sz = 1000;
   var items = [];
