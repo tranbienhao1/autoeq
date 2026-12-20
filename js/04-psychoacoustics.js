@@ -193,7 +193,7 @@ function loudTrigFor(cache, freqs, fs){
     if (_same) return cache.v;
   }
   var sig = fs + '|' + freqs.length + '|' + freqs.join(',');
-  if (cache.key === sig && cache.v){ cache._f = freqs; cache._fs = fs; cache._snap = freqs.slice(); return cache.v; }
+  if (cache.key === sig && cache.v && cache._snap && cache._snap.length === freqs.length){ var _sigSame = true, _sj; for (_sj=0;_sj<freqs.length;_sj++) if (!Object.is(cache._snap[_sj], freqs[_sj])){ _sigSame = false; break; } if (_sigSame){ cache._f = freqs; cache._fs = fs; cache._snap = freqs.slice(); return cache.v; } }
   var v = new Float64Array(freqs.length*4), i;
   for (i=0;i<freqs.length;i++){
     var w = 2*Math.PI*freqs[i]/fs, cw = Math.cos(w), sw = Math.sin(w);
