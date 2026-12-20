@@ -240,7 +240,6 @@ function loudGainsFor(listen, ref, fs){
   fs = fs || 48000;
   if (typeof listen === "number" && typeof ref === "number" && typeof fs === "number" && LOUD_FIT_CC.v && Object.is(LOUD_FIT_CC._l, listen) && Object.is(LOUD_FIT_CC._r, ref) && Object.is(LOUD_FIT_CC._fs, fs)) return LOUD_FIT_CC.v.slice();
   var key = listen + "|" + ref + "|" + fs;
-  if (LOUD_FIT_CC.key === key && LOUD_FIT_CC.v){ if (typeof listen === "number" && typeof ref === "number" && typeof fs === "number"){ LOUD_FIT_CC._l = listen; LOUD_FIT_CC._r = ref; LOUD_FIT_CC._fs = fs; } return LOUD_FIT_CC.v.slice(); }
   var n = LOUD_SECS.length, g = new Array(n), i, k;
   for (i=0;i<n;i++) g[i] = 0;
   var grid = ISO_FREQS, _gn = grid.length, target = new Array(_gn);
