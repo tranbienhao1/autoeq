@@ -1238,7 +1238,7 @@ UP.pure4 = UP.pure4 || {};
 var rbjOrig = rbjCoeffs;
 
 function upIsBiquadStable(c){
-  if (!c) return false;
+  if (!c || typeof c.b0!=="number" || typeof c.b1!=="number" || typeof c.b2!=="number" || typeof c.a1!=="number" || typeof c.a2!=="number") return false;
   var s = c.b0 + c.b1 + c.b2 + c.a1 + c.a2;
   if (!isFinite(s)) return false;
   return Math.abs(c.a2) < 1.0 - 1e-12 && Math.abs(c.a1) < (1.0 + c.a2) - 1e-12;
