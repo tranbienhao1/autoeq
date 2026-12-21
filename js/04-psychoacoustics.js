@@ -821,7 +821,7 @@ _psNotchQEl.addEventListener("input", function(){ PSY.notch.q = parseFloat(this.
 var BLIND_MAX = 4;
 var blind = { cands: [], order: [], pos: 0, ratings: {}, listened: {}, started: false, revealed: false, baseline: null, seq: 0, lufsOn: true, lufs: null, trims: null, audPos: null };
 function blindSeededRng(seed){
-  var s = (seed >>> 0) || 1;
+  var s = ((typeof seed === "number" ? seed : 0) >>> 0) || 1;
   return function(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 function blindShuffleIdx(n, rng){
