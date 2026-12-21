@@ -532,14 +532,14 @@ function aeTotalCurve(bandList, freqs, fs){
 }
 
 function aeRms(errArr, freqs, wf){
-  var s=0, c=0, _n=errArr.length, i=0;
+  var s=0, c=0, _n=errArr.length, i=0, _e;
   for (;i+3<_n;i+=4){
-    if (freqs[i]<=10000){ s+=errArr[i]*errArr[i]; c++; }
-    if (freqs[i+1]<=10000){ s+=errArr[i+1]*errArr[i+1]; c++; }
-    if (freqs[i+2]<=10000){ s+=errArr[i+2]*errArr[i+2]; c++; }
-    if (freqs[i+3]<=10000){ s+=errArr[i+3]*errArr[i+3]; c++; }
+    if (typeof freqs[i]==="number" && freqs[i]<=10000){ _e=errArr[i]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
+    if (typeof freqs[i+1]==="number" && freqs[i+1]<=10000){ _e=errArr[i+1]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
+    if (typeof freqs[i+2]==="number" && freqs[i+2]<=10000){ _e=errArr[i+2]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
+    if (typeof freqs[i+3]==="number" && freqs[i+3]<=10000){ _e=errArr[i+3]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
   }
-  for (;i<_n;i++){ if (freqs[i]<=10000){ s+=errArr[i]*errArr[i]; c++; } }
+  for (;i<_n;i++){ if (typeof freqs[i]==="number" && freqs[i]<=10000){ _e=errArr[i]; s+=typeof _e==="number" ? _e*_e : NaN; c++; } }
   return c? Math.sqrt(s/c) : 0;
 }
 
