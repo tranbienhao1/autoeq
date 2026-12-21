@@ -1828,18 +1828,18 @@ function tpGuessFormat(name, mime){
   return "Âm thanh";
 }
 function tpClampAB(a, b, dur){
-  if (!isFinite(a) || !isFinite(b) || !isFinite(dur) || dur<=0) return { valid:false };
+  if (typeof a!=="number" || typeof b!=="number" || typeof dur!=="number" || !isFinite(a) || !isFinite(b) || !isFinite(dur) || dur<=0) return { valid:false };
   a = Math.max(0, Math.min(dur, a)); b = Math.max(0, Math.min(dur, b));
   if (!(b>a)) return { valid:false };
   return { valid:true, a:a, b:b };
 }
 function tpWrapPos(raw, a, b){
-  if (!isFinite(raw) || !isFinite(a) || !isFinite(b) || !(b>a)) return raw;
+  if (typeof raw!=="number" || typeof a!=="number" || typeof b!=="number" || !isFinite(raw) || !isFinite(a) || !isFinite(b) || !(b>a)) return raw;
   if (raw<b) return raw;
   return a + (raw-a)%(b-a);
 }
-function tpNextIndex(i, n){ if (!isFinite(n) || n<=0) return -1; if (!isFinite(i) || i<0) return 0; return (i+1)%n; }
-function tpPrevIndex(i, n){ if (!isFinite(n) || n<=0) return -1; if (!isFinite(i) || i<0) return 0; return (i-1+n)%n; }
+function tpNextIndex(i, n){ if (typeof n!=="number" || !isFinite(n) || n<=0) return -1; if (typeof i!=="number" || !isFinite(i) || i<0) return 0; return (i+1)%n; }
+function tpPrevIndex(i, n){ if (typeof n!=="number" || !isFinite(n) || n<=0) return -1; if (typeof i!=="number" || !isFinite(i) || i<0) return 0; return (i-1+n)%n; }
 function tpDurCurrent(){
   if (tpIndex>=0 && tpTracks[tpIndex] && isFinite(tpTracks[tpIndex].dur) && tpTracks[tpIndex].dur>0) return tpTracks[tpIndex].dur;
   return fileDur||0;
