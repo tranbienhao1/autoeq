@@ -1245,6 +1245,7 @@ function upIsBiquadStable(c){
 }
 
 function upBiquadPhaseRad(c, f, fs){
+  if (!c || typeof c.b0!=="number" || typeof c.b1!=="number" || typeof c.b2!=="number" || typeof c.a1!=="number" || typeof c.a2!=="number" || typeof f!=="number" || typeof fs!=="number") return NaN;
   var w = 2 * Math.PI * f / fs, cw = Math.cos(w), sw = Math.sin(w), c2 = 2*cw*cw-1, s2 = 2*sw*cw;
   var nr = c.b0 + c.b1 * cw + c.b2 * c2, ni = -(c.b1 * sw + c.b2 * s2);
   var dr = 1 + c.a1 * cw + c.a2 * c2, di = -(c.a1 * sw + c.a2 * s2);
