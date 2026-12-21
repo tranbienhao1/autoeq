@@ -64,6 +64,7 @@ var DB_FMTATTR = {
 };
 
 function _dbTokClean(_tok){
+  if (typeof _tok !== "string") return "";
   var _tl = _tok.length;
   if (_tl){
     var _c0 = _tok.charCodeAt(0), _c1 = _tok.charCodeAt(_tl - 1);
