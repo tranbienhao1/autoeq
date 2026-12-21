@@ -1890,7 +1890,7 @@ var SOFA_F16_POW2 = (function(){
   for (var j = 23; j >= 0; j--) t[j] = t[j + 1] / 2;
   return t;
 })();
-function sofaF16(bits){
+function sofaF16(bits){ if (typeof bits !== "number") return NaN;
   var exp = (bits >> 10) & 0x1F, mant = bits & 0x3FF;
   if (exp === 0){ var _v0 = mant * SOFA_F16_POW2[0]; return (bits & 0x8000) ? -_v0 : _v0; }
   if (exp === 31) return mant === 0 ? ((bits & 0x8000) ? -Infinity : Infinity) : NaN;
