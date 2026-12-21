@@ -825,9 +825,10 @@ function blindSeededRng(seed){
   return function(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 function blindShuffleIdx(n, rng){
-  var a = ((n | 0) === n && n >= 0 && n <= 4096) ? new Array(n) : []; for (var i = 0; i < n; i++) a[i] = i;
+  if (typeof n !== "number" || (n | 0) !== n || n < 0 || n > 4096) return [];
+  var a = new Array(n); for (var i = 0; i < n; i++) a[i] = i;
   var r = (typeof rng === "function") ? rng : Math.random;
-  for (var j = a.length - 1; j > 0; j--){ var k = Math.floor(r() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+  for (var j = a.length - 1; j > 0; j--){ var _rv = r(); var k = (typeof _rv === "number" && isFinite(_rv)) ? Math.floor(_rv * (j + 1)) : 0; if (k < 0) k = 0; else if (k > j) k = j; var t = a[j]; a[j] = a[k]; a[k] = t; }
   return a;
 }
 function blindSanitizeCand(c){
