@@ -2134,16 +2134,16 @@ var _micFd=null, _micTd=null;
 var micMeasuring=false, micMeasured=[], micSweepDur=8, micStartCtx=0, micSweepBuf=null;
 var micTargets=[20,25,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
 function micSweepFreq(t, dur, f0, f1){
-  if (!isFinite(t) || t<0) t=0; if (!isFinite(dur) || dur<=0) dur=8;
-  if (!isFinite(f0) || f0<=0) f0=20; if (!isFinite(f1) || f1<=f0) f1=20000;
+  if (typeof t!=="number" || !isFinite(t) || t<0) t=0; if (typeof dur!=="number" || !isFinite(dur) || dur<=0) dur=8;
+  if (typeof f0!=="number" || !isFinite(f0) || f0<=0) f0=20; if (typeof f1!=="number" || !isFinite(f1) || f1<=f0) f1=20000;
   if (!(t/dur>0)) return f0;
   if (t>=dur && isFinite(f1/f0)) return f1;
   return f0*Math.exp((t/dur)*Math.log(f1/f0));
 }
 function micBinForFreq(freq, fftSize, sampleRate){
-  if (!isFinite(freq) || freq<0) freq=0;
-  if (!isFinite(fftSize) || fftSize<=0) fftSize=2048;
-  if (!isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
+  if (typeof freq!=="number" || !isFinite(freq) || freq<0) freq=0;
+  if (typeof fftSize!=="number" || !isFinite(fftSize) || fftSize<=0) fftSize=2048;
+  if (typeof sampleRate!=="number" || !isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
   var bin=Math.round(freq*fftSize/sampleRate);
   var max=Math.floor(fftSize/2)-1;
   if (bin<0) bin=0; if (bin>max) bin=max;
