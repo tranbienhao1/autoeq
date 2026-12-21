@@ -748,7 +748,8 @@ function dbExtSetInfo(t){ try { var el = _dbExtInfoEl; if (el) el.textContent = 
 })();
 
 function dbAttribution(e){
-  if (e && e.src === "Squiglink") return "Đường cong đáp tuyến từ cơ sở dữ liệu Squiglink của " + e.s + ", rig " + e.rl + ". Lấy dữ liệu ngày 2026-10-28 từ mạng Squiglink (squig.link); đã resample về lưới 1/12 octave (121 điểm, chuẩn hoá 0 dB @ 1 kHz) khi đóng gói app. Dữ liệu thuộc về nguồn đo.";
+  if (!e || typeof e !== "object" || Array.isArray(e) || typeof e.s !== "string" || typeof e.rl !== "string") return "Đường cong đáp tuyến từ cơ sở dữ liệu tai nghe tích hợp; nguồn đo và rig chưa xác định. Dữ liệu thuộc về nguồn đo.";
+  if (e.src === "Squiglink") return "Đường cong đáp tuyến từ cơ sở dữ liệu Squiglink của " + e.s + ", rig " + e.rl + ". Lấy dữ liệu ngày 2026-10-28 từ mạng Squiglink (squig.link); đã resample về lưới 1/12 octave (121 điểm, chuẩn hoá 0 dB @ 1 kHz) khi đóng gói app. Dữ liệu thuộc về nguồn đo.";
   return "Đường cong đáp tuyến GỐC từ dự án AutoEq (github.com/jaakkopasanen/AutoEq, thư mục results/), nguồn đo: " + e.s + ", rig " + e.rl + ". Lấy dữ liệu ngày " + (typeof DB_BUILD !== "undefined" ? DB_BUILD.date : "—") + "; đã resample về lưới 1/12 octave (121 điểm, chuẩn hoá 0 dB @ 1 kHz) khi đóng gói app. Dữ liệu thuộc về nguồn đo và dự án AutoEq (MIT).";
 }
 var DB_PHONES = [];
