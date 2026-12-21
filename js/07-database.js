@@ -770,6 +770,7 @@ var DB_RUNTIME_REJECTED = [];
 })();
 var DB = { cur: null };
 function dbLev(a, b){
+  if (typeof a !== "string" || typeof b !== "string") return NaN;
   var m = a.length, n = b.length; if (!m) return n; if (!n) return m;
   var prev = [], cur = [], i, j;
   for (j = 0; j <= n; j++) prev[j] = j;
@@ -784,6 +785,7 @@ function dbLev(a, b){
 var _levPrev = [], _levCur = [];
 
 function dbLevCap8(a, b){
+  if (typeof a !== "string" || typeof b !== "string") return 8;
   var m = a.length, n = b.length;
   if (m < n){ var _ta = a; a = b; b = _ta; var _tm = m; m = n; n = _tm; }
   if (!m) return n > 8 ? 8 : n;
@@ -814,6 +816,7 @@ function dbLevCap8(a, b){
 }
 
 function dbLevCapN(a, b, cap){
+  if (typeof a !== "string" || typeof b !== "string") return typeof cap === "number" ? cap + 1 : NaN;
   var m = a.length, n = b.length;
   if (typeof cap !== "number") return (m > n ? m : n) + 1;
   if (m < n){ var _ta = a; a = b; b = _ta; var _tm = m; m = n; n = _tm; }
