@@ -533,6 +533,7 @@ function aeTotalCurve(bandList, freqs, fs){
 }
 
 function aeRms(errArr, freqs, wf){
+  if (!errArr || !freqs || typeof errArr!=="object" || typeof freqs!=="object" || typeof errArr.length!=="number" || typeof freqs.length!=="number" || !isFinite(errArr.length) || !isFinite(freqs.length) || errArr.length<0 || freqs.length<0 || errArr.length%1!==0 || freqs.length%1!==0) return NaN;
   var s=0, c=0, _n=errArr.length, i=0, _e;
   for (;i+3<_n;i+=4){
     if (typeof freqs[i]==="number" && freqs[i]<=10000){ _e=errArr[i]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
