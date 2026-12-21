@@ -50,8 +50,9 @@ function dbBandCoeffs(bandList, fs){
   return cc;
 }
 function dbBandDbC(cc, f, fs){
+  if (!Array.isArray(cc)) return NaN;
   var s = 0;
-  for (var i = 0; i < cc.length; i++) s += biquadMagDb(cc[i], f, fs);
+  for (var i = 0; i < cc.length; i++){ if (cc[i] == null) return NaN; s += biquadMagDb(cc[i], f, fs); }
   return s;
 }
 
