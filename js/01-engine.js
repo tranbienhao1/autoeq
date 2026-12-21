@@ -33,7 +33,7 @@ var displayFs = 48000;
 var aeSolvedFs = null;
 
 function $(id){ return document.getElementById(id); }
-function fmtDb(v, d){ if (typeof v !== "number") v = parseFloat(v); if(!isFinite(v)) return "−∞"; return (v>0?"+":"") + v.toFixed(d==null?2:d); }
+function fmtDb(v, d){ if (typeof v === "symbol") return "−∞"; if (typeof v !== "number") v = parseFloat(v); if(!isFinite(v)) return "−∞"; return (v>0?"+":"") + v.toFixed(Number.isInteger(d)&&d>=0&&d<=100?d:2); }
 function fmtFreq(f){ if (typeof f !== "number") return "NaN Hz"; f=Math.round(f); return f>=1000 ? (Math.round(f/10)/100)+" kHz" : f+" Hz"; }
 
 function fmtFreqFull(f){ if (typeof f !== "number") return "NaN Hz"; return Math.round(f)+" Hz"; }
