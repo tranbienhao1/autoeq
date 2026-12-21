@@ -194,6 +194,7 @@ function aeSmooth(vals, freqs, octAt, perOct){
 }
 
 function aeParseMeasurement(text){
+  if (typeof text !== "string") throw new TypeError("aeParseMeasurement: text phải là chuỗi");
   var lines = String(text).split(/\r?\n/), _pn=0, pts=new Array(lines.length), bad=[], skipped=0;
   for (var li=0; li<lines.length; li++){
     var raw = lines[li];
