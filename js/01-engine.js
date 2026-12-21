@@ -2340,7 +2340,7 @@ function hwTypeName(c){
   return null;
 }
 function hwClampInt(v, lo, hi, def){
-  if (!isFinite(v)) return def;
+  if (typeof v!=="number" || typeof lo!=="number" || typeof hi!=="number" || !isFinite(v)) return def;
   v=Math.round(v); if (v<lo) return lo; if (v>hi) return hi; return v;
 }
 function hwBuildFrame(bandList){
