@@ -41,10 +41,11 @@ function dbBandDb(bandList, f, fs){
 }
 
 function dbBandCoeffs(bandList, fs){
+  if (!Array.isArray(bandList)) return [];
   var cc = [];
   for (var i = 0; i < bandList.length; i++){
     var b = bandList[i];
-    if (b.on === false) continue;
+    if (!b || typeof b !== "object" || Array.isArray(b) || b.on === false) continue;
     cc.push(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs));
   }
   return cc;
