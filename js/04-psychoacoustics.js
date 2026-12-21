@@ -1763,6 +1763,7 @@ function sofaSigOk(u){
 }
 function sofaBytesEq(u, o, sig){
   var i;
+  if (!u || typeof sig !== "string" || typeof o !== "number" || o % 1 !== 0 || !(Array.isArray(u) || ArrayBuffer.isView(u)) || typeof u.length !== "number") return false;
   if (o < 0 || o + sig.length > u.length) return false;
   for (i = 0; i < sig.length; i++) if (u[o + i] !== sig.charCodeAt(i)) return false;
   return true;
