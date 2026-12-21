@@ -2182,8 +2182,9 @@ function geqWeights(freqs, freq){
 var GEQ_WS = [0, 0, 0, 0];
 
 function geqWeightsSparse(freqs, freq){
-  if (typeof freq !== "number") return 0;
+  if (typeof freq !== "number" || !freqs || typeof freqs.length !== "number") return 0;
   var m = freqs.length, i, t;
+  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number") return 0;
   if (freq <= freqs[0]){ GEQ_WS[0] = 0; GEQ_WS[1] = 1; return 1; }
   if (freq >= freqs[m - 1]){ GEQ_WS[0] = m - 1; GEQ_WS[1] = 1; return 1; }
   for (i = 0; i < m - 1; i++){
