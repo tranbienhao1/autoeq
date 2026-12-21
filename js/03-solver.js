@@ -3109,10 +3109,12 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
 
 function aeCfMetrics(err, total, W, fr){
   var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
-  for (var i=0;i<err.length;i++){
-    var e = err[i]-total[i], f = fr[i], _ee = e*e;
+  var _n = (err && typeof err.length === "number" && isFinite(err.length) && err.length > 0) ? err.length : 0;
+  for (var i=0;i<_n;i++){
+    var _er = err[i], _to = total ? total[i] : undefined, _w0 = W ? W[i] : undefined, _f0 = fr ? fr[i] : undefined;
+    var e = (typeof _er === "number" && typeof _to === "number") ? _er - _to : NaN, f = typeof _f0 === "number" ? _f0 : NaN, _ee = e*e;
     if (f>=20 && f<=10000){ s0+=_ee; c0++; }
-    var w = W[i]; ss2+=w*e*e; sw2+=w;
+    var w = typeof _w0 === "number" ? _w0 : 0; ss2+=w*e*e; sw2+=w;
     if (f>=10000 && f<=20000){ s3+=_ee; c3++; }
   }
   return { m0: c0?Math.sqrt(s0/c0):0, m2: sw2?Math.sqrt(ss2/sw2):0, m3: c3?Math.sqrt(s3/c3):0 };
