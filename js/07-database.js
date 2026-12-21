@@ -4932,8 +4932,8 @@ function irMixSync(){
 }
 
 function irLatencyMs(phase, N, fs, mixPct){
-  if (phase === "lin") return (N / 2 / fs) * 1000;
-  if (phase === "mix") return (irMixAlpha(mixPct / 100) * N / 2 / fs) * 1000;
+  if (phase === "lin") return (typeof N === "number" && typeof fs === "number") ? (N / 2 / fs) * 1000 : NaN;
+  if (phase === "mix") return (typeof N === "number" && typeof fs === "number" && typeof mixPct === "number") ? (irMixAlpha(mixPct / 100) * N / 2 / fs) * 1000 : NaN;
   return 0;
 }
 function expIr(phase){
