@@ -4219,7 +4219,9 @@ function aeStepScore(q, name){
 }
 
 function aePhoneMeta(p){
-  if (p.group === "db" && p.entry) return p.entry.brand + " · " + p.entry.type + " · rig " + p.entry.rigLabel + " · nguồn đo: " + p.entry.source + " — dữ liệu đo thật";
+  if (!p || typeof p !== "object") return "Tai nghe bạn thêm qua file đo";
+  var _e = p.entry;
+  if (p.group === "db" && _e && typeof _e === "object" && typeof _e.brand === "string" && typeof _e.type === "string" && typeof _e.rigLabel === "string" && typeof _e.source === "string") return _e.brand + " · " + _e.type + " · rig " + _e.rigLabel + " · nguồn đo: " + _e.source + " — dữ liệu đo thật";
   if (p.group === "sample") return "Mẫu kiểm chứng Giai đoạn 2 — đường cong nhân tạo để nghiệm thu solver, không phải tai nghe thật";
   return "Tai nghe bạn thêm qua file đo";
 }
