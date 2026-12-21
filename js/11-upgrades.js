@@ -14,8 +14,9 @@ function upInterp(pts, f){
   else t = (Math.log(f) - Math.log(_f0)) / (Math.log(_f1) - Math.log(_f0));
   return pts[lo][1] + t * (pts[hi][1] - pts[lo][1]);
 }
-function upErbHz(f){ return 24.7 * (4.37 * f / 1000 + 1); }
+function upErbHz(f){ if (typeof f !== "number") return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct(f){
+  if (typeof f !== "number") return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
   return Math.log(hi / lo) * 1.4426950408889634;
 }
@@ -874,8 +875,9 @@ if (typeof document !== "undefined"){
 "use strict";
 var UP = window.UP = window.UP || {};
 function up3Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); }
-function upErbHz3(f){ return 24.7 * (4.37 * f / 1000 + 1); }
+function upErbHz3(f){ if (typeof f !== "number") return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
+  if (typeof f !== "number") return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
   return Math.log(hi / lo) * 1.4426950408889634;
 }
