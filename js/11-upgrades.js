@@ -1251,6 +1251,7 @@ function upBiquadPhaseRad(c, f, fs){
   return Math.atan2(ni, nr) - Math.atan2(di, dr);
 }
 function upAnalogPeakingMagDb(f0, gainDb, Q, f){
+  if (typeof f0 !== "number" || typeof gainDb !== "number" || typeof Q !== "number" || typeof f !== "number") return NaN;
   if (!(f > 0) || !(f0 > 0)) return 0;
   var A = Math.exp(gainDb * 0.05756462732485115);
   var x = (f / f0 - f0 / f) * Q;
