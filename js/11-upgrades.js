@@ -3,7 +3,8 @@
 "use strict";
 var UP = window.UP = window.UP || {};
 function upInterp(pts, f){
-  if (!pts || !pts.length) return 0;
+  if (typeof f !== "number") return NaN;
+  if (!Array.isArray(pts) || !pts.length) return 0;
   if (f <= pts[0][0]) return pts[0][1];
   if (f >= pts[pts.length-1][0]) return pts[pts.length-1][1];
   var lo = 0, hi = pts.length - 1;
@@ -468,7 +469,8 @@ if (typeof document !== "undefined"){
 "use strict";
 var UP = window.UP = window.UP || {};
 function up2Interp(pts, f){
-  if (!pts || !pts.length) return 0;
+  if (typeof f !== "number") return NaN;
+  if (!Array.isArray(pts) || !pts.length) return 0;
   if (f <= pts[0][0]) return pts[0][1];
   if (f >= pts[pts.length-1][0]) return pts[pts.length-1][1];
   var lo = 0, hi = pts.length - 1;
