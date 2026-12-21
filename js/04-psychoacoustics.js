@@ -479,6 +479,7 @@ function psychoDbAt(f, fs){
 }
 
 function dynOffsetDb(levelDb, cfg){
+  if (typeof levelDb !== "number" || !cfg || typeof cfg !== "object" || typeof cfg.thr !== "number" || typeof cfg.ratio !== "number" || typeof cfg.range !== "number" || !isFinite(levelDb) || !isFinite(cfg.thr) || !isFinite(cfg.ratio) || !isFinite(cfg.range)) return 0;
   if (levelDb <= cfg.thr) return 0;
   var amt = (levelDb - cfg.thr) * (1 - 1/Math.max(1, cfg.ratio));
   var cap = Math.abs(cfg.range);
