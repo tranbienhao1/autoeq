@@ -483,7 +483,7 @@ function up2Interp(pts, f){
 function up2Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); }
 var UP_AUDIO_FREQS = [250, 500, 1000, 2000, 4000, 8000];
 function upAudiogramBalance(L, R){
-  function mean(a){ var s = 0, n = 0; if (Array.isArray(a)){ for (var _mi = 0; _mi < a.length; _mi++){ var v = a[_mi]; if (v === undefined && !(_mi in a)) continue; if (isFinite(v)){ s += v; n++; } } } else a.forEach(function(v){ if (isFinite(v)){ s += v; n++; } }); return n ? s / n : NaN; }
+  function mean(a){ var s = 0, n = 0; if (Array.isArray(a)){ for (var _mi = 0; _mi < a.length; _mi++){ var v = a[_mi]; if (v === undefined && !(_mi in a)) continue; if (Number.isFinite(v)){ s += v; n++; } } } else a.forEach(function(v){ if (Number.isFinite(v)){ s += v; n++; } }); return n ? s / n : NaN; }
   var mL = mean(L), mR = mean(R);
   if (!isFinite(mL) || !isFinite(mR)) throw new Error("Cần nhập ngưỡng nghe (dB HL) cho cả hai tai.");
   var diff = mL - mR, maxDiff = 0;
