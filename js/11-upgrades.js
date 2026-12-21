@@ -1409,12 +1409,14 @@ for (var _iso03I = 0; _iso03I < AF03.length; _iso03I++){
   ISO03_POW[_iso03I] = Math.pow(0.4*Math.pow(10, (TF03[_iso03I]+LU03[_iso03I])/10 - 9), AF03[_iso03I]);
 }
 function iso2003SplIdx(i, phon){
+  if (typeof i !== "number" || typeof phon !== "number") return NaN;
   var af = AF03[i], lu = LU03[i], tf = TF03[i];
   var Af = 4.47e-3*(Math.exp(phon*0.05756462732485115) - 1.15) + ISO03_POW[i];
   if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
   return (4.3429448190325175/af)*Math.log(Af) - lu + 94;
 }
 function iso2003SplIdxX(i, X){
+  if (typeof i !== "number" || typeof X !== "number") return NaN;
   var af = AF03[i], lu = LU03[i];
   var Af = 4.47e-3*(X - 1.15) + ISO03_POW[i];
   if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
