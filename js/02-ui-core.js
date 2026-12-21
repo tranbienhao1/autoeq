@@ -704,7 +704,7 @@ window.addEventListener("resize", drawGraph);
 
 $("ceilMark").style.left = "calc("+(( (0-(-18))/18 )*0 + 91.7)+"%)";
 function dbBar(v){
-  if (!isFinite(v)) return 0;
+  if (typeof v !== "number" || !isFinite(v)) return 0;
   var _dbx = (v+60)*1.5873015873015872;
   return _dbx < 0 ? 0 : (_dbx > 100 ? 100 : _dbx);
 }
