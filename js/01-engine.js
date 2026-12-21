@@ -2157,16 +2157,16 @@ function micRmsDb(samples){
   var db=8.685889638065035*Math.log(rms); return db<-100 ? -100 : db;
 }
 function micDbRel(points){
-
+  if (!points || typeof points.length !== "number" || !isFinite(points.length) || points.length < 0 || points.length % 1 !== 0) return [];
   var ref=null, best=1e9;
   for (var i=0;i<points.length;i++){
     var _p=points[i];
-    if (!isFinite(_p.db)) continue;
+    if (!_p || typeof _p.db !== "number" || !isFinite(_p.db) || typeof _p.f !== "number") continue;
     var d=Math.abs(Math.log(_p.f/1000));
     if (d<best){ best=d; ref=_p.db; }
   }
   var out=new Array(points.length);
-  for (var j=0;j<points.length;j++){ var _q=points[j]; out[j]={ f:_q.f, db:_q.db, rel:(ref===null || !isFinite(_q.db)) ? null : _q.db-ref }; }
+  for (var j=0;j<points.length;j++){ var _q=points[j]; out[j]={ f:_q ? _q.f : undefined, db:_q ? _q.db : undefined, rel:(ref===null || !_q || typeof _q.db !== "number" || !isFinite(_q.db) || typeof _q.f !== "number") ? null : _q.db-ref }; }
   return out;
 }
 function micSetInfo(msg){ var el=_micInfoEl; if (el) el.textContent = msg; }
