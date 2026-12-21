@@ -2151,7 +2151,7 @@ function micBinForFreq(freq, fftSize, sampleRate){
 }
 function micRmsDb(samples){
   if (!samples || !samples.length) return -100;
-  var sum=0; for (var i=0;i<samples.length;i++){ var v=(samples[i]-128)/128; sum+=v*v; }
+  var sum=0; for (var i=0;i<samples.length;i++){ var _s=samples[i]; if (typeof _s!=="number" || !isFinite(_s)) return -100; var v=(_s-128)/128; sum+=v*v; }
   var rms=Math.sqrt(sum/samples.length);
   if (!(rms>0) || !isFinite(rms)) return -100;
   var db=8.685889638065035*Math.log(rms); return db<-100 ? -100 : db;
