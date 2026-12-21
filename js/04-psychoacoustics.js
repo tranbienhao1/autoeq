@@ -1416,7 +1416,9 @@ $("psImp").addEventListener("change", function(){
 });
 
 function pearson(a, b){
+  if (!a || !b || typeof a.length !== "number" || typeof b.length !== "number") return 0;
   var n = a.length, ma = 0, mb = 0, i;
+  for (i=0;i<n;i++){ if (typeof a[i] !== "number" || typeof b[i] !== "number" || !isFinite(a[i]) || !isFinite(b[i])) return 0; }
 
   for (i=0;i+3<n;i+=4){ ma += a[i]; mb += b[i]; ma += a[i+1]; mb += b[i+1]; ma += a[i+2]; mb += b[i+2]; ma += a[i+3]; mb += b[i+3]; }
   for (;i<n;i++){ ma += a[i]; mb += b[i]; }
