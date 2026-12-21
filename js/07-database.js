@@ -818,9 +818,10 @@ function dbLevCap8(a, b){
 }
 
 function dbLevCapN(a, b, cap){
-  if (typeof a !== "string" || typeof b !== "string") return typeof cap === "number" ? cap + 1 : NaN;
+  var _capOk = typeof cap === "number" && isFinite(cap) && cap >= 0 && Math.floor(cap) === cap;
+  if (typeof a !== "string" || typeof b !== "string") return _capOk ? cap + 1 : NaN;
   var m = a.length, n = b.length;
-  if (typeof cap !== "number") return (m > n ? m : n) + 1;
+  if (!_capOk) return (m > n ? m : n) + 1;
   if (m < n){ var _ta = a; a = b; b = _ta; var _tm = m; m = n; n = _tm; }
   if (!m) return n > cap ? cap + 1 : n;
   if (!n) return m > cap ? cap + 1 : m;
