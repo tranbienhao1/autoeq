@@ -2525,7 +2525,7 @@ function specBandCenters(){
   return _specCenters;
 }
 function specNormDb(db){
-  if (!isFinite(db)) return 0;
+  if (typeof db !== "number" || !isFinite(db)) return 0;
   var v=(db+90)/90;
   if (v<0) return 0; if (v>1) return 1; return v;
 }
