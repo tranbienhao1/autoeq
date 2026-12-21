@@ -480,7 +480,7 @@ function up2Interp(pts, f){
   else t = (Math.log(f) - Math.log(_f0)) / (Math.log(_f1) - Math.log(_f0));
   return pts[lo][1] + t * (pts[hi][1] - pts[lo][1]);
 }
-function up2Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); }
+function up2Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return v < lo ? lo : (v > hi ? hi : v); }
 var UP_AUDIO_FREQS = [250, 500, 1000, 2000, 4000, 8000];
 function upAudiogramBalance(L, R){
   function mean(a){ var s = 0, n = 0; if (Array.isArray(a)){ for (var _mi = 0; _mi < a.length; _mi++){ var v = a[_mi]; if (v === undefined && !(_mi in a)) continue; if (Number.isFinite(v)){ s += v; n++; } } } else a.forEach(function(v){ if (Number.isFinite(v)){ s += v; n++; } }); return n ? s / n : NaN; }
