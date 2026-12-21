@@ -548,9 +548,10 @@ function qaNoise(N, amp, seed){
   return x;
 }
 function qaRmsDbfs(x, a, b){
+  if (!x || typeof x !== "object" || typeof x.length !== "number" || !isFinite(x.length) || x.length < 0 || x.length % 1 !== 0 || typeof a !== "number" || typeof b !== "number" || !isFinite(a) || !isFinite(b) || a % 1 !== 0 || b % 1 !== 0) return NaN;
   var s = 0, n = 0;
   var _e = a < b ? (b < x.length ? b : x.length) : a;
-  for (var i = a; i < _e; i++){ s += x[i]*x[i]; n++; }
+  for (var i = a; i < _e; i++){ var _v = x[i]; if (typeof _v !== "number") return NaN; s += _v*_v; n++; }
   if (!n || s === 0) return -Infinity;
   return 4.342944819032518*Math.log(s/n);
 }
