@@ -18,7 +18,7 @@ function dlBlob(name, blob){
 }
 function dbNormStr(s){
 
-  var _str = String(s || ""), _out = "", _lastSpace = true;
+  var _str = typeof s === "string" ? s : "", _out = "", _lastSpace = true;
   for (var _i = 0; _i < _str.length; _i++){
     var _c = _str.charCodeAt(_i);
     if (_c >= 128) return _str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0111/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
