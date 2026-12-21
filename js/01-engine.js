@@ -2531,9 +2531,10 @@ function specNormDb(db){
 }
 var _specBinCache = {}, _specBinCount = 0;
 function specBandDb(freqData, fftSize, sampleRate, fc){
-  if (!freqData || !freqData.length) return null;
-  if (!isFinite(fftSize) || fftSize<=0) fftSize=2048;
-  if (!isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
+  if (!freqData || typeof freqData !== "object" || typeof freqData.length !== "number" || !isFinite(freqData.length) || freqData.length < 0 || freqData.length % 1 !== 0 || !freqData.length) return null;
+  if (typeof fc !== "number" || !isFinite(fc) || fc <= 0) return null;
+  if (typeof fftSize !== "number" || !isFinite(fftSize) || fftSize<=0) fftSize=2048;
+  if (typeof sampleRate !== "number" || !isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
   var _bk = fftSize + "|" + sampleRate + "|" + fc;
   var _br = _specBinCache[_bk];
   var i0, i1;
@@ -2550,8 +2551,9 @@ function specBandDb(freqData, fftSize, sampleRate, fc){
   if (i1<i0) return null;
   var sum=0, n=0;
   for (var i=i0;i<=i1;i++){
-    if (!isFinite(freqData[i])) continue;
-    sum+=Math.exp(freqData[i]*0.23025850929940458); n++;
+    var _v = freqData[i];
+    if (typeof _v !== "number" || !isFinite(_v)) continue;
+    sum+=Math.exp(_v*0.23025850929940458); n++;
   }
   if (!n) return null;
   return 4.342944819032518*Math.log(sum/n);
