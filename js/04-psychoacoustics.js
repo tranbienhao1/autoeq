@@ -753,7 +753,7 @@ var earProbeNode = null, earProbeOn = false, earProbeTimer = null, earProbeT0 = 
 var earRes = { sweep: null, noise: null };
 var _earProbeInfoEl = $("earProbeInfo"), _earSweepMarkEl = $("earSweepMark"), _earNoiseMarkEl = $("earNoiseMark"), _earResInfoEl = $("earResInfo"), _earProbeBtnEl = $("earProbeBtn");
 function earProbeFreqAt(ph){
-  if (!isFinite(ph)) ph = 0;
+  if (typeof ph !== "number" || !isFinite(ph)) ph = 0;
   ph = Math.max(0, Math.min(1, ph));
   return EAR_FLO * Math.exp(ph * 0.54654370636806993);
 }
