@@ -708,7 +708,7 @@ function qaRunWorklet(proc, x, blocks, onBlock){
   }
   return out;
 }
-function qaQ32(v){ return Math.fround(v); }
+function qaQ32(v){ return typeof v === "number" ? Math.fround(v) : NaN; }
 
 function qaThdNFit(y, w, a0, N){
   var Scc = 0, Sss = 0, Scs = 0, Sc = 0, Ss = 0, Syc = 0, Sys = 0, Sy = 0, cnt = 0, i;
