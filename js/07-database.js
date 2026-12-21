@@ -146,6 +146,7 @@ function dbParseMeasurement(text, filename){
 }
 
 function p5FixVal(f){
+  if (typeof f !== "number") return NaN;
   var x = Math.log(f / 1000) * 1.4426950408889634;
   function g(c, w, a){ var d = (x - c) / w; return a * Math.exp(-0.5 * d * d); }
   return 74
