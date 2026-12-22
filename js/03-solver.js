@@ -4077,21 +4077,22 @@ function aeApplyToEngine(resBands){
 var _aeSigTargetEl = $("aeTarget"), _aeSigBandsEl = $("aeBands"), _aeSigPreserveEl = $("aePreserveChar"), _aeSigSmoothEl = $("aeSmoothSel");
 var _aeAdjTiltEl = $("aeTilt"), _aeAdjBassEl = $("aeBass"), _aeAdjEarEl = $("aeEar"), _aeAdjRangeOnEl = $("aeRangeOn"), _aeAdjRangeLoEl = $("aeRangeLo"), _aeAdjRangeHiEl = $("aeRangeHi"), _aeAdjGainCapEl = $("aeGainCapSel"), _aeAdjCutOnlyEl = $("aeCutOnly"), _aeAdjDeadbandEl = $("aeDeadbandSel"), _aeAdjRoundEl = $("aeRoundSel"), _aeAdjRoonEl = $("roonModeBtn");
 function aeAdj(){
-  var a = { tilt: parseFloat(_aeAdjTiltEl.value), bass: parseFloat(_aeAdjBassEl.value), ear: parseFloat(_aeAdjEarEl.value) };
+  var _aeAdjNum = function(v){ if (typeof v !== "string") return NaN; var t = v.trim(); if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return NaN; return Number(t); };
+  var a = { tilt: _aeAdjNum(_aeAdjTiltEl.value), bass: _aeAdjNum(_aeAdjBassEl.value), ear: _aeAdjNum(_aeAdjEarEl.value) };
   if (!isFinite(a.tilt)) a.tilt = 0;
   if (!isFinite(a.bass)) a.bass = 0;
   if (!isFinite(a.ear)) a.ear = 0;
   try {
     var rOn = _aeAdjRangeOnEl;
     if (rOn && rOn.checked){
-      var rLo2 = parseFloat(_aeAdjRangeLoEl.value), rHi2 = parseFloat(_aeAdjRangeHiEl.value);
+      var rLo2 = _aeAdjNum(_aeAdjRangeLoEl.value), rHi2 = _aeAdjNum(_aeAdjRangeHiEl.value);
       if (isFinite(rLo2) && isFinite(rHi2)) a.range = { lo:rLo2, hi:rHi2 };
     }
   } catch (e) {}
   try {
     var gc = _aeAdjGainCapEl;
     if (gc){
-      var gv = parseFloat(gc.value);
+      var gv = _aeAdjNum(gc.value);
       if (isFinite(gv) && gv > 0) a.gainCap = gv;
     }
   } catch (e) {}
@@ -4102,14 +4103,14 @@ function aeAdj(){
   try {
     var db = _aeAdjDeadbandEl;
     if (db){
-      var dv = parseFloat(db.value);
+      var dv = _aeAdjNum(db.value);
       if (isFinite(dv) && dv > 0) a.deadband = dv;
     }
   } catch (e) {}
   try {
     var rd = _aeAdjRoundEl;
     if (rd){
-      var rv = parseFloat(rd.value);
+      var rv = _aeAdjNum(rd.value);
       if (isFinite(rv) && rv > 0) a.gainRound = rv;
     }
   } catch (e) {}
