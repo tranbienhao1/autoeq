@@ -838,10 +838,10 @@ function blindSanitizeCand(c){
   for (var i = 0; i < src.length; i++){
     var b = src[i] || {};
     var _bf = b.freq, _bt = b.type, _bg = b.gain, _bq = b.q, _bon = b.on;
-    bs[i] = { freq: isFinite(_bf) ? (_bf < 20 ? 20 : _bf > 20000 ? 20000 : +_bf) : 1000,
+    bs[i] = { freq: (typeof _bf === "number" && isFinite(_bf)) ? (_bf < 20 ? 20 : _bf > 20000 ? 20000 : +_bf) : 1000,
       type: (_bt === "lowshelf" || _bt === "highshelf") ? _bt : "peaking",
-      gain: isFinite(_bg) ? (_bg < -12 ? -12 : _bg > 12 ? 12 : +_bg) : 0,
-      q: isFinite(_bq) ? (_bq < 0.1 ? 0.1 : _bq > 10 ? 10 : +_bq) : 1, on: _bon !== false };
+      gain: (typeof _bg === "number" && isFinite(_bg)) ? (_bg < -12 ? -12 : _bg > 12 ? 12 : +_bg) : 0,
+      q: (typeof _bq === "number" && isFinite(_bq)) ? (_bq < 0.1 ? 0.1 : _bq > 10 ? 10 : +_bq) : 1, on: _bon !== false };
   }
   bs.length = i;
   return { name: (typeof c.name === "string" && c.name) ? c.name : "Cấu hình", count: (c.count === 20) ? 20 : 10, bands: bs };
