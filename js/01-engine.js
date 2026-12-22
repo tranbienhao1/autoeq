@@ -2344,28 +2344,29 @@ function hwClampInt(v, lo, hi, def){
   v=Math.round(v); if (v<lo) return lo; if (v>hi) return hi; return v;
 }
 function hwBuildFrame(bandList){
-  var list = bandList||[];
+  var list = Array.isArray(bandList) ? bandList : [];
   var n = Math.min(list.length, 31);
   var out = new Uint8Array(3 + 8*n + 1);
   out[0]=0xAA; out[1]=0x55; out[2]=n;
   for (var i=0;i<n;i++){
-    var b=list[i]||{};
+    var b=(list[i] && typeof list[i]==="object") ? list[i] : {};
     var freq=hwClampInt(b.freq, 20, 20000, 1000);
-    var gain=hwClampInt((isFinite(b.gain) ? b.gain : 0)*100, -3000, 3000, 0);
-    var q=hwClampInt((isFinite(b.q) ? b.q : 1)*100, 10, 2000, 100);
+    var gain=hwClampInt((typeof b.gain==="number" && isFinite(b.gain) ? b.gain : 0)*100, -3000, 3000, 0);
+    var q=hwClampInt((typeof b.q==="number" && isFinite(b.q) ? b.q : 1)*100, 10, 2000, 100);
     var o=3+8*i;
     out[o]=freq&0xFF; out[o+1]=(freq>>8)&0xFF;
     var g=gain<0 ? gain+65536 : gain;
     out[o+2]=g&0xFF; out[o+3]=(g>>8)&0xFF;
     out[o+4]=q&0xFF; out[o+5]=(q>>8)&0xFF;
-    out[o+6]=hwTypeCode(b.type); out[o+7]=b.on ? 1 : 0;
+    out[o+6]=hwTypeCode(b.type); out[o+7]=b.on===true ? 1 : 0;
   }
   var sum=0; for (var k=0;k<out.length-1;k++) sum=(sum+out[k])&0xFF;
   out[out.length-1]=sum;
   return out;
 }
 function hwParseFrame(bytes){
-  if (!bytes || bytes.length<4) return null;
+  if ((!Array.isArray(bytes) && !(ArrayBuffer.isView(bytes) && !(bytes instanceof DataView))) || bytes.length<4) return null;
+  for (var e=0;e<bytes.length;e++) if (!Number.isInteger(bytes[e]) || bytes[e]<0 || bytes[e]>255) return null;
   if (bytes[0]!==0xAA || bytes[1]!==0x55) return null;
   var n=bytes[2];
   if (bytes.length!==3+8*n+1) return null;
