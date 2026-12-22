@@ -2561,8 +2561,8 @@ function specBandDb(freqData, fftSize, sampleRate, fc){
 
 var _specBandRanges = {};
 function specBandRanges(fftSize, sampleRate){
-  if (!isFinite(fftSize) || fftSize<=0) fftSize=2048;
-  if (!isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
+  if (typeof fftSize !== "number" || !isFinite(fftSize) || fftSize<=0) fftSize=2048;
+  if (typeof sampleRate !== "number" || !isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
   var k = fftSize + "|" + sampleRate;
   var r = _specBandRanges[k];
   if (r) return r;
