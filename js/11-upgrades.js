@@ -960,41 +960,43 @@ function upRigCheck(measRig, targetId, targets){
 
 function upSolverReport(args){
 
-  args = args || {};
-  var freqs = args.freqs || [], sm = args.sm || [], tgt = args.tgt || [], total = args.total || [];
-  var weights = args.weights || null;
+  args = (args && typeof args === "object") ? args : {};
+  var freqs = Array.isArray(args.freqs) ? args.freqs : [], sm = Array.isArray(args.sm) ? args.sm : [], tgt = Array.isArray(args.tgt) ? args.tgt : [], total = Array.isArray(args.total) ? args.total : [];
+  var weights = Array.isArray(args.weights) ? args.weights : null;
   var sB = 0, sA = 0, cB = 0, sWB = 0, wsB = 0, sWA = 0, wsA = 0, mxB = 0, mfB = 0, mxA = 0, mfA = 0;
   var _cB = 0, _cA = 0, _cWB = 0, _cWA = 0;
   for (var i = 0; i < freqs.length; i++){
-    var eB = tgt[i] - sm[i], eA = tgt[i] - (sm[i] + total[i]);
-    if (freqs[i] > 10000) continue;
+    var _fi = freqs[i], _sm = sm[i], _tg = tgt[i], _to = total[i];
+    if (typeof _fi !== "number") continue;
+    var eB = (typeof _tg === "number" && typeof _sm === "number") ? _tg - _sm : NaN, eA = (typeof _tg === "number" && typeof _sm === "number" && typeof _to === "number") ? _tg - (_sm + _to) : NaN;
+    if (_fi > 10000) continue;
     { var _qB = eB*eB; var _kyB = _qB - _cB; var _ktB = sB + _kyB; _cB = (_ktB - sB) - _kyB; sB = _ktB; if (!(sB < Infinity)) _cB = 0; }
     { var _qA = eA*eA; var _kyA = _qA - _cA; var _ktA = sA + _kyA; _cA = (_ktA - sA) - _kyA; sA = _ktA; if (!(sA < Infinity)) _cA = 0; }
     cB++;
     if (weights){
-      var wi = weights[i];
+      var wi = typeof weights[i] === "number" ? weights[i] : NaN;
       { var _qWB = wi*eB*eB; var _kyWB = _qWB - _cWB; var _ktWB = sWB + _kyWB; _cWB = (_ktWB - sWB) - _kyWB; sWB = _ktWB; if (!(sWB < Infinity)) _cWB = 0; }
       wsB += wi;
       { var _qWA = wi*eA*eA; var _kyWA = _qWA - _cWA; var _ktWA = sWA + _kyWA; _cWA = (_ktWA - sWA) - _kyWA; sWA = _ktWA; if (!(sWA < Infinity)) _cWA = 0; }
       wsA += wi;
     }
-    var aB = Math.abs(eB); if (aB > mxB){ mxB = aB; mfB = freqs[i]; }
-    var aA = Math.abs(eA); if (aA > mxA){ mxA = aA; mfA = freqs[i]; }
+    var aB = Math.abs(eB); if (aB > mxB){ mxB = aB; mfB = _fi; }
+    var aA = Math.abs(eA); if (aA > mxA){ mxA = aA; mfA = _fi; }
   }
   var deep = [];
-  var _bands = args.bands || [];
+  var _bands = Array.isArray(args.bands) ? args.bands : [];
   if (Array.isArray(_bands)){
     for (var _bi = 0; _bi < _bands.length; _bi++){
       var b = _bands[_bi];
       if (b === undefined && !(_bi in _bands)) continue;
-      if (!b || !(b.gain >= 6)) continue;
+      if (!b || typeof b.gain !== "number" || !(b.gain >= 6)) continue;
       var inGuard = false;
-      var _guard = args.guard || [];
+      var _guard = Array.isArray(args.guard) ? args.guard : [];
       if (Array.isArray(_guard)){
         for (var _gi = 0; _gi < _guard.length; _gi++){
           var g = _guard[_gi];
           if (g === undefined && !(_gi in _guard)) continue;
-          if (b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true;
+          if (g && typeof b.freq === "number" && typeof g.fLo === "number" && typeof g.fHi === "number" && b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true;
         }
       } else _guard.forEach(function(g){ if (b.freq >= g.fLo && b.freq <= g.fHi) inGuard = true; });
       if (inGuard) deep.push({ freq: b.freq, gain: b.gain, reason: "boost >= 6 dB trong vùng guard lõm sâu của đường thô" });
@@ -1007,7 +1009,7 @@ function upSolverReport(args){
   });
   return { rmsBefore: cB ? Math.sqrt(sB / cB) : 0, rmsAfter: cB ? Math.sqrt(sA / cB) : 0,
     wrmsBefore: weights ? (cB ? Math.sqrt(sWB / wsB) : 0) : null, wrmsAfter: weights ? (cB ? Math.sqrt(sWA / wsA) : 0) : null,
-    maxBefore: { v: mxB, f: mfB }, maxAfter: { v: mxA, f: mfA }, deepBoost: deep, clamped: args.clamped || [] };
+    maxBefore: { v: mxB, f: mfB }, maxAfter: { v: mxA, f: mfA }, deepBoost: deep, clamped: Array.isArray(args.clamped) ? args.clamped : [] };
 }
 UP.pure3 = { normalizeRig: upNormalizeRig, extractDate: upExtractDate,
   normalizeMeasurement: upNormalizeMeasurement, targetRig: upTargetRig,
