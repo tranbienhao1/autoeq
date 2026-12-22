@@ -23,6 +23,10 @@ function upErbWidthOct(f){
   return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upSmoothWidth(vals, freqs, widthFn){
+  if ((!Array.isArray(vals) && !(ArrayBuffer.isView(vals) && !(vals instanceof DataView))) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView))) || typeof widthFn !== "function") return [];
+  var _badEl = false;
+  for (var _bi = 0; _bi < vals.length; _bi++){ if (typeof vals[_bi] !== "number" || typeof freqs[_bi] !== "number"){ _badEl = true; break; } }
+  if (_badEl){ var _sv = new Array(vals.length), _sf = new Array(vals.length); for (var _si = 0; _si < vals.length; _si++){ _sv[_si] = typeof vals[_si] === "number" ? vals[_si] : NaN; _sf[_si] = typeof freqs[_si] === "number" ? freqs[_si] : NaN; } vals = _sv; freqs = _sf; }
   var n = vals.length, out = new Array(n), i, j;
   var logF = new Array(n);
   for (j = 0; j < n; j++) logF[j] = Math.log(freqs[j]);
@@ -32,7 +36,7 @@ function upSmoothWidth(vals, freqs, widthFn){
     for (_k = 0; _k < n; _k++){ if (!isFinite(logF[_k])){ _sorted = false; break; } if (_k > 0 && !(logF[_k-1] <= logF[_k])){ _sorted = false; break; } }
     if (_sorted){
       var _halves = new Array(n);
-      for (_k = 0; _k < n; _k++) _halves[_k] = widthFn(freqs[_k]) / 2;
+      for (_k = 0; _k < n; _k++){ var _wv = widthFn(freqs[_k]); _halves[_k] = (typeof _wv === "number" ? _wv : NaN) / 2; }
       var _pLoB = null, _pHiB = null, _pL = 0, _pR = -1;
       for (i = 0; i < n; i++){
         var _halfEps = _halves[i] * Math.LN2 + 1e-12, _li = logF[i];
@@ -59,7 +63,7 @@ function upSmoothWidth(vals, freqs, widthFn){
     }
   }
   for (i = 0; i < n; i++){
-    var half = widthFn(freqs[i]) / 2, s = 0, c = 0, li = logF[i], _kc2 = 0;
+    var _wv2 = widthFn(freqs[i]), half = (typeof _wv2 === "number" ? _wv2 : NaN) / 2, s = 0, c = 0, li = logF[i], _kc2 = 0;
     var halfEps = half * Math.LN2 + 1e-12;
     for (j = 0; j < n; j++){
       if (Math.abs(logF[j] - li) <= halfEps){ var _ky2 = vals[j] - _kc2; var _kt2 = s + _ky2; _kc2 = (_kt2 - s) - _ky2; s = _kt2; c++; }
