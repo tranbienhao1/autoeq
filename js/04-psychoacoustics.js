@@ -2366,23 +2366,25 @@ function hrtfResample(x, from, to){
   return out;
 }
 function hrtfPeakScale(l, r){
+  if (!Array.isArray(l) && !(ArrayBuffer.isView(l) && !(l instanceof DataView))) l = [];
+  if (!Array.isArray(r) && !(ArrayBuffer.isView(r) && !(r instanceof DataView))) r = [];
   var pk = 0, i, v, n;
   n = l.length;
   for (i = 0; i + 3 < n; i += 4){
-    v = Math.abs(l[i]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(l[i+1]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(l[i+2]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(l[i+3]); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof l[i] === "number" ? Math.abs(l[i]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof l[i+1] === "number" ? Math.abs(l[i+1]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof l[i+2] === "number" ? Math.abs(l[i+2]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof l[i+3] === "number" ? Math.abs(l[i+3]) : 0); if (v > pk && v !== Infinity) pk = v;
   }
-  for (; i < n; i++){ v = Math.abs(l[i]); if (v > pk && v !== Infinity) pk = v; }
+  for (; i < n; i++){ v = (typeof l[i] === "number" ? Math.abs(l[i]) : 0); if (v > pk && v !== Infinity) pk = v; }
   n = r.length;
   for (i = 0; i + 3 < n; i += 4){
-    v = Math.abs(r[i]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(r[i+1]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(r[i+2]); if (v > pk && v !== Infinity) pk = v;
-    v = Math.abs(r[i+3]); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof r[i] === "number" ? Math.abs(r[i]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof r[i+1] === "number" ? Math.abs(r[i+1]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof r[i+2] === "number" ? Math.abs(r[i+2]) : 0); if (v > pk && v !== Infinity) pk = v;
+    v = (typeof r[i+3] === "number" ? Math.abs(r[i+3]) : 0); if (v > pk && v !== Infinity) pk = v;
   }
-  for (; i < n; i++){ v = Math.abs(r[i]); if (v > pk && v !== Infinity) pk = v; }
+  for (; i < n; i++){ v = (typeof r[i] === "number" ? Math.abs(r[i]) : 0); if (v > pk && v !== Infinity) pk = v; }
   return { peak: pk, factor: (pk > 1 ? 1 / pk : 1) };
 }
 
