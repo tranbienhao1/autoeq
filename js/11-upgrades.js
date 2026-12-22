@@ -1786,7 +1786,7 @@ function harmanIe13EvalGrid(p, freqs, fs){
   }
   return out;
 }
-function h13Fs(){ return (typeof displayFs !== "undefined" && displayFs > 0) ? displayFs : 48000; }
+function h13Fs(){ return (typeof displayFs !== "undefined" && typeof displayFs === "number" && isFinite(displayFs) && displayFs > 0) ? displayFs : 48000; }
 var H13_TRIG_WM = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
 var H13_RBJ_CACHE = [
   { fs: 0, f: NaN, g: NaN, q: NaN, cc: null },
