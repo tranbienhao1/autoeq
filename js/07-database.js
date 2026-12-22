@@ -1078,7 +1078,7 @@ var DB_IDB_VER = 1;
 var DB_IDB_CHUNK = 200;
 var DB_IDB_META_ID = "headphones-v1";
 function dbIdbSig(phones){
-  if (!phones || !phones.length) return null;
+  if (!Array.isArray(phones) || !phones.length) return null;
   var first = phones[0] && phones[0].name, last = phones[phones.length - 1] && phones[phones.length - 1].name;
   if (typeof first !== "string" || typeof last !== "string" || !first || !last) return null;
   var _h = 2166136261, _fv = new Float64Array(1), _uv = new Uint32Array(_fv.buffer);
