@@ -3310,8 +3310,9 @@ var AE_RIGLBL = { "711":"IEC 60318-4 (711)", "5128":"B&K 5128", "other":"Rig kh√
 var AE_TYPLBL = { lowshelf:"Low Shelf", peaking:"Peaking", highshelf:"High Shelf", lowpass:"Low Pass", highpass:"High Pass", bandpass:"Band Pass", notch:"Notch", allpass:"All Pass" };
 
 function aeGridFn(vals){
+  if ((!Array.isArray(vals) && !(ArrayBuffer.isView(vals) && !(vals instanceof DataView))) || vals.length < 2) throw new TypeError("aeGridFn: vals phai la mang so it nhat 2 phan tu");
   var _nP = vals.length, pairs = new Array(_nP);
-  for (var _pi=0; _pi<_nP; _pi++){ var _v = vals[_pi]; if (_v === undefined && !(_pi in vals)) continue; pairs[_pi] = [AE.freqs[_pi], _v]; }
+  for (var _pi=0; _pi<_nP; _pi++){ var _v = vals[_pi]; if (typeof _v !== "number") throw new TypeError("aeGridFn: vals[" + _pi + "] phai la so"); pairs[_pi] = [AE.freqs[_pi], _v]; }
   var logF = new Array(_nP);
   var _sorted = true, _logOk = _nP >= 2, _prevF;
   for (var _li=0; _li<_nP; _li++){ var _pf = pairs[_li][0]; var _lf = Math.log(_pf); logF[_li] = _lf; if (_li > 0 && !(_prevF <= _pf)) _sorted = false; if (!isFinite(_lf)) _logOk = false; _prevF = _pf; }
@@ -3320,6 +3321,7 @@ function aeGridFn(vals){
   var _nM1 = _nP - 1;
   var _p0 = pairs[0], _pL = pairs[_nP-1], _logF0 = logF[0], _invSpan = _logOk ? (_nM1 / _logSpan) : 0, _useInv = _logOk && isFinite(_invSpan);
   return function(f){
+    if (typeof f !== "number") return NaN;
     if (f <= _p0[0]) return _p0[1];
     if (f >= _pL[0]) return _pL[1];
     var lo, hi, lf = Math.log(f);
