@@ -316,7 +316,7 @@ function wasmDspSelfCheck(fs){
       }
       return x;
     }
-    function maxDiff(a, b){ var m = 0, i, d; for (i = 0; i < a.length; i++){ d = Math.abs(a[i] - b[i]); if (d > m) m = d; } return m; }
+    function maxDiff(a, b){ if (!a || !b || typeof a.length !== "number" || typeof b.length !== "number" || a.length !== b.length || a.length < 0 || a.length % 1 !== 0) return NaN; var m = 0, i, d; for (i = 0; i < a.length; i++){ if (typeof a[i] !== "number" || typeof b[i] !== "number" || !isFinite(a[i]) || !isFinite(b[i])) return NaN; d = Math.abs(a[i] - b[i]); if (d > m) m = d; } return m; }
     var x = testSignal(4096);
     var c10 = qaCoeffsFor(QA_TEST_BANDS, fs, {});
     var yW10 = wasmCreateDspCore().processCascade(x, x, c10, c10);
