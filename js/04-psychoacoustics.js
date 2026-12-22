@@ -366,7 +366,12 @@ var LOUD_FIT_CS = { fs: 0, g: null, v: null };
 var LOUD_FIT_RES = { fs: 0, listen: 0, ref: 0, g: null, rms: 0, max: 0, maxf: 0 };
 
 function loudFitError(gains, listen, ref, fs){
-  fs = fs || 48000; var se = 0, mx = 0, mxf = 0, i, k, _sec = 0;
+  fs = (typeof fs === "number" && fs) ? fs : 48000;
+  if (typeof listen !== "number") listen = NaN;
+  if (typeof ref !== "number") ref = NaN;
+  if (!Array.isArray(gains) && !(typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView(gains))){ gains = new Array(LOUD_SECS.length); for (var _gz = 0; _gz < gains.length; _gz++) gains[_gz] = 0; }
+  else { for (var _gk = 0; _gk < LOUD_SECS.length; _gk++) if (typeof gains[_gk] !== "number"){ var _gc = new Array(LOUD_SECS.length); for (var _gj = 0; _gj < LOUD_SECS.length; _gj++) _gc[_gj] = typeof gains[_gj] === "number" ? gains[_gj] : 0; gains = _gc; break; } }
+  var se = 0, mx = 0, mxf = 0, i, k, _sec = 0;
   if (Array.isArray(gains) && LOUD_FIT_RES.g && LOUD_FIT_RES.fs === fs && LOUD_FIT_RES.listen === listen && LOUD_FIT_RES.ref === ref && LOUD_FIT_RES.g.length === gains.length){
     var _resSame = true;
     for (k=0;k<LOUD_SECS.length;k++) if (gains[k] !== LOUD_FIT_RES.g[k]){ _resSame = false; break; }
