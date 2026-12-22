@@ -3466,7 +3466,7 @@ function expTp65ApoText(bands, preamp){
 
 function geqText(fit, meta, preamp){
 
-  function geqClampGain(g){ if (!isFinite(g)) return 0; if (Math.abs(g) < 1e-30) return 0; g = +g; return g < -30 ? -30 : (g > 30 ? 30 : g); }
+  function geqClampGain(g){ if (typeof g !== "number" || !isFinite(g)) return 0; if (Math.abs(g) < 1e-30) return 0; g = +g; return g < -30 ? -30 : (g > 30 ? 30 : g); }
   var geqPre = isFinite(preamp) ? preamp : 0;
   if (Math.abs(geqPre) < 1e-30) geqPre = 0;
   var geqMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: geqPre };
