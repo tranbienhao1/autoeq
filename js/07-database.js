@@ -3703,7 +3703,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "camilla"){
 
-    function camClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function camClamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || !isFinite(v) || !isFinite(lo) || !isFinite(hi)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var CAM_T = { peaking: "Peaking", lowshelf: "Lowshelf", highshelf: "Highshelf" };
     if (Array.isArray(B)){
       var _camS = "# Web AutoEQ — CamillaDSP export (Nhom 5 v2)\n# Headphone: " + meta.headphone + "\n# Target: " + meta.targetName + "\n# Profile: " + meta.profile + "\n# Date: " + meta.dateISO + "\n# Preamp: " + (isFinite(pre) ? pre.toFixed(2) : "0.00") + " dB (Gain filter 'preamp' ben duoi)\n# GHEP VAO FILE CAU HINH CUA BAN: doan nay chi co filters + pipeline;\n# muc devices (capture/playback) la cua rieng he thong ban, khong xuat o day.\nfilters:\n  preamp:\n    type: Gain\n    parameters:\n      gain: " + (isFinite(pre) ? pre.toFixed(2) : "0.00") + "\n      inverted: false";
