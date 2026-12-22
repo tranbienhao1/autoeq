@@ -3607,8 +3607,8 @@ function aeComputeSetup(prep, targetId, adj, preserve){
 
   var rangeInfo = null;
   if (adj && adj.range){
-    var rgLo = Math.max(20, Math.min(20000, +adj.range.lo || 20));
-    var rgHi = Math.max(20, Math.min(20000, +adj.range.hi || 20000));
+    var rgLo = Math.max(20, Math.min(20000, (typeof adj.range.lo === "number" ? adj.range.lo : 0) || 20));
+    var rgHi = Math.max(20, Math.min(20000, (typeof adj.range.hi === "number" ? adj.range.hi : 0) || 20000));
     if (rgLo < rgHi && (rgLo > 20 || rgHi < 20000)){
       for (var rgi=0;rgi<_nf;rgi++){ var _rgf=AE.freqs[rgi]; if (_rgf<rgLo || _rgf>rgHi) W[rgi]=0; }
       rangeInfo = { lo:rgLo, hi:rgHi };
