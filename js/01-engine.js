@@ -2578,7 +2578,8 @@ function specBandRanges(fftSize, sampleRate){
   return r;
 }
 function specYForFreq(f, h){
-  if (!isFinite(f) || f<=0) return h;
+  if (typeof h!=="number") return NaN;
+  if (typeof f!=="number" || !isFinite(f) || f<=0) return h;
   var t=Math.log(f/20)/Math.log(1000);
   if (t<0) t=0; if (t>1) t=1;
   return h*(1-t);
