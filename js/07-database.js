@@ -1108,21 +1108,17 @@ function dbIdbChunkPhones(phones, size){
   if (!isFinite(sz) || sz < 1) sz = DB_IDB_CHUNK;
   if (sz > 1000) sz = 1000;
   var items = [];
-  (phones || []).forEach(function(p){
-    if (!p || typeof p.name !== "string" || !p.name) return;
-    if (!p.knots || !p.knots.length) return;
+  (Array.isArray(phones) ? phones : []).forEach(function(p){
+    if (!p || typeof p !== "object" || Array.isArray(p) || typeof p.name !== "string" || !p.name) return;
+    if (!Array.isArray(p.knots) || !p.knots.length) return;
     var _knots = p.knots, _nk;
-    if (Array.isArray(_knots)){
-      _nk = new Array(_knots.length);
-      for (var _ki = 0; _ki < _knots.length; _ki++){
-        if (_ki in _knots){ var _k = _knots[_ki]; _nk[_ki] = [_k[0], _k[1]]; }
-      }
-    } else {
-      _nk = p.knots.map(function(k){ return [k[0], k[1]]; });
+    _nk = new Array(_knots.length);
+    for (var _ki = 0; _ki < _knots.length; _ki++){
+      if (_ki in _knots){ var _k = _knots[_ki]; _nk[_ki] = Array.isArray(_k) ? [_k[0], _k[1]] : [undefined, undefined]; }
     }
-    items.push({ name: p.name, brand: p.brand || "", type: p.type || "", rig: p.rig || "",
-      rigLabel: p.rigLabel || "", source: p.source || "", srcKey: p.srcKey || "",
-      knots: _nk, attribution: p.attribution || "" });
+    items.push({ name: p.name, brand: typeof p.brand === "string" ? p.brand : "", type: typeof p.type === "string" ? p.type : "", rig: typeof p.rig === "string" ? p.rig : "",
+      rigLabel: typeof p.rigLabel === "string" ? p.rigLabel : "", source: typeof p.source === "string" ? p.source : "", srcKey: typeof p.srcKey === "string" ? p.srcKey : "",
+      knots: _nk, attribution: typeof p.attribution === "string" ? p.attribution : "" });
   });
   var chunks = [];
   for (var i = 0; i < items.length; i += sz) chunks.push({ i: chunks.length, items: items.slice(i, i + sz) });
