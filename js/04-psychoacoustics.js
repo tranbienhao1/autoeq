@@ -855,7 +855,7 @@ function blindSanitizeRating(r){
 }
 function blindRankPairs(pairs){
   var a = Array.isArray(pairs) ? pairs.slice() : [];
-  a = a.filter(function(p){ return p && isFinite(p.rating) && p.rating >= 1 && p.rating <= 5; });
+  a = a.filter(function(p){ return p && typeof p.rating === "number" && isFinite(p.rating) && p.rating >= 1 && p.rating <= 5 && typeof p.sample === "number" && isFinite(p.sample); });
   if (a.length <= 32){
     var _ok = true;
     for (var _i = 0; _i < a.length; _i++){ if (typeof a[_i].rating !== "number" || typeof a[_i].sample !== "number" || !isFinite(a[_i].sample)){ _ok = false; break; } }
