@@ -3538,7 +3538,7 @@ function expRender(kind, src, meta){
   function r2(v){ return Math.round(v * 100) / 100; }
   if (kind === "apo"){
 
-    function apoClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function apoClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var APO_T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
     var apoPre = isFinite(pre) ? pre : 0;
 
