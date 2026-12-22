@@ -3638,16 +3638,16 @@ function aeComputeSetup(prep, targetId, adj, preserve){
   for (var ei = 0; ei < _errN; ei++) if (!isFinite(err[ei])){ err[ei] = 0; W[ei] = 0; nBadErr++; }
   if (nBadErr) warnings.push(nBadErr + " điểm đo/target không hữu hạn (NaN/Infinity) đã bị loại khỏi hiệu chỉnh — kiểm tra lại file đo hoặc tai nghe đã chọn.");
 
-  var gainCapInfo = (adj && adj.gainCap && isFinite(+adj.gainCap) && +adj.gainCap > 0) ? +adj.gainCap : null;
+  var gainCapInfo = (adj && typeof adj.gainCap==="number" && isFinite(adj.gainCap) && adj.gainCap > 0) ? adj.gainCap : null;
   if (gainCapInfo) warnings.push("Giới hạn gain mỗi band đang BẬT: ±"+gainCapInfo+" dB (kẹp sau solver; giới hạn cứng ±12 dB / ±8 dB trên 6 kHz, hoặc trần Roon ±24 dB khi Roon BẬT, vẫn áp dụng).");
 
   var cutOnlyInfo = (adj && adj.cutOnly) ? true : null;
   if (cutOnlyInfo) warnings.push("Chế độ chỉ cắt đang BẬT: band nào có gain dương sẽ bị đưa về 0 dB sau solver (không boost bất kỳ dải nào).");
 
-  var deadbandInfo = (adj && adj.deadband && isFinite(+adj.deadband) && +adj.deadband > 0) ? +adj.deadband : null;
+  var deadbandInfo = (adj && typeof adj.deadband==="number" && isFinite(adj.deadband) && adj.deadband > 0) ? adj.deadband : null;
   if (deadbandInfo) warnings.push("Bỏ band nhỏ đang BẬT: band nào có |gain| < "+deadbandInfo+" dB sẽ bị đưa về 0 dB sau solver.");
 
-  var gainRoundInfo = (adj && adj.gainRound && isFinite(+adj.gainRound) && +adj.gainRound > 0) ? +adj.gainRound : null;
+  var gainRoundInfo = (adj && typeof adj.gainRound==="number" && isFinite(adj.gainRound) && adj.gainRound > 0) ? adj.gainRound : null;
   if (gainRoundInfo) warnings.push("Làm tròn gain đang BẬT: gain mỗi band sẽ được làm tròn về bội số "+gainRoundInfo+" dB sau solver.");
 
   var roonInfo = (adj && adj.roon) ? true : null;
