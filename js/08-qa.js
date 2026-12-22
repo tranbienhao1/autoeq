@@ -408,13 +408,14 @@ function qaCascade(xL, xR, coeffs){
   return [yL, yR];
 }
 function qaCrossfeed(xL, xR, fs, mix, itdMs){
+  if ((!Array.isArray(xL) && !ArrayBuffer.isView(xL)) || (!Array.isArray(xR) && !ArrayBuffer.isView(xR)) || typeof xL.length !== "number" || typeof xR.length !== "number" || xR.length < xL.length || typeof fs !== "number" || !isFinite(fs) || fs <= 0 || typeof mix !== "number" || !isFinite(mix) || typeof itdMs !== "number" || !isFinite(itdMs)) return [new Float64Array(0), new Float64Array(0)];
   var N = xL.length, yL = new Float64Array(N), yR = new Float64Array(N);
   var bufL = new Float64Array(256), bufR = new Float64Array(256), pos = 0, lpL = 0, lpR = 0;
   var itd = Math.max(1, Math.round(itdMs*fs/1000)), lpA = 1 - Math.exp(-2*Math.PI*6500/fs);
   var _ok = itd <= 256, _rIdx = (256 - itd) & 255, _dry = 1 - 0.25*mix;
   if (_ok){
     for (var n = 0; n < N; n++){
-      var xl = xL[n], xr = xR[n];
+      var xl = xL[n], xr = xR[n]; if (typeof xl !== "number") xl = 0; if (typeof xr !== "number") xr = 0;
       var dR = bufR[_rIdx], dL = bufL[_rIdx];
       lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
       bufL[pos] = xl; bufR[pos] = xr; pos = (pos + 1) & 255; _rIdx = (_rIdx + 1) & 255;
@@ -423,7 +424,7 @@ function qaCrossfeed(xL, xR, fs, mix, itdMs){
     }
   } else {
     for (var n = 0; n < N; n++){
-      var xl = xL[n], xr = xR[n];
+      var xl = xL[n], xr = xR[n]; if (typeof xl !== "number") xl = 0; if (typeof xr !== "number") xr = 0;
       var rIdx = (pos - itd + 256) % 256;
       var dR = bufR[rIdx], dL = bufL[rIdx];
       lpR += lpA*(dR - lpR); lpL += lpA*(dL - lpL);
