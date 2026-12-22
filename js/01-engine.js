@@ -2802,10 +2802,11 @@ function lrCopyStore(store){
   return out;
 }
 function lrCoeffsFor(store, fs){
+  if (!Array.isArray(store)) return [];
   var out=new Array(store.length);
   for (var i=0;i<store.length;i++){
     var b=store[i];
-    if (!b.on || (b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) out[i]=BAND_ID;
+    if (!b || typeof b!=="object" || b.on!==true || (b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) out[i]=BAND_ID;
     else out[i]=rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
   }
   return out;
