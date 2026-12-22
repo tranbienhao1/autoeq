@@ -1562,7 +1562,7 @@ _btnPsVerifyEl.addEventListener("click", function(){
 
 var HRTF = { on: false, set: null, srcName: "", az: 0, el: 0, sel: -1, nodes: null, graphOn: false, builtFor: "" };
 function hrtfWrapAz(a){
-  var v = typeof a === "number" ? a + 0 : parseFloat(a); if (!isFinite(v)) return 0;
+  var v = typeof a === "number" ? a + 0 : (typeof a === "string" && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(a.trim()) ? parseFloat(a) : NaN); if (!isFinite(v)) return 0;
   if (v > 7200 || v < -7200){
     var _r = v % 360;
     if (_r > 180) _r -= 360; else if (_r <= -180) _r += 360;
