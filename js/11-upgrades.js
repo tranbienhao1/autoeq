@@ -472,6 +472,7 @@ var UP = window.UP = window.UP || {};
 function up2Interp(pts, f){
   if (typeof f !== "number") return NaN;
   if (!Array.isArray(pts) || !pts.length) return 0;
+  for (var _pi = 0; _pi < pts.length; _pi++){ var _p = pts[_pi]; if (!_p || typeof _p[0] !== "number" || typeof _p[1] !== "number") return NaN; }
   if (f <= pts[0][0]) return pts[0][1];
   if (f >= pts[pts.length-1][0]) return pts[pts.length-1][1];
   var lo = 0, hi = pts.length - 1;
