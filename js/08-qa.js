@@ -531,6 +531,7 @@ function qaChain(xL, xR, fs, o){
   return out;
 }
 function qaNoise(N, amp, seed){
+  if (typeof N !== "number" || !isFinite(N) || N < 0 || N % 1 !== 0 || typeof amp !== "number" || (seed && typeof seed !== "number")) return new Float64Array(0);
   var x = new Float64Array(N), s = seed || 987654321;
 
   var _sc = (typeof amp === "number" && isFinite(amp) && ((amp >= 1e-290 && amp <= 1e290) || (amp <= -1e-290 && amp >= -1e290))) ? amp/1073741824 : null;
