@@ -76,6 +76,8 @@ function upErbSmooth(vals, freqs){
   return upSmoothWidth(vals, freqs, function(f){ return Math.max(1 / 12, upErbWidthOct(f)); });
 }
 function upGuardIntervals(vals, freqs){
+  if ((!Array.isArray(vals) && !(ArrayBuffer.isView(vals) && !(vals instanceof DataView))) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView))) || freqs.length < vals.length) return [];
+  for (var _gi = 0; _gi < vals.length; _gi++){ if (typeof vals[_gi] !== "number" || typeof freqs[_gi] !== "number") return []; }
   var trend = upSmoothWidth(vals, freqs, function(){ return 1 / 3; });
   var out = [], i = 0, n = vals.length;
   while (i < n){
