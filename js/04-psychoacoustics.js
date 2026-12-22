@@ -1758,6 +1758,7 @@ function sofaReq(dv, o, n){
   if (o < 0 || o + n > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
 }
 function sofaSigOk(u){
+  if (!u || !(Array.isArray(u) || ArrayBuffer.isView(u)) || typeof u.length !== "number") return false;
   return u.length >= 8 && u[0] === 0x89 && u[1] === 0x48 && u[2] === 0x44 && u[3] === 0x46 &&
     u[4] === 0x0D && u[5] === 0x0A && u[6] === 0x1A && u[7] === 0x0A;
 }
