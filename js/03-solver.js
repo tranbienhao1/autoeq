@@ -4335,7 +4335,8 @@ function aeRegisterPhone(p){
   return p;
 }
 function aePhonePoints(p){
-  if (p.points) return p.points;
+  if (!p || typeof p !== "object") return null;
+  if (Array.isArray(p.points)) return p.points;
   if (p.entry) return aeSamplePoints(p.entry);
   return null;
 }
