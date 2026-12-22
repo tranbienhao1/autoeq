@@ -4266,10 +4266,9 @@ _tgtCmpRunEl.addEventListener("click", function(){
 
 var SHARE = { built: false, link: "", appliedFromUrl: false };
 function shareFmt(v, dp){
-  var n = parseFloat(v);
+  var n = typeof v === "number" ? v : ((typeof v === "string" && /^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(v)) ? parseFloat(v) : NaN);
   if (!isFinite(n)) n = 0;
-
-  var m = dp === 1 ? 10 : (dp === 2 ? 100 : Math.pow(10, dp));
+  var m = dp === 1 ? 10 : (dp === 2 ? 100 : ((typeof dp === "number" && isFinite(dp) && Math.floor(dp) === dp && dp >= 0 && dp <= 15) ? Math.pow(10, dp) : 1));
   return String(Math.round(n * m) / m);
 }
 function shareTypeChar(t){ return t === "lowshelf" ? "l" : (t === "highshelf" ? "h" : "p"); }
