@@ -3517,23 +3517,23 @@ function aePreserveFit(freqs, errDb, weights){
 }
 
 function aePreserveMeasure(freqs, curve, weights){
-
+  if (!freqs || !curve || typeof freqs.length!=="number" || typeof curve.length!=="number") return { tilt:0, bass:0 };
   var _pg = _aePreserveGrid(freqs), _n = freqs.length, _xs = _pg ? _pg.xs : null;
   var sw=0, sx=0, sy=0, sxx=0, sxy=0, i, w, x, e;
   var bw=0, bs=0, _hasCurve = curve != null;
   for (i=0;i<_n;i++){
     var _f = freqs[i];
-    if (!(_f<500 || _f>8000)){
-      e = curve[i]; if (isFinite(e)){
-        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+    if (typeof _f==="number" && !(_f<500 || _f>8000)){
+      e = curve[i]; if (typeof e==="number" && isFinite(e)){
+        w = weights ? weights[i] : 1; if (typeof w==="number" && (w>0) && isFinite(w)){
           x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634;
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e;
         }
       }
     }
-    if (_hasCurve && !(_f<50 || _f>150)){
-      e = curve[i]; if (isFinite(e)){
-        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+    if (_hasCurve && typeof _f==="number" && !(_f<50 || _f>150)){
+      e = curve[i]; if (typeof e==="number" && isFinite(e)){
+        w = weights ? weights[i] : 1; if (typeof w==="number" && (w>0) && isFinite(w)){
           bw += w; bs += w*e;
         }
       }
