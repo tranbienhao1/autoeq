@@ -1658,7 +1658,7 @@ function pushXCoeffs(){
 }
 function dspLatencySamples(){
   var la = 128;
-  return mode==="fir" ? (firLen-1)/2 + la : la;
+  return mode==="fir" && typeof firLen==="number" && isFinite(firLen) && firLen>=1 ? (firLen-1)/2 + la : la;
 }
 function updateLatency(){
   var s = dspLatencySamples();
