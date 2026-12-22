@@ -907,9 +907,10 @@ function blindComputeLufs(){
   blind.trims = blind.lufs.map(function(v){ return mn - v; });
 }
 function blindTrimDb(){
-  if (!blind.started || !blind.lufsOn || blind.audPos == null || !blind.trims) return 0;
+  if (!blind.started || !blind.lufsOn || blind.audPos == null || !Array.isArray(blind.trims) || !Array.isArray(blind.order)) return 0;
   var ci = blind.order[blind.audPos];
-  return (ci != null && isFinite(blind.trims[ci])) ? blind.trims[ci] : 0;
+  var _t = blind.trims[ci];
+  return (typeof _t === "number" && isFinite(_t)) ? _t : 0;
 }
 function blindSave(){
   try { window.localStorage.setItem("webAutoEq.blind.v1", JSON.stringify({ v: 1, seq: blind.seq, cands: blind.cands, lufsOn: blind.lufsOn })); } catch (e) {}
