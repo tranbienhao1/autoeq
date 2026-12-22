@@ -256,6 +256,7 @@ var _dbEncTab = null;
 function dbEncodeV(vals){
 
   var s = "", i, code;
+  if (!vals || typeof vals.length !== "number") throw new Error("dbEncodeV: đầu vào phi-mảng (" + typeof vals + ")");
   if (!_dbEncTab){
     _dbEncTab = new Array(1296);
     for (var _ci = 0; _ci < 1296; _ci++){
@@ -266,6 +267,7 @@ function dbEncodeV(vals){
 
   var _tab = _dbEncTab, _n = vals.length;
   for (i = 0; i < _n; i++){
+    if (typeof vals[i] !== "number") throw new Error("dbEncodeV: giá trị phi-số tại điểm " + i + ": " + typeof vals[i]);
     code = Math.round(vals[i]*10 + 600);
     if (!(code >= 0 && code <= 1295)) throw new Error("dbEncodeV: giá trị ngoài dải codec [-60, 69,5] dB tại điểm " + i + ": " + vals[i]);
     s += _tab[code];
