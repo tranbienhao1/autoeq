@@ -876,7 +876,7 @@ if (typeof document !== "undefined"){
 (function(){
 "use strict";
 var UP = window.UP = window.UP || {};
-function up3Clamp(v, lo, hi){ return typeof v === "number" ? (v < lo ? lo : (v > hi ? hi : v)) : Math.max(lo, Math.min(hi, v)); }
+function up3Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return v < lo ? lo : (v > hi ? hi : v); }
 function upErbHz3(f){ if (typeof f !== "number") return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
   if (typeof f !== "number") return NaN;
