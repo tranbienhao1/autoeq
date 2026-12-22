@@ -2056,12 +2056,12 @@ tpSelfCheck();
 
 var sysStream=null, sysSrc=null, sysPlaying=false;
 function sysHasAudioTrack(kinds){
-  if (!kinds || !kinds.length) return false;
+  if (!Array.isArray(kinds) || !kinds.length) return false;
   for (var i=0;i<kinds.length;i++) if (kinds[i]==="audio") return true;
   return false;
 }
 function sysCountAudioTracks(kinds){
-  var n=0; if (!kinds) return 0;
+  var n=0; if (!Array.isArray(kinds)) return 0;
   for (var i=0;i<kinds.length;i++) if (kinds[i]==="audio") n++;
   return n;
 }
