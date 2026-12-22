@@ -2644,9 +2644,9 @@ function specPowLut(){
 
 var _specBinBands = {}, _specBinBandsLast = null;
 function specBinBands(fftSize, sampleRate, nbins){
-  if (!isFinite(fftSize) || fftSize<=0) fftSize=2048;
-  if (!isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
-  if (!isFinite(nbins) || nbins<=0) nbins=1024;
+  if (typeof fftSize !== "number" || !isFinite(fftSize) || fftSize<=0) fftSize=2048;
+  if (typeof sampleRate !== "number" || !isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
+  if (typeof nbins !== "number" || !isFinite(nbins) || nbins<=0 || nbins>1048576 || Math.floor(nbins)!==nbins) nbins=1024;
   var _last = _specBinBandsLast;
   if (_last && _last.fftSize === fftSize && _last.sampleRate === sampleRate && _last.nbins === nbins) return _last.m;
   var k = fftSize + "|" + sampleRate + "|" + nbins;
