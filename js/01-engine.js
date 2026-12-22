@@ -2795,8 +2795,9 @@ specSelfCheck();
 
 var LR_MODE="linked", LR_L=null, LR_R=null;
 function lrCopyStore(store){
+  if (!Array.isArray(store)) return [];
   var out=new Array(store.length);
-  for (var i=0;i<store.length;i++){ var b=store[i]; out[i]={ freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:!!b.on }; }
+  for (var i=0;i<store.length;i++){ var b=store[i]; if (!b || (typeof b!=="object" && typeof b!=="function")) b={}; out[i]={ freq:b.freq, type:b.type, gain:b.gain, q:b.q, on:!!b.on }; }
   return out;
 }
 function lrCoeffsFor(store, fs){
