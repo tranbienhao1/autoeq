@@ -31,9 +31,11 @@ function dbNormStr(s){
 }
 function expSlug(s){ var r = dbNormStr(s).replace(/ /g, "-").slice(0, 42); return r || "web-autoeq-preset"; }
 function dbBandDb(bandList, f, fs){
+  if (!Array.isArray(bandList) || typeof f !== "number" || typeof fs !== "number" || !isFinite(f) || !isFinite(fs) || f <= 0 || fs <= 0) return NaN;
   var s = 0;
   for (var i = 0; i < bandList.length; i++){
     var b = bandList[i];
+    if (!b || typeof b !== "object" || Array.isArray(b)) return NaN;
     if (b.on === false) continue;
     s += biquadMagDb(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs), f, fs);
   }
