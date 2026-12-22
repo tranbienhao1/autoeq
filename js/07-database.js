@@ -243,6 +243,7 @@ function dbValidateEntry(e){
 }
 
 function dbValidateVals(vals){
+  if (!Array.isArray(vals)) return "dữ liệu phi-mảng (không phải mảng điểm đo)";
   if (vals.length !== DB_GRID.length) return "lệch lưới tần (" + vals.length + " điểm ≠ " + DB_GRID.length + " điểm của lưới 1/12 octave)";
   var mn = vals[0], mx = vals[0];
   for (var i = 0; i < vals.length; i++){
