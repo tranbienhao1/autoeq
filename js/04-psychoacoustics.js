@@ -847,7 +847,9 @@ function blindSanitizeCand(c){
   return { name: (typeof c.name === "string" && c.name) ? c.name : "Cấu hình", count: (c.count === 20) ? 20 : 10, bands: bs };
 }
 function blindSanitizeRating(r){
-  var v = Math.floor(Number(r));
+  if (typeof r === "string"){ if (!/^[1-5]$/.test(r)) return null; r = +r; }
+  else if (typeof r !== "number") return null;
+  var v = Math.floor(r);
   if (!isFinite(v) || v < 1 || v > 5) return null;
   return v;
 }
