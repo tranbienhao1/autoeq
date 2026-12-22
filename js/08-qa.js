@@ -1349,12 +1349,13 @@ function qaDrawIr(ir){
   g.fillText("IR — FIR (cyan, toàn bộ " + ir.hF.length + " mẫu) · IIR (amber, " + ir.hF.length + " mẫu đầu)", 8, 13);
 }
 function qaSegPeak(y, start, len, fs){
+  if (!y || typeof y !== "object" || typeof y.length !== "number" || typeof start !== "number" || typeof len !== "number" || typeof fs !== "number") return 0;
   var best = 0, bf = 0, k, n;
   for (k = 0; k <= 47; k++){
     var f = 15*Math.exp(k*0.15413250033198617) , w = 2*Math.PI*f/fs, sr = 0, si = 0;
     if (w > 0 && w <= 6.283185307179586){ var _cw = Math.cos(w), _sw = Math.sin(w), _c = 1, _s = 0;
-      for (n = 0; n < len; n++){ if ((n & 1023) === 0){ _c = Math.cos(w*n); _s = Math.sin(w*n); } var v = y[start + n] || 0; sr += v*_c; si += v*_s; var _nc = _c*_cw - _s*_sw; _s = _s*_cw + _c*_sw; _c = _nc; }
-    } else for (n = 0; n < len; n++){ var v = y[start + n] || 0; sr += v*Math.cos(w*n); si += v*Math.sin(w*n); }
+      for (n = 0; n < len; n++){ if ((n & 1023) === 0){ _c = Math.cos(w*n); _s = Math.sin(w*n); } var v = y[start + n]; if (typeof v !== "number" || !v) v = 0; sr += v*_c; si += v*_s; var _nc = _c*_cw - _s*_sw; _s = _s*_cw + _c*_sw; _c = _nc; }
+    } else for (n = 0; n < len; n++){ var v = y[start + n]; if (typeof v !== "number" || !v) v = 0; sr += v*Math.cos(w*n); si += v*Math.sin(w*n); }
     var m = sr*sr + si*si;
     if (m > best){ best = m; bf = f; }
   }
