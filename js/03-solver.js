@@ -3479,23 +3479,23 @@ function _aePreserveGrid(freqs){
 }
 
 function aePreserveFit(freqs, errDb, weights){
-
+  if (!freqs || !errDb || typeof freqs.length!=="number" || typeof errDb.length!=="number") return { tilt:0, bass:0 };
   var _pg = _aePreserveGrid(freqs), _n = freqs.length, _xs = _pg ? _pg.xs : null, _shs = _pg ? _pg.shs : null;
   var sw=0, sx=0, sy=0, sxx=0, sxy=0, ss=0, sxs=0, i, w, x, sh, e;
   var bw=0, be=0, bx=0, bs=0;
   for (i=0;i<_n;i++){
     var _f = freqs[i];
-    if (!(_f<500 || _f>8000)){
-      e = errDb[i]; if (isFinite(e)){
-        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+    if (typeof _f==="number" && !(_f<500 || _f>8000)){
+      e = errDb[i]; if (typeof e==="number" && isFinite(e)){
+        w = weights ? weights[i] : 1; if (typeof w==="number" && (w>0) && isFinite(w)){
           x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _shs[i] : aeBassShelfShape(_f);
           sw += w; sx += w*x; sy += w*e; sxx += w*x*x; sxy += w*x*e; ss += w*sh; sxs += w*x*sh;
         }
       }
     }
-    if (!(_f<50 || _f>150)){
-      e = errDb[i]; if (isFinite(e)){
-        w = weights ? weights[i] : 1; if ((w>0) && isFinite(w)){
+    if (typeof _f==="number" && !(_f<50 || _f>150)){
+      e = errDb[i]; if (typeof e==="number" && isFinite(e)){
+        w = weights ? weights[i] : 1; if (typeof w==="number" && (w>0) && isFinite(w)){
           x = _pg ? _xs[i] : Math.log(_f/1000)*1.4426950408889634; sh = _pg ? _shs[i] : aeBassShelfShape(_f);
           bw += w; be += w*e; bx += w*x; bs += w*sh;
         }
