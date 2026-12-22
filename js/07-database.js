@@ -196,6 +196,7 @@ var _dbDecTab = null;
 var _dbDecPairTab = null;
 
 function dbDecodeV(s){
+  if (typeof s !== "string") return [];
   var out = new Array(Math.max(0, s.length >> 1));
   var _isStr = typeof s === "string";
   var _oi = 0;
