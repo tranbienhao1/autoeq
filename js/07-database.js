@@ -2176,8 +2176,10 @@ function geqTargetDb(bands, freq, fs){
   return s;
 }
 function geqWeights(freqs, freq){
+  if (!freqs || typeof freqs.length !== "number" || !isFinite(freqs.length) || freqs.length < 0 || freqs.length % 1 !== 0 || freqs.length > 1000000) return [];
   var m = freqs.length, w = new Array(m), i;
   for (i = 0; i < m; i++) w[i] = 0;
+  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number") return w;
   if (typeof freq !== "number") return w;
   if (freq <= freqs[0]){ w[0] = 1; return w; }
   if (freq >= freqs[m - 1]){ w[m - 1] = 1; return w; }
