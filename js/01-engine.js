@@ -117,6 +117,7 @@ var BAND_CC = [];
 var BAND_ID = { b0:1, b1:0, b2:0, a1:0, a2:0 };
 function bandCoeffs(i, fs){
   var b = bands[i];
+  if (!b || typeof b !== "object") return BAND_ID;
 
   if(!b.on || (b.gain===0 && (b.type==="peaking" || b.type==="lowshelf" || b.type==="highshelf"))) return BAND_ID;
   var c = BAND_CC[i];
