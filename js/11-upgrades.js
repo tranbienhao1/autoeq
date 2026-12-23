@@ -2273,12 +2273,13 @@ var H13_FIELDS = [
 ];
 var h13TargetId = "harmanIE";
 function h13TargetPts(){
-  var t = (typeof AE_TARGETS !== "undefined") ? AE_TARGETS[h13TargetId] : null;
-  return (t && t.knots) ? t.knots : AE_TARGETS.harmanIE.knots;
+  var t = (typeof AE_TARGETS !== "undefined" && AE_TARGETS && typeof AE_TARGETS === "object" && typeof h13TargetId === "string" && Object.prototype.hasOwnProperty.call(AE_TARGETS, h13TargetId)) ? AE_TARGETS[h13TargetId] : null;
+  if (t && t.knots) return t.knots;
+  return (typeof AE_TARGETS !== "undefined" && AE_TARGETS && typeof AE_TARGETS === "object" && AE_TARGETS.harmanIE && AE_TARGETS.harmanIE.knots) ? AE_TARGETS.harmanIE.knots : [];
 }
 function h13TargetName(){
-  var t = (typeof AE_TARGETS !== "undefined") ? AE_TARGETS[h13TargetId] : null;
-  return t ? t.name : h13TargetId;
+  var t = (typeof AE_TARGETS !== "undefined" && AE_TARGETS && typeof AE_TARGETS === "object" && typeof h13TargetId === "string" && Object.prototype.hasOwnProperty.call(AE_TARGETS, h13TargetId)) ? AE_TARGETS[h13TargetId] : null;
+  return (t && typeof t.name === "string") ? t.name : (typeof h13TargetId === "string" ? h13TargetId : "harmanIE");
 }
 var _h13TargetSelElF = null;
 function h13FillTargets(){
