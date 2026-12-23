@@ -920,11 +920,12 @@ function upExtractDate(text){
   return null;
 }
 function upNormalizeMeasurement(m){
-  m = m || {};
-  var rig = upNormalizeRig(m.rig || m.rigRaw || m.rigLabel || "");
-  var date = upExtractDate(m.date || m.filename || m.source || "");
-  return { headphone: m.headphone || m.name || "", rig: rig.code, rigLabel: rig.label,
-    rigRaw: rig.raw, source: m.source || "", date: date, points: m.points || [] };
+  if (!m || typeof m !== "object" || Array.isArray(m)) m = {};
+  var _s = function(v){ return typeof v === "string" ? v : ""; };
+  var rig = upNormalizeRig(_s(m.rig) || _s(m.rigRaw) || _s(m.rigLabel));
+  var date = upExtractDate(_s(m.date) || _s(m.filename) || _s(m.source));
+  return { headphone: _s(m.headphone) || _s(m.name), rig: rig.code, rigLabel: rig.label,
+    rigRaw: rig.raw, source: _s(m.source), date: date, points: Array.isArray(m.points) ? m.points : [] };
 }
 var _upTargetRigMap = { harmanOE: "711", harmanIE: "711", ief: "711", ief2025: "711", jm1Delta711Tilt: "711", harmanOE2013: "711", harmanOE2015: "711", oratoryOptimum: "711",
     harmanIE2016: "711", harmanIE2017_1: "711", harmanIE2017_2: "711", oratoryInEar: "711",
