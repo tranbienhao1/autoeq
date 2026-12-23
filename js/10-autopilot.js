@@ -209,19 +209,19 @@ function autoGuardLowGroupDelay(fs){
   var iter = 0;
 
   var cand = null;
-  while (QA6.gdMaxLow !== null && QA6.gdMaxLow > 5.0 && iter < 16){
+  while (typeof QA6.gdMaxLow === "number" && QA6.gdMaxLow > 5.0 && iter < 16){
     if (cand === null){
       cand = [];
-      for (var ci = 0, _nb = bands.length; ci < _nb; ci++){
+      for (var ci = 0, _nb = Array.isArray(bands) ? bands.length : 0; ci < _nb; ci++){
         var _bc = bands[ci];
-        if (_bc.on && _bc.freq <= 120 && Math.abs(_bc.gain) > 0.5) cand.push(ci);
+        if (_bc && typeof _bc === "object" && !Array.isArray(_bc) && _bc.on === true && typeof _bc.freq === "number" && typeof _bc.gain === "number" && typeof _bc.q === "number" && _bc.freq <= 120 && Math.abs(_bc.gain) > 0.5) cand.push(ci);
       }
     }
 
     var touched = false;
     for (var cj = 0, _nc = cand.length; cj < _nc; cj++){
       var _bd = bands[cand[cj]];
-      if (_bd.q > 0.65){
+      if (_bd && typeof _bd === "object" && !Array.isArray(_bd) && typeof _bd.q === "number" && _bd.q > 0.65){
         _bd.q = Math.round(_bd.q * 82) / 100;
         touched = true;
       }
