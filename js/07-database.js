@@ -4167,7 +4167,7 @@ _batchDownloadEl.addEventListener("click", batchDownload);
 batchRenderList();
 
 var TGT_CMP_LAST = null;
-function tgtCmpEsc(s){ var _t = String(s); return _t.indexOf("<") === -1 ? _t : _t.replace(/</g, "&lt;"); }
+function tgtCmpEsc(s){ var _t = typeof s === "string" ? s : ""; return _t.indexOf("<") === -1 ? _t : _t.replace(/</g, "&lt;"); }
 function tgtCmpChoose(tid){
   var sel = _aeTargetEl;
   if (!sel || !AE_TARGETS[tid]) return;
