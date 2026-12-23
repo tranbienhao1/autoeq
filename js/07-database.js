@@ -53,7 +53,7 @@ function dbBandCoeffs(bandList, fs){
   return cc;
 }
 function dbBandDbC(cc, f, fs){
-  if (!Array.isArray(cc)) return NaN;
+  if (!Array.isArray(cc) || typeof f !== "number" || typeof fs !== "number" || !isFinite(f) || !isFinite(fs) || f <= 0 || fs <= 0) return NaN;
   var s = 0;
   for (var i = 0; i < cc.length; i++){ if (cc[i] == null) return NaN; s += biquadMagDb(cc[i], f, fs); }
   return s;
