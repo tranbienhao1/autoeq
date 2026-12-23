@@ -898,7 +898,7 @@ function upNormalizeRig(raw){
 }
 
 function upExtractDate(text){
-  var s = String(text || "");
+  var s = typeof text === "string" ? text : "";
   function _daysInMonth(y, mo){
     if (mo === 2) return ((y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28);
     return (mo === 4 || mo === 6 || mo === 9 || mo === 11) ? 30 : 31;
