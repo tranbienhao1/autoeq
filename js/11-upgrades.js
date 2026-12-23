@@ -506,26 +506,20 @@ function upAudiogramBalance(L, R){
   return { meanL: mL, meanR: mR, diff: diff, maxDiff: maxDiff, offL: offL, offR: offR, flags: flags };
 }
 function upBandProfileGain(bands){
-
   var sB = 0, nB = 0, sE = 0, nE = 0, sT = 0, nT = 0;
   if (Array.isArray(bands)){
     var _bgn = bands.length;
     for (var _bgi = 0; _bgi < _bgn; _bgi++){
       var b = bands[_bgi];
       if (b === undefined && !(_bgi in bands)) continue;
-      var _bg = b && b.gain;
-      if (!b || b.on === false || typeof _bg !== "number" || !isFinite(_bg)) continue;
-      if (b.freq <= 250 || b.type === "lowshelf"){ sB += _bg; nB++; }
-      if (b.freq >= 2000 && b.freq <= 4000){ sE += _bg; nE++; }
-      if (b.freq >= 6000 || b.type === "highshelf"){ sT += _bg; nT++; }
+      if (!b || typeof b !== "object" || Array.isArray(b)) continue;
+      var _bg = b.gain, _bf = b.freq, _bt = b.type, _bo = b.on;
+      if ((_bo !== undefined && typeof _bo !== "boolean") || _bo === false || typeof _bg !== "number" || !isFinite(_bg) || typeof _bf !== "number" || !isFinite(_bf)) continue;
+      if (_bf <= 250 || _bt === "lowshelf"){ sB += _bg; nB++; }
+      if (_bf >= 2000 && _bf <= 4000){ sE += _bg; nE++; }
+      if (_bf >= 6000 || _bt === "highshelf"){ sT += _bg; nT++; }
     }
-  } else (bands || []).forEach(function(b){
-    var _bg = b && b.gain;
-    if (!b || b.on === false || typeof _bg !== "number" || !isFinite(_bg)) return;
-    if (b.freq <= 250 || b.type === "lowshelf"){ sB += _bg; nB++; }
-    if (b.freq >= 2000 && b.freq <= 4000){ sE += _bg; nE++; }
-    if (b.freq >= 6000 || b.type === "highshelf"){ sT += _bg; nT++; }
-  });
+  }
   return { bass: nB ? sB / nB : 0, treble: nT ? sT / nT : 0, ear: nE ? sE / nE : 0, counts: { bass: nB, ear: nE, treble: nT } };
 }
 var _upCandGrid = [50, 75, 100, 150, 2500, 3000, 3500, 8000, 10000, 12000];
