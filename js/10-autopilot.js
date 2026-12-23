@@ -236,8 +236,8 @@ function autoGuardLowGroupDelay(fs){
 var _CF_IE = { mix: 28, itdMs: 0.30 }, _CF_OE = { mix: 22, itdMs: 0.28 };
 function autoPickCrossfeed(entry){
   var isIem = false;
-  if (entry){
-    var _tr = entry.type, _t = typeof _tr === "string" ? _tr : String(_tr || "");
+  if (entry && typeof entry === "object" && !Array.isArray(entry)){
+    var _tr = entry.type, _t = typeof _tr === "string" ? _tr : "";
     isIem = _t === "In-ear" ? true : (_t === "Over-ear" || _t === "Earbud") ? false : /in-ear/i.test(_t);
   }
   return isIem ? _CF_IE : _CF_OE;
