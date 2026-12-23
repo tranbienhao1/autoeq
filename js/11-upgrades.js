@@ -613,9 +613,11 @@ function upPersonalKnots(baseKnots, deltas){
   for (var _ri = 0; _ri < raw.length; _ri++) if (_ri in raw) raw[_ri][1] -= at1k; return raw;
 }
 function upParseAbxScore(text){
-  var m = String(text || "").match(/(\d+)\s*lượt thử[^0-9]*(\d+)/);
+  if (typeof text !== "string") return null;
+  var m = text.match(/(\d+)\s*lượt thử[^0-9]*(\d+)/);
   if (!m) return null;
   var n = parseInt(m[1], 10), ok = parseInt(m[2], 10);
+  if (!isFinite(n) || !isFinite(ok) || ok > n) return null;
   return { n: n, ok: ok, pct: n ? Math.round(ok / n * 100) : 0 };
 }
 UP.pure2 = { audioFreqs: UP_AUDIO_FREQS, audiogramBalance: upAudiogramBalance,
