@@ -370,6 +370,7 @@ function qaCoeffsFor(bandList, fs, opts){
   return list;
 }
 function qaCascade(xL, xR, coeffs){
+  if ((!Array.isArray(xL) && !ArrayBuffer.isView(xL)) || (!Array.isArray(xR) && !ArrayBuffer.isView(xR)) || !Array.isArray(coeffs) || typeof xL.length !== "number" || typeof xR.length !== "number" || xR.length < xL.length) return [new Float64Array(0), new Float64Array(0)];
   var nF = coeffs.length, N = xL.length;
   var yL = new Float64Array(N), yR = new Float64Array(N);
   var s1L = new Float64Array(nF), s2L = new Float64Array(nF), s1R = new Float64Array(nF), s2R = new Float64Array(nF);
@@ -377,7 +378,7 @@ function qaCascade(xL, xR, coeffs){
   var B0 = null, B1 = null, B2 = null, A1 = null, A2 = null;
   if (N > 0){
     B0 = new Array(nF); B1 = new Array(nF); B2 = new Array(nF); A1 = new Array(nF); A2 = new Array(nF);
-    for (var _hi = 0; _hi < nF; _hi++){ var _hc = coeffs[_hi]; B0[_hi] = _hc.b0; B1[_hi] = _hc.b1; B2[_hi] = _hc.b2; A1[_hi] = _hc.a1; A2[_hi] = _hc.a2; }
+    for (var _hi = 0; _hi < nF; _hi++){ var _hc = coeffs[_hi]; if (!_hc || typeof _hc.b0 !== "number" || typeof _hc.b1 !== "number" || typeof _hc.b2 !== "number" || typeof _hc.a1 !== "number" || typeof _hc.a2 !== "number") return [new Float64Array(0), new Float64Array(0)]; B0[_hi] = _hc.b0; B1[_hi] = _hc.b1; B2[_hi] = _hc.b2; A1[_hi] = _hc.a1; A2[_hi] = _hc.a2; }
   }
 
   if (N > 0 && xL instanceof Float64Array && xR instanceof Float64Array){
@@ -398,10 +399,10 @@ function qaCascade(xL, xR, coeffs){
     return [yL, yR];
   }
   for (var n = 0; n < N; n++){
-    var x = xL[n], y, b;
+    var x = xL[n], y, b; if (typeof x !== "number") x = 0;
     for (b = 0; b < nF; b++){ y = B0[b]*x + s1L[b]; s1L[b] = B1[b]*x - A1[b]*y + s2L[b]; s2L[b] = B2[b]*x - A2[b]*y; x = y; }
     yL[n] = x;
-    x = xR[n];
+    x = xR[n]; if (typeof x !== "number") x = 0;
     for (b = 0; b < nF; b++){ y = B0[b]*x + s1R[b]; s1R[b] = B1[b]*x - A1[b]*y + s2R[b]; s2R[b] = B2[b]*x - A2[b]*y; x = y; }
     yR[n] = x;
   }
