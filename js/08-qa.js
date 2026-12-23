@@ -964,9 +964,9 @@ function vaultRenamePreset(index, newName, store){
   store = store || vaultDefaultStore();
   if (!vaultGetOptIn(store)) return { renamed: false, reason: "opt-in tắt" };
   var list = vaultReadList(store, VAULT_KEYS.presets);
-  var i = parseInt(index, 10);
+  var i = (typeof index === "number" && index % 1 === 0) ? index : NaN;
   if (!isFinite(i) || i < 0 || i >= list.length) return { renamed: false, reason: "chỉ mục ngoài khoảng" };
-  var nm = String(newName == null ? "" : newName).trim().slice(0, 80);
+  var nm = (typeof newName === "string" ? newName : "").trim().slice(0, 80);
   if (!nm) return { renamed: false, reason: "tên trống" };
   var it = list[i];
   it.name = nm;
