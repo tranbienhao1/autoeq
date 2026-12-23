@@ -257,8 +257,8 @@ function qaDrawSmall(cv, freqs, vals, opt){
 }
 var _qaPhaseReadEl = $("qaPhaseRead"), _qaGdReadEl = $("qaGdRead"), _qaPhaseCvEl = $("qaPhaseCv"), _qaGdCvEl = $("qaGdCv"), _qaGdWarnEl = $("qaGdWarn");
 var _qaPhaseTicks = [180, 90, 0, -90, -180];
-function _qaPhaseYFmt(v){ return Math.round(v) + "°"; }
-function _qaGdYFmt(v){ return v.toFixed(1); }
+function _qaPhaseYFmt(v){ return typeof v === "number" ? Math.round(v) + "°" : "NaN°"; }
+function _qaGdYFmt(v){ return typeof v === "number" ? v.toFixed(1) : "NaN"; }
 var _qaPhaseTicksDyn = [0, 0, 0];
 var _qaPhaseOpt = { yMin: 0, yMax: 0, yTicks: _qaPhaseTicks, zero: 0, yFmt: _qaPhaseYFmt, color: "#3fd2dc", title: "Phase (wrapped)" };
 var _qaGdOpt = { yMin: 0, yMax: 0, yTicks: [0, 0, 0], zero: 0, yFmt: _qaGdYFmt, color: "#ffb224", title: "Group Delay (ms)", thresh: null, threshLbl: "ngưỡng cảnh báo 5 ms" };
