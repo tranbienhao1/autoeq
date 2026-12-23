@@ -890,11 +890,11 @@ function upErbWidthOct3(f){
   return Math.log(hi / lo) * 1.4426950408889634;
 }
 function upNormalizeRig(raw){
-  var s = String(raw || "");
-  if (/(5128|type\s*4\.3|itu-t\s*p\.57|p\.57)/i.test(s)) return { code: "5128", label: "B&K 5128", confidence: "high", raw: String(raw || "") };
-  if (/(711|60318-4|ra0045|43ag(?![\s\-]*5128))/i.test(s)) return { code: "711", label: "IEC 60318-4 (711)", confidence: "high", raw: String(raw || "") };
-  if (s === "711" || s === "5128") return { code: s, label: s === "711" ? "IEC 60318-4 (711)" : "B&K 5128", confidence: "high", raw: String(raw || "") };
-  return { code: "other", label: "Rig khác / chưa rõ", confidence: "low", raw: String(raw || "") };
+  var s = typeof raw === "string" ? raw : "";
+  if (/(5128|type\s*4\.3|itu-t\s*p\.57|p\.57)/i.test(s)) return { code: "5128", label: "B&K 5128", confidence: "high", raw: s };
+  if (/(711|60318-4|ra0045|43ag(?![\s\-]*5128))/i.test(s)) return { code: "711", label: "IEC 60318-4 (711)", confidence: "high", raw: s };
+  if (s === "711" || s === "5128") return { code: s, label: s === "711" ? "IEC 60318-4 (711)" : "B&K 5128", confidence: "high", raw: s };
+  return { code: "other", label: "Rig khác / chưa rõ", confidence: "low", raw: s };
 }
 
 function upExtractDate(text){
