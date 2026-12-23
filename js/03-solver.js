@@ -4233,6 +4233,7 @@ function aePhoneMeta(p){
 
 var _aeStepSortedCache = null;
 function _aeStepSortedList(keys){
+  if (!Array.isArray(keys)) return [];
   var c = _aeStepSortedCache;
   if (c && c.keys.length === keys.length){
     var ok = true;
