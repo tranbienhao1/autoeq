@@ -4281,6 +4281,7 @@ function shareFmt(v, dp){
 }
 function shareTypeChar(t){ return t === "lowshelf" ? "l" : (t === "highshelf" ? "h" : "p"); }
 function shareBandStr(b){
+  if (!b || typeof b !== "object" || Array.isArray(b)) b = {};
   return shareFmt(b.freq, 1) + "," + shareFmt(b.gain, 2) + "," + shareFmt(b.q, 2) + "," + shareTypeChar(b.type) + "," + (b.on !== false ? "1" : "0");
 }
 function shareBandsStr(list){
