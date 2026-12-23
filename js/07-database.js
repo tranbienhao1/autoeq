@@ -2215,7 +2215,12 @@ function geqInterp(freqs, gains, freq){
 }
 
 function geqSolveGauss(A, y){
+  if (!Array.isArray(A) || !Array.isArray(y) || A.length !== y.length) return null;
   var n = y.length, M = [], i, j, k, piv, tmp, f;
+  for (i = 0; i < n; i++){
+    if (!Array.isArray(A[i]) || A[i].length !== n || typeof y[i] !== "number") return null;
+    for (j = 0; j < n; j++) if (typeof A[i][j] !== "number") return null;
+  }
   for (i = 0; i < n; i++){ M.push(A[i].slice()); M[i].push(y[i]); }
   for (k = 0; k < n; k++){
     piv = k;
