@@ -331,8 +331,8 @@ function dbMakeKnots(vals){
   var out = new Array(_n);
 
   var i = 0;
-  for (; i + 3 < _n; i += 4){ out[i] = [rg[i], typeof vals[i] === "number" ? vals[i] : 0]; out[i+1] = [rg[i+1], typeof vals[i+1] === "number" ? vals[i+1] : 0]; out[i+2] = [rg[i+2], typeof vals[i+2] === "number" ? vals[i+2] : 0]; out[i+3] = [rg[i+3], typeof vals[i+3] === "number" ? vals[i+3] : 0]; }
-  for (; i < _n; i++) out[i] = [rg[i], typeof vals[i] === "number" ? vals[i] : 0];
+  for (; i + 3 < _n; i += 4){ out[i] = [rg[i], typeof vals[i] === "number" && isFinite(vals[i]) ? vals[i] : 0]; out[i+1] = [rg[i+1], typeof vals[i+1] === "number" && isFinite(vals[i+1]) ? vals[i+1] : 0]; out[i+2] = [rg[i+2], typeof vals[i+2] === "number" && isFinite(vals[i+2]) ? vals[i+2] : 0]; out[i+3] = [rg[i+3], typeof vals[i+3] === "number" && isFinite(vals[i+3]) ? vals[i+3] : 0]; }
+  for (; i < _n; i++) out[i] = [rg[i], typeof vals[i] === "number" && isFinite(vals[i]) ? vals[i] : 0];
   return out;
 }
 function dbExtEntryToPhoneVals(e, vals){
