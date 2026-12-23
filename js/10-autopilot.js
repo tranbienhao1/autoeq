@@ -1,8 +1,8 @@
 
 function autoPickTarget(entry){
-  if (!entry) return "harmanOE";
-  var _tr = entry.type, t = typeof _tr === "string" ? _tr : String(_tr || "");
-  var _rr = entry.rig, r = typeof _rr === "string" ? _rr : String(_rr || "");
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return "harmanOE";
+  var _tr = entry.type, t = typeof _tr === "string" ? _tr : "";
+  var _rr = entry.rig, r = typeof _rr === "string" ? _rr : "";
   var _ie;
   if (t === "In-ear") _ie = true;
   else if (t === "Over-ear" || t === "Earbud") _ie = false;
