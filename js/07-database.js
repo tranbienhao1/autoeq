@@ -878,7 +878,7 @@ function dbScoreBase(q, name){
     _qe = { Q: _Qn, qc: _Qn.replace(/ /g, ""), qtoks: _Qn.split(" ") };
   }
   var Q = _qe.Q;
-  var _nk = (typeof name === "string" && name) ? name : String(name || "");
+  var _nk = typeof name === "string" ? name : "";
   var _ce = _dbScoreCache.get(_nk);
   if (!_ce){
     var _N0 = dbNormStr(name);
@@ -913,7 +913,7 @@ function dbScore(q, name){
   if (_qe){ Qv = _qe.Q; qcv = _qe.qc; }
   else { Qv = dbNormStr(q); qcv = Qv.replace(/ /g, ""); }
   if (!Qv) return sc;
-  var _ce = _dbScoreCache.get(typeof name === "string" ? name : String(name || ""));
+  var _ce = _dbScoreCache.get(typeof name === "string" ? name : "");
   var nc = _ce ? _ce.nc : dbNormStr(name).replace(/ /g, "");
   if (Math.abs(qcv.length - nc.length) < 8) sc += Math.max(0, 24 - dbLevCap8(qcv, nc) * 3);
   return sc;
