@@ -4316,12 +4316,14 @@ function shareStateString(){
   return parts.join("~");
 }
 function shareParseBands(txt, n){
+  if (typeof txt !== "string" || typeof n !== "number" || !isFinite(n) || Math.floor(n) !== n || n < 0) return null;
   var arr = txt.split(";");
   if (arr.length !== n) return null;
   var out = [];
   for (var i = 0; i < arr.length; i++){
     var f = arr[i].split(",");
     if (f.length !== 5) return null;
+    if (!/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(f[0]) || !/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(f[1]) || !/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(f[2])) return null;
     var fr = parseFloat(f[0]), gn = parseFloat(f[1]), q = parseFloat(f[2]);
     if (!isFinite(fr) || !isFinite(gn) || !isFinite(q)) return null;
     var t = f[3] === "l" ? "lowshelf" : (f[3] === "h" ? "highshelf" : (f[3] === "p" ? "peaking" : null));
