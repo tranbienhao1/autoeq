@@ -1430,7 +1430,7 @@ $("psImp").addEventListener("change", function(){
 });
 
 function pearson(a, b){
-  if (!a || !b || typeof a.length !== "number" || typeof b.length !== "number") return 0;
+  if (!a || !b || !(Array.isArray(a) || ArrayBuffer.isView(a)) || !(Array.isArray(b) || ArrayBuffer.isView(b)) || typeof a.length !== "number" || typeof b.length !== "number" || a.length !== b.length) return 0;
   var n = a.length, ma = 0, mb = 0, i;
   for (i=0;i<n;i++){ if (typeof a[i] !== "number" || typeof b[i] !== "number" || !isFinite(a[i]) || !isFinite(b[i])) return 0; }
 
