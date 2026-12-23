@@ -123,7 +123,7 @@ function aeInterp(pts, f){
 
   if (!Array.isArray(pts) || pts.length < 1) throw new TypeError("aeInterp: pts phải là mảng ít nhất 1 điểm [freqHz, dB]");
   if (!(typeof f === "number" && isFinite(f))) throw new TypeError("aeInterp: f phải là số hữu hạn");
-  for (var _pi = 0; _pi < pts.length; _pi++){ var _p = pts[_pi]; if (!_p || typeof _p[0] !== "number" || typeof _p[1] !== "number") throw new TypeError("aeInterp: điểm không hợp lệ tại chỉ số " + _pi + " (cần [freqHz, dB] là số)"); }
+  for (var _pi = 0; _pi < pts.length; _pi++){ var _p = pts[_pi]; if (!_p || typeof _p[0] !== "number" || typeof _p[1] !== "number" || !isFinite(_p[0]) || !isFinite(_p[1])) throw new TypeError("aeInterp: điểm không hợp lệ tại chỉ số " + _pi + " (cần [freqHz, dB] là số)"); }
   var _p0=pts[0], _pl=pts[pts.length-1];
   if (f <= _p0[0]) return _p0[1];
   if (f >= _pl[0]) return _pl[1];
