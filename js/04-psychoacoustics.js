@@ -236,9 +236,10 @@ function loudSecRatio(c, cw, sw, cw2, sw2){
 }
 
 function loudRespPrT(cc, g, cw, sw, cw2, sw2, rat){
+  if (!Array.isArray(cc) || !(Array.isArray(g) || (ArrayBuffer.isView(g) && !(g instanceof DataView))) || typeof cw !== "number" || typeof sw !== "number" || typeof cw2 !== "number" || typeof sw2 !== "number" || !(Array.isArray(rat) || (ArrayBuffer.isView(rat) && !(rat instanceof DataView) && !(typeof BigInt64Array !== "undefined" && (rat instanceof BigInt64Array || rat instanceof BigUint64Array))))) return 1;
   var pr = 1, i;
   for (i=0;i<LOUD_SECS.length;i++){
-    if (g[i] !== 0){ var _r = loudSecRatio(cc[i], cw, sw, cw2, sw2); rat[i] = _r; pr *= _r; }
+    if (typeof g[i] === "number" && g[i] !== 0){ var _c = cc[i]; var _r = (_c && typeof _c === "object" && !Array.isArray(_c)) ? loudSecRatio(_c, cw, sw, cw2, sw2) : 1; rat[i] = _r; pr *= _r; }
     else rat[i] = 1;
   }
   return pr;
