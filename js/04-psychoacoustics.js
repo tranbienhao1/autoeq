@@ -213,10 +213,12 @@ function loudRespDb(gains, f, fs){
 }
 
 function loudRespDbT(cc, g, cw, sw, cw2, sw2){
+  if (!Array.isArray(cc) || !(Array.isArray(g) || (ArrayBuffer.isView(g) && !(g instanceof DataView))) || typeof cw !== "number" || typeof sw !== "number" || typeof cw2 !== "number" || typeof sw2 !== "number") return 0;
   var pr = 1, i;
   for (i=0;i<LOUD_SECS.length;i++){
-    if (g[i] !== 0){
+    if (typeof g[i] === "number" && g[i] !== 0){
       var c = cc[i];
+      if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number") continue;
       var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2);
       var dr = 1 + c.a1*cw + c.a2*cw2, di = -(c.a1*sw + c.a2*sw2);
       pr *= Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
