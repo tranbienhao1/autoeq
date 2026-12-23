@@ -4202,10 +4202,10 @@ function aeStepScore(q, name){
     _qe = { Q: _Qn, qc: _Qn.replace(/ /g, ""), qtoks: _Qn.split(" ") };
   }
   var Q = _qe.Q;
-  var _nk = String(name || "");
+  var _nk = typeof name === "string" ? name : "";
   var _ce = _aeStepCache.get(_nk);
   if (!_ce){
-    var _N0 = aeNormQ(name);
+    var _N0 = aeNormQ(_nk);
     _ce = { N: _N0, nc: _N0.replace(/ /g, ""), toks: _N0.split(" ") };
     _aeStepCache.set(_nk, _ce); if (_aeStepCache.size > 8192) _aeStepCache.delete(_aeStepCache.keys().next().value);
   }
