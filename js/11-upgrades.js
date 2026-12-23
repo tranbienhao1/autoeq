@@ -97,6 +97,7 @@ function upGuardIntervals(vals, freqs){
   return out;
 }
 function upParseMicCal(text){
+  if (typeof text !== "string") throw new TypeError("upParseMicCal: text phải là chuỗi");
   var lines = String(text).split(/\r?\n/), pts = new Array(lines.length), bad = new Array(lines.length), skipped = 0, _pn = 0, _badN = 0;
   for (var li = 0; li < lines.length; li++){
     var raw = lines[li].trim();
