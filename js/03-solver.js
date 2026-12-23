@@ -149,6 +149,10 @@ function aeGridFreqs(){
 }
 
 function aeSmooth(vals, freqs, octAt, perOct){
+  if ((!Array.isArray(vals) && !(ArrayBuffer.isView(vals) && !(vals instanceof DataView))) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView))) || freqs.length < vals.length || typeof octAt !== "function") return [];
+  var _badEl = false;
+  for (var _bi = 0; _bi < vals.length; _bi++){ if (typeof vals[_bi] !== "number" || typeof freqs[_bi] !== "number"){ _badEl = true; break; } }
+  if (_badEl){ var _sv = new Array(vals.length), _sf = new Array(vals.length); for (var _si = 0; _si < vals.length; _si++){ _sv[_si] = typeof vals[_si] === "number" ? vals[_si] : NaN; _sf[_si] = typeof freqs[_si] === "number" ? freqs[_si] : NaN; } vals = _sv; freqs = _sf; }
   var po = (typeof perOct === "number" && perOct) ? perOct : AE_PER_OCT;
   var n=vals.length, out=new Array(n), i, j;
   if (n < 512){
