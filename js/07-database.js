@@ -1127,44 +1127,34 @@ function dbIdbChunkPhones(phones, size){
 function dbIdbRestorePhones(chunks, meta){
   var gridLen = (typeof DB_GRID !== "undefined" && DB_GRID.length) ? DB_GRID.length : 121;
   var phones = [], rejected = 0;
-  if (!chunks || !chunks.length) return { phones: phones, rejected: rejected };
-  var sorted = chunks.slice().sort(function(a, b){ return a.i - b.i; });
-
-  if (Array.isArray(sorted)){
-    for (var _ci = 0, _cn = sorted.length; _ci < _cn; _ci++){
-      var ch = sorted[_ci];
-      if (ch === undefined && !(_ci in sorted)) continue;
-      var _items = ch.items || [];
-      if (Array.isArray(_items)){
-        for (var _ii = 0, _in = _items.length; _ii < _in; _ii++){
-          var it = _items[_ii];
-          if (it === undefined && !(_ii in _items)) continue;
-          var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
-          if (ok) for (var k = 0; k < it.knots.length; k++){
-            var kp = it.knots[k];
-            if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
-          }
-          if (ok) phones.push(it); else rejected++;
-        }
-      } else _items.forEach(function(it){
-        var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
-        if (ok) for (var k = 0; k < it.knots.length; k++){
-          var kp = it.knots[k];
-          if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
-        }
-        if (ok) phones.push(it); else rejected++;
-      });
-    }
-  } else sorted.forEach(function(ch){
-    (ch.items || []).forEach(function(it){
+  if (!Array.isArray(chunks) || !chunks.length) return { phones: phones, rejected: rejected };
+  var sorted = [];
+  for (var _ci = 0; _ci < chunks.length; _ci++){
+    var _ch = chunks[_ci];
+    if (_ch === undefined && !(_ci in chunks)) continue;
+    if (!_ch || typeof _ch !== "object" || Array.isArray(_ch)){ rejected++; continue; }
+    sorted.push(_ch);
+  }
+  sorted.sort(function(a, b){
+    var _ai = (typeof a.i === "number" && isFinite(a.i)) ? a.i : 0;
+    var _bi = (typeof b.i === "number" && isFinite(b.i)) ? b.i : 0;
+    return _ai - _bi;
+  });
+  for (var _si = 0, _sn = sorted.length; _si < _sn; _si++){
+    var _items = sorted[_si].items;
+    if (_items == null) continue;
+    if (!Array.isArray(_items)){ rejected++; continue; }
+    for (var _ii = 0, _in = _items.length; _ii < _in; _ii++){
+      var it = _items[_ii];
+      if (it === undefined && !(_ii in _items)) continue;
       var ok = it && typeof it.name === "string" && it.name && it.knots && it.knots.length === gridLen;
       if (ok) for (var k = 0; k < it.knots.length; k++){
         var kp = it.knots[k];
         if (!kp || kp.length !== 2 || typeof kp[0] !== "number" || !isFinite(kp[0]) || typeof kp[1] !== "number" || !isFinite(kp[1])){ ok = false; break; }
       }
       if (ok) phones.push(it); else rejected++;
-    });
-  });
+    }
+  }
   return { phones: phones, rejected: rejected };
 }
 function dbIdbVerifyCache(meta, phones){
