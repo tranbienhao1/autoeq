@@ -1373,7 +1373,7 @@ function qaRespDb(mutate, fs){
       bl[_i] = { freq: f, type: TYPES[_i], gain: _i === 5 ? 6 : 0, q: _i === 5 ? 1.41 : DEFQ[_i], on: true };
     }
   } else bl = FREQS.map(function(f, i){ return { freq: f, type: TYPES[i], gain: i === 5 ? 6 : 0, q: i === 5 ? 1.41 : DEFQ[i], on: true }; });
-  var coeffs = qaCoeffsFor(bl, fs, { mutate: mutate });
+  var coeffs = qaCoeffsFor(bl, fs, { mutate: mutate === true });
   var s = 0;
   if (Array.isArray(coeffs)){
     for (var _j = 0; _j < coeffs.length; _j++){
