@@ -547,12 +547,12 @@ function upCandidateProfile(bands){
 }
 
 function upPersonalFromRatings(items){
-  var _items = items || [], list = [], _outItems = [];
+  var _items = Array.isArray(items) ? items : [], list = [], _outItems = [];
   var sWB = 0, sWT = 0, sWE = 0, wSum = 0, sUB = 0, sUT = 0, sUE = 0;
   if (Array.isArray(_items)){
     for (var _ii = 0; _ii < _items.length; _ii++){
       var it = _items[_ii];
-      if (!(it && it.profile && isFinite(it.rating) && it.rating >= 1 && it.rating <= 5)) continue;
+      if (!(it && typeof it === "object" && !Array.isArray(it) && it.profile && typeof it.profile === "object" && !Array.isArray(it.profile) && typeof it.rating === "number" && isFinite(it.rating) && it.rating >= 1 && it.rating <= 5 && typeof it.profile.bass === "number" && typeof it.profile.treble === "number" && typeof it.profile.ear === "number")) continue;
       list.push(it);
       var r = it.rating, p = it.profile;
       sWB += r * p.bass; sWT += r * p.treble; sWE += r * p.ear; wSum += r;
