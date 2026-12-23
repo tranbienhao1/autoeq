@@ -1754,21 +1754,21 @@ function hrtfParseWav(buf){
 
 function sofaFail(msg){ throw new Error(msg); }
 function sofaU16(dv, o){
-  if (o < 0 || o + 2 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
+  if (!dv || typeof dv.getUint16 !== "function" || typeof dv.byteLength !== "number" || typeof o !== "number" || o % 1 !== 0 || o < 0 || o + 2 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
   return dv.getUint16(o, true);
 }
 function sofaU32(dv, o){
-  if (o < 0 || o + 4 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
+  if (!dv || typeof dv.getUint32 !== "function" || typeof dv.byteLength !== "number" || typeof o !== "number" || o % 1 !== 0 || o < 0 || o + 4 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
   return dv.getUint32(o, true);
 }
 function sofaU64(dv, o){
-  if (o < 0 || o + 8 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
+  if (!dv || typeof dv.getUint32 !== "function" || typeof dv.byteLength !== "number" || typeof o !== "number" || o % 1 !== 0 || o < 0 || o + 8 > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
   var lo = dv.getUint32(o, true), hi = dv.getUint32(o + 4, true);
   if (hi === 0xFFFFFFFF && lo === 0xFFFFFFFF) return -1;
   return hi * 4294967296 + lo;
 }
 function sofaReq(dv, o, n){
-  if (o < 0 || o + n > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
+  if (!dv || typeof dv.byteLength !== "number" || typeof o !== "number" || typeof n !== "number" || o % 1 !== 0 || n % 1 !== 0 || o < 0 || n < 0 || o + n > dv.byteLength) sofaFail("file HDF5 bị cắt (đọc ngoài cuối file)");
 }
 function sofaSigOk(u){
   if (!u || !(Array.isArray(u) || ArrayBuffer.isView(u)) || typeof u.length !== "number") return false;
