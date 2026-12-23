@@ -292,6 +292,7 @@ function wasmDspSelfCheck(fs){
     out.available = core.available;
     if (!core.available){ out.reason = core.reason || "không tạo được core WASM f64"; return out; }
     function testSignal(N){
+      if (!Number.isInteger(N) || N < 0) return new Float64Array(0);
       var x = new Float64Array(N), s = 13579, i, v;
       x[0] = 1;
       if (isFinite(fs) && fs >= 1000){
