@@ -77,7 +77,7 @@ function _dbTokClean(_tok){
   return _tok.replace(/^"+|"+$/g, "").trim();
 }
 function dbParseMeasurement(text, filename){
-  var lines = String(text == null ? "" : text).split(/\r?\n/);
+  var lines = (typeof text === "string" ? text : "").split(/\r?\n/);
   var pts = [], bad = [], skipped = 0;
   var sawStar = false, headerKind = null, nameGuess = null, headText = [];
   for (var li = 0; li < lines.length; li++){
@@ -144,7 +144,7 @@ function dbParseMeasurement(text, filename){
     if (_dedLast && Math.abs(_dedLast[0] - _pf) < 1e-9){ _dedLast[1] = (_dedLast[1] * _dedCnt + pts[i][1]) / (_dedCnt + 1); _dedCnt++; }
     else { _dedLast = [_pf, pts[i][1]]; _dedCnt = 1; ded.push(_dedLast); }
   }
-  var format = sawStar ? "rew" : (headerKind || ((filename || "").toLowerCase().slice(-4) === ".txt" ? "rew" : "generic"));
+  var format = sawStar ? "rew" : (headerKind || ((typeof filename === "string" ? filename : "").toLowerCase().slice(-4) === ".txt" ? "rew" : "generic"));
   var head = headText.join(" ");
   var rigGuess = /5128/.test(head) ? "5128" : (/\b711\b|60318|gras/i.test(head) ? "711" : null);
   return { points: ded, format: format, rigGuess: rigGuess, nameGuess: nameGuess, skipped: skipped };
