@@ -597,9 +597,9 @@ function aeSolveSingle(freqs, errDb, weights, nBands, relLambda, nmPasses, regCo
       nullIv.push({ fLo:fLo, fHi:fHi });
     }
   }
-  function aeInNull(fc){ for (var q=0,_nn=nullIv.length;q<_nn;q++) if (fc>=nullIv[q].fLo && fc<=nullIv[q].fHi) return true; return false; }
+  function aeInNull(fc){ if (typeof fc!=="number") return false; for (var q=0,_nn=nullIv.length;q<_nn;q++) if (fc>=nullIv[q].fLo && fc<=nullIv[q].fHi) return true; return false; }
   function aeNullPen(trial){
-    if (trial.gain<=0.5) return 0;
+    if (!trial || typeof trial.gain!=="number" || trial.gain<=0.5) return 0;
     if (!aeInNull(trial.freq)) return 0;
     var ex = trial.gain-0.5; return 5.0*ex*ex;
   }
@@ -1150,9 +1150,9 @@ function aeSolveSingleB2(freqs, errDb, weights, nBands, relLambda, nmPasses, reg
       nullIv.push({ fLo:fLo, fHi:fHi });
     }
   }
-  function aeInNull(fc){ for (var q=0,_nn=nullIv.length;q<_nn;q++) if (fc>=nullIv[q].fLo && fc<=nullIv[q].fHi) return true; return false; }
+  function aeInNull(fc){ if (typeof fc!=="number") return false; for (var q=0,_nn=nullIv.length;q<_nn;q++) if (fc>=nullIv[q].fLo && fc<=nullIv[q].fHi) return true; return false; }
   function aeNullPen(trial){
-    if (trial.gain<=0.5) return 0;
+    if (!trial || typeof trial.gain!=="number" || trial.gain<=0.5) return 0;
     if (!aeInNull(trial.freq)) return 0;
     var ex = trial.gain-0.5; return 5.0*ex*ex;
   }
