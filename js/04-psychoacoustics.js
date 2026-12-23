@@ -207,8 +207,9 @@ function loudTrigFor(cache, freqs, fs){
   return v;
 }
 function loudRespDb(gains, f, fs){
+  if (!(Array.isArray(gains) || (ArrayBuffer.isView(gains) && !(gains instanceof DataView))) || typeof f !== "number" || typeof fs !== "number") return 0;
   var s = 0, i;
-  for (i=0;i<LOUD_SECS.length;i++){ if (gains[i] !== 0) s += biquadMagDb(rbjCoeffs(LOUD_SECS[i].type, LOUD_SECS[i].freq, gains[i], LOUD_SECS[i].q, fs), f, fs); }
+  for (i=0;i<LOUD_SECS.length;i++){ if (typeof gains[i] === "number" && gains[i] !== 0) s += biquadMagDb(rbjCoeffs(LOUD_SECS[i].type, LOUD_SECS[i].freq, gains[i], LOUD_SECS[i].q, fs), f, fs); }
   return s;
 }
 
