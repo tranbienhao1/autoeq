@@ -594,8 +594,8 @@ function upPersonalKnots(baseKnots, deltas){
     var _db, _de, _dt, _init = false, _ki;
     for (_ki = 0; _ki < _kn; _ki++){
       if (!(_ki in baseKnots)) continue;
-      var _k = baseKnots[_ki]; if (!Array.isArray(_k) || typeof _k[0] !== "number" || typeof _k[1] !== "number") return null; var _f = _k[0], _g = _k[1];
-      if (!_init){ if (!deltas || typeof deltas.bass !== "number" || typeof deltas.ear !== "number" || typeof deltas.treble !== "number") return null; _db = deltas.bass * 0.5; _de = deltas.ear; _dt = deltas.treble * 0.5; _init = true; }
+      var _k = baseKnots[_ki]; if (!Array.isArray(_k) || typeof _k[0] !== "number" || typeof _k[1] !== "number" || !isFinite(_k[0]) || !isFinite(_k[1]) || _k[0] <= 0) return null; var _f = _k[0], _g = _k[1];
+      if (!_init){ if (!deltas || typeof deltas.bass !== "number" || typeof deltas.ear !== "number" || typeof deltas.treble !== "number" || !isFinite(deltas.bass) || !isFinite(deltas.ear) || !isFinite(deltas.treble)) return null; _db = deltas.bass * 0.5; _de = deltas.ear; _dt = deltas.treble * 0.5; _init = true; }
       var _l180, _l3000, _l6000;
       if (_f >= 1e-6){ var _lf = Math.log(_f); _l180 = _lf - 5.19295685089021; _l3000 = _lf - 8.006367567650247; _l6000 = _lf - 8.699514748210192; }
       else { _l180 = Math.log(_f / 180); _l3000 = Math.log(_f / 3000); _l6000 = Math.log(_f / 6000); }
