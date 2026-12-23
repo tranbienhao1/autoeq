@@ -934,16 +934,17 @@ var _upTargetRigMap = { harmanOE: "711", harmanIE: "711", ief: "711", ief2025: "
     flat: "other", autoEqInEar: "711", crinacleHarmanOE2018: "711", diffuseField5128Tilt: "5128", harmanIE2019autoeq: "711", harmanOE2018autoeq: "711",
     hmsAutoEqInEar: "711", hmsHarmanIE2019: "711", hmsHarmanOE2018: "5128", jm1HarmanFilters: "5128", lmg5128: "5128" };
 function upTargetRig(id, targets){
-
   var map = _upTargetRigMap;
-  if (id === "personal" && targets && targets.personal && targets.personal.base && map[targets.personal.base]) return map[targets.personal.base];
-
-  if (id === "personal" && targets && targets.personal && targets.personal.rig){
+  var _lk = function(k){ return typeof k === "string" && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : null; };
+  if (id === "personal" && targets && targets.personal){
+    var _b = _lk(targets.personal.base);
+    if (_b) return _b;
     var _pr = targets.personal.rig;
     if (_pr === "711" || _pr === "5128" || _pr === "other") return _pr;
-    if (map[_pr]) return map[_pr];
+    var _r = _lk(_pr);
+    if (_r) return _r;
   }
-  return map[id] || "other";
+  return _lk(id) || "other";
 }
 function upRigCheck(measRig, targetId, targets){
   var meas = upNormalizeRig(measRig).code;
