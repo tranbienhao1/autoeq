@@ -4284,11 +4284,7 @@ function shareBandStr(b){
   return shareFmt(b.freq, 1) + "," + shareFmt(b.gain, 2) + "," + shareFmt(b.q, 2) + "," + shareTypeChar(b.type) + "," + (b.on !== false ? "1" : "0");
 }
 function shareBandsStr(list){
-
-  if (!Array.isArray(list)) return list.map(function(b){
-    var bb = (typeof autoSanitizeBand === "function") ? autoSanitizeBand(b) : b;
-    return shareBandStr(bb);
-  }).join(";");
+  if (!Array.isArray(list)) return "";
   var _s = "";
   for (var _i = 0, _n = list.length; _i < _n; _i++){
     var _b = list[_i];
