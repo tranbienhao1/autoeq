@@ -1985,12 +1985,15 @@ function h13RmsOnPts(p, pts){
 }
 var h13FitCache = {}; var h13FitCacheKeys = [];
 function h13FitCacheKey(targetPts, p){
+  if (!Array.isArray(targetPts) || !p || typeof p !== "object" || Array.isArray(p)) throw new TypeError("h13FitCacheKey: targetPts/p khong hop le");
   var base = "pts" + targetPts.length + ":";
   for (var ci = 0; ci < targetPts.length; ci++){
-    var _f = targetPts[ci][0], _d = targetPts[ci][1];
+    var _pt = targetPts[ci];
+    if (!_pt || typeof _pt !== "object" || typeof _pt[0] !== "number" || typeof _pt[1] !== "number") throw new TypeError("h13FitCacheKey: targetPts/p khong hop le");
+    var _f = _pt[0], _d = _pt[1];
     base += (Object.is(_f, -0) ? "-0" : _f) + "," + (Object.is(_d, -0) ? "-0" : _d) + ";";
   }
-  var ik = ""; for (var _ii = 0; _ii < H13_KEYS.length; _ii++){ var _v = p[H13_KEYS[_ii]]; if (_ii) ik += ","; if (_v !== null && _v !== undefined) ik += Object.is(_v, -0) ? "-0" : _v; }
+  var ik = ""; for (var _ii = 0; _ii < H13_KEYS.length; _ii++){ var _v = p[H13_KEYS[_ii]]; if (_v !== null && _v !== undefined && typeof _v !== "number") throw new TypeError("h13FitCacheKey: targetPts/p khong hop le"); if (_ii) ik += ","; if (_v !== null && _v !== undefined) ik += Object.is(_v, -0) ? "-0" : _v; }
   return base + "|" + ik + "|" + h13Fs();
 }
 function h13FitResultCopy(r){
