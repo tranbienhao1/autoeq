@@ -573,9 +573,9 @@ function dbExtRejText(rejected){
   for (var i = 0, _rjN = rejected.length; i < _rjN; i++){
     var r = rejected[i];
     if (r === undefined && !(i in rejected)){ out += (i ? "; " : ""); continue; }
-    var n = (r && r.n) || "(không tên)";
-    var s = (r && r.s) || "?";
-    var why = (r && r.r) || "?";
+    var n = (r && typeof r.n === "string" && r.n) ? r.n : "(không tên)";
+    var s = (r && typeof r.s === "string" && r.s) ? r.s : "?";
+    var why = (r && typeof r.r === "string" && r.r) ? r.r : "?";
     out += (i ? "; " : "") + n + " (" + s + "): " + why;
   }
   return out;
