@@ -1599,7 +1599,9 @@ var HRTF_EL_TRIG = new WeakMap();
 
 var HRTF_SEL_CACHE = new WeakMap();
 function hrtfSelectDirection(dirs, az, el){
-  if (!dirs || !dirs.length) return null;
+  if (!Array.isArray(dirs) || !dirs.length) return null;
+  if (typeof az !== "number" || !isFinite(az)) az = 0;
+  if (typeof el !== "number" || !isFinite(el)) el = 0;
   var r = Math.PI / 180;
   var s1 = Math.sin(el * r), c1 = Math.cos(el * r);
   var _azr = az * r, ux = c1 * Math.cos(_azr), uy = c1 * Math.sin(_azr), uz = s1;
@@ -1609,9 +1611,10 @@ function hrtfSelectDirection(dirs, az, el){
     _ck = HRTF_SEL_CACHE.get(dirs);
     if (!_ck || _ck.len !== dirs.length){ _ck = { len: dirs.length, ref: new Array(dirs.length), az: new Float64Array(dirs.length), el: new Float64Array(dirs.length), x: new Float64Array(dirs.length), y: new Float64Array(dirs.length), z: new Float64Array(dirs.length), s: new Float64Array(dirs.length), c: new Float64Array(dirs.length) }; HRTF_SEL_CACHE.set(dirs, _ck); }
   }
-  var best = 0, bestC = -Infinity, _dn = dirs.length, i;
+  var best = -1, bestC = -Infinity, _dn = dirs.length, i;
   for (i = 0; i < _dn; i++){
     var _dir = dirs[i], _dot;
+    if (!_dir || (typeof _dir !== "object" && typeof _dir !== "function") || typeof _dir.azimuth !== "number" || !isFinite(_dir.azimuth) || typeof _dir.elevation !== "number" || !isFinite(_dir.elevation)) continue;
     if (_ck && _ck.ref[i] === _dir && _ck.az[i] === _dir.azimuth && _ck.el[i] === _dir.elevation){
       _dot = ux * _ck.x[i] + uy * _ck.y[i] + uz * _ck.z[i];
     } else {
@@ -1622,6 +1625,7 @@ function hrtfSelectDirection(dirs, az, el){
     }
     if (_dot > bestC){ bestC = _dot; best = i; }
   }
+  if (best < 0) return null;
   var _bd = dirs[best], _seB, _coeB;
   if (_ck && _ck.ref[best] === _bd && _ck.az[best] === _bd.azimuth && _ck.el[best] === _bd.elevation){ _seB = _ck.s[best]; _coeB = _ck.c[best]; }
   else { _seB = Math.sin(_bd.elevation * r); _coeB = Math.cos(_bd.elevation * r); }
