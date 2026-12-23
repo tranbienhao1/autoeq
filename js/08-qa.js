@@ -1843,7 +1843,7 @@ function qaRunSuite(){
   return rows;
 }
 
-function qaEsc(s){ var _s = String(s), _i = _s.indexOf("<"); if (_i < 0) return _s; var _out = _s.slice(0, _i), _p; do { _out += "&lt;"; _p = _i + 1; _i = _s.indexOf("<", _p); _out += _i < 0 ? _s.slice(_p) : _s.slice(_p, _i); } while (_i >= 0); return _out; }
+function qaEsc(s){ var _s = typeof s === "string" ? s : "", _i = _s.indexOf("<"); if (_i < 0) return _s; var _out = _s.slice(0, _i), _p; do { _out += "&lt;"; _p = _i + 1; _i = _s.indexOf("<", _p); _out += _i < 0 ? _s.slice(_p) : _s.slice(_p, _i); } while (_i >= 0); return _out; }
 function qaRealFails(){
   if (Array.isArray(QA6.results)){
     var _res = QA6.results, _out = [];
