@@ -978,10 +978,12 @@ function vaultRenamePreset(index, newName, store){
 function vaultSaveQaReport(summary, store){
   store = store || vaultDefaultStore();
   if (!vaultGetOptIn(store)) return { saved: false, reason: "opt-in tắt" };
+  if (!summary || typeof summary !== "object" || Array.isArray(summary)) summary = {};
   var list = vaultReadList(store, VAULT_KEYS.qa);
-  var item = { id: summary.id || ("qa-" + Date.now()), timestamp: summary.timestamp || new Date().toISOString(),
-    passCount: summary.passCount, totalCount: summary.totalCount, realFails: summary.realFails,
-    stageLine: summary.stageLine || "", reportJson: summary.reportJson || null, truncated: false };
+  var _id = summary.id, _ts = summary.timestamp, _pc = summary.passCount, _tc = summary.totalCount, _rf = summary.realFails, _sl = summary.stageLine, _rj = summary.reportJson;
+  var item = { id: (typeof _id === "string" && _id) ? _id : ("qa-" + Date.now()), timestamp: (typeof _ts === "string" && _ts) ? _ts : new Date().toISOString(),
+    passCount: typeof _pc === "number" ? _pc : undefined, totalCount: typeof _tc === "number" ? _tc : undefined, realFails: typeof _rf === "number" ? _rf : undefined,
+    stageLine: typeof _sl === "string" ? _sl : "", reportJson: (typeof _rj === "string" && _rj) ? _rj : null, truncated: false };
   list.push(item);
   while (list.length > 15) list.shift();
   var ok = vaultWriteList(store, VAULT_KEYS.qa, list);
