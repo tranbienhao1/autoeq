@@ -354,19 +354,18 @@ drawGraph = function(){ qaOrigDrawGraph(); qaDrawPhaseGd(); };
 
 var QA_ID = { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
 function qaCoeffsFor(bandList, fs, opts){
-  opts = opts || {};
-
+  opts = (opts && typeof opts === "object") ? opts : {};
   var list;
   if (Array.isArray(bandList)){
     list = new Array(bandList.length);
     for (var _i = 0; _i < bandList.length; _i++){
       var b = bandList[_i];
       if (b === undefined && !(_i in bandList)) continue;
-      list[_i] = (!b.on || (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf"))) ? QA_ID : rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
+      list[_i] = (!b || typeof b !== "object" || !b.on || (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf"))) ? QA_ID : rbjCoeffs(b.type, b.freq, b.gain, b.q, fs);
     }
-  } else list = bandList.map(function(b){ return (!b.on || (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf"))) ? QA_ID : rbjCoeffs(b.type, b.freq, b.gain, b.q, fs); });
-  if (opts.mutate){ var m = list[5], s = Math.pow(10, 0.5/20); list[5] = { b0: m.b0*s, b1: m.b1*s, b2: m.b2*s, a1: m.a1, a2: m.a2 }; }
-  if (opts.psycho && typeof psychoCoeffs === "function"){ var _pcsQ = psychoCoeffs(fs); if (Array.isArray(_pcsQ)){ for (var _piQ = 0, _pnQ = _pcsQ.length; _piQ < _pnQ; _piQ++){ var _pcQ = _pcsQ[_piQ]; if (_pcQ === undefined && !(_piQ in _pcsQ)) continue; list.push(_pcQ); } } else _pcsQ.forEach(function(c){ list.push(c); }); }
+  } else list = [];
+  if (opts.mutate){ var m = list[5]; if (m && typeof m === "object" && typeof m.b0 === "number" && typeof m.b1 === "number" && typeof m.b2 === "number" && typeof m.a1 === "number" && typeof m.a2 === "number"){ var s = Math.pow(10, 0.5/20); list[5] = { b0: m.b0*s, b1: m.b1*s, b2: m.b2*s, a1: m.a1, a2: m.a2 }; } }
+  if (opts.psycho && typeof psychoCoeffs === "function"){ var _pcsQ = psychoCoeffs(fs); if (Array.isArray(_pcsQ)){ for (var _piQ = 0, _pnQ = _pcsQ.length; _piQ < _pnQ; _piQ++){ var _pcQ = _pcsQ[_piQ]; if (_pcQ === undefined && !(_piQ in _pcsQ)) continue; list.push(_pcQ); } } else if (_pcsQ && typeof _pcsQ.forEach === "function") _pcsQ.forEach(function(c){ list.push(c); }); }
   return list;
 }
 function qaCascade(xL, xR, coeffs){
