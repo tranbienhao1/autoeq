@@ -2169,11 +2169,11 @@ function geqTargetDb(bands, freq, fs){
   return s;
 }
 function geqWeights(freqs, freq){
-  if (!freqs || typeof freqs.length !== "number" || !isFinite(freqs.length) || freqs.length < 0 || freqs.length % 1 !== 0 || freqs.length > 1000000) return [];
+  if (!(Array.isArray(freqs) || (ArrayBuffer.isView(freqs) && !(freqs instanceof DataView) && !(freqs instanceof BigInt64Array) && !(freqs instanceof BigUint64Array)))) return [];
   var m = freqs.length, w = new Array(m), i;
   for (i = 0; i < m; i++) w[i] = 0;
-  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number") return w;
-  if (typeof freq !== "number") return w;
+  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number" || !isFinite(freqs[i]) || freqs[i] <= 0 || (i > 0 && freqs[i] <= freqs[i - 1])) return w;
+  if (typeof freq !== "number" || !isFinite(freq) || freq <= 0) return w;
   if (freq <= freqs[0]){ w[0] = 1; return w; }
   if (freq >= freqs[m - 1]){ w[m - 1] = 1; return w; }
   for (i = 0; i < m - 1; i++){
@@ -2187,9 +2187,10 @@ function geqWeights(freqs, freq){
 var GEQ_WS = [0, 0, 0, 0];
 
 function geqWeightsSparse(freqs, freq){
-  if (typeof freq !== "number" || !freqs || typeof freqs.length !== "number") return 0;
+  if (typeof freq !== "number" || !isFinite(freq) || freq <= 0 || !(Array.isArray(freqs) || (ArrayBuffer.isView(freqs) && !(freqs instanceof DataView) && !(freqs instanceof BigInt64Array) && !(freqs instanceof BigUint64Array)))) return 0;
   var m = freqs.length, i, t;
-  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number") return 0;
+  if (!m) return 0;
+  for (i = 0; i < m; i++) if (typeof freqs[i] !== "number" || !isFinite(freqs[i]) || freqs[i] <= 0 || (i > 0 && freqs[i] <= freqs[i - 1])) return 0;
   if (freq <= freqs[0]){ GEQ_WS[0] = 0; GEQ_WS[1] = 1; return 1; }
   if (freq >= freqs[m - 1]){ GEQ_WS[0] = m - 1; GEQ_WS[1] = 1; return 1; }
   for (i = 0; i < m - 1; i++){
