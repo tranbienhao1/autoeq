@@ -485,6 +485,7 @@ function psychoCoeffs(fs){
   return out;
 }
 function psychoDbAt(f, fs){
+  if (typeof f !== "number" || typeof fs !== "number" || !isFinite(f) || !isFinite(fs) || fs <= 0) return 0;
   var cs = psychoCoeffs(fs), s = 0;
 
   var cw, sw, _td = false, _pr = 1;
