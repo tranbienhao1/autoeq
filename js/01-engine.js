@@ -557,11 +557,18 @@ var _wb = _wasmBenchEl; if (_wb) _wb.addEventListener("click", function(){
 });
 
 function gridTrigTable(N, fs, gf){
+  if (typeof N !== "number" || !Number.isInteger(N) || N < 0 || typeof fs !== "number" || !isFinite(fs) || fs <= 0 || !gf || typeof gf !== "object" || (!Array.isArray(gf) && !ArrayBuffer.isView(gf)) || gf.length <= N) return null;
+  var k;
+  for (k = 0; k <= N; k++) if (typeof gf[k] !== "number" || !isFinite(gf[k])) return null;
   var key = N + "|" + fs, t = GRID_TRIG_CACHE[key];
-  if (t) return t;
-  var cw = new Float64Array(N + 1), sw = new Float64Array(N + 1), cw2 = new Float64Array(N + 1), sw2 = new Float64Array(N + 1), k;
-  for (k = 0; k <= N; k++){ var w = 2*Math.PI*gf[k]/fs; cw[k] = Math.cos(w); sw[k] = Math.sin(w); cw2[k] = 2*cw[k]*cw[k] - 1; sw2[k] = 2*sw[k]*cw[k]; }
-  t = { cw: cw, sw: sw, cw2: cw2, sw2: sw2 };
+  if (t && t.gf && t.gf.length === N + 1){
+    var same = true;
+    for (k = 0; k <= N; k++) if (!Object.is(t.gf[k], gf[k])){ same = false; break; }
+    if (same) return t;
+  }
+  var cw = new Float64Array(N + 1), sw = new Float64Array(N + 1), cw2 = new Float64Array(N + 1), sw2 = new Float64Array(N + 1), snap = new Float64Array(N + 1);
+  for (k = 0; k <= N; k++){ var w = 2*Math.PI*gf[k]/fs; if (!isFinite(w)) return null; snap[k] = gf[k]; cw[k] = Math.cos(w); sw[k] = Math.sin(w); cw2[k] = 2*cw[k]*cw[k] - 1; sw2[k] = 2*sw[k]*cw[k]; }
+  t = { cw: cw, sw: sw, cw2: cw2, sw2: sw2, gf: snap };
   if (GRID_TRIG_CACHE_N > 8){ GRID_TRIG_CACHE = {}; GRID_TRIG_CACHE_N = 0; }
   if (GRID_TRIG_CACHE[key] === undefined) GRID_TRIG_CACHE_N++;
   GRID_TRIG_CACHE[key] = t;
