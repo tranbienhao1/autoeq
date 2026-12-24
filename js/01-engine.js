@@ -108,7 +108,7 @@ function rbjCoeffs(type, freq, gainDb, Q, fs, slopeS){
 
 var DAC_INT_FS = { walkplay: 93750, chu2dsp: 48000 };
 function dacBiquadCoeffs(type, freq, gainDb, Q, streamFs, dacId){
-  var ifs = (dacId && DAC_INT_FS[dacId]) || 0;
+  var ifs = (typeof dacId === "string" && Object.prototype.hasOwnProperty.call(DAC_INT_FS, dacId)) ? DAC_INT_FS[dacId] : 0;
   if (!ifs || typeof streamFs !== "number" || !isFinite(streamFs) || streamFs <= 0) return rbjCoeffs(type, freq, gainDb, Q, streamFs);
   return rbjCoeffs(type, freq, gainDb, Q, ifs);
 }
