@@ -784,8 +784,9 @@ function earProbeFreqAt(ph){
 function earResCompare(fSweep, fNoise){
   if (typeof fSweep !== "number" || typeof fNoise !== "number" || !isFinite(fSweep) || !isFinite(fNoise) || fSweep <= 0 || fNoise <= 0) return null;
   var ratio = fNoise/fSweep;
-  var semi = Math.log(ratio)*17.312340490667562;
-  return { ratio: ratio, semitones: semi, agree: Math.abs(semi) <= EAR_AGREE_SEMI + 1e-9, suggested: Math.sqrt(fSweep*fNoise) };
+  var semi = ((ratio > 0 && isFinite(ratio)) ? Math.log(ratio) : (Math.log(fNoise) - Math.log(fSweep)))*17.312340490667562;
+  var _prod = fSweep*fNoise;
+  return { ratio: ratio, semitones: semi, agree: Math.abs(semi) <= EAR_AGREE_SEMI + 1e-9, suggested: ((_prod >= 2.2250738585072014e-308 && isFinite(_prod)) ? Math.sqrt(_prod) : Math.sqrt(fSweep)*Math.sqrt(fNoise)) };
 }
 function earResRefresh(){
   _earProbeInfoEl.textContent = earProbeOn ? ("dang quet - notch do "+Math.round(earProbeFreq)+" Hz - -12 dB - Q 8") : "dang tat";
