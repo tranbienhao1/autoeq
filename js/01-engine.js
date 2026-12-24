@@ -131,12 +131,15 @@ function allCoeffs(fs){
 }
 
 function biquadMagDb(c, freq, fs){
-  if(typeof freq!=="number" || typeof fs!=="number" || typeof c.b0!=="number" || typeof c.b1!=="number" || typeof c.b2!=="number" || typeof c.a1!=="number" || typeof c.a2!=="number") return NaN;
+  if(!c || typeof c!=="object" || Array.isArray(c) || typeof freq!=="number" || !isFinite(freq) || freq<0 || typeof fs!=="number" || !isFinite(fs) || fs<=0 || typeof c.b0!=="number" || !isFinite(c.b0) || typeof c.b1!=="number" || !isFinite(c.b1) || typeof c.b2!=="number" || !isFinite(c.b2) || typeof c.a1!=="number" || !isFinite(c.a1) || typeof c.a2!=="number" || !isFinite(c.a2)) return NaN;
   var w = 2*Math.PI*freq/fs, cw = Math.cos(w), sw = Math.sin(w);
   var _tb = c.b1 + 2*c.b2*cw, _ta = c.a1 + 2*c.a2*cw;
   var nr = (c.b0 - c.b2) + cw*_tb, ni = -(sw*_tb);
   var dr = (1 - c.a2) + cw*_ta, di = -(sw*_ta);
-  return 4.342944819032518*Math.log(Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di))));
+  var _nn = nr*nr+ni*ni, _dd = dr*dr+di*di;
+  if(!isFinite(_nn) || !isFinite(_dd)) return NaN;
+  var _r = 4.342944819032518*Math.log(Math.max(1e-18,_nn/Math.max(1e-24,_dd)));
+  return isFinite(_r) ? _r : NaN;
 }
 
 var PSY_FP = null;
