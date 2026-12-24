@@ -2151,12 +2151,16 @@ var GEQ_SETS = {
          8000, 10000, 12500, 16000, 20000]
 };
 function geqBandDbAt(b, freq, fs){
-  if (!b || b.on === false || (!b.gain && b.gain !== 0)) return 0;
-
+  if (typeof freq !== "number" || typeof fs !== "number" || !isFinite(freq) || !isFinite(fs) || freq <= 0 || fs <= 0) return NaN;
+  if (!b || typeof b !== "object" || Array.isArray(b)) return NaN;
+  if (b.on === false) return 0;
+  if (typeof b.freq !== "number" || typeof b.gain !== "number" || typeof b.q !== "number" || !isFinite(b.freq) || !isFinite(b.gain) || !isFinite(b.q)) return NaN;
+  if (b.type !== "peaking" && b.type !== "lowshelf" && b.type !== "highshelf" && b.type !== "lowpass" && b.type !== "highpass" && b.type !== "bandpass" && b.type !== "notch" && b.type !== "allpass") return NaN;
   if (b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf")) return 0;
   return biquadMagDb(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs), freq, fs);
 }
 function geqTargetDb(bands, freq, fs){
+  if (!Array.isArray(bands) || typeof freq !== "number" || typeof fs !== "number" || !isFinite(freq) || !isFinite(fs) || freq <= 0 || fs <= 0) return NaN;
   var s = 0, i;
   for (i = 0; i < bands.length; i++) s += geqBandDbAt(bands[i], freq, fs);
   return s;
