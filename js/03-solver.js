@@ -141,10 +141,19 @@ function aeInterp(pts, f){
 }
 var _aeGridFreqsCache = null;
 function aeGridFreqs(){
-  if (_aeGridFreqsCache && Object.is(_aeGridFreqsCache.fmin, AE_FMIN) && Object.is(_aeGridFreqsCache.fmax, AE_FMAX) && Object.is(_aeGridFreqsCache.perOct, AE_PER_OCT)) return _aeGridFreqsCache.out.slice();
-  var n = Math.round(Math.log2(AE_FMAX/AE_FMIN)*AE_PER_OCT)+1, out=(n>0 && isFinite(n)) ? new Array(n) : [], _step=0.6931471805599453/AE_PER_OCT;
-  for (var i=0;i<n;i++) out[i]=AE_FMIN*Math.exp(i*_step);
-  _aeGridFreqsCache = { fmin: AE_FMIN, fmax: AE_FMAX, perOct: AE_PER_OCT, out: out };
+  var fmin = AE_FMIN, fmax = AE_FMAX, perOct = AE_PER_OCT;
+  if (typeof fmin !== "number" || typeof fmax !== "number" || typeof perOct !== "number" || !isFinite(fmin) || !isFinite(fmax) || !isFinite(perOct) || !(fmin > 0) || !(fmax > fmin) || !(perOct > 0)) return [];
+  var n = Math.round(Math.log2(fmax/fmin)*perOct)+1;
+  if (!(n >= 1 && n <= 1000001)) return [];
+  var c = _aeGridFreqsCache;
+  if (c && typeof c === "object" && !Array.isArray(c) && Object.is(c.fmin, fmin) && Object.is(c.fmax, fmax) && Object.is(c.perOct, perOct) && Array.isArray(c.out) && c.out.length === n && c.out[0] === fmin){
+    var okCache = true;
+    for (var ci = 0; ci < n; ci++){ var cv = c.out[ci]; if (typeof cv !== "number" || !isFinite(cv) || !(cv > 0) || (ci > 0 && cv < c.out[ci-1])){ okCache = false; break; } }
+    if (okCache) return c.out.slice();
+  }
+  var out = new Array(n), _step = 0.6931471805599453/perOct;
+  for (var i=0;i<n;i++) out[i]=fmin*Math.exp(i*_step);
+  _aeGridFreqsCache = { fmin: fmin, fmax: fmax, perOct: perOct, out: out };
   return out.slice();
 }
 
