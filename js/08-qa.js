@@ -1352,7 +1352,7 @@ function qaDrawIr(ir){
   g.fillText("IR — FIR (cyan, toàn bộ " + ir.hF.length + " mẫu) · IIR (amber, " + ir.hF.length + " mẫu đầu)", 8, 13);
 }
 function qaSegPeak(y, start, len, fs){
-  if (!y || typeof y !== "object" || typeof y.length !== "number" || typeof start !== "number" || typeof len !== "number" || typeof fs !== "number") return 0;
+  if (!y || typeof y !== "object" || typeof y.length !== "number" || typeof start !== "number" || typeof len !== "number" || typeof fs !== "number" || !isFinite(y.length) || !isFinite(start) || !isFinite(len) || !isFinite(fs)) return 0;
   var best = 0, bf = 0, k, n;
   for (k = 0; k <= 47; k++){
     var f = 15*Math.exp(k*0.15413250033198617) , w = 2*Math.PI*f/fs, sr = 0, si = 0;
