@@ -551,6 +551,7 @@ function dynScFor(i){
   return { freq: f, q: q, type: t, det: (d.det === "rms" ? "rms" : "peak") };
 }
 function dynScCoeffs(sc, fs){
+  if (!sc || typeof sc !== "object" || Array.isArray(sc)) return bandpassCoeffs();
   if (sc.type === "lp") return lowpassCoeffs(sc.freq, sc.q, fs);
   if (sc.type === "hp") return highpassCoeffs(sc.freq, sc.q, fs);
   return bandpassCoeffs(sc.freq, sc.q, fs);
