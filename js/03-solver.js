@@ -3153,18 +3153,37 @@ function aeSolveB2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, ro
 }
 
 function aeCfMetrics(err, total, W, fr){
-  var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
+  var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0, _mx0=0, _mx3=0, _mx2=0, _mw=0, _bad0=false, _bad3=false, _bad2=false;
   if (!Array.isArray(err) && !(ArrayBuffer.isView(err) && !(err instanceof DataView))) return { m0: NaN, m2: NaN, m3: NaN };
   var _n = err.length;
   if ((!Array.isArray(total) && !(ArrayBuffer.isView(total) && !(total instanceof DataView))) || (!Array.isArray(W) && !(ArrayBuffer.isView(W) && !(W instanceof DataView))) || (!Array.isArray(fr) && !(ArrayBuffer.isView(fr) && !(fr instanceof DataView))) || total.length < _n || W.length < _n || fr.length < _n) return { m0: NaN, m2: NaN, m3: NaN };
   for (var i=0;i<_n;i++){
     var _er = err[i], _to = total[i], _w0 = W[i], _f0 = fr[i];
     var e = (typeof _er === "number" && typeof _to === "number") ? _er - _to : NaN, f = typeof _f0 === "number" ? _f0 : NaN, _ee = e*e;
-    if (f>=20 && f<=10000){ s0+=_ee; c0++; }
+    var _ae = Math.abs(e);
+    if (f>=20 && f<=10000){ s0+=_ee; c0++; if (_ae>_mx0) _mx0=_ae; if (!isFinite(e)) _bad0=true; }
     var w = (typeof _w0 === "number" && isFinite(_w0) && _w0 >= 0) ? _w0 : 0; ss2+=w*e*e; sw2+=w;
-    if (f>=10000 && f<=20000){ s3+=_ee; c3++; }
+    if (!isFinite(e)) _bad2=true; else if (w>0 && _ae>_mx2) _mx2=_ae;
+    if (w>_mw) _mw=w;
+    if (f>=10000 && f<=20000){ s3+=_ee; c3++; if (_ae>_mx3) _mx3=_ae; if (!isFinite(e)) _bad3=true; }
   }
-  return { m0: c0?Math.sqrt(s0/c0):0, m2: sw2?Math.sqrt(ss2/sw2):0, m3: c3?Math.sqrt(s3/c3):0 };
+  var _m0 = c0?Math.sqrt(s0/c0):0, _m2 = sw2?Math.sqrt(ss2/sw2):0, _m3 = c3?Math.sqrt(s3/c3):0;
+  var _need0 = c0>0 && !_bad0 && _mx0>0 && (!isFinite(_m0) || _m0===0);
+  var _need3 = c3>0 && !_bad3 && _mx3>0 && (!isFinite(_m3) || _m3===0);
+  var _need2 = _mw>0 && !_bad2 && _mx2>0 && (!isFinite(_m2) || _m2===0);
+  if (_need0 || _need3 || _need2){
+    var _ss0=0, _ss3=0, _sss2=0, _ssw2=0;
+    for (var _j=0;_j<_n;_j++){
+      var _e2 = err[_j] - total[_j], _f2 = typeof fr[_j] === "number" ? fr[_j] : NaN;
+      if (_need0 && _f2>=20 && _f2<=10000){ var _r0=_e2/_mx0; _ss0+=_r0*_r0; }
+      if (_need3 && _f2>=10000 && _f2<=20000){ var _r3=_e2/_mx3; _ss3+=_r3*_r3; }
+      if (_need2){ var _w2 = (typeof W[_j] === "number" && isFinite(W[_j]) && W[_j] >= 0) ? W[_j] : 0, _r2=_e2/_mx2; _sss2+=(_w2/_mw)*_r2*_r2; _ssw2+=_w2/_mw; }
+    }
+    if (_need0) _m0=_mx0*Math.sqrt(_ss0/c0);
+    if (_need3) _m3=_mx3*Math.sqrt(_ss3/c3);
+    if (_need2) _m2=_mx2*Math.sqrt(_sss2/_ssw2);
+  }
+  return { m0: _m0, m2: _m2, m3: _m3 };
 }
 function aeSolveCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands, roonTrial){
   if (!roonTrial) return aeSolve(freqs, errDb, weights, nBands, anchorShelf, fs, seedBands);
