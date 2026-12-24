@@ -4276,7 +4276,8 @@ function shareFmt(v, dp){
   var n = typeof v === "number" ? v : ((typeof v === "string" && /^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(v)) ? parseFloat(v) : NaN);
   if (!isFinite(n)) n = 0;
   var m = dp === 1 ? 10 : (dp === 2 ? 100 : ((typeof dp === "number" && isFinite(dp) && Math.floor(dp) === dp && dp >= 0 && dp <= 15) ? Math.pow(10, dp) : 1));
-  return String(Math.round(n * m) / m);
+  var _p = n * m;
+  return String(isFinite(_p) ? Math.round(_p) / m : n);
 }
 function shareTypeChar(t){ return t === "lowshelf" ? "l" : (t === "highshelf" ? "h" : "p"); }
 function shareBandStr(b){
