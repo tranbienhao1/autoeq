@@ -556,18 +556,18 @@ function dynScCoeffs(sc, fs){
 }
 function normalizeDynEntry(d){
 
-  if (!d || typeof d !== "object") return { on:false, thr:-20, ratio:4, attack:10, release:120, range:-8, scFreq:null, scType:"bp", scQ:null, det:"peak" };
-  if (d.scFreq !== null && d.scFreq !== undefined && !isFinite(d.scFreq)) d.scFreq = null;
+  if (!d || typeof d !== "object" || Array.isArray(d)) return { on:false, thr:-20, ratio:4, attack:10, release:120, range:-8, scFreq:null, scType:"bp", scQ:null, det:"peak" };
+  if (d.scFreq !== null && d.scFreq !== undefined && !((typeof d.scFreq === "number" && isFinite(d.scFreq)) || (typeof d.scFreq === "string" && d.scFreq.trim() !== "" && isFinite(d.scFreq)))) d.scFreq = null;
   if (d.scType !== "lp" && d.scType !== "hp") d.scType = "bp";
-  if (d.scQ !== null && d.scQ !== undefined && !isFinite(d.scQ)) d.scQ = null;
+  if (d.scQ !== null && d.scQ !== undefined && !((typeof d.scQ === "number" && isFinite(d.scQ)) || (typeof d.scQ === "string" && d.scQ.trim() !== "" && isFinite(d.scQ)))) d.scQ = null;
   if (d.det !== "rms") d.det = "peak";
 
   d.on = !!d.on;
-  var _tv = parseFloat(d.thr); d.thr = isFinite(_tv) ? clampN(_tv, -60, 0) : -20;
-  var _rv = parseFloat(d.ratio); d.ratio = isFinite(_rv) ? clampN(_rv, 1, 20) : 4;
-  var _gv = parseFloat(d.range); d.range = isFinite(_gv) ? clampN(_gv, -12, 12) : -8;
-  var _av = parseFloat(d.attack); d.attack = isFinite(_av) ? clampN(_av, 0, 100) : 10;
-  var _ev = parseFloat(d.release); d.release = isFinite(_ev) ? clampN(_ev, 20, 500) : 120;
+  var _tv = (typeof d.thr === "number" || typeof d.thr === "string") ? parseFloat(d.thr) : NaN; d.thr = isFinite(_tv) ? clampN(_tv, -60, 0) : -20;
+  var _rv = (typeof d.ratio === "number" || typeof d.ratio === "string") ? parseFloat(d.ratio) : NaN; d.ratio = isFinite(_rv) ? clampN(_rv, 1, 20) : 4;
+  var _gv = (typeof d.range === "number" || typeof d.range === "string") ? parseFloat(d.range) : NaN; d.range = isFinite(_gv) ? clampN(_gv, -12, 12) : -8;
+  var _av = (typeof d.attack === "number" || typeof d.attack === "string") ? parseFloat(d.attack) : NaN; d.attack = isFinite(_av) ? clampN(_av, 0, 100) : 10;
+  var _ev = (typeof d.release === "number" || typeof d.release === "string") ? parseFloat(d.release) : NaN; d.release = isFinite(_ev) ? clampN(_ev, 20, 500) : 120;
   return d;
 }
 function dynConfigForWorklet(){
