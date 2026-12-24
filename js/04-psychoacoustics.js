@@ -536,9 +536,16 @@ function highpassCoeffs(freq, q, fs){
 }
 
 function dynScFor(i){
-  var d = PSY.dyn[i] || {}, b = bands[i] || {};
-  var f = (d.scFreq !== null && d.scFreq !== undefined && isFinite(d.scFreq)) ? Math.max(20, Math.min(20000, d.scFreq)) : (b.freq || 1000);
-  var q = (d.scQ !== null && d.scQ !== undefined && isFinite(d.scQ)) ? Math.max(0.3, Math.min(10, d.scQ)) : Math.max(0.8, b.q || 1);
+  var _dyn = (typeof PSY !== "undefined" && PSY && typeof PSY === "object" && PSY.dyn && typeof PSY.dyn === "object" && !Array.isArray(PSY.dyn)) ? PSY.dyn : null;
+  var _bands = (typeof bands !== "undefined" && Array.isArray(bands)) ? bands : null;
+  var d = _dyn ? _dyn[i] : null; if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+  var b = _bands ? _bands[i] : null; if (!b || typeof b !== "object" || Array.isArray(b)) b = {};
+  var _sf = (typeof d.scFreq === "number" || typeof d.scFreq === "string") ? Number(d.scFreq) : NaN;
+  var _bf = (typeof b.freq === "number" || typeof b.freq === "string") ? Number(b.freq) : NaN;
+  var f = isFinite(_sf) ? Math.max(20, Math.min(20000, _sf)) : ((isFinite(_bf) && _bf > 0) ? _bf : 1000);
+  var _sq = (typeof d.scQ === "number" || typeof d.scQ === "string") ? Number(d.scQ) : NaN;
+  var _bq = (typeof b.q === "number" || typeof b.q === "string") ? Number(b.q) : NaN;
+  var q = isFinite(_sq) ? Math.max(0.3, Math.min(10, _sq)) : (isFinite(_bq) ? ((_bq === 0 && typeof b.q === "number") ? 1 : Math.max(0.8, _bq)) : 1);
   var t = (d.scType === "lp" || d.scType === "hp") ? d.scType : "bp";
   return { freq: f, q: q, type: t, det: (d.det === "rms" ? "rms" : "peak") };
 }
