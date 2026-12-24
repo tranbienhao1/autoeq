@@ -3437,7 +3437,7 @@ var AE_SMOOTH_MODES = {
 };
 var AE_SMOOTH_LBL = { psycho:"psychoacoustic (1/6–1/12 oct)", third:"1/3 octave", sixth:"1/6 octave", twelfth:"1/12 octave" };
 var AE_SMOOTH_MODE = "psycho";
-function aeCurrentSmoothMode(){ return AE_SMOOTH_MODES[AE_SMOOTH_MODE] ? AE_SMOOTH_MODE : "psycho"; }
+function aeCurrentSmoothMode(){ return (typeof AE_SMOOTH_MODE === "string" && Object.prototype.hasOwnProperty.call(AE_SMOOTH_MODES, AE_SMOOTH_MODE)) ? AE_SMOOTH_MODE : "psycho"; }
 
 function aePrepare(pts, smoothMode){
 
@@ -3479,7 +3479,7 @@ function aePrepare(pts, smoothMode){
   } else {
   for (var _ri = 0; _ri < _nfr; _ri++){ var _rf = _fr[_ri]; if (_rf === undefined && !(_ri in _fr)) continue; rawG[_ri] = aeInterp(ptsN, _rf); }
   }
-  var sm = aeSmooth(rawG, AE.freqs, AE_SMOOTH_MODES[smoothMode] || AE_SMOOTH_MODES.psycho);
+  var sm = aeSmooth(rawG, AE.freqs, (typeof smoothMode === "string" && Object.prototype.hasOwnProperty.call(AE_SMOOTH_MODES, smoothMode)) ? AE_SMOOTH_MODES[smoothMode] : AE_SMOOTH_MODES.psycho);
 
   for (var _si = 0; _si < sm.length; _si++)
     if (!isFinite(sm[_si])) throw new TypeError("aePrepare: đường cong sau làm mượt không hữu hạn tại chỉ số " + _si + " (tràn số từ giá trị đo cực đoan)");
