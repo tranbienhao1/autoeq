@@ -1800,7 +1800,21 @@ function aeSolveObjective(bands, total, errDb, weights, regCoef){
   var reg=0;
   var _obn=bands.length; for (i=0;i<_obn;i++){ if(!(i in bands)) continue; var b=bands[i]; var _bg=b&&b.gain, _bq=b&&b.q; if(!b || typeof _bg!=="number" || !isFinite(_bg) || typeof _bq!=="number" || !isFinite(_bq)) throw new TypeError("aeSolveObjective: invalid band at index "+i); var _g12=_bg/12; reg+=_g12*_g12; var qp=Math.max(0,_bq-4); reg+=0.15*qp*qp; }
   var out = ss/Math.max(1e-9,sumW) + (regCoef===null||regCoef===undefined?0.06:regCoef)*reg;
-  if(!isFinite(out)) throw new TypeError("aeSolveObjective: non-finite result");
+  if(!isFinite(out) || !isFinite(sumW)){
+    var _rc = regCoef===null||regCoef===undefined ? 0.06 : regCoef;
+    var _em=0, _wm=0;
+    for (i=0;i<errDb.length;i++){ var _e2=errDb[i]-total[i], _w2=weights[i]; if(typeof _e2!=="number" || !isFinite(_e2) || typeof _w2!=="number" || !isFinite(_w2)) throw new TypeError("aeSolveObjective: non-finite result"); var _ae=Math.abs(_e2), _aw=Math.abs(_w2); if(_ae>_em) _em=_ae; if(_aw>_wm) _wm=_aw; }
+    var _ss2=0, _sw2=0;
+    if(_em>0 && _wm>0) for (i=0;i<errDb.length;i++){ var _en=(errDb[i]-total[i])/_em; _ss2+=(weights[i]/_wm)*_en*_en; _sw2+=weights[i]/_wm; }
+    var _term = 0;
+    if(_em>0 && _wm>0) _term = (_sw2>0 && _wm>1e-9/_sw2) ? ((_ss2/_sw2)*_em)*_em : ((_ss2*(_wm/1e-9))*_em)*_em;
+    var _rm=0;
+    for (i=0;i<_obn;i++){ if(!(i in bands)) continue; var _ba=Math.abs(bands[i].gain)/12, _bq2=Math.sqrt(0.15)*Math.max(0,bands[i].q-4); if(_ba>_rm) _rm=_ba; if(_bq2>_rm) _rm=_bq2; }
+    var _reg2=0;
+    if(_rm>0 && _rc!==0) for (i=0;i<_obn;i++){ if(!(i in bands)) continue; var _an=(bands[i].gain/12)/_rm, _bn=(Math.sqrt(0.15)*Math.max(0,bands[i].q-4))/_rm; _reg2+=_an*_an+_bn*_bn; }
+    out = _term + ((_reg2*_rc)*_rm)*_rm;
+    if(!isFinite(out)) throw new TypeError("aeSolveObjective: non-finite result");
+  }
   return out;
 }
 
