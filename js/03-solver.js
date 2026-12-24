@@ -565,7 +565,14 @@ function aeRms(errArr, freqs, wf){
     if (typeof freqs[i+3]==="number" && freqs[i+3]<=10000){ _e=errArr[i+3]; s+=typeof _e==="number" ? _e*_e : NaN; c++; }
   }
   for (;i<_n;i++){ if (typeof freqs[i]==="number" && freqs[i]<=10000){ _e=errArr[i]; s+=typeof _e==="number" ? _e*_e : NaN; c++; } }
-  return c? Math.sqrt(s/c) : 0;
+  if (!c) return 0;
+  if (isFinite(s) && s!==0) return Math.sqrt(s/c);
+  var _m=0, _bad=false;
+  for (i=0;i<_n;i++){ if (typeof freqs[i]==="number" && freqs[i]<=10000){ _e=errArr[i]; if (typeof _e!=="number" || !isFinite(_e)){ _bad=true; break; } var _a=Math.abs(_e); if (_a>_m) _m=_a; } }
+  if (_bad || !_m) return Math.sqrt(s/c);
+  var _ss=0;
+  for (i=0;i<_n;i++){ if (typeof freqs[i]==="number" && freqs[i]<=10000){ var _r=errArr[i]/_m; _ss+=_r*_r; } }
+  return _m*Math.sqrt(_ss/c);
 }
 
 var AE_RLS_MODE = 3;
