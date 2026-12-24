@@ -4948,8 +4948,11 @@ function irMixSync(){
 }
 
 function irLatencyMs(phase, N, fs, mixPct){
-  if (phase === "lin") return (typeof N === "number" && typeof fs === "number") ? (N / 2 / fs) * 1000 : NaN;
-  if (phase === "mix") return (typeof N === "number" && typeof fs === "number" && typeof mixPct === "number") ? (irMixAlpha(mixPct / 100) * N / 2 / fs) * 1000 : NaN;
+  if (phase === "lin" || phase === "mix"){
+    if (typeof N !== "number" || typeof fs !== "number" || !isFinite(N) || !isFinite(fs) || N <= 0 || fs <= 0 || Math.floor(N) !== N) return NaN;
+    if (phase === "lin") return (N / 2 / fs) * 1000;
+    return (typeof mixPct === "number") ? (irMixAlpha(mixPct / 100) * N / 2 / fs) * 1000 : NaN;
+  }
   return 0;
 }
 function expIr(phase){
