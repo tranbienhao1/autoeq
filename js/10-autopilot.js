@@ -250,13 +250,13 @@ var _aasStyles = {
     preserve: { tilt: 0.00, bass: 0.0, ear: 0.0, preserve: true, tiltTxt: "0.00 dB/oct", bassTxt: "0.0 dB", earTxt: "0.0 dB" }
   };
 function autoApplySoundStyle(styleKey){
-  var s = _aasStyles[styleKey] || _aasStyles.auto;
+  var s = (typeof styleKey === "string" && Object.prototype.hasOwnProperty.call(_aasStyles, styleKey)) ? _aasStyles[styleKey] : _aasStyles.auto;
   (_aasTiltEl===undefined?(_aasTiltEl=$("aeTilt")):_aasTiltEl).value = s.tilt; (_aasTiltOutEl===undefined?(_aasTiltOutEl=$("aeTiltOut")):_aasTiltOutEl).textContent = s.tiltTxt !== undefined ? s.tiltTxt : s.tilt.toFixed(2) + " dB/oct";
   (_aasBassEl===undefined?(_aasBassEl=$("aeBass")):_aasBassEl).value = s.bass; (_aasBassOutEl===undefined?(_aasBassOutEl=$("aeBassOut")):_aasBassOutEl).textContent = s.bassTxt !== undefined ? s.bassTxt : s.bass.toFixed(1) + " dB";
   (_aasEarEl===undefined?(_aasEarEl=$("aeEar")):_aasEarEl).value  = s.ear;  (_aasEarOutEl===undefined?(_aasEarOutEl=$("aeEarOut")):_aasEarOutEl).textContent  = s.earTxt !== undefined ? s.earTxt : s.ear.toFixed(1) + " dB";
   var _apc = _aasPreserveEl===undefined?(_aasPreserveEl=$("aePreserveChar")):_aasPreserveEl; if (_apc) _apc.checked = !!s.preserve;
   aeUpdateTarget();
-  autoMaybeSolve("phong cách " + styleKey);
+  autoMaybeSolve("phong cách " + (typeof styleKey === "string" ? styleKey : "auto"));
 }
 var _uxStyleTable = { auto: [0, 0, 0, false], warm: [-0.15, 2.5, 0, false], vocal: [0.10, -0.5, 1.5, false], preserve: [0, 0, 0, true] }, _uxStyleKeys = ["auto", "warm", "vocal", "preserve"];
 function uxAutoPilotSelfCheck(){
