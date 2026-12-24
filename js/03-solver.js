@@ -388,10 +388,12 @@ var AE_LIMITS = { gainMax:12, qMin:0.5, qMax:10, trebleHz:6000, trebleQMax:6, tr
 
 var AE_ROON_ON = false;
 function aeClampBand(b){
+  if (!b || typeof b!=="object" || Array.isArray(b)) throw new TypeError("aeClampBand: b phai la object band");
   var hit=[], _f=b.freq;
   if (typeof _f!=="number"){ _f=NaN; b.freq=_f; }
   if (_f<AE_FMIN){ _f=AE_FMIN; b.freq=_f; hit.push("Fc"); }
   if (_f>AE_FMAX){ _f=AE_FMAX; b.freq=_f; hit.push("Fc"); }
+  if (_f!==_f) hit.push("Fc");
   var _tr=_f>AE_LIMITS.trebleHz;
   var gMax = AE_ROON_ON ? 24 : (_tr ? AE_LIMITS.trebleGainMax : AE_LIMITS.gainMax);
   var qMax = AE_ROON_ON ? 10 : (_tr ? AE_LIMITS.trebleQMax : AE_LIMITS.qMax);
@@ -399,10 +401,12 @@ function aeClampBand(b){
   if (typeof _g!=="number"){ _g=NaN; b.gain=_g; }
   if (_g> gMax){ b.gain= gMax; _g=gMax; hit.push("Gain"); }
   if (_g<-gMax){ b.gain=-gMax; hit.push("Gain"); }
+  if (_g!==_g) hit.push("Gain");
   var _q=b.q;
   if (typeof _q!=="number"){ _q=NaN; b.q=_q; }
   if (_q>qMax){ b.q=qMax; _q=qMax; hit.push("Q"); }
   if (_q<AE_LIMITS.qMin){ b.q=AE_LIMITS.qMin; hit.push("Q"); }
+  if (_q!==_q) hit.push("Q");
   return hit;
 }
 
