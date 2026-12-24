@@ -474,7 +474,7 @@ function wasmSelfCheck(){
   }
 }
 function wasmBandMagDbArray(cc, N, fs){
-  if (!cc || typeof cc.b0 !== "number" || typeof cc.b1 !== "number" || typeof cc.b2 !== "number" || typeof cc.a1 !== "number" || typeof cc.a2 !== "number" || typeof N !== "number" || typeof fs !== "number") return null;
+  if (!cc || typeof cc !== "object" || Array.isArray(cc) || typeof cc.b0 !== "number" || typeof cc.b1 !== "number" || typeof cc.b2 !== "number" || typeof cc.a1 !== "number" || typeof cc.a2 !== "number" || !isFinite(cc.b0) || !isFinite(cc.b1) || !isFinite(cc.b2) || !isFinite(cc.a1) || !isFinite(cc.a2) || typeof N !== "number" || !Number.isInteger(N) || N < 0 || typeof fs !== "number" || !isFinite(fs) || fs <= 0) return null;
   if (typeof WebAssembly !== "undefined"){
     try {
       var chk = wasmSelfCheck();
