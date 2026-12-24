@@ -3135,8 +3135,9 @@ function aeCfMetrics(err, total, W, fr){
   var s0=0, c0=0, ss2=0, sw2=0, s3=0, c3=0;
   if (!Array.isArray(err) && !(ArrayBuffer.isView(err) && !(err instanceof DataView))) return { m0: NaN, m2: NaN, m3: NaN };
   var _n = err.length;
+  if ((!Array.isArray(total) && !(ArrayBuffer.isView(total) && !(total instanceof DataView))) || (!Array.isArray(W) && !(ArrayBuffer.isView(W) && !(W instanceof DataView))) || (!Array.isArray(fr) && !(ArrayBuffer.isView(fr) && !(fr instanceof DataView))) || total.length < _n || W.length < _n || fr.length < _n) return { m0: NaN, m2: NaN, m3: NaN };
   for (var i=0;i<_n;i++){
-    var _er = err[i], _to = total ? total[i] : undefined, _w0 = W ? W[i] : undefined, _f0 = fr ? fr[i] : undefined;
+    var _er = err[i], _to = total[i], _w0 = W[i], _f0 = fr[i];
     var e = (typeof _er === "number" && typeof _to === "number") ? _er - _to : NaN, f = typeof _f0 === "number" ? _f0 : NaN, _ee = e*e;
     if (f>=20 && f<=10000){ s0+=_ee; c0++; }
     var w = (typeof _w0 === "number" && isFinite(_w0) && _w0 >= 0) ? _w0 : 0; ss2+=w*e*e; sw2+=w;
