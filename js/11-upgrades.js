@@ -1633,6 +1633,7 @@ function harmanIe13Sections(p){
   ];
 }
 function h13RawAt(p, f, fs){
+  fs = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : 48000;
   var secs = harmanIe13Sections(p), s = 0;
   for (var i = 0; i < secs.length; i++)
     s += biquadMagDb(rbjCoeffs(secs[i].type, secs[i].freq, secs[i].gain, secs[i].q, fs), f, fs);
