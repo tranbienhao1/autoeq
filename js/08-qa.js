@@ -456,6 +456,7 @@ function limCoefTableMain(){
 }
 
 function qaLimiter(xL, xR){
+  if ((!Array.isArray(xL) && !ArrayBuffer.isView(xL)) || (!Array.isArray(xR) && !ArrayBuffer.isView(xR)) || typeof xL.length !== "number" || typeof xR.length !== "number" || xR.length < xL.length) return [new Float64Array(0), new Float64Array(0)];
   var LA = 128, N = xL.length, yL = new Float64Array(N), yR = new Float64Array(N);
   var dL = new Float64Array(LA), dR = new Float64Array(LA), tgt = new Float64Array(LA), pos = 0, i;
   for (i = 0; i < LA; i++) tgt[i] = 1;
@@ -468,8 +469,8 @@ function qaLimiter(xL, xR){
   function sample(buf, back){ return buf[(tpPos - 1 - back + 128) % 64]; }
   for (var n = 0; n < N; n++){
     var xl = xL[n], xr = xR[n];
-    if (!isFinite(xl)) xl = 0; else if (Math.abs(xl) < 1e-30) xl = 0;
-    if (!isFinite(xr)) xr = 0; else if (Math.abs(xr) < 1e-30) xr = 0;
+    if (typeof xl !== "number" || !isFinite(xl)) xl = 0; else if (Math.abs(xl) < 1e-30) xl = 0;
+    if (typeof xr !== "number" || !isFinite(xr)) xr = 0; else if (Math.abs(xr) < 1e-30) xr = 0;
     bufL[tpPos] = xl; bufR[tpPos] = xr; tpPos = (tpPos + 1) & 63;  count++;
     if (count >= 17){
       var tp = 0;
