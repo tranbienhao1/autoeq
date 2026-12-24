@@ -35,6 +35,7 @@ var QA_PHASE_KEY_WM = (typeof WeakMap !== "undefined") ? new WeakMap() : null;
 var QA_PGD_LAST = null;
 
 function qaPhaseGdData(fs){
+  if (typeof fs !== "number" || !isFinite(fs) || fs <= 0) throw new TypeError("qaPhaseGdData: fs must be a positive finite number");
   var N = 240, phU, i, k;
 
   var grid = QA_GD_GRID[fs];
