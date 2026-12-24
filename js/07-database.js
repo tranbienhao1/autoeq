@@ -4478,11 +4478,13 @@ function qrRsRemainder(data, deg){
   return res.slice(data.length);
 }
 function qrFormatBits(mask){
+  if (typeof mask !== "number" || mask < 0 || mask > 7 || mask !== (mask | 0)) return NaN;
   var data = (1 << 3) | mask, rem = data << 10, gen = 0x537, i;
   for (i = 14; i >= 10; i--){ if ((rem >> i) & 1) rem ^= (gen << (i - 10)); }
   return ((data << 10) | rem) ^ 0x5412;
 }
 function qrVersionBits(v){
+  if (typeof v !== "number" || v < 7 || v > 40 || v !== (v | 0)) return NaN;
   var rem = v << 12, gen = 0x1F25, i;
   for (i = 17; i >= 12; i--){ if ((rem >> i) & 1) rem ^= (gen << (i - 12)); }
   return (v << 12) | rem;
