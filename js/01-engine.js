@@ -2155,7 +2155,7 @@ function micSweepFreq(t, dur, f0, f1){
 }
 function micBinForFreq(freq, fftSize, sampleRate){
   if (typeof freq!=="number" || !isFinite(freq) || freq<0) freq=0;
-  if (typeof fftSize!=="number" || !isFinite(fftSize) || fftSize<=0) fftSize=2048;
+  if (typeof fftSize!=="number" || !isFinite(fftSize) || fftSize<2 || fftSize>1048576 || fftSize%1!==0) fftSize=2048;
   if (typeof sampleRate!=="number" || !isFinite(sampleRate) || sampleRate<=0) sampleRate=48000;
   var bin=Math.round(freq*fftSize/sampleRate);
   var max=Math.floor(fftSize/2)-1;
