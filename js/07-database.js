@@ -43,11 +43,14 @@ function dbBandDb(bandList, f, fs){
 }
 
 function dbBandCoeffs(bandList, fs){
-  if (!Array.isArray(bandList)) return [];
+  if (!Array.isArray(bandList) || typeof fs !== "number" || !isFinite(fs) || fs <= 0) return [];
   var cc = [];
   for (var i = 0; i < bandList.length; i++){
     var b = bandList[i];
     if (!b || typeof b !== "object" || Array.isArray(b) || b.on === false) continue;
+    if (b.on !== undefined && typeof b.on !== "boolean") continue;
+    if (b.type !== "peaking" && b.type !== "lowshelf" && b.type !== "highshelf" && b.type !== "lowpass" && b.type !== "highpass" && b.type !== "bandpass" && b.type !== "notch" && b.type !== "allpass") continue;
+    if (typeof b.freq !== "number" || typeof b.gain !== "number" || typeof b.q !== "number" || !isFinite(b.freq) || !isFinite(b.gain) || !isFinite(b.q)) continue;
     cc.push(rbjCoeffs(b.type, b.freq, b.gain, b.q, fs));
   }
   return cc;
