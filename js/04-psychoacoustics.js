@@ -22,24 +22,27 @@ var ISO_LOG_SPAN_R = [];
 for (var _isoK = 0; _isoK < ISO_FREQS.length - 1; _isoK++) ISO_LOG_SPAN_R[_isoK] = Math.log(ISO_FREQS[_isoK+1]/ISO_FREQS[_isoK]);
 
 function isoSplIdx(i, phon){
-  if (typeof i !== "number" || typeof phon !== "number") return NaN;
+  if (!Number.isInteger(i) || i < 0 || i >= ISO_AF.length || typeof phon !== "number" || !isFinite(phon)) return NaN;
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Af = ISO_POW_A[i]*(Math.exp(phon*0.06907755278982138) - ISO_POW_0072) + ISO_POW_B[i];
-  if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
+  if (!isFinite(Af)) return NaN;
+  if (!(Af > 0)) Af = 1e-12;
   return (4.3429448190325175/af)*Math.log(Af) - lu;
 }
 function isoPhonIdx(i, splDb){
-  if (typeof i !== "number" || typeof splDb !== "number") return NaN;
+  if (!Number.isInteger(i) || i < 0 || i >= ISO_AF.length || typeof splDb !== "number" || !isFinite(splDb)) return NaN;
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Bf = ISO_POW_AINV[i]*(Math.exp(af*(splDb + lu)*0.23025850929940458) - ISO_POW_B[i]) + ISO_POW_0072;
+  if (!isFinite(Bf)) return NaN;
   return 14.476482730108394*Math.log(Math.max(1e-12, Bf));
 }
 
 function isoSplIdxX(i, X){
-  if (typeof i !== "number" || typeof X !== "number") return NaN;
+  if (!Number.isInteger(i) || i < 0 || i >= ISO_AF.length || typeof X !== "number" || !isFinite(X) || X <= 0) return NaN;
   var af = ISO_AF[i], lu = ISO_LU[i];
   var Af = ISO_POW_A[i]*(X - ISO_POW_0072) + ISO_POW_B[i];
-  if (!(Af > 0) || !isFinite(Af)) Af = 1e-12;
+  if (!isFinite(Af)) return NaN;
+  if (!(Af > 0)) Af = 1e-12;
   return (4.3429448190325175/af)*Math.log(Af) - lu;
 }
 
