@@ -556,7 +556,15 @@ function qaRmsDbfs(x, a, b){
   var s = 0, n = 0;
   var _e = a < b ? (b < x.length ? b : x.length) : a;
   for (var i = a; i < _e; i++){ var _v = x[i]; if (typeof _v !== "number") return NaN; s += _v*_v; n++; }
-  if (!n || s === 0) return -Infinity;
+  if (!n) return -Infinity;
+  if (s === 0 || !isFinite(s)){
+    var _m = 0;
+    for (var _i = a; _i < _e; _i++){ var _av = Math.abs(x[_i]); if (_av > _m) _m = _av; }
+    if (!(_m > 0) || !isFinite(_m)) return s === 0 ? -Infinity : 4.342944819032518*Math.log(s/n);
+    var _ss = 0;
+    for (var _j = a; _j < _e; _j++){ var _q = x[_j]/_m; _ss += _q*_q; }
+    return 4.342944819032518*(2*Math.log(_m) + Math.log(_ss/n));
+  }
   return 4.342944819032518*Math.log(s/n);
 }
 function qaFlatBands(){
