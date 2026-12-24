@@ -2209,7 +2209,8 @@ function geqInterp(freqs, gains, freq){
   if (typeof freq !== "number" || !(Array.isArray(freqs) || (ArrayBuffer.isView(freqs) && !(freqs instanceof DataView) && !(freqs instanceof BigInt64Array) && !(freqs instanceof BigUint64Array))) || !(Array.isArray(gains) || (ArrayBuffer.isView(gains) && !(gains instanceof DataView) && !(gains instanceof BigInt64Array) && !(gains instanceof BigUint64Array)))) return NaN;
   if (gains.length > freqs.length) return NaN;
   var n = geqWeightsSparse(freqs, freq), s = 0, k;
-  for (k = 0; k < n; k++) if (GEQ_WS[2*k] < gains.length){ if (typeof gains[GEQ_WS[2*k]] !== "number") return NaN; s += GEQ_WS[2*k+1] * gains[GEQ_WS[2*k]]; }
+  if (!n) return NaN;
+  for (k = 0; k < n; k++){ if (GEQ_WS[2*k] >= gains.length || typeof gains[GEQ_WS[2*k]] !== "number" || !isFinite(gains[GEQ_WS[2*k]])) return NaN; s += GEQ_WS[2*k+1] * gains[GEQ_WS[2*k]]; }
   return s;
 }
 
