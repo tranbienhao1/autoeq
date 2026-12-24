@@ -3178,6 +3178,7 @@ function aeSolveSeededCF2(freqs, errDb, weights, nBands, anchorShelf, fs, seedBa
 }
 function aeBuildSeed12(bands10){
   if (!bands10 || bands10.length !== 10) throw new Error("aeBuildSeed12: pick10 length unexpected: " + (bands10 && bands10.length));
+  for (var _bv = 0; _bv < 10; _bv++){ var _bb = bands10[_bv]; if (!_bb || typeof _bb !== "object" || Array.isArray(_bb) || typeof _bb.type !== "string" || !_bb.type || typeof _bb.freq !== "number" || !isFinite(_bb.freq) || _bb.freq <= 0 || typeof _bb.gain !== "number" || !isFinite(_bb.gain) || typeof _bb.q !== "number" || !isFinite(_bb.q) || _bb.q <= 0) throw new TypeError("aeBuildSeed12: invalid band at index " + _bv); }
   var grid = new Array(10);
   for (var i = 0; i < 10; i++) grid[i] = 200 * Math.exp(i * 3.6888794541139363 / 9);
   var _logB = new Array(10), _useLog = true;
