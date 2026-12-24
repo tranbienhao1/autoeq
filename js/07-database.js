@@ -5013,11 +5013,12 @@ var P5_GOLDEN = [
   { type: "highshelf", freq: 10000, gain: 1.5, q: 0.707, on: true }
 ];
 function p5Hash(s){
+  if (typeof s !== "string") s = "";
   var h = 0x811c9dc5;
   for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return ("0000000" + h.toString(16)).slice(-8);
 }
-function p5StripDate(s){ return s.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, "DATE"); }
+function p5StripDate(s){ return (typeof s === "string" ? s : "").replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, "DATE"); }
 function p5IrMaxErr(bandList, pre, fs, N, phase, mixA){
   var built = irBuild(bandList, pre, fs, N, phase, mixA);
   var taps = built.taps, L = 65536, f0 = 10, f1 = 20000, T = L / fs, K = Math.log(f1 / f0), n;
