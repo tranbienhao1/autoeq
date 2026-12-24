@@ -1459,7 +1459,19 @@ function pearson(a, b){
     da = a[i+3]-ma; db = b[i+3]-mb; sab += da*db; saa += da*da; sbb += db*db;
   }
   for (;i<n;i++){ da = a[i]-ma; db = b[i]-mb; sab += da*db; saa += da*da; sbb += db*db; }
-  return (saa > 0 && sbb > 0) ? sab/Math.sqrt(saa*sbb) : 0;
+  var _p = saa*sbb;
+  if (!isFinite(ma) || !isFinite(mb) || !isFinite(sab) || !isFinite(saa) || !isFinite(sbb) || !isFinite(_p) || _p === 0 || saa < 1e-300 || sbb < 1e-300){
+    var _xa = 0, _xb = 0;
+    for (i=0;i<n;i++){ if (Math.abs(a[i]) > _xa) _xa = Math.abs(a[i]); if (Math.abs(b[i]) > _xb) _xb = Math.abs(b[i]); }
+    if (!(_xa > 0) || !(_xb > 0)) return 0;
+    var _ma = 0, _mb = 0;
+    for (i=0;i<n;i++){ _ma += a[i]/_xa; _mb += b[i]/_xb; }
+    _ma /= n; _mb /= n;
+    var _sab = 0, _saa = 0, _sbb = 0;
+    for (i=0;i<n;i++){ da = a[i]/_xa - _ma; db = b[i]/_xb - _mb; _sab += da*db; _saa += da*da; _sbb += db*db; }
+    return (_saa > 0 && _sbb > 0) ? _sab/Math.sqrt(_saa*_sbb) : 0;
+  }
+  return (saa > 0 && sbb > 0) ? sab/Math.sqrt(_p) : 0;
 }
 var _btnPsVerifyEl=$("btnPsVerify"),_psV1El=$("psV1"),_psV1OkEl=$("psV1Ok"),_psV2El=$("psV2"),_psV2OkEl=$("psV2Ok"),_psV3El=$("psV3"),_psV3OkEl=$("psV3Ok"),_psV4El=$("psV4"),_psV4OkEl=$("psV4Ok"),_psV5El=$("psV5"),_psV5OkEl=$("psV5Ok"),_psV6El=$("psV6"),_psV6OkEl=$("psV6Ok"),_psV7El=$("psV7"),_psV7OkEl=$("psV7Ok"),_psV8El=$("psV8"),_psV8OkEl=$("psV8Ok");
 _btnPsVerifyEl.addEventListener("click", function(){
