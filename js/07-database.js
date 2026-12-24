@@ -3800,7 +3800,7 @@ function expRender(kind, src, meta){
   if (kind === "easyeffects"){
 
     var EE_T = { peaking: "Bell", lowshelf: "Lo-shelf", highshelf: "Hi-shelf" };
-    function eeClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function eeClamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || !isFinite(v) || !isFinite(lo) || !isFinite(hi)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     function eeBand(b, f, g, q){
       var off = (b.on === false);
       return { frequency: Math.round(f * 10) / 10, gain: r2(g), mode: "APO (DR)",
