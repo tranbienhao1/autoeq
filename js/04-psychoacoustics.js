@@ -229,10 +229,11 @@ function loudRespDbT(cc, g, cw, sw, cw2, sw2){
 }
 
 function loudSecRatio(c, cw, sw, cw2, sw2){
-  if (!c || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number" || typeof cw !== "number" || typeof sw !== "number") return 1;
+  if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number" || typeof cw !== "number" || typeof sw !== "number" || !isFinite(c.b0) || !isFinite(c.b1) || !isFinite(c.b2) || !isFinite(c.a1) || !isFinite(c.a2) || !isFinite(cw) || !isFinite(sw)) return 1;
   var _b2 = c.b2, _a2 = c.a2, _nb = c.b1 + 2*_b2*cw, _na = c.a1 + 2*_a2*cw;
   var nr = (c.b0 - _b2) + cw*_nb, ni = -sw*_nb, dr = (1 - _a2) + cw*_na, di = -sw*_na;
-  return Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
+  var _r = Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
+  return isFinite(_r) ? _r : 1;
 }
 
 function loudRespPrT(cc, g, cw, sw, cw2, sw2, rat){
