@@ -2153,6 +2153,7 @@ function sofaReadDataset(u, dv, ohAddr, offSize, lenSize){
   return { dims: dims, values: values, kind: kind, typeSize: typeSize };
 }
 function sofaExtractHrtf(u8){
+  if (!(u8 instanceof Uint8Array) && !(u8 instanceof ArrayBuffer) && !(typeof SharedArrayBuffer !== "undefined" && u8 instanceof SharedArrayBuffer)){ var _sofaOk = Array.isArray(u8); if (_sofaOk) for (var _sofaI = 0; _sofaI < u8.length; _sofaI++) if (typeof u8[_sofaI] !== "number" || u8[_sofaI] % 1 !== 0 || u8[_sofaI] < 0 || u8[_sofaI] > 255){ _sofaOk = false; break; } if (!_sofaOk) sofaFail("sofaExtractHrtf: dữ liệu đầu vào phải là Uint8Array, ArrayBuffer hoặc mảng byte nguyên 0-255"); }
   var u = u8 instanceof Uint8Array ? u8 : new Uint8Array(u8);
   if (!sofaSigOk(u)) sofaFail("không phải file HDF5 (thiếu chữ ký \\x89HDF ở đầu file)");
   var dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
