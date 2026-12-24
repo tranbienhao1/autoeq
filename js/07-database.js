@@ -1162,12 +1162,13 @@ function dbIdbRestorePhones(chunks, meta){
 }
 function dbIdbVerifyCache(meta, phones){
   if (!meta) return { ok: false, why: "chưa có cache" };
+  if (typeof meta !== "object" || Array.isArray(meta)) return { ok: false, why: "cache không hợp lệ" };
   var sig = dbIdbSig(phones);
   if (!sig) return { ok: false, why: "kho hiện tại rỗng" };
   if (meta.count !== sig.count) return { ok: false, why: "số lượng lệch (cache " + meta.count + " ≠ kho " + sig.count + ")" };
   if (meta.first !== sig.first || meta.last !== sig.last) return { ok: false, why: "tên đầu/cuối lệch" };
   if (meta.hash !== undefined && meta.hash !== sig.hash) return { ok: false, why: "danh sách tai nghe lệch (hash cache ≠ kho)" };
-  if (!meta.chunks || meta.chunks < 1) return { ok: false, why: "cache không có chunk" };
+  if (typeof meta.chunks !== "number" || !isFinite(meta.chunks) || Math.floor(meta.chunks) !== meta.chunks || meta.chunks < 1) return { ok: false, why: "cache không có chunk" };
   return { ok: true, why: "khớp " + sig.count + " tai nghe" };
 }
 function dbIdbManifest(){
