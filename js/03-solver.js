@@ -3557,11 +3557,14 @@ function aePreserveMeasure(freqs, curve, weights){
 }
 
 function aePreservedTarget(targetId, adj, fit){
-  var base = aeTargetCurve(targetId, 0, 0, adj.ear);
+  if (!adj || typeof adj!=="object" || Array.isArray(adj) || !fit || typeof fit!=="object" || Array.isArray(fit)) throw new TypeError("aePreservedTarget: adj/fit phai la object");
+  var _adjTilt=adj.tilt, _adjBass=adj.bass, _adjEar=adj.ear, _fitTilt=fit.tilt, _fitBass=fit.bass;
+  if (!(typeof _adjTilt==="number" && isFinite(_adjTilt) && typeof _adjBass==="number" && isFinite(_adjBass) && typeof _adjEar==="number" && isFinite(_adjEar) && typeof _fitTilt==="number" && isFinite(_fitTilt) && typeof _fitBass==="number" && isFinite(_fitBass))) throw new TypeError("aePreservedTarget: adj.tilt/bass/ear va fit.tilt/bass phai la so huu han");
+  var base = aeTargetCurve(targetId, 0, 0, _adjEar);
   function raw(f){
     var _x = Math.log(f/1000)*1.4426950408889634, _sh = aeBassShelfShape(f);
-    return base(f) - fit.tilt*_x - fit.bass*_sh
-      + adj.tilt*_x + adj.bass*_sh;
+    return base(f) - _fitTilt*_x - _fitBass*_sh
+      + _adjTilt*_x + _adjBass*_sh;
   }
   var at1k = raw(1000);
   return function(f){ return raw(f) - at1k; };
