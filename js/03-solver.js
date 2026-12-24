@@ -420,7 +420,7 @@ function aeClampBand(b){
 }
 
 function aeBandCurve(b, freqs, fs){
-
+  if (!b || typeof b !== "object" || Array.isArray(b) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView)))) throw new TypeError("aeBandCurve: b phai la object band va freqs phai la mang so");
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
   var c = rbjCoeffs(b.type, b.freq, b.gain, b.q, fsv), n = freqs.length, out = new Array(n);
   if (!freqs._cw || freqs._cw.length !== n || freqs._cwFs !== fsv){
@@ -430,6 +430,7 @@ function aeBandCurve(b, freqs, fs){
       cw[j] = cc; sw[j] = ss; cw2[j] = 2 * cc * cc - 1; sw2[j] = 2 * ss * cc;
     }
     freqs._cw = cw; freqs._sw = sw; freqs._cw2 = cw2; freqs._sw2 = sw2; freqs._cwFs = fsv;
+    if (freqs._cw !== cw){ freqs = freqs.slice(); freqs._cw = cw; freqs._sw = sw; freqs._cw2 = cw2; freqs._sw2 = sw2; freqs._cwFs = fsv; }
   }
   var b0 = c.b0, b1 = c.b1, b2 = c.b2, a1 = c.a1, a2 = c.a2;
   var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
@@ -470,6 +471,7 @@ function aeBandCurve(b, freqs, fs){
   return out;
 }
 function aeTotalCurve(bandList, freqs, fs){
+  if (!Array.isArray(bandList) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView)))) throw new TypeError("aeTotalCurve: bandList phai la mang band va freqs phai la mang so");
   var _n=freqs.length, tot=new Array(_n).fill(0);
   var fsv = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : AE_FS;
 
@@ -490,6 +492,7 @@ function aeTotalCurve(bandList, freqs, fs){
         cw0[j0] = cc0; sw0[j0] = ss0; cw20[j0] = 2 * cc0 * cc0 - 1; sw20[j0] = 2 * ss0 * cc0;
       }
       freqs._cw = cw0; freqs._sw = sw0; freqs._cw2 = cw20; freqs._sw2 = sw20; freqs._cwFs = fsv;
+      if (freqs._cw !== cw0){ freqs = freqs.slice(); freqs._cw = cw0; freqs._sw = sw0; freqs._cw2 = cw20; freqs._sw2 = sw20; freqs._cwFs = fsv; }
     }
     var _C1 = freqs._cw, _S1 = freqs._sw, _C2 = freqs._cw2, _S2 = freqs._sw2;
     _rFin = !!_C1 && !!_S1 && !!_C2 && !!_S2;
@@ -501,6 +504,7 @@ function aeTotalCurve(bandList, freqs, fs){
   for (var _bi = 0; _bi < _bl; _bi++){
     if (!(_bi in bandList)) continue;
     var b = bandList[_bi];
+    if (!b || typeof b !== "object" || Array.isArray(b)) throw new TypeError("aeTotalCurve: band tai chi so " + _bi + " phai la object");
     if (_rFin && b && b.gain === 0 && (b.type === "peaking" || b.type === "lowshelf" || b.type === "highshelf")) continue;
     var c = rbjCoeffs(b.type, b.freq, b.gain, b.q, fsv);
     if (!freqs._cw || freqs._cw.length !== _n || freqs._cwFs !== fsv){
@@ -510,6 +514,7 @@ function aeTotalCurve(bandList, freqs, fs){
         cw[j] = cc; sw[j] = ss; cw2[j] = 2 * cc * cc - 1; sw2[j] = 2 * ss * cc;
       }
       freqs._cw = cw; freqs._sw = sw; freqs._cw2 = cw2; freqs._sw2 = sw2; freqs._cwFs = fsv;
+      if (freqs._cw !== cw){ freqs = freqs.slice(); freqs._cw = cw; freqs._sw = sw; freqs._cw2 = cw2; freqs._sw2 = sw2; freqs._cwFs = fsv; }
     }
     var b0=c.b0, b1=c.b1, b2=c.b2, a1=c.a1, a2=c.a2;
     var C1 = freqs._cw, S1 = freqs._sw, C2 = freqs._cw2, S2 = freqs._sw2;
