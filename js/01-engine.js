@@ -819,6 +819,7 @@ function fft(re, im, invert){
 var FIR_TAPS_LAST = null;
 
 function buildFirTaps(fs, L){
+  if (typeof fs !== "number" || !isFinite(fs) || fs <= 0 || typeof L !== "number" || !Number.isInteger(L) || L < 3 || L > 1048576) throw new TypeError("buildFirTaps: fs must be a positive finite number and L an integer from 3 to 1048576");
   var _fcRefs = null, _fcPsy = null, _fcOk = false, _fcFp = null, _fcPsyRefs = null, _fcPsyFp = null;
   try {
     var _nB = bands.length;
