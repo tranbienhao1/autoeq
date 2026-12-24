@@ -4444,7 +4444,7 @@ var QR_GEXP = [], QR_GLOG = [];
   for (i = 0; i < 255; i++){ QR_GEXP[i] = x; QR_GLOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
   for (i = 255; i < 512; i++) QR_GEXP[i] = QR_GEXP[i - 255];
 })();
-function qrGfMul(a, b){ if (a === 0 || b === 0) return 0; return QR_GEXP[QR_GLOG[a] + QR_GLOG[b]]; }
+function qrGfMul(a, b){ if (typeof a !== "number" || typeof b !== "number" || a !== (a | 0) || b !== (b | 0) || a < 0 || a > 255 || b < 0 || b > 255) return 0; if (a === 0 || b === 0) return 0; return QR_GEXP[QR_GLOG[a] + QR_GLOG[b]]; }
 var _qrDivCache = [];
 function qrRsDivisor(deg){
 
