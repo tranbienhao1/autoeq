@@ -1686,7 +1686,8 @@ function harmanIe13EvalAt(p, f, fs){
 }
 var _h13GridLastF = null, _h13GridLastE = null;
 function harmanIe13EvalGrid(p, freqs, fs){
-  fs = fs || 48000;
+  if (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView))) throw new TypeError("harmanIe13EvalGrid: freqs phai la mang so");
+  fs = (typeof fs === "number" && isFinite(fs) && fs > 0) ? fs : 48000;
 
   var _q = h13ClampParams(p), i, base = 0;
   var _f1 = _q.f1_bassHz, _g1 = _q.g1_bassDb, _q1 = _q.q1_bassQ;
