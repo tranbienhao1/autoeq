@@ -240,7 +240,7 @@ function dbDecodeV(s){
 }
 
 function dbValidateEntry(e){
-  if (!e || !e.n || typeof e.v !== "string") return "thiếu trường dữ liệu";
+  if (!e || typeof e !== "object" || Array.isArray(e) || typeof e.n !== "string" || !e.n.trim() || typeof e.v !== "string") return "thiếu trường dữ liệu";
   if (e.v.length % 2) return "chuỗi dữ liệu lệch cặp ký tự (độ dài lẻ)";
   return dbValidateVals(dbDecodeV(e.v));
 }
