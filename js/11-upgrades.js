@@ -16,7 +16,7 @@ function upInterp(pts, f){
   else t = (Math.log(f) - Math.log(_f0)) / (Math.log(_f1) - Math.log(_f0));
   return pts[lo][1] + t * (pts[hi][1] - pts[lo][1]);
 }
-function upErbHz(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
+function upErbHz(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN; var _e = 24.7 * (4.37 * f / 1000 + 1); return isFinite(_e) ? _e : 24.7 * (4.37 * (f / 1000) + 1); }
 function upErbWidthOct(f){
   if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
@@ -886,7 +886,7 @@ if (typeof document !== "undefined"){
 "use strict";
 var UP = window.UP = window.UP || {};
 function up3Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || lo !== lo || hi !== hi) return NaN; return v < lo ? lo : (v > hi ? hi : v); }
-function upErbHz3(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
+function upErbHz3(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN; var _e = 24.7 * (4.37 * f / 1000 + 1); return isFinite(_e) ? _e : 24.7 * (4.37 * (f / 1000) + 1); }
 function upErbWidthOct3(f){
   if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
