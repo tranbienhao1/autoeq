@@ -326,7 +326,7 @@ function aeTargetCurve(targetId, tilt, bassDb, earDb){
 
 function aeWeight(f){
 
-  if (!(typeof f==="number" && isFinite(f))) throw new TypeError("aeWeight: f phai la so huu han");
+  if (!(typeof f==="number" && isFinite(f) && f>0)) throw new TypeError("aeWeight: f phai la so huu han duong");
   if (f<=4000) return 1.0;
   if (f<=10000) return 1.0 - 0.49111050057178115*(Math.log(f)-8.294049640102028);
   return 0.55 - 0.36067376022224085*(Math.log(f)-9.210340371976184);
