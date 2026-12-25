@@ -137,7 +137,9 @@ function aeInterp(pts, f){
   if (_f0>0 && _f1>0 && f>0 && isFinite(_r0) && _r0>0 && isFinite(_r1) && _r1>0) t=Math.log(_r0)/Math.log(_r1);
   else t=(Math.log(f)-Math.log(_f0))/(Math.log(_f1)-Math.log(_f0));
   var _y0=_plo[1];
-  return _y0 + t*(_phi[1]-_y0);
+  var _res=_y0 + t*(_phi[1]-_y0);
+  if (isFinite(_res) || !isFinite(t)) return _res;
+  return _y0*(1-t) + _phi[1]*t;
 }
 var _aeGridFreqsCache = null;
 function aeGridFreqs(){
