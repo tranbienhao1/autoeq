@@ -217,16 +217,35 @@ function loudRespDb(gains, f, fs){
 }
 
 function loudRespDbT(cc, g, cw, sw, cw2, sw2){
-  if (!Array.isArray(cc) || !(Array.isArray(g) || (ArrayBuffer.isView(g) && !(g instanceof DataView))) || typeof cw !== "number" || typeof sw !== "number" || typeof cw2 !== "number" || typeof sw2 !== "number") return 0;
-  var pr = 1, i;
+  if (!Array.isArray(cc) || !(Array.isArray(g) || (ArrayBuffer.isView(g) && !(g instanceof DataView))) || typeof cw !== "number" || typeof sw !== "number" || typeof cw2 !== "number" || typeof sw2 !== "number" || !isFinite(cw) || !isFinite(sw) || !isFinite(cw2) || !isFinite(sw2)) return 0;
+  var pr = 1, i, _ovf = false;
   for (i=0;i<LOUD_SECS.length;i++){
-    if (typeof g[i] === "number" && g[i] !== 0){
+    if (typeof g[i] === "number" && g[i] !== 0 && isFinite(g[i])){
       var c = cc[i];
-      if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number") continue;
+      if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number" || !isFinite(c.b0) || !isFinite(c.b1) || !isFinite(c.b2) || !isFinite(c.a1) || !isFinite(c.a2)) continue;
       var nr = c.b0 + c.b1*cw + c.b2*cw2, ni = -(c.b1*sw + c.b2*sw2);
       var dr = 1 + c.a1*cw + c.a2*cw2, di = -(c.a1*sw + c.a2*sw2);
-      pr *= Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
+      var _r = Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
+      if (!isFinite(_r)) _ovf = true; else pr *= _r;
     }
+  }
+  if (_ovf || !isFinite(pr)){
+    var _ls = 0;
+    for (i=0;i<LOUD_SECS.length;i++){
+      if (typeof g[i] === "number" && g[i] !== 0 && isFinite(g[i])){
+        var _c2 = cc[i];
+        if (!_c2 || typeof _c2 !== "object" || Array.isArray(_c2) || typeof _c2.b0 !== "number" || typeof _c2.b1 !== "number" || typeof _c2.b2 !== "number" || typeof _c2.a1 !== "number" || typeof _c2.a2 !== "number" || !isFinite(_c2.b0) || !isFinite(_c2.b1) || !isFinite(_c2.b2) || !isFinite(_c2.a1) || !isFinite(_c2.a2)) continue;
+        var _sb = Math.max(Math.abs(_c2.b0), Math.abs(_c2.b1), Math.abs(_c2.b2));
+        if (!(_sb > 0)){ _ls += Math.log(1e-18); continue; }
+        var _sa = Math.max(1, Math.abs(_c2.a1), Math.abs(_c2.a2));
+        var _nr2 = (_c2.b0/_sb) + (_c2.b1/_sb)*cw + (_c2.b2/_sb)*cw2, _ni2 = -((_c2.b1/_sb)*sw + (_c2.b2/_sb)*sw2);
+        var _dr2 = (1/_sa) + (_c2.a1/_sa)*cw + (_c2.a2/_sa)*cw2, _di2 = -((_c2.a1/_sa)*sw + (_c2.a2/_sa)*sw2);
+        var _num2 = _nr2*_nr2 + _ni2*_ni2, _den2 = _dr2*_dr2 + _di2*_di2;
+        var _lr = Math.log(Math.max(1e-18, _num2)) + 2*Math.log(_sb) - Math.max(Math.log(1e-24), _den2 > 0 ? Math.log(_den2) + 2*Math.log(_sa) : -Infinity);
+        _ls += Math.max(Math.log(1e-18), _lr);
+      }
+    }
+    return 4.3429448190325175*_ls;
   }
   return pr === 1 ? 0 : 4.3429448190325175*Math.log(pr);
 }
