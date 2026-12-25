@@ -2166,10 +2166,12 @@ function micBinForFreq(freq, fftSize, sampleRate){
 }
 function micRmsDb(samples){
   if (!samples || !samples.length) return -100;
-  var sum=0; for (var i=0;i<samples.length;i++){ var _s=samples[i]; if (typeof _s!=="number" || !isFinite(_s)) return -100; var v=(_s-128)/128; sum+=v*v; }
+  var sum=0, mx=0; for (var i=0;i<samples.length;i++){ var _s=samples[i]; if (typeof _s!=="number" || !isFinite(_s)) return -100; var v=(_s-128)/128; sum+=v*v; var av=Math.abs(v); if (av>mx) mx=av; }
   var rms=Math.sqrt(sum/samples.length);
-  if (!(rms>0) || !isFinite(rms)) return -100;
-  var db=8.685889638065035*Math.log(rms); return db<-100 ? -100 : db;
+  if (isFinite(rms) && rms>0){ var db=8.685889638065035*Math.log(rms); return db<-100 ? -100 : db; }
+  if (!(mx>0) || !isFinite(mx)) return -100;
+  var ss=0; for (var j=0;j<samples.length;j++){ var w=((samples[j]-128)/128)/mx; ss+=w*w; }
+  var db2=8.685889638065035*(Math.log(mx)+0.5*Math.log(ss/samples.length)); return db2<-100 ? -100 : db2;
 }
 function micDbRel(points){
   if (!points || typeof points.length !== "number" || !isFinite(points.length) || points.length < 0 || points.length % 1 !== 0) return [];
