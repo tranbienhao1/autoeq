@@ -2178,12 +2178,12 @@ function micDbRel(points){
   var ref=null, best=1e9;
   for (var i=0;i<points.length;i++){
     var _p=points[i];
-    if (!_p || typeof _p.db !== "number" || !isFinite(_p.db) || typeof _p.f !== "number") continue;
+    if (!_p || typeof _p.db !== "number" || !isFinite(_p.db) || typeof _p.f !== "number" || !isFinite(_p.f) || _p.f <= 0) continue;
     var d=Math.abs(Math.log(_p.f/1000));
     if (d<best){ best=d; ref=_p.db; }
   }
   var out=new Array(points.length);
-  for (var j=0;j<points.length;j++){ var _q=points[j]; out[j]={ f:_q ? _q.f : undefined, db:_q ? _q.db : undefined, rel:(ref===null || !_q || typeof _q.db !== "number" || !isFinite(_q.db) || typeof _q.f !== "number") ? null : _q.db-ref }; }
+  for (var j=0;j<points.length;j++){ var _q=points[j]; out[j]={ f:_q ? _q.f : undefined, db:_q ? _q.db : undefined, rel:(ref===null || !_q || typeof _q.db !== "number" || !isFinite(_q.db) || typeof _q.f !== "number" || !isFinite(_q.f) || _q.f <= 0) ? null : _q.db-ref }; }
   return out;
 }
 function micSetInfo(msg){ var el=_micInfoEl; if (el) el.textContent = msg; }
