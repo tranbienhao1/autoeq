@@ -489,7 +489,7 @@ function up2Interp(pts, f){
   else t = (Math.log(f) - Math.log(_f0)) / (Math.log(_f1) - Math.log(_f0));
   return pts[lo][1] + t * (pts[hi][1] - pts[lo][1]);
 }
-function up2Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return v < lo ? lo : (v > hi ? hi : v); }
+function up2Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || lo !== lo || hi !== hi) return NaN; return v < lo ? lo : (v > hi ? hi : v); }
 var UP_AUDIO_FREQS = [250, 500, 1000, 2000, 4000, 8000];
 function upAudiogramBalance(L, R){
   function mean(a){ var s = 0, n = 0; if (Array.isArray(a)){ for (var _mi = 0; _mi < a.length; _mi++){ var v = a[_mi]; if (v === undefined && !(_mi in a)) continue; if (Number.isFinite(v)){ s += v; n++; } } } else return NaN; return n ? s / n : NaN; }
@@ -882,7 +882,7 @@ if (typeof document !== "undefined"){
 (function(){
 "use strict";
 var UP = window.UP = window.UP || {};
-function up3Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return v < lo ? lo : (v > hi ? hi : v); }
+function up3Clamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || lo !== lo || hi !== hi) return NaN; return v < lo ? lo : (v > hi ? hi : v); }
 function upErbHz3(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN; return 24.7 * (4.37 * f / 1000 + 1); }
 function upErbWidthOct3(f){
   if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN;
