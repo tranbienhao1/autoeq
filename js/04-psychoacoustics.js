@@ -733,6 +733,8 @@ $("psNight").addEventListener("click", function(){
 var calOsc = null, calGainNode = null, calOn = false, sweepOn = false, sweepTimer = null, sweepT0 = 0;
 var _psSweepEl = $("psSweep"), _psToneEl = $("psTone");
 function calSetFreq(f){
+  if (typeof f !== "number" || !isFinite(f)) return;
+  f = Math.max(5500, Math.min(9500, f));
   PSY.calFreq = f;
   _psCalFreqEl.value = f; _psCalOutEl.textContent = Math.round(f)+" Hz";
   if (calOsc && AC) calOsc.frequency.setTargetAtTime(f, AC.currentTime, 0.02);
