@@ -34,9 +34,9 @@ var aeSolvedFs = null;
 
 function $(id){ return document.getElementById(id); }
 function fmtDb(v, d){ if (typeof v === "symbol") return "−∞"; if (typeof v !== "number") v = parseFloat(v); if(!isFinite(v)) return "−∞"; return (v>0?"+":"") + v.toFixed(Number.isInteger(d)&&d>=0&&d<=100?d:2); }
-function fmtFreq(f){ if (typeof f !== "number") return "NaN Hz"; f=Math.round(f); return f>=1000 ? (Math.round(f/10)/100)+" kHz" : f+" Hz"; }
+function fmtFreq(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return "NaN Hz"; f=Math.round(f); return f>=1000 ? (Math.round(f/10)/100)+" kHz" : f+" Hz"; }
 
-function fmtFreqFull(f){ if (typeof f !== "number") return "NaN Hz"; return Math.round(f)+" Hz"; }
+function fmtFreqFull(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return "NaN Hz"; return Math.round(f)+" Hz"; }
 function fmtTime(s){ if(typeof s!=="number"||!isFinite(s)||s<0) s=0; var m=Math.floor(s/60), ss=Math.floor(s%60); return m+":"+(ss<10?"0":"")+ss; }
 
 var RBJ_ID = { b0:1, b1:0, b2:0, a1:0, a2:0 };
