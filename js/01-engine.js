@@ -2570,7 +2570,12 @@ function specBandDb(freqData, fftSize, sampleRate, fc){
     sum+=Math.exp(_v*0.23025850929940458); n++;
   }
   if (!n) return null;
-  return 4.342944819032518*Math.log(sum/n);
+  if (sum>0 && isFinite(sum)) return 4.342944819032518*Math.log(sum/n);
+  var _mx=-Infinity;
+  for (var _i=i0;_i<=i1;_i++){ var _w=freqData[_i]; if (typeof _w==="number" && isFinite(_w) && _w>_mx) _mx=_w; }
+  var _ss=0;
+  for (var _j=i0;_j<=i1;_j++){ var _u=freqData[_j]; if (typeof _u==="number" && isFinite(_u)) _ss+=Math.exp((_u-_mx)*0.23025850929940458); }
+  return _mx+4.342944819032518*Math.log(_ss/n);
 }
 
 var _specBandRanges = {};
