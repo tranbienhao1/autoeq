@@ -2523,7 +2523,7 @@ function expProfileApoText(pid, bands, preamp){
   return { ok: true, errs: [], text: _epS + "\n" };
 }
 
-function expQuantClamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return Math.max(lo, Math.min(hi, v)); }
+function expQuantClamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || lo > hi) return NaN; return Math.max(lo, Math.min(hi, v)); }
 function expQuantSolveLin(Min, bin){
   var n = bin.length, M, i, j, c;
 
