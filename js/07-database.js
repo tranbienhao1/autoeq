@@ -3775,7 +3775,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "qudelix"){
 
-    function qudClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function qudClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var Q_T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
     var qudPre = isFinite(pre) ? pre : 0;
     var qudMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: qudPre };
@@ -3839,7 +3839,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "proq"){
 
-    function pqClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function pqClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var PQ_T = { peaking: "Bell", lowshelf: "Low Shelf", highshelf: "High Shelf" };
     var pqPre = isFinite(pre) ? pre : 0;
     var pqMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: pqPre };
@@ -4033,7 +4033,7 @@ function batchRenderList(){
 }
 function batchApoSection(name, rig, targetName, preamp, bands){
 
-  function batchApoClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+  function batchApoClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
   var APO_T = { peaking: "PK", lowshelf: "LSC", highshelf: "HSC" };
   var batchApoPre = isFinite(preamp) ? preamp : 0;
   if (Math.abs(batchApoPre) < 1e-30) batchApoPre = 0;
