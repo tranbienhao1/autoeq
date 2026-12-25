@@ -3686,7 +3686,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "jamesdsp"){
 
-    function jdClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function jdClamp(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || !isFinite(v) || !isFinite(lo) || !isFinite(hi)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var jdPre = isFinite(pre) ? pre : 0;
     var jdMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: jdPre };
     var jdInvalid = 0;
