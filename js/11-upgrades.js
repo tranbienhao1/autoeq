@@ -20,7 +20,10 @@ function upErbHz(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return 
 function upErbWidthOct(f){
   if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
-  return Math.log(hi / lo) * 1.4426950408889634;
+  var _w = Math.log(hi / lo) * 1.4426950408889634;
+  if (isFinite(_w)) return _w;
+  var _r = 24.7 * (4.37 / 1000 + 1 / f) / 2;
+  return Math.log((1 + _r) / (1 - _r)) * 1.4426950408889634;
 }
 function upSmoothWidth(vals, freqs, widthFn){
   if ((!Array.isArray(vals) && !(ArrayBuffer.isView(vals) && !(vals instanceof DataView))) || (!Array.isArray(freqs) && !(ArrayBuffer.isView(freqs) && !(freqs instanceof DataView))) || typeof widthFn !== "function") return [];
@@ -887,7 +890,10 @@ function upErbHz3(f){ if (typeof f !== "number" || !isFinite(f) || f < 0) return
 function upErbWidthOct3(f){
   if (typeof f !== "number" || !isFinite(f) || f < 0) return NaN;
   var e = 24.7 * (4.37 * f / 1000 + 1), _lo = f - e / 2, lo = _lo < 10 ? 10 : _lo, hi = f + e / 2;
-  return Math.log(hi / lo) * 1.4426950408889634;
+  var _w = Math.log(hi / lo) * 1.4426950408889634;
+  if (isFinite(_w)) return _w;
+  var _r = 24.7 * (4.37 / 1000 + 1 / f) / 2;
+  return Math.log((1 + _r) / (1 - _r)) * 1.4426950408889634;
 }
 function upNormalizeRig(raw){
   var s = typeof raw === "string" ? raw : "";
