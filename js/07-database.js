@@ -4882,8 +4882,8 @@ function tpdfRng(seed){
 function tpdfNoiseLSB(rng){
   var r = (typeof rng === "function") ? rng : Math.random;
   var u1 = r(), u2 = r();
-  if (!isFinite(u1)) u1 = 0.5;
-  if (!isFinite(u2)) u2 = 0.5;
+  if (typeof u1 !== "number" || !isFinite(u1)) u1 = 0.5;
+  if (typeof u2 !== "number" || !isFinite(u2)) u2 = 0.5;
   var n = u1 + u2 - 1;
   if (!isFinite(n)) n = 0;
   if (n < -1) n = -1;
