@@ -1612,6 +1612,11 @@ function hrtfWrapAz(a){
 
 function hrtfAngDist(az1, el1, az2, el2){
   if (typeof az1 !== "number" || typeof el1 !== "number" || typeof az2 !== "number" || typeof el2 !== "number") return NaN;
+  if (!isFinite(az1) || !isFinite(el1) || !isFinite(az2) || !isFinite(el2)) return NaN;
+  if (az1 > 7200 || az1 < -7200) az1 %= 360;
+  if (el1 > 7200 || el1 < -7200) el1 %= 360;
+  if (az2 > 7200 || az2 < -7200) az2 %= 360;
+  if (el2 > 7200 || el2 < -7200) el2 %= 360;
   var r = Math.PI / 180;
   var s1 = Math.sin(el1 * r), c1 = Math.cos(el1 * r), s2 = Math.sin(el2 * r), c2 = Math.cos(el2 * r);
   var dAz = (az1 - az2) * r, cosD = Math.cos(dAz), sinD = Math.sin(dAz);
