@@ -3578,7 +3578,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "soundsource"){
 
-    function ssClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function ssClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
 
     var ssInvalid = 0;
     var ssFilters;
@@ -3613,7 +3613,7 @@ function expRender(kind, src, meta){
 
     var WAV_T = { peaking: "PEAKING", lowshelf: "LOW_SHELF", highshelf: "HIGH_SHELF" };
 
-    function wvClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function wvClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
 
     var wOn;
     if (Array.isArray(B)){
@@ -3650,7 +3650,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "poweramp"){
 
-    function paClamp(v, lo, hi){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
+    function paClamp(v, lo, hi){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return Math.max(lo, Math.min(hi, v)); }
     var paOn;
     if (Array.isArray(B)){
       paOn = [];
