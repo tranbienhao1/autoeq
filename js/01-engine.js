@@ -2150,8 +2150,10 @@ function micSweepFreq(t, dur, f0, f1){
   if (typeof t!=="number" || !isFinite(t) || t<0) t=0; if (typeof dur!=="number" || !isFinite(dur) || dur<=0) dur=8;
   if (typeof f0!=="number" || !isFinite(f0) || f0<=0) f0=20; if (typeof f1!=="number" || !isFinite(f1) || f1<=f0) f1=20000;
   if (!(t/dur>0)) return f0;
-  if (t>=dur && isFinite(f1/f0)) return f1;
-  return f0*Math.exp((t/dur)*Math.log(f1/f0));
+  if (t>=dur) return f1;
+  var _r=f1/f0, _v=f0*Math.exp((t/dur)*Math.log(_r));
+  if (isFinite(_r) && isFinite(_v)) return _v;
+  return Math.exp(Math.log(f0)+(t/dur)*(Math.log(f1)-Math.log(f0)));
 }
 function micBinForFreq(freq, fftSize, sampleRate){
   if (typeof freq!=="number" || !isFinite(freq) || freq<0) freq=0;
