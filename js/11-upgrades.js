@@ -1271,7 +1271,15 @@ function upAnalogPeakingMagDb(f0, gainDb, Q, f){
   var A = Math.exp(gainDb * 0.05756462732485115);
   var x = (f / f0 - f0 / f) * Q;
   var mag2 = (x * x + A * A) / (x * x + 1 / (A * A));
-  return 4.3429448190325175 * Math.log(mag2);
+  var _r = 4.3429448190325175 * Math.log(mag2);
+  if (isFinite(_r)) return _r;
+  if (Q !== Q || gainDb !== gainDb) return NaN;
+  var _la = gainDb * 0.05756462732485115, _u = Math.log(f) - Math.log(f0), _au = Math.abs(_u);
+  if (_u === 0 && !isFinite(Q)) return NaN;
+  var _lx = (Q === 0 || _u === 0) ? -Infinity : Math.log(Math.abs(Q)) + (_au > 20 ? _au : Math.log(2 * Math.sinh(_au)));
+  if (_lx === Infinity && isFinite(_la)) return 0;
+  var _lse = function(a, b){ var m = Math.max(a, b); if (m === -Infinity || m === Infinity) return m; return m + Math.log(Math.exp(a - m) + Math.exp(b - m)); };
+  return 4.3429448190325175 * (_lse(2 * _lx, 2 * _la) - _lse(2 * _lx, -2 * _la));
 }
 function upDecrampedPeakingCoeffs(freq, gainDb, Q, fs){
   var ID = { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
