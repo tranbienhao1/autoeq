@@ -4493,6 +4493,7 @@ function qrVersionBits(v){
 }
 
 function qrMaskBit(mask, r, c){
+  if (typeof mask !== "number" || typeof r !== "number" || typeof c !== "number" || !(mask >= 0 && mask <= 7) || Math.floor(mask) !== mask || !isFinite(r) || !isFinite(c) || r < 0 || c < 0 || Math.floor(r) !== r || Math.floor(c) !== c) return false;
   if (r >= 0 && c >= 0 && r === (r | 0) && c === (c | 0)){
     if (mask === 0) return ((r + c) & 1) === 0;
     if (mask === 1) return (r & 1) === 0;
