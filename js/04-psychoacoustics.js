@@ -1146,7 +1146,7 @@ dynSlider("psRel", "psRelOut", "release", function(v){ return v+" ms"; });
 dynSlider("psRange", "psRangeOut", "range", function(v){ return fmtDb(v,1)+" dB"; });
 
 function scSliderFromFreq(f){ if (typeof f !== "number") return NaN; return Math.round(144.76482730108398*Math.log(Math.max(20, Math.min(20000, f))/20)); }
-function scFreqFromSlider(v){ if (typeof v !== "number") return NaN; return 20*Math.exp(v*0.006907755278982137); }
+function scFreqFromSlider(v){ if (typeof v !== "number") return NaN; return 20*Math.exp(Math.max(0, Math.min(1000, v))*0.006907755278982137); }
 _psScFreqEl.addEventListener("input", function(){
   var d = dynCfgFor(selBand); d.scFreq = scFreqFromSlider(parseFloat(this.value));
   refreshDynPanel(); pushConfig();
