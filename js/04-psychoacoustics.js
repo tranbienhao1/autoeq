@@ -179,7 +179,7 @@ function isoCompDb(listen, ref, f){
   }
   return (_sl - listen) - (_sr - ref);
 }
-function clampPsy(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number") return NaN; return v < lo ? lo : (v > hi ? hi : v); }
+function clampPsy(v, lo, hi){ if (typeof v !== "number" || typeof lo !== "number" || typeof hi !== "number" || lo !== lo || hi !== hi) return NaN; return v < lo ? lo : (v > hi ? hi : v); }
 
 var LOUD_SECS = [
   { type:"lowshelf", freq:90, q:0.707 },
