@@ -235,8 +235,21 @@ function loudSecRatio(c, cw, sw, cw2, sw2){
   if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.b0 !== "number" || typeof c.b1 !== "number" || typeof c.b2 !== "number" || typeof c.a1 !== "number" || typeof c.a2 !== "number" || typeof cw !== "number" || typeof sw !== "number" || !isFinite(c.b0) || !isFinite(c.b1) || !isFinite(c.b2) || !isFinite(c.a1) || !isFinite(c.a2) || !isFinite(cw) || !isFinite(sw)) return 1;
   var _b2 = c.b2, _a2 = c.a2, _nb = c.b1 + 2*_b2*cw, _na = c.a1 + 2*_a2*cw;
   var nr = (c.b0 - _b2) + cw*_nb, ni = -sw*_nb, dr = (1 - _a2) + cw*_na, di = -sw*_na;
-  var _r = Math.max(1e-18,(nr*nr+ni*ni)/Math.max(1e-24,(dr*dr+di*di)));
-  return isFinite(_r) ? _r : 1;
+  var _num = nr*nr+ni*ni, _den = dr*dr+di*di;
+  var _r = Math.max(1e-18,_num/Math.max(1e-24,_den));
+  if (isFinite(_num) && isFinite(_den)) return isFinite(_r) ? _r : 1;
+  if (cw > 1 || cw < -1 || sw > 1 || sw < -1) return isFinite(_r) ? _r : 1;
+  var _sb = Math.max(Math.abs(c.b0),Math.abs(c.b1),Math.abs(_b2));
+  if (!(_sb > 0)) return 1e-18;
+  var _sa = Math.max(1,Math.abs(c.a1),Math.abs(_a2));
+  var _nb2 = c.b1/_sb + 2*(_b2/_sb)*cw, _na2 = c.a1/_sa + 2*(_a2/_sa)*cw;
+  var _nr2 = (c.b0/_sb - _b2/_sb) + cw*_nb2, _ni2 = -sw*_nb2;
+  var _dr2 = (1/_sa - _a2/_sa) + cw*_na2, _di2 = -sw*_na2;
+  var _num2 = _nr2*_nr2 + _ni2*_ni2, _den2 = _dr2*_dr2 + _di2*_di2;
+  if (!(_num2 > 0)) return 1e-18;
+  var _lr = Math.log(_num2) + 2*Math.log(_sb) - Math.max(Math.log(1e-24), _den2 > 0 ? Math.log(_den2) + 2*Math.log(_sa) : -Infinity);
+  var _r2 = Math.exp(_lr);
+  return isFinite(_r2) ? Math.max(1e-18,_r2) : 1;
 }
 
 function loudRespPrT(cc, g, cw, sw, cw2, sw2, rat){
