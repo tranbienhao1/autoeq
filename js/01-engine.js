@@ -137,7 +137,21 @@ function biquadMagDb(c, freq, fs){
   var nr = (c.b0 - c.b2) + cw*_tb, ni = -(sw*_tb);
   var dr = (1 - c.a2) + cw*_ta, di = -(sw*_ta);
   var _nn = nr*nr+ni*ni, _dd = dr*dr+di*di;
-  if(!isFinite(_nn) || !isFinite(_dd)) return NaN;
+  if(!isFinite(_nn) || !isFinite(_dd)){
+    if(!isFinite(cw) || !isFinite(sw)) return NaN;
+    var _mb = Math.max(Math.abs(c.b0), Math.abs(c.b1), Math.abs(c.b2));
+    var _ma = Math.max(1, Math.abs(c.a1), Math.abs(c.a2));
+    if(!(_mb > 0)) return 4.342944819032518*Math.log(1e-18);
+    var _tb2 = c.b1/_mb + 2*(c.b2/_mb)*cw, _ta2 = c.a1/_ma + 2*(c.a2/_ma)*cw;
+    var _nr2 = (c.b0/_mb - c.b2/_mb) + cw*_tb2, _ni2 = -(sw*_tb2);
+    var _dr2 = (1/_ma - c.a2/_ma) + cw*_ta2, _di2 = -(sw*_ta2);
+    var _nn2 = _nr2*_nr2 + _ni2*_ni2, _dd2 = _dr2*_dr2 + _di2*_di2;
+    if(!isFinite(_nn2) || !isFinite(_dd2)) return NaN;
+    if(!(_nn2 > 0)) return 4.342944819032518*Math.log(1e-18);
+    if(!(_dd2 > 0)) return NaN;
+    var _r2 = 4.342944819032518*(Math.log(_nn2/_dd2) + 2*(Math.log(_mb) - Math.log(_ma)));
+    return isFinite(_r2) ? _r2 : NaN;
+  }
   var _r = 4.342944819032518*Math.log(Math.max(1e-18,_nn/Math.max(1e-24,_dd)));
   return isFinite(_r) ? _r : NaN;
 }
