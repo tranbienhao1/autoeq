@@ -3879,7 +3879,7 @@ function expRender(kind, src, meta){
   }
   if (kind === "roonTable"){
 
-    function rtNorm(v){ if (!isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return v; }
+    function rtNorm(v){ if (typeof v !== "number" || !isFinite(v)) return null; if (Math.abs(v) < 1e-30) v = 0; return v; }
     var rtPre = isFinite(pre) ? pre : 0;
     var rtMeta = { headphone: meta.headphone, rig: meta.rig, targetName: meta.targetName, profile: meta.profile, dateISO: meta.dateISO, app: meta.app, preamp: rtPre };
     var lines = [expHead(rtMeta, "#"),
