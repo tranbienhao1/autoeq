@@ -344,8 +344,8 @@ function aeDetectNulls(points){
   if (Array.isArray(points) && points.length>=2){
     _useFast=true; _logK=new Array(points.length);
     for (var _ki=0; _ki<points.length; _ki++){
-      var _kf = points[_ki] && points[_ki][0];
-      if (!(typeof _kf==="number" && isFinite(_kf) && _kf>0)){ _useFast=false; break; }
+      var _kf = points[_ki] && points[_ki][0], _kv = points[_ki] && points[_ki][1];
+      if (!(typeof _kf==="number" && isFinite(_kf) && _kf>0) || !(typeof _kv==="number" && isFinite(_kv))){ _useFast=false; break; }
       if (_ki>0 && _kf < _prevF) _sorted=false;
       _prevF=_kf;
       _logK[_ki]=Math.log(_kf);
